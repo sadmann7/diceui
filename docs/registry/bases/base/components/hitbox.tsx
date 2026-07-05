@@ -1,5 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
+import * as React from "react";
+
 import { cn } from "cn";
 
 type Size = "default" | "sm" | "lg";
@@ -17,16 +19,17 @@ const hitboxVariants = cva(
         lg: "[--size:var(--size-lg)]",
         dynamic: "[--size:var(--size)]",
       },
+      // Inset utilities (not arbitrary properties) so tailwind-merge can
+      // override the slotted child's own after:inset-* classes, e.g. the
+      // checkbox touch target.
       position: {
         all: "after:inset-[calc(-1*var(--size))]",
-        top: "after:inset-x-0 after:top-[calc(-1*var(--size))] after:h-[var(--size)]",
-        bottom:
-          "after:inset-x-0 after:bottom-[calc(-1*var(--size))] after:h-[var(--size)]",
-        left: "after:inset-y-0 after:left-[calc(-1*var(--size))] after:w-[var(--size)]",
-        right:
-          "after:inset-y-0 after:right-[calc(-1*var(--size))] after:w-[var(--size)]",
-        vertical: "after:inset-x-0 after:inset-y-[calc(-1*var(--size))]",
-        horizontal: "after:inset-x-[calc(-1*var(--size))] after:inset-y-0",
+        top: "after:inset-[calc(-1*var(--size))_0_100%]",
+        bottom: "after:inset-[100%_0_calc(-1*var(--size))]",
+        left: "after:inset-[0_100%_0_calc(-1*var(--size))]",
+        right: "after:inset-[0_calc(-1*var(--size))_0_100%]",
+        vertical: "after:inset-[calc(-1*var(--size))_0]",
+        horizontal: "after:inset-[0_calc(-1*var(--size))]",
       },
       radius: {
         none: "",
@@ -65,14 +68,22 @@ function Hitbox(props: HitboxProps) {
     radius,
     debug = false,
     render,
+    children,
     ...hitboxProps
   } = props;
 
   const isDynamicSize = size && !sizes.includes(size);
 
+  // Merge onto a single element child (like Radix Slot) so the ::after
+  // hit area belongs to the interactive element instead of a wrapper div
+  // that would intercept its clicks.
+  const childAsRender =
+    !render && React.isValidElement(children) ? children : undefined;
+
   return useRender({
     props: {
       ...hitboxProps,
+      ...(childAsRender ? {} : { children }),
       className: cn(
         hitboxVariants({
           size: isDynamicSize ? "dynamic" : (size as Size),
@@ -87,8 +98,10 @@ function Hitbox(props: HitboxProps) {
         ...style,
       },
     },
-    render,
-    state: render ? {} : { slot: "hitbox" },
+    render: render ?? childAsRender,
+    state: {
+      slot: "hitbox",
+    },
   });
 }
 
