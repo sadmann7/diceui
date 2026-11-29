@@ -635,4 +635,34 @@ describe("Combobox", () => {
     expect(badges[1]).toHaveAttribute("aria-posinset", "2");
     expect(badges[1]).toHaveAttribute("aria-setsize", "2");
   });
+  test.each([
+    [
+      "asChild",
+      { asChild: true },
+      <svg key="svg" data-testid="arrow" viewBox="0 0 20 10">
+        <path d="M0 0 L20 0" />
+      </svg>,
+    ],
+    [
+      "render",
+      { render: <svg data-testid="arrow" viewBox="0 0 20 10" /> },
+      <path key="path" d="M0 0 L20 0" />,
+    ],
+  ])("renders custom arrow content with %s", (_, arrowProps, children) => {
+    render(
+      <Combobox.Root defaultOpen>
+        <Combobox.Anchor>
+          <Combobox.Input />
+        </Combobox.Anchor>
+        <Combobox.Content>
+          <Combobox.Arrow {...arrowProps}>{children}</Combobox.Arrow>
+          <Combobox.Item value="kickflip">Kickflip</Combobox.Item>
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    const paths = screen.getByTestId("arrow").querySelectorAll("path");
+    expect(paths).toHaveLength(1);
+    expect(paths[0]).toHaveAttribute("d", "M0 0 L20 0");
+  });
 });

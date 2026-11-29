@@ -15,6 +15,11 @@ type PrimitivePropsWithRef<E extends IntrinsicElementsKeys> = Omit<
 > & {
   /** Whether to render the wrapped component and merge their props. */
   asChild?: boolean;
+  /**
+   * An element to render in place of the default one, with the props merged
+   * into it, like Base UI's `render` in its element form.
+   */
+  render?: React.ReactElement;
   ref?: React.Ref<React.ElementRef<E>>;
 };
 
@@ -28,7 +33,18 @@ function createPrimitive<E extends IntrinsicElementsKeys>(
     React.ElementRef<E>,
     PrimitivePropsWithRef<E>
   >((props, forwardedRef) => {
-    const { asChild, ...primitiveProps } = props;
+    const { asChild, render, ...primitiveProps } = props;
+
+    if (React.isValidElement(render)) {
+      const { children } = primitiveProps as { children?: React.ReactNode };
+      return React.createElement(
+        Slot,
+        { ...primitiveProps, ref: forwardedRef as React.Ref<HTMLElement> },
+        children === undefined
+          ? render
+          : React.cloneElement(render, undefined, children),
+      );
+    }
 
     if (asChild) {
       return React.createElement(Slot, {
