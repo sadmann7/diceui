@@ -166,7 +166,7 @@ function Editable(props: EditableProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
-  const previousValueRef = React.useRef(defaultValue);
+  const previousValueRef = React.useRef(valueProp ?? defaultValue);
 
   const [formTrigger, setFormTrigger] = React.useState<RootElement | null>(
     null,
@@ -204,6 +204,7 @@ function Editable(props: EditableProps) {
           stateRef.current.value = value;
           propsRef.current.onValueChange?.(value);
         } else if (key === "editing" && typeof value === "boolean") {
+          if (value) previousValueRef.current = stateRef.current.value;
           stateRef.current.editing = value;
           propsRef.current.onEditingChange?.(value);
         } else {
@@ -244,8 +245,6 @@ function Editable(props: EditableProps) {
   }, [store, propsRef]);
 
   const onEdit = React.useCallback(() => {
-    const currentValue = store.getState().value;
-    previousValueRef.current = currentValue;
     store.setState("editing", true);
     propsRef.current.onEdit?.();
   }, [store, propsRef]);
@@ -254,6 +253,7 @@ function Editable(props: EditableProps) {
     (newValue: string) => {
       store.setState("value", newValue);
       store.setState("editing", false);
+      if (newValue === previousValueRef.current) return;
       propsRef.current.onSubmit?.(newValue);
     },
     [store, propsRef],

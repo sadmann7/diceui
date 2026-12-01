@@ -60,7 +60,7 @@ export interface EditableProps extends RenderProps {
   onEdit?: () => void;
 
   /**
-   * Event handler called when changes are submitted.
+   * Event handler called when a changed value is submitted.
    */
   onSubmit?: (value: string) => void;
 
