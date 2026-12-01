@@ -296,7 +296,8 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         if (disabled || readonly) return;
         const input = event.target;
         const newValue = input.value;
-        const cursorPosition = input.selectionStart ?? newValue.length;
+        const cursorPosition =
+          input.selectionEnd ?? input.selectionStart ?? newValue.length;
         const prevValue = inputValue;
         let nextMentions = mentions;
 

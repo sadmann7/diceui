@@ -645,4 +645,40 @@ describe("Mention", () => {
       expect(onValueChange).toHaveBeenLastCalledWith(["heelflip", "kickflip"]);
     });
   });
+
+  test("keeps highlighters synced when dropped text stays selected before a mention", async () => {
+    const onValueChange = vi.fn();
+    const { container } = renderMention({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@kickflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+    });
+
+    expect(input.value).toBe("@kickflip ");
+
+    fireEvent.change(input, {
+      target: {
+        value: "@z@kickflip ",
+        selectionStart: 0,
+        selectionEnd: 2,
+      },
+    });
+
+    expect(input.value).toBe("@z@kickflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+  });
 });
