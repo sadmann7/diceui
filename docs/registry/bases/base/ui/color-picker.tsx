@@ -86,7 +86,10 @@ interface HSVColorValue {
 }
 
 function hexToRgb(hex: string, alpha?: number): ColorValue {
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  const digits = hex.replace(/^#/, "");
+  const result = /^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(
+    digits.length === 3 ? digits.replace(/./g, "$&$&") : digits,
+  );
   return result
     ? {
         r: Number.parseInt(result[1] ?? "0", 16),
@@ -408,6 +411,20 @@ function parseColorString(value: string): ColorValue | null {
   return null;
 }
 
+function parseColorValue(value: string, alpha: number): ColorValue {
+  const color = parseColorString(value) ?? hexToRgb(value, alpha);
+  return value.trim().startsWith("#") ? { ...color, a: alpha } : color;
+}
+
+function isSameColor(color: ColorValue, other: ColorValue) {
+  return (
+    color.r === other.r &&
+    color.g === other.g &&
+    color.b === other.b &&
+    color.a === other.a
+  );
+}
+
 type Direction = "ltr" | "rtl";
 
 interface StoreState {
@@ -515,7 +532,7 @@ function ColorPicker(props: ColorPickerProps) {
   const listenersRef = useRefWithInit(() => new Set<() => void>());
   const stateRef = useRefWithInit<StoreState>(() => {
     const colorString = valueProp ?? defaultValue;
-    const color = hexToRgb(colorString);
+    const color = parseColorValue(colorString, 1);
 
     return {
       color,
@@ -560,15 +577,7 @@ function ColorPicker(props: ColorPickerProps) {
       setHsv: (value: HSVColorValue) => {
         if (Object.is(stateRef.current.hsv, value)) return;
 
-        const prevState = { ...stateRef.current };
         stateRef.current.hsv = value;
-
-        if (propsRef.current.onValueChange) {
-          const colorValue = hsvToRgb(value);
-          const colorString = colorToString(colorValue, prevState.format);
-          propsRef.current.onValueChange(colorString);
-        }
-
         notify();
       },
       setOpen: (value: boolean, eventDetails?: PopoverChangeEventDetails) => {
@@ -655,7 +664,14 @@ function ColorPickerImpl(props: ColorPickerImplProps) {
   useIsoLayoutEffect(() => {
     if (valueProp !== undefined) {
       const currentState = store.getState();
-      const color = hexToRgb(valueProp, currentState.color.a);
+      if (
+        valueProp.trim().toLowerCase() ===
+        colorToString(currentState.color, currentState.format)
+      ) {
+        return;
+      }
+      const color = parseColorValue(valueProp, currentState.color.a);
+      if (isSameColor(color, currentState.color)) return;
       const hsv = rgbToHsv(color);
       store.setColor(color);
       store.setHsv(hsv);
@@ -1238,8 +1254,7 @@ function ColorPickerInput(props: ColorPickerInputProps) {
   const hsv = useStore((state) => state.hsv);
 
   const onColorChange = React.useCallback(
-    (newColor: ColorValue) => {
-      const newHsv = rgbToHsv(newColor);
+    (newColor: ColorValue, newHsv = rgbToHsv(newColor)) => {
       store.setColor(newColor);
       store.setHsv(newHsv);
     },
@@ -1313,20 +1328,34 @@ interface InputGroupItemProps
 function InputGroupItem({
   className,
   position,
+  value,
+  onChange,
+  onBlur,
   ...props
 }: InputGroupItemProps) {
+  const [draft, setDraft] = React.useState<string | null>(null);
+
   return (
     <Input
       data-slot="color-picker-input"
       className={cn(inputGroupItemVariants({ position, className }))}
       {...props}
+      value={draft ?? value}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        onChange?.(event);
+      }}
+      onBlur={(event) => {
+        setDraft(null);
+        onBlur?.(event);
+      }}
     />
   );
 }
 
 interface FormatInputProps extends ColorPickerInputProps {
   color: ColorValue;
-  onColorChange: (color: ColorValue) => void;
+  onColorChange: (color: ColorValue, hsv?: HSVColorValue) => void;
   context: ColorPickerContextValue;
 }
 
@@ -1631,8 +1660,7 @@ function HsbInput(props: HsbInputProps) {
         const value = Number.parseInt(event.target.value, 10);
         if (!Number.isNaN(value) && value >= 0 && value <= max) {
           const newHsv = { ...hsv, [channel]: value };
-          const newColor = hsvToRgb(newHsv);
-          onColorChange(newColor);
+          onColorChange(hsvToRgb(newHsv), newHsv);
         }
       },
     [hsv, onColorChange],
@@ -1642,8 +1670,8 @@ function HsbInput(props: HsbInputProps) {
     (event: React.ChangeEvent<InputElement>) => {
       const value = Number.parseInt(event.target.value, 10);
       if (!Number.isNaN(value) && value >= 0 && value <= 100) {
-        const currentColor = hsvToRgb(hsv);
-        onColorChange({ ...currentColor, a: value / 100 });
+        const newHsv = { ...hsv, a: value / 100 };
+        onColorChange(hsvToRgb(newHsv), newHsv);
       }
     },
     [hsv, onColorChange],
