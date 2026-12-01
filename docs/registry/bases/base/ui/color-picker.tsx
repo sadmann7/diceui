@@ -416,6 +416,15 @@ function parseColorValue(value: string, alpha: number): ColorValue {
   return value.trim().startsWith("#") ? { ...color, a: alpha } : color;
 }
 
+function isSameColor(color: ColorValue, other: ColorValue) {
+  return (
+    color.r === other.r &&
+    color.g === other.g &&
+    color.b === other.b &&
+    color.a === other.a
+  );
+}
+
 type Direction = "ltr" | "rtl";
 
 interface StoreState {
@@ -568,15 +577,7 @@ function ColorPicker(props: ColorPickerProps) {
       setHsv: (value: HSVColorValue) => {
         if (Object.is(stateRef.current.hsv, value)) return;
 
-        const prevState = { ...stateRef.current };
         stateRef.current.hsv = value;
-
-        if (propsRef.current.onValueChange) {
-          const colorValue = hsvToRgb(value);
-          const colorString = colorToString(colorValue, prevState.format);
-          propsRef.current.onValueChange(colorString);
-        }
-
         notify();
       },
       setOpen: (value: boolean, eventDetails?: PopoverChangeEventDetails) => {
@@ -670,6 +671,7 @@ function ColorPickerImpl(props: ColorPickerImplProps) {
         return;
       }
       const color = parseColorValue(valueProp, currentState.color.a);
+      if (isSameColor(color, currentState.color)) return;
       const hsv = rgbToHsv(color);
       store.setColor(color);
       store.setHsv(hsv);
