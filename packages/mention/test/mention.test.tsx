@@ -374,4 +374,275 @@ describe("Mention", () => {
     expect(input.value).toBe("@kickflip  and then @heelflip ");
     expect(onValueChange).toHaveBeenLastCalledWith(["kickflip", "heelflip"]);
   });
+
+  test("keeps highlighters synced while backspacing between two mentions", async () => {
+    const onValueChange = vi.fn();
+    const { container } = renderMention({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@kickflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+    });
+
+    await userEvent.type(input, "hi @heelflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Heelflip" }));
+    });
+
+    expect(input.value).toBe("@kickflip hi @heelflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip", "@heelflip"]);
+
+    input.setSelectionRange(13, 13);
+
+    await userEvent.keyboard("{Backspace}");
+    expect(input.value).toBe("@kickflip hi@heelflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip", "@heelflip"]);
+
+    await userEvent.keyboard("{Backspace}");
+    expect(input.value).toBe("@kickflip h@heelflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip", "@heelflip"]);
+
+    await userEvent.keyboard("{Backspace}");
+    expect(input.value).toBe("@kickflip @heelflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip", "@heelflip"]);
+
+    await userEvent.keyboard("{Backspace}");
+    expect(input.value).toBe("@kickflip@heelflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip", "@heelflip"]);
+
+    await userEvent.keyboard("{Backspace}");
+    expect(input.value).toBe("@heelflip ");
+    expect(getHighlightedTags()).toEqual(["@heelflip"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+  });
+
+  test("keeps highlighters synced when deleting a selection spanning a mention and surrounding text", async () => {
+    const onValueChange = vi.fn();
+    const { container } = renderMention({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@kickflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+    });
+
+    await userEvent.type(input, "hello @heelflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Heelflip" }));
+    });
+
+    expect(input.value).toBe("@kickflip hello @heelflip ");
+
+    input.setSelectionRange(0, 15);
+    fireEvent.keyDown(input, { key: "Backspace" });
+
+    expect(input.value).toBe(" @heelflip ");
+    expect(getHighlightedTags()).toEqual(["@heelflip"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+  });
+
+  test("keeps highlighters synced on forward delete before a mention", async () => {
+    const onValueChange = vi.fn();
+    const { container } = renderMention({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@kickflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+    });
+
+    await userEvent.type(input, "hi @heelflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Heelflip" }));
+    });
+
+    input.setSelectionRange(13, 13);
+    fireEvent.keyDown(input, { key: "Delete" });
+
+    expect(input.value).toBe("@kickflip hi ");
+    expect(getHighlightedTags()).toEqual(["@kickflip"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+  });
+
+  test("keeps highlighters synced when inserting a mention before an existing mention", async () => {
+    const { container } = renderMention();
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@heelflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Heelflip" }));
+    });
+
+    expect(input.value).toBe("@heelflip ");
+
+    input.setSelectionRange(0, 0);
+    await userEvent.type(input, "@kic", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 0,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("listbox")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+
+    expect(input.value).toBe("@kickflip @heelflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip", "@heelflip"]);
+  });
+
+  test("preserves duplicate mention highlighters when removing one instance", async () => {
+    const onValueChange = vi.fn();
+    const { container } = renderMention({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@kickflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+    });
+
+    await userEvent.type(input, "and @kickflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+    });
+
+    expect(input.value).toBe("@kickflip and @kickflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip", "@kickflip"]);
+
+    input.setSelectionRange(9, 9);
+    fireEvent.keyDown(input, { key: "Backspace" });
+
+    expect(input.value).toBe("and @kickflip ");
+    expect(getHighlightedTags()).toEqual(["@kickflip"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+  });
+
+  test("removes overlapped mention and shifts later mentions when typing over a selection", async () => {
+    const onValueChange = vi.fn();
+    const { container } = renderMention({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@kickflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+    });
+
+    await userEvent.type(input, "hi @heelflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Heelflip" }));
+    });
+
+    await userEvent.type(input, "x", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 12,
+    });
+
+    expect(input.value).toBe("x @heelflip ");
+    expect(getHighlightedTags()).toEqual(["@heelflip"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+  });
+
+  test("keeps highlighters synced when pasting a mention before an existing mention", async () => {
+    const onValueChange = vi.fn();
+    const { container } = renderMention({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("Input element not found");
+    }
+
+    function getHighlightedTags() {
+      return Array.from(container.querySelectorAll("[data-tag]")).map(
+        (node) => node.textContent,
+      );
+    }
+
+    await userEvent.type(input, "@heelflip");
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("option", { name: "Heelflip" }));
+    });
+
+    expect(input.value).toBe("@heelflip ");
+
+    input.setSelectionRange(0, 0);
+    fireEvent.paste(input, {
+      clipboardData: {
+        getData: () => "@kickflip ",
+      },
+    });
+
+    await waitFor(() => {
+      expect(input.value).toBe("@kickflip @heelflip ");
+      expect(getHighlightedTags()).toEqual(["@kickflip", "@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip", "kickflip"]);
+    });
+  });
 });

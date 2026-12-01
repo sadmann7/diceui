@@ -82,10 +82,13 @@ const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
             if (!inputElement) return;
 
             const selectionStart = inputElement.selectionStart ?? 0;
-            const lastTriggerIndex = inputElement.value.lastIndexOf(
-              context.trigger,
-              selectionStart,
-            );
+            const lastTriggerIndex =
+              selectionStart > 0
+                ? inputElement.value.lastIndexOf(
+                    context.trigger,
+                    selectionStart - 1,
+                  )
+                : -1;
 
             if (lastTriggerIndex !== -1) {
               context.onMentionAdd(value, lastTriggerIndex);
