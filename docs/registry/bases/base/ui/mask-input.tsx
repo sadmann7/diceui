@@ -2,6 +2,8 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -824,6 +826,128 @@ function getPatternCaretPosition(opts: {
   return position;
 }
 
+function isFixedPatternMask(opts: {
+  mask: MaskPatternKey | MaskPattern | undefined;
+  pattern: string;
+}): boolean {
+  const { mask, pattern } = opts;
+
+  return (
+    mask !== "currency" &&
+    mask !== "percentage" &&
+    mask !== "ipv4" &&
+    !CURRENCY_PERCENTAGE_SYMBOLS.test(pattern)
+  );
+}
+
+function replaceTextAtMaskIndex(opts: {
+  currentValue: string;
+  text: string;
+  caret: number;
+  selectionEnd: number;
+  maskPattern: MaskPattern;
+  tokenCount: number;
+  transformOpts: TransformOptions;
+  mask: MaskPatternKey | MaskPattern | undefined;
+}): {
+  handled: boolean;
+  nextMasked?: string;
+  nextCaret?: number;
+} {
+  const {
+    currentValue,
+    text,
+    caret,
+    selectionEnd,
+    maskPattern,
+    tokenCount,
+    transformOpts,
+    mask,
+  } = opts;
+
+  const currentUnmasked = getUnmaskedValue({
+    value: currentValue,
+    transform: maskPattern.transform,
+    ...transformOpts,
+  });
+
+  if (currentUnmasked.length < tokenCount) {
+    return { handled: false };
+  }
+
+  const startUnmaskedIndex = toUnmaskedIndex({
+    masked: currentValue,
+    pattern: maskPattern.pattern,
+    caret,
+  });
+
+  if (caret !== selectionEnd) {
+    const endUnmaskedIndex = toUnmaskedIndex({
+      masked: currentValue,
+      pattern: maskPattern.pattern,
+      caret: selectionEnd,
+    });
+    if (startUnmaskedIndex !== endUnmaskedIndex) {
+      return { handled: false };
+    }
+  }
+
+  if (startUnmaskedIndex >= tokenCount) {
+    return { handled: true };
+  }
+
+  let unmasked = currentUnmasked.slice(0, tokenCount);
+  let index = startUnmaskedIndex;
+  let replacedCount = 0;
+
+  for (const char of text) {
+    if (index >= tokenCount) break;
+
+    const before = unmasked.slice(0, index);
+    const after = unmasked.slice(index + 1);
+    const withoutSlot = getUnmaskedValue({
+      value: before + after,
+      transform: maskPattern.transform,
+      ...transformOpts,
+    });
+    const withChar = getUnmaskedValue({
+      value: before + char + after,
+      transform: maskPattern.transform,
+      ...transformOpts,
+    });
+
+    if (withChar === withoutSlot || withChar.length < tokenCount) {
+      continue;
+    }
+
+    unmasked = withChar.slice(0, tokenCount);
+    index++;
+    replacedCount++;
+  }
+
+  if (replacedCount === 0) {
+    return { handled: true };
+  }
+
+  const nextMasked = applyMask({
+    value: unmasked,
+    pattern: maskPattern.pattern,
+    ...transformOpts,
+    mask,
+  });
+  const nextCaret = fromUnmaskedIndex({
+    masked: nextMasked,
+    pattern: maskPattern.pattern,
+    unmaskedIndex: index,
+  });
+
+  return {
+    handled: true,
+    nextMasked,
+    nextCaret,
+  };
+}
+
 type InputElement = React.ComponentRef<"input">;
 
 interface MaskInputProps
@@ -848,6 +972,7 @@ function MaskInput(props: MaskInputProps) {
     onValueChange: onValueChangeProp,
     onValidate,
     onBlur: onBlurProp,
+    onChange: onChangeProp,
     onFocus: onFocusProp,
     onKeyDown: onKeyDownProp,
     onPaste: onPasteProp,
@@ -869,6 +994,7 @@ function MaskInput(props: MaskInputProps) {
     required = false,
     withoutMask = false,
     className,
+    ref,
     render,
     ...inputProps
   } = props;
@@ -877,6 +1003,14 @@ function MaskInput(props: MaskInputProps) {
   const [focused, setFocused] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
+  const inputRef = React.useRef<InputElement | null>(null);
+  const composedRef = useMergedRefs(ref, inputRef);
+  const isDispatchingOverwriteRef = React.useRef(false);
+  const pendingCaretRef = React.useRef<{
+    element: InputElement;
+    position: number;
+    value: string;
+  } | null>(null);
 
   const isControlled = valueProp !== undefined;
   const value = isControlled ? valueProp : internalValue;
@@ -989,8 +1123,39 @@ function MaskInput(props: MaskInputProps) {
     [onValidate, maskPattern, validationOpts],
   );
 
+  useIsoLayoutEffect(() => {
+    const pendingCaret = pendingCaretRef.current;
+    if (!pendingCaret) return;
+    pendingCaretRef.current = null;
+
+    const rootNode = pendingCaret.element.getRootNode();
+    const activeElement =
+      rootNode instanceof Document || rootNode instanceof ShadowRoot
+        ? rootNode.activeElement
+        : null;
+
+    if (
+      activeElement === pendingCaret.element &&
+      pendingCaret.element.value === pendingCaret.value
+    ) {
+      pendingCaret.element.setSelectionRange(
+        pendingCaret.position,
+        pendingCaret.position,
+      );
+    }
+  });
+
   const onValueChange = React.useCallback(
     (event: React.ChangeEvent<InputElement>) => {
+      if (!isDispatchingOverwriteRef.current) {
+        pendingCaretRef.current = null;
+      }
+      onChangeProp?.(event);
+      if (event.defaultPrevented) {
+        pendingCaretRef.current = null;
+        return;
+      }
+
       const inputValue = event.target.value;
       let newValue = inputValue;
       let unmaskedValue = inputValue;
@@ -1097,6 +1262,7 @@ function MaskInput(props: MaskInputProps) {
     [
       maskPattern,
       isControlled,
+      onChangeProp,
       onValueChangeProp,
       onValidate,
       onInputValidate,
@@ -1121,6 +1287,7 @@ function MaskInput(props: MaskInputProps) {
 
   const onBlur = React.useCallback(
     (event: React.FocusEvent<InputElement>) => {
+      pendingCaretRef.current = null;
       onBlurProp?.(event);
       if (event.defaultPrevented) return;
 
@@ -1212,6 +1379,7 @@ function MaskInput(props: MaskInputProps) {
 
   const onPaste = React.useCallback(
     (event: React.ClipboardEvent<InputElement>) => {
+      pendingCaretRef.current = null;
       onPasteProp?.(event);
       if (event.defaultPrevented) return;
 
@@ -1308,8 +1476,154 @@ function MaskInput(props: MaskInputProps) {
     ],
   );
 
+  const applyOverwrite = React.useCallback(
+    (target: HTMLInputElement, text: string): boolean => {
+      pendingCaretRef.current = null;
+
+      if (
+        withoutMask ||
+        !maskPattern ||
+        readOnly ||
+        disabled ||
+        composing ||
+        !tokenCount ||
+        tokenCount <= 0 ||
+        !isFixedPatternMask({ mask, pattern: maskPattern.pattern }) ||
+        target.readOnly ||
+        target.disabled ||
+        target.selectionStart === null ||
+        target.selectionEnd === null
+      ) {
+        return false;
+      }
+
+      const currentValue = target.value;
+      const previousSelectionStart = target.selectionStart;
+      const previousSelectionEnd = target.selectionEnd;
+      const result = replaceTextAtMaskIndex({
+        currentValue,
+        text,
+        caret: previousSelectionStart,
+        selectionEnd: previousSelectionEnd,
+        maskPattern,
+        tokenCount,
+        transformOpts,
+        mask,
+      });
+
+      if (!result.handled) {
+        return false;
+      }
+
+      if (result.nextMasked !== undefined && result.nextCaret !== undefined) {
+        if (isControlled && !onValueChangeProp && !onChangeProp) {
+          return true;
+        }
+
+        if (result.nextMasked === currentValue) {
+          target.setSelectionRange(result.nextCaret, result.nextCaret);
+          return true;
+        }
+
+        const pendingCaret = {
+          element: target,
+          position: result.nextCaret,
+          value: result.nextMasked,
+        };
+        pendingCaretRef.current = pendingCaret;
+
+        const valueSetter = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        )?.set;
+        if (valueSetter) {
+          valueSetter.call(target, result.nextMasked);
+        } else {
+          target.value = result.nextMasked;
+        }
+        target.setSelectionRange(result.nextCaret, result.nextCaret);
+
+        isDispatchingOverwriteRef.current = true;
+        try {
+          target.dispatchEvent(
+            new InputEvent("input", {
+              bubbles: true,
+              composed: true,
+              inputType: "insertText",
+              data: text,
+            }),
+          );
+        } finally {
+          isDispatchingOverwriteRef.current = false;
+        }
+
+        queueMicrotask(() => {
+          if (pendingCaretRef.current !== pendingCaret) return;
+          pendingCaretRef.current = null;
+
+          if (target.value !== currentValue) return;
+          const rootNode = target.getRootNode();
+          const activeElement =
+            rootNode instanceof Document || rootNode instanceof ShadowRoot
+              ? rootNode.activeElement
+              : null;
+          if (activeElement === target) {
+            target.setSelectionRange(
+              previousSelectionStart,
+              previousSelectionEnd,
+            );
+          }
+        });
+      }
+
+      return true;
+    },
+    [
+      withoutMask,
+      maskPattern,
+      readOnly,
+      disabled,
+      composing,
+      tokenCount,
+      mask,
+      transformOpts,
+      isControlled,
+      onValueChangeProp,
+      onChangeProp,
+    ],
+  );
+
+  React.useEffect(() => {
+    const element = inputRef.current;
+    if (!element) return;
+
+    function onBeforeInput(event: InputEvent) {
+      if (
+        event.defaultPrevented ||
+        event.inputType !== "insertText" ||
+        !event.data ||
+        event.isComposing
+      ) {
+        return;
+      }
+
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) return;
+
+      if (applyOverwrite(target, event.data)) {
+        event.preventDefault();
+      }
+    }
+
+    element.addEventListener("beforeinput", onBeforeInput);
+    return () => {
+      element.removeEventListener("beforeinput", onBeforeInput);
+    };
+  }, [applyOverwrite]);
+
   const onKeyDown = React.useCallback(
     (event: React.KeyboardEvent<InputElement>) => {
+      pendingCaretRef.current = null;
       onKeyDownProp?.(event);
       if (event.defaultPrevented) return;
 
@@ -1447,6 +1761,21 @@ function MaskInput(props: MaskInputProps) {
           }
         }
       }
+
+      if (
+        !event.nativeEvent.isComposing &&
+        event.key.length === 1 &&
+        (event.getModifierState("AltGraph") ||
+          (!event.ctrlKey && !event.metaKey && !event.altKey))
+      ) {
+        const target = event.target;
+        if (
+          target instanceof HTMLInputElement &&
+          applyOverwrite(target, event.key)
+        ) {
+          event.preventDefault();
+        }
+      }
     },
     [
       maskPattern,
@@ -1455,34 +1784,38 @@ function MaskInput(props: MaskInputProps) {
       transformOpts,
       mask,
       withoutMask,
+      applyOverwrite,
     ],
   );
 
   return useRender({
     defaultTagName: "input",
-    props: mergeProps<"input">(
-      {
-        "aria-invalid": invalid,
-        className: cn("cn-mask-input", className),
-        placeholder: placeholderValue,
-        value: displayValue,
-        disabled,
-        maxLength: calculatedMaxLength,
-        readOnly,
-        required,
-        inputMode: calculatedInputMode,
-        min,
-        max,
-        onFocus,
-        onBlur,
-        onKeyDown,
-        onPaste,
-        onChange: onValueChange,
-        onCompositionStart,
-        onCompositionEnd,
-      },
-      inputProps,
-    ),
+    ref: composedRef,
+    props: {
+      ...mergeProps<"input">(
+        {
+          "aria-invalid": invalid,
+          className: cn("cn-mask-input", className),
+          placeholder: placeholderValue,
+          value: displayValue,
+          disabled,
+          maxLength: calculatedMaxLength,
+          readOnly,
+          required,
+          inputMode: calculatedInputMode,
+          min,
+          max,
+        },
+        inputProps,
+      ),
+      onFocus,
+      onBlur,
+      onKeyDown,
+      onPaste,
+      onChange: onValueChange,
+      onCompositionStart,
+      onCompositionEnd,
+    },
     render,
     state: {
       slot: "mask-input",
