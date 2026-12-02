@@ -492,5 +492,87 @@ describe("Mention", () => {
         ),
       ).toEqual(["@kickflip", "@heelflip"]);
     });
+
+    test("deletes a whole mention on forward delete", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
+
+      input.setSelectionRange(13, 13);
+      fireEvent.keyDown(input, { key: "Delete" });
+
+      expect(input.value).toBe("@kickflip hi ");
+      expect(getTags()).toEqual(["@kickflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+    });
+
+    test("drops a mention when typing over it", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
+
+      await userEvent.type(input, "x", {
+        initialSelectionStart: 0,
+        initialSelectionEnd: 12,
+      });
+
+      expect(input.value).toBe("x @heelflip ");
+      expect(getTags()).toEqual(["@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    });
+
+    test("deletes the whole mention when a selection covers part of it", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
+
+      input.setSelectionRange(5, 12);
+      fireEvent.keyDown(input, { key: "Backspace" });
+
+      expect(input.value).toBe(" @heelflip ");
+      expect(getTags()).toEqual(["@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    });
+
+    test("leaves mentions alone on backspace during composition", async () => {
+      const { input, getTags } = await renderTwoMentions("hi ");
+
+      input.setSelectionRange(9, 9);
+      fireEvent.keyDown(input, { key: "Backspace", isComposing: true });
+
+      expect(input.value).toBe("@kickflip hi @heelflip ");
+      expect(getTags()).toEqual(["@kickflip", "@heelflip"]);
+    });
+
+    test("drops a cut mention and keeps later highlighters synced", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
+
+      input.setSelectionRange(0, 10);
+      await userEvent.cut();
+
+      expect(input.value).toBe("hi @heelflip ");
+      expect(getTags()).toEqual(["@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    });
+
+    test("keeps highlighters synced when pasting a mention before another one", async () => {
+      const onValueChange = vi.fn();
+      const { container } = renderMention({ onValueChange });
+      const input = getInput();
+
+      await addMention(input, "@heelflip", "Heelflip");
+
+      input.setSelectionRange(0, 0);
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "@kickflip " },
+      });
+
+      await waitFor(() => {
+        expect(input.value).toBe("@kickflip @heelflip ");
+        expect(
+          Array.from(container.querySelectorAll("[data-tag]")).map(
+            (node) => node.textContent,
+          ),
+        ).toEqual(["@kickflip", "@heelflip"]);
+        expect(onValueChange).toHaveBeenLastCalledWith([
+          "heelflip",
+          "kickflip",
+        ]);
+      });
+    });
   });
 });
