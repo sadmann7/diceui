@@ -23,6 +23,8 @@ import type { ContentElement } from "./mention-content";
 import type { InputElement } from "./mention-input";
 import type { ItemElement } from "./mention-item";
 
+import { syncMentionsForEdit } from "./mention-range";
+
 function getDataState(open: boolean) {
   return open ? "open" : "closed";
 }
@@ -298,7 +300,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         const afterSearchText = input.value.slice(insertionPoint);
         const newValue = `${beforeTrigger}${mentionText} ${afterSearchText}`;
 
-        const insertionLength = mentionText.length + 1;
+        const delta = newValue.length - input.value.length;
 
         const newMention: Mention = {
           value: payloadValue,
@@ -306,19 +308,12 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
           end: triggerIndex + mentionText.length,
         };
 
-        setMentions((prev) => {
-          const updatedMentions = prev.map((mention) => {
-            if (mention.start >= insertionPoint) {
-              return {
-                ...mention,
-                start: mention.start + insertionLength,
-                end: mention.end + insertionLength,
-              };
-            }
-            return mention;
-          });
-          return [...updatedMentions, newMention];
-        });
+        setMentions(
+          (prev) =>
+            syncMentionsForEdit(prev, triggerIndex, insertionPoint, delta, [
+              newMention,
+            ]).mentions,
+        );
 
         input.value = newValue;
         setInputValue(newValue);

@@ -670,33 +670,46 @@ function AngleSliderRange(props: React.ComponentProps<"path">) {
       ? (sortedValues[0] ?? min)
       : (sortedValues[sortedValues.length - 1] ?? max);
 
-  const valueStartPercent = (rangeStart - min) / (max - min);
-  const valueEndPercent = (rangeEnd - min) / (max - min);
+  if (rangeStart === rangeEnd || max <= min) return null;
+
+  const valueStartPercent = clamp((rangeStart - min) / (max - min), [0, 1]);
+  const valueEndPercent = clamp((rangeEnd - min) / (max - min), [0, 1]);
+
+  if (valueStartPercent === valueEndPercent) return null;
+
   const rangeStartPercent = inverted ? 1 - valueEndPercent : valueStartPercent;
   const rangeEndPercent = inverted ? 1 - valueStartPercent : valueEndPercent;
 
   const totalAngle = (endAngle - startAngle + 360) % 360 || 360;
   const rangeStartAngle = startAngle + rangeStartPercent * totalAngle;
   const rangeEndAngle = startAngle + rangeEndPercent * totalAngle;
+  const rangeAngle = rangeEndAngle - rangeStartAngle;
 
   const rangeStartRadians = (rangeStartAngle * Math.PI) / 180;
-  const rangeEndRadians = (rangeEndAngle * Math.PI) / 180;
-
   const startX = center + trackRadius * Math.cos(rangeStartRadians);
   const startY = center + trackRadius * Math.sin(rangeStartRadians);
-  const endX = center + trackRadius * Math.cos(rangeEndRadians);
-  const endY = center + trackRadius * Math.sin(rangeEndRadians);
 
-  const rangeAngle = (rangeEndAngle - rangeStartAngle + 360) % 360;
-  const largeArcFlag = rangeAngle > 180 ? 1 : 0;
+  const isFullCircle = rangeAngle >= 360 - 1e-4;
 
-  if (rangeStart === rangeEnd) return null;
+  let pathData: string;
+  if (isFullCircle) {
+    // An SVG arc whose endpoints coincide is omitted, so draw two semicircles.
+    const midX = 2 * center - startX;
+    const midY = 2 * center - startY;
+    pathData = `M ${startX} ${startY} A ${trackRadius} ${trackRadius} 0 1 1 ${midX} ${midY} A ${trackRadius} ${trackRadius} 0 1 1 ${startX} ${startY} Z`;
+  } else {
+    const rangeEndRadians = (rangeEndAngle * Math.PI) / 180;
+    const endX = center + trackRadius * Math.cos(rangeEndRadians);
+    const endY = center + trackRadius * Math.sin(rangeEndRadians);
+    const largeArcFlag = rangeAngle > 180 ? 1 : 0;
+    pathData = `M ${startX} ${startY} A ${trackRadius} ${trackRadius} 0 ${largeArcFlag} 1 ${endX} ${endY}`;
+  }
 
   return (
     <path
       data-disabled={disabled ? "" : undefined}
       data-slot="angle-slider-range"
-      d={`M ${startX} ${startY} A ${trackRadius} ${trackRadius} 0 ${largeArcFlag} 1 ${endX} ${endY}`}
+      d={pathData}
       fill="none"
       stroke="currentColor"
       strokeWidth={thickness}

@@ -547,7 +547,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "direction"],
     dependencies: [
       "@base-ui/react",
       "@base-ui/utils",
