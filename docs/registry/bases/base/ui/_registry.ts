@@ -387,14 +387,8 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    registryDependencies: [
-      "badge",
-      "button",
-      "dropdown-menu",
-      "tooltip",
-      "direction",
-    ],
-    dependencies: ["@base-ui/react", "@base-ui/utils", "media-chrome"],
+    registryDependencies: ["button", "dropdown-menu", "direction"],
+    dependencies: ["@base-ui/react", "@videojs/react"],
   },
   {
     name: "mention",

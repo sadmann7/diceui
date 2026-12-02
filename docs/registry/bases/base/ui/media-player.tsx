@@ -112,7 +112,7 @@ interface MediaPlayerProps extends React.ComponentProps<typeof Container> {
   autoHide?: boolean;
   disabled?: boolean;
   withoutTooltip?: boolean;
-  tooltipDelayDuration?: number;
+  tooltipDelay?: number;
   tooltipSideOffset?: number;
 }
 
@@ -124,7 +124,7 @@ function MediaPlayer(props: MediaPlayerProps) {
     autoHide = false,
     disabled = false,
     withoutTooltip = false,
-    tooltipDelayDuration = 600,
+    tooltipDelay = 600,
     tooltipSideOffset = FLOATING_MENU_SIDE_OFFSET,
     className,
     children,
@@ -148,9 +148,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           {...rootProps}
           className={cn("cn-media-player dark", className)}
         >
-          <Tooltip.Provider delay={tooltipDelayDuration}>
-            {children}
-          </Tooltip.Provider>
+          <Tooltip.Provider delay={tooltipDelay}>{children}</Tooltip.Provider>
           <MediaPlayerHotkeys disabled={disabled} />
           <StatusAnnouncer />
         </Container>
@@ -483,7 +481,7 @@ function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
 
 function MediaPlayerSeekForward(props: MediaPlayerSeekButtonProps) {
   const {
-    seconds = SEEK_STEP_SHORT,
+    seconds = SEEK_STEP_LONG,
     render,
     className,
     children,
@@ -894,6 +892,11 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   );
 }
 
+function toggleLoop(media: { loop: boolean }) {
+  media.loop = !media.loop;
+  return media.loop;
+}
+
 function MediaPlayerLoop(props: ButtonProps) {
   const { render, className, children, onClick, ...loopProps } = props;
 
@@ -903,8 +906,7 @@ function MediaPlayerLoop(props: ButtonProps) {
 
   function onLoopToggle() {
     if (!media || !isMediaSeekCapable(media)) return;
-    media.loop = !media.loop;
-    setIsLooping(media.loop);
+    setIsLooping(toggleLoop(media));
   }
 
   useHotkey({
@@ -914,14 +916,11 @@ function MediaPlayerLoop(props: ButtonProps) {
   });
 
   return (
-    <MediaPlayerTooltip
-      tooltip={isLooping ? "Disable loop" : "Enable loop"}
-      shortcut="R"
-    >
+    <MediaPlayerTooltip tooltip="Loop" shortcut="R">
       <Button
         render={render}
         type="button"
-        aria-label={isLooping ? "Disable loop" : "Enable loop"}
+        aria-label="Loop"
         aria-pressed={isLooping}
         aria-keyshortcuts="r"
         data-slot="media-player-loop"

@@ -1174,10 +1174,6 @@
     @apply w-56;
   }
 
-  .cn-media-player-settings-label {
-    @apply sr-only;
-  }
-
   .cn-media-player-settings-sub-label {
     @apply flex-1;
   }

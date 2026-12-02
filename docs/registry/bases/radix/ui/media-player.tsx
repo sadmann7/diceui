@@ -489,7 +489,7 @@ function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
 
 function MediaPlayerSeekForward(props: MediaPlayerSeekButtonProps) {
   const {
-    seconds = SEEK_STEP_SHORT,
+    seconds = SEEK_STEP_LONG,
     asChild,
     className,
     children,
@@ -887,6 +887,11 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   );
 }
 
+function toggleLoop(media: { loop: boolean }) {
+  media.loop = !media.loop;
+  return media.loop;
+}
+
 function MediaPlayerLoop(props: ButtonProps) {
   const { asChild, className, children, onClick, ...loopProps } = props;
 
@@ -896,8 +901,7 @@ function MediaPlayerLoop(props: ButtonProps) {
 
   function onLoopToggle() {
     if (!media || !isMediaSeekCapable(media)) return;
-    media.loop = !media.loop;
-    setIsLooping(media.loop);
+    setIsLooping(toggleLoop(media));
   }
 
   useHotkey({
@@ -909,13 +913,10 @@ function MediaPlayerLoop(props: ButtonProps) {
   const ButtonPrimitive = asChild ? SlotPrimitive.Slot : Button;
 
   return (
-    <MediaPlayerTooltip
-      tooltip={isLooping ? "Disable loop" : "Enable loop"}
-      shortcut="R"
-    >
+    <MediaPlayerTooltip tooltip="Loop" shortcut="R">
       <ButtonPrimitive
         type="button"
-        aria-label={isLooping ? "Disable loop" : "Enable loop"}
+        aria-label="Loop"
         aria-pressed={isLooping}
         aria-keyshortcuts="r"
         data-slot="media-player-loop"
