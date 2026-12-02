@@ -43,6 +43,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       onItemsFilter,
       onMentionAdd,
       onMentionsChange,
+      onMentionsRemove,
       onOpenChange,
       onValueChange,
       open,
@@ -172,10 +173,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         if (currentPosition === null) return false;
 
         const value = element.value;
-        const lastTriggerIndex =
-          currentPosition > 0
-            ? value.lastIndexOf(trigger, currentPosition - 1)
-            : -1;
+        const lastTriggerIndex = value.lastIndexOf(trigger, currentPosition);
 
         if (lastTriggerIndex === -1) {
           if (open) {
@@ -302,31 +300,32 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         let nextMentions = mentions;
 
         if (newValue !== prevValue) {
-          const { start, end, delta } = getEditRange(
+          const { end, delta } = getEditRange(
             prevValue,
             newValue,
             cursorPosition,
           );
-          const synced = syncMentionsForEdit(mentions, start, end, delta);
-          nextMentions = synced.mentions;
+          nextMentions = mentions.map((mention) =>
+            mention.start >= end
+              ? {
+                  ...mention,
+                  start: mention.start + delta,
+                  end: mention.end + delta,
+                }
+              : mention,
+          );
           onMentionsChange(nextMentions);
-
-          if (synced.removed.length > 0) {
-            onValueChange?.(removeMentionValues(contextValue, synced.removed));
-          }
         }
 
         onInputValueChange?.(newValue);
         onMentionUpdate(input, null, nextMentions);
       },
       [
-        contextValue,
         onInputValueChange,
         inputValue,
         mentions,
         onMentionsChange,
         onMentionUpdate,
-        onValueChange,
         disabled,
         readonly,
       ],
@@ -337,6 +336,44 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         onMentionUpdate(event.currentTarget);
       },
       [onMentionUpdate],
+    );
+
+    const onCut = React.useCallback(
+      (event: React.ClipboardEvent<InputElement>) => {
+        if (disabled || readonly) return;
+
+        const input = event.currentTarget;
+        const cursorPosition = input.selectionStart ?? 0;
+        const selectionEnd = input.selectionEnd ?? cursorPosition;
+        const hasSelection = cursorPosition !== selectionEnd;
+
+        if (!hasSelection) return;
+
+        const affectedMentions = mentions.filter(
+          (m) =>
+            (m.start >= cursorPosition && m.start < selectionEnd) ||
+            (m.end > cursorPosition && m.end <= selectionEnd),
+        );
+
+        if (affectedMentions.length > 0) {
+          // The browser copies to the clipboard; the state updates after the cut.
+          requestAnimationFrame(() => {
+            const remainingValues = contextValue.filter(
+              (v) => !affectedMentions.some((m) => m.value === v),
+            );
+            onValueChange?.(remainingValues);
+            onMentionsRemove(affectedMentions);
+          });
+        }
+      },
+      [
+        disabled,
+        readonly,
+        mentions,
+        contextValue,
+        onValueChange,
+        onMentionsRemove,
+      ],
     );
 
     const onFocus = React.useCallback(
@@ -423,9 +460,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
 
         if (
           (event.key === "Backspace" || event.key === "Delete") &&
-          hasSelection &&
-          !disabled &&
-          !readonly
+          hasSelection
         ) {
           const newValue =
             input.value.slice(0, cursorPosition) +
@@ -452,49 +487,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           }
         }
 
-        if (
-          event.key === "Delete" &&
-          !open &&
-          !hasSelection &&
-          !disabled &&
-          !readonly
-        ) {
-          const mentionAtCursor = mentions.find(
-            (m) => cursorPosition >= m.start && cursorPosition < m.end,
-          );
-
-          if (mentionAtCursor) {
-            event.preventDefault();
-            const hasTrailingSpace = input.value[mentionAtCursor.end] === " ";
-            const deleteStart = mentionAtCursor.start;
-            const deleteEnd = mentionAtCursor.end + (hasTrailingSpace ? 1 : 0);
-            const newValue =
-              input.value.slice(0, deleteStart) + input.value.slice(deleteEnd);
-
-            input.value = newValue;
-            onInputValueChange?.(newValue);
-
-            const { mentions: nextMentions, removed } = syncMentionsForEdit(
-              mentions,
-              deleteStart,
-              deleteEnd,
-              -(deleteEnd - deleteStart),
-            );
-            onMentionsChange(nextMentions);
-            onValueChange?.(removeMentionValues(contextValue, removed));
-
-            input.setSelectionRange(deleteStart, deleteStart);
-            return;
-          }
-        }
-
-        if (
-          event.key === "Backspace" &&
-          !open &&
-          !hasSelection &&
-          !disabled &&
-          !readonly
-        ) {
+        if (event.key === "Backspace" && !open && !hasSelection) {
           const isCtrlOrCmd = event.metaKey || event.ctrlKey;
 
           const mentionBeforeCursor = mentions.find((m) => {
@@ -594,10 +587,10 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           const value = highlightedItem.value;
           if (!value) return;
 
-          const lastTriggerIndex =
-            cursorPosition > 0
-              ? input.value.lastIndexOf(trigger, cursorPosition - 1)
-              : -1;
+          const lastTriggerIndex = input.value.lastIndexOf(
+            trigger,
+            cursorPosition,
+          );
 
           if (lastTriggerIndex !== -1) {
             onMentionAdd(value, lastTriggerIndex);
@@ -693,25 +686,24 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           if (mentionAtCursor) {
             event.preventDefault();
             const hasTrailingSpace = input.value[mentionAtCursor.end] === " ";
-            const deleteStart = mentionAtCursor.start;
-            const deleteEnd = mentionAtCursor.end + (hasTrailingSpace ? 1 : 0);
 
             const newValue =
-              input.value.slice(0, deleteStart) + input.value.slice(deleteEnd);
+              input.value.slice(0, mentionAtCursor.start) +
+              input.value.slice(
+                mentionAtCursor.end + (hasTrailingSpace ? 1 : 0),
+              );
 
             input.value = newValue;
             onInputValueChange?.(newValue);
 
-            const { mentions: nextMentions, removed } = syncMentionsForEdit(
-              mentions,
-              deleteStart,
-              deleteEnd,
-              -(deleteEnd - deleteStart),
+            const remainingValues = contextValue.filter(
+              (v) => v !== mentionAtCursor.value,
             );
-            onMentionsChange(nextMentions);
-            onValueChange?.(removeMentionValues(contextValue, removed));
+            onValueChange?.(remainingValues);
+            onMentionsRemove([mentionAtCursor]);
 
-            input.setSelectionRange(deleteStart, deleteStart);
+            const newPosition = mentionAtCursor.start;
+            input.setSelectionRange(newPosition, newPosition);
           }
         }
       },
@@ -722,7 +714,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         contextValue,
         onValueChange,
         onInputValueChange,
-        onMentionsChange,
+        onMentionsRemove,
       ],
     );
 
@@ -822,6 +814,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
 
           const items = getEnabledItems();
           const newMentions: Mention[] = [];
+          const newValues = [...contextValue];
 
           const trailingSpaces = pastedText.match(/\s+$/)?.[0] ?? "";
 
@@ -890,6 +883,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
                   remainingText +
                   (shouldAddTrailingSpaces ? trailingSpaces : "");
 
+                newValues.push(mentionItem.value);
                 newMentions.push({
                   value: mentionItem.value,
                   start: mentionStartPosition,
@@ -911,24 +905,12 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
             newText +
             inputElement.value.slice(selectionEnd);
 
-          const delta = newText.length - (selectionEnd - cursorPosition);
-          const { mentions: nextMentions, removed } = syncMentionsForEdit(
-            mentions,
-            cursorPosition,
-            selectionEnd,
-            delta,
-            newMentions,
-          );
-
           inputElement.value = finalValue;
           onInputValueChange(finalValue);
-          onMentionsChange(nextMentions);
 
-          if (removed.length > 0 || newMentions.length > 0) {
-            onValueChange([
-              ...removeMentionValues(contextValue, removed),
-              ...newMentions.map((mention) => mention.value),
-            ]);
+          if (newMentions.length > 0) {
+            onValueChange(newValues);
+            onMentionsChange((prev) => [...prev, ...newMentions]);
           }
 
           const newCursorPosition = cursorPosition + newText.length;
@@ -945,7 +927,6 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         contextValue,
         onValueChange,
         getEnabledItems,
-        mentions,
         onMentionsChange,
         onIsPastingChange,
         disabled,
@@ -978,6 +959,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           )}
           onChange={composeEventHandlers(props.onChange, onChange)}
           onClick={composeEventHandlers(props.onClick, onClick)}
+          onCut={composeEventHandlers(props.onCut, onCut)}
           onFocus={composeEventHandlers(props.onFocus, onFocus)}
           onKeyDown={composeEventHandlers(props.onKeyDown, onKeyDown)}
           onPaste={composeEventHandlers(props.onPaste, onPaste)}

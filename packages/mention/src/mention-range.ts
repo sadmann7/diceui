@@ -118,4 +118,3 @@ function removeMentionValues(
 }
 
 export { getEditRange, removeMentionValues, syncMentionsForEdit };
-export type { EditRange };

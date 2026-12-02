@@ -73,6 +73,7 @@ interface MentionContextValue {
   mentions: Mention[];
   onMentionsChange: React.Dispatch<React.SetStateAction<Mention[]>>;
   onMentionAdd: (value: string, triggerIndex: number) => void;
+  onMentionsRemove: (mentionsToRemove: Mention[]) => void;
   isPasting: boolean;
   onIsPastingChange: (isPasting: boolean) => void;
   dir: Direction;
@@ -328,6 +329,36 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       [trigger, setInputValue, setValue, setOpen, getEnabledItems, filterStore],
     );
 
+    const onMentionsRemove = React.useCallback(
+      (mentionsToRemove: Mention[]) => {
+        setMentions((prev) => {
+          const removed = [...mentionsToRemove].sort(
+            (a, b) => a.start - b.start,
+          );
+
+          const newMentions = prev
+            .filter((mention) => {
+              const isRemoved = removed.some((m) => m.value === mention.value);
+              return !isRemoved;
+            })
+            .map((mention) => {
+              const shift = removed
+                .filter((r) => r.start < mention.start)
+                .reduce((acc, r) => acc + (r.end - r.start + 1), 0);
+
+              return {
+                ...mention,
+                start: mention.start - shift,
+                end: mention.end - shift,
+              };
+            });
+
+          return newMentions;
+        });
+      },
+      [],
+    );
+
     return (
       <MentionProvider
         open={open}
@@ -352,6 +383,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         mentions={mentions}
         onMentionsChange={setMentions}
         onMentionAdd={onMentionAdd}
+        onMentionsRemove={onMentionsRemove}
         isPasting={isPasting}
         onIsPastingChange={setIsPasting}
         dir={dir}
