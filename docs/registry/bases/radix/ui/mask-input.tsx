@@ -918,6 +918,7 @@ function MaskInput(props: MaskInputProps) {
     onBlur: onBlurProp,
     onFocus: onFocusProp,
     onKeyDown: onKeyDownProp,
+    onChange: onChangeProp,
     onPaste: onPasteProp,
     onCompositionStart: onCompositionStartProp,
     onCompositionEnd: onCompositionEndProp,
@@ -1240,6 +1241,14 @@ function MaskInput(props: MaskInputProps) {
       value,
       displayValue,
     ],
+  );
+
+  const onChange = React.useCallback(
+    (event: React.ChangeEvent<InputElement>) => {
+      onValueChange(event);
+      onChangeProp?.(event);
+    },
+    [onValueChange, onChangeProp],
   );
 
   const onFocus = React.useCallback(
@@ -1691,7 +1700,7 @@ function MaskInput(props: MaskInputProps) {
       onBlur={onBlur}
       onKeyDown={onKeyDown}
       onPaste={onPaste}
-      onChange={onValueChange}
+      onChange={onChange}
       onCompositionStart={onCompositionStart}
       onCompositionEnd={onCompositionEnd}
     />
