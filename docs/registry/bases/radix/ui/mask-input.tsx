@@ -168,6 +168,75 @@ function isCurrencyMask(opts: {
   );
 }
 
+function isSlashDateMask(
+  mask: MaskPatternKey | MaskPattern | undefined,
+): mask is "date" | "creditCardExpiry" {
+  return mask === "date" || mask === "creditCardExpiry";
+}
+
+function isSlashBoundaryLength(
+  length: number,
+  mask: "date" | "creditCardExpiry",
+): boolean {
+  return length === 2 || (mask === "date" && length === 4);
+}
+
+function countSlashes(value: string): number {
+  let count = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === "/") count++;
+  }
+  return count;
+}
+
+function normalizeSlashDateInput(opts: {
+  value: string;
+  mask: "date" | "creditCardExpiry";
+  padSingleDigit: boolean;
+}): {
+  unmasked: string;
+  hasTrailingSlash: boolean;
+} {
+  const { value, mask, padSingleDigit } = opts;
+  const segments = value.split("/");
+  let unmasked = "";
+
+  for (let i = 0; i < segments.length; i++) {
+    const digits = (segments[i] ?? "").replace(REGEX_CACHE.nonDigits, "");
+    if (!digits) continue;
+
+    const isFollowedBySlash = i < segments.length - 1;
+    const isPadPosition =
+      unmasked.length === 0 || (mask === "date" && unmasked.length === 2);
+
+    if (
+      padSingleDigit &&
+      isFollowedBySlash &&
+      isPadPosition &&
+      digits.length === 1 &&
+      digits !== "0"
+    ) {
+      unmasked += `0${digits}`;
+    } else {
+      unmasked += digits;
+    }
+  }
+
+  const lastSegmentDigits = (segments[segments.length - 1] ?? "").replace(
+    REGEX_CACHE.nonDigits,
+    "",
+  );
+  const hasTrailingSlash =
+    segments.length > 1 &&
+    lastSegmentDigits === "" &&
+    isSlashBoundaryLength(unmasked.length, mask);
+
+  return {
+    unmasked,
+    hasTrailingSlash,
+  };
+}
+
 interface TransformOptions {
   currency?: string;
   locale?: string;
@@ -877,6 +946,9 @@ function MaskInput(props: MaskInputProps) {
   const [focused, setFocused] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
+  const [trailingSlashUnmasked, setTrailingSlashUnmasked] = React.useState<
+    string | null
+  >(null);
 
   const isControlled = valueProp !== undefined;
   const value = isControlled ? valueProp : internalValue;
@@ -910,20 +982,47 @@ function MaskInput(props: MaskInputProps) {
     return placeholder;
   }, [placeholder, maskPlaceholder, focused, withoutMask]);
 
-  const displayValue = React.useMemo(() => {
-    if (withoutMask || !maskPattern || !value) return value ?? "";
-    const unmasked = getUnmaskedValue({
+  const unmaskedDisplayValue = React.useMemo(() => {
+    if (withoutMask || !maskPattern || !value) return "";
+    return getUnmaskedValue({
       value,
       transform: maskPattern.transform,
       ...transformOpts,
     });
-    return applyMask({
-      value: unmasked,
+  }, [value, maskPattern, withoutMask, transformOpts]);
+
+  if (
+    trailingSlashUnmasked !== null &&
+    (!isSlashDateMask(mask) || unmaskedDisplayValue !== trailingSlashUnmasked)
+  ) {
+    setTrailingSlashUnmasked(null);
+  }
+
+  const displayValue = React.useMemo(() => {
+    if (withoutMask || !maskPattern || !value) return value ?? "";
+    const masked = applyMask({
+      value: unmaskedDisplayValue,
       pattern: maskPattern.pattern,
       ...transformOpts,
       mask,
     });
-  }, [value, maskPattern, withoutMask, transformOpts, mask]);
+    if (
+      isSlashDateMask(mask) &&
+      isSlashBoundaryLength(unmaskedDisplayValue.length, mask) &&
+      (value.endsWith("/") || trailingSlashUnmasked === unmaskedDisplayValue)
+    ) {
+      return `${masked}/`;
+    }
+    return masked;
+  }, [
+    value,
+    unmaskedDisplayValue,
+    maskPattern,
+    withoutMask,
+    transformOpts,
+    mask,
+    trailingSlashUnmasked,
+  ]);
 
   const tokenCount = React.useMemo(() => {
     if (!maskPattern || CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern))
@@ -1008,17 +1107,44 @@ function MaskInput(props: MaskInputProps) {
       }
 
       if (maskPattern) {
-        unmaskedValue = getUnmaskedValue({
-          value: inputValue,
-          transform: maskPattern.transform,
-          ...transformOpts,
-        });
-        newValue = applyMask({
+        let hasTrailingSlash = false;
+
+        if (isSlashDateMask(mask)) {
+          const nativeEvent = event.nativeEvent;
+          const insertedText =
+            "data" in nativeEvent && typeof nativeEvent.data === "string"
+              ? nativeEvent.data
+              : undefined;
+          const isSlashInserted =
+            Boolean(insertedText?.includes("/")) ||
+            countSlashes(inputValue) > countSlashes(displayValue);
+          const cursorPosition =
+            event.currentTarget instanceof HTMLInputElement
+              ? (event.currentTarget.selectionStart ?? inputValue.length)
+              : inputValue.length;
+          const isAtEnd = cursorPosition === inputValue.length;
+          const normalized = normalizeSlashDateInput({
+            value: inputValue,
+            mask,
+            padSingleDigit: isSlashInserted && isAtEnd,
+          });
+          unmaskedValue = normalized.unmasked;
+          hasTrailingSlash = normalized.hasTrailingSlash;
+        } else {
+          unmaskedValue = getUnmaskedValue({
+            value: inputValue,
+            transform: maskPattern.transform,
+            ...transformOpts,
+          });
+        }
+
+        const masked = applyMask({
           value: unmaskedValue,
           pattern: maskPattern.pattern,
           ...transformOpts,
           mask,
         });
+        newValue = hasTrailingSlash ? `${masked}/` : masked;
 
         if (newValue !== inputValue) {
           const inputElement = event.currentTarget;
@@ -1060,6 +1186,10 @@ function MaskInput(props: MaskInputProps) {
               oldValue: inputValue,
               previousUnmasked,
             });
+
+            if (hasTrailingSlash && oldCursorPosition >= inputValue.length) {
+              newCursorPosition = newValue.length;
+            }
           }
 
           if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
@@ -1082,6 +1212,8 @@ function MaskInput(props: MaskInputProps) {
 
           inputElement.setSelectionRange(newCursorPosition, newCursorPosition);
         }
+
+        setTrailingSlashUnmasked(hasTrailingSlash ? unmaskedValue : null);
       }
 
       if (!isControlled) {
@@ -1106,6 +1238,7 @@ function MaskInput(props: MaskInputProps) {
       transformOpts,
       mask,
       value,
+      displayValue,
     ],
   );
 
@@ -1180,18 +1313,37 @@ function MaskInput(props: MaskInputProps) {
         return;
       }
 
-      const unmasked = getUnmaskedValue({
-        value: inputValue,
-        transform: maskPattern.transform,
-        ...transformOpts,
-      });
-      const masked = applyMask({
+      let unmasked: string;
+      let hasTrailingSlash = false;
+
+      if (isSlashDateMask(mask)) {
+        const isAtEnd =
+          (inputElement.selectionStart ?? inputValue.length) ===
+          inputValue.length;
+        const normalized = normalizeSlashDateInput({
+          value: inputValue,
+          mask,
+          padSingleDigit: isAtEnd && event.data.includes("/"),
+        });
+        unmasked = normalized.unmasked;
+        hasTrailingSlash = normalized.hasTrailingSlash;
+      } else {
+        unmasked = getUnmaskedValue({
+          value: inputValue,
+          transform: maskPattern.transform,
+          ...transformOpts,
+        });
+      }
+
+      const maskedValue = applyMask({
         value: unmasked,
         pattern: maskPattern.pattern,
         ...transformOpts,
         mask,
       });
+      const masked = hasTrailingSlash ? `${maskedValue}/` : maskedValue;
 
+      setTrailingSlashUnmasked(hasTrailingSlash ? unmasked : null);
       if (!isControlled) setInternalValue(masked);
       if (shouldValidate("change")) onInputValidate(unmasked);
       onValueChangeProp?.(masked, unmasked);
@@ -1235,17 +1387,32 @@ function MaskInput(props: MaskInputProps) {
       const afterSelection = currentValue.slice(selectionEnd);
       const newInputValue = beforeSelection + pastedData + afterSelection;
 
-      const unmasked = getUnmaskedValue({
-        value: newInputValue,
-        transform: maskPattern.transform,
-        ...transformOpts,
-      });
-      const newMaskedValue = applyMask({
+      let unmasked: string;
+      let hasTrailingSlash = false;
+
+      if (isSlashDateMask(mask)) {
+        const normalized = normalizeSlashDateInput({
+          value: newInputValue,
+          mask,
+          padSingleDigit: afterSelection === "" && pastedData.includes("/"),
+        });
+        unmasked = normalized.unmasked;
+        hasTrailingSlash = normalized.hasTrailingSlash;
+      } else {
+        unmasked = getUnmaskedValue({
+          value: newInputValue,
+          transform: maskPattern.transform,
+          ...transformOpts,
+        });
+      }
+
+      const masked = applyMask({
         value: unmasked,
         pattern: maskPattern.pattern,
         ...transformOpts,
         mask,
       });
+      const newMaskedValue = hasTrailingSlash ? `${masked}/` : masked;
 
       target.value = newMaskedValue;
 
@@ -1267,30 +1434,33 @@ function MaskInput(props: MaskInputProps) {
       }
 
       let newCursorPosition = newMaskedValue.length;
-      try {
-        const unmaskedCount = unmasked.length;
-        let position = 0;
-        let count = 0;
+      if (!hasTrailingSlash) {
+        try {
+          const unmaskedCount = unmasked.length;
+          let position = 0;
+          let count = 0;
 
-        for (
-          let i = 0;
-          i < maskPattern.pattern.length && i < newMaskedValue.length;
-          i++
-        ) {
-          if (maskPattern.pattern[i] === "#") {
-            count++;
-            if (count <= unmaskedCount) {
-              position = i + 1;
+          for (
+            let i = 0;
+            i < maskPattern.pattern.length && i < newMaskedValue.length;
+            i++
+          ) {
+            if (maskPattern.pattern[i] === "#") {
+              count++;
+              if (count <= unmaskedCount) {
+                position = i + 1;
+              }
             }
           }
+          newCursorPosition = position;
+        } catch {
+          // fallback to end.
         }
-        newCursorPosition = position;
-      } catch {
-        // fallback to end.
       }
 
       target.setSelectionRange(newCursorPosition, newCursorPosition);
 
+      setTrailingSlashUnmasked(hasTrailingSlash ? unmasked : null);
       if (!isControlled) setInternalValue(newMaskedValue);
       if (shouldValidate("change")) onInputValidate(unmasked);
       onValueChangeProp?.(newMaskedValue, unmasked);
@@ -1344,6 +1514,26 @@ function MaskInput(props: MaskInputProps) {
           if (charBeforeCursor) {
             event.preventDefault();
 
+            if (
+              isSlashDateMask(mask) &&
+              charBeforeCursor === "/" &&
+              cursorPosition === currentValue.length
+            ) {
+              const nextMasked = currentValue.slice(0, -1);
+              const currentUnmasked = getUnmaskedValue({
+                value: nextMasked,
+                transform: maskPattern.transform,
+                ...transformOpts,
+              });
+              target.value = nextMasked;
+              target.setSelectionRange(cursorPosition - 1, cursorPosition - 1);
+
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
+              onValueChangeProp?.(nextMasked, currentUnmasked);
+              return;
+            }
+
             const unmaskedIndex = toUnmaskedIndex({
               masked: currentValue,
               pattern: maskPattern.pattern,
@@ -1375,6 +1565,8 @@ function MaskInput(props: MaskInputProps) {
 
               target.setSelectionRange(nextCaret, nextCaret);
 
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, nextUnmasked);
             }
             return;
@@ -1441,7 +1633,21 @@ function MaskInput(props: MaskInputProps) {
 
               target.setSelectionRange(nextCaret, nextCaret);
 
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, nextUnmasked);
+            } else if (
+              isSlashDateMask(mask) &&
+              charAtCursor === "/" &&
+              cursorPosition === currentValue.length - 1
+            ) {
+              const nextMasked = currentValue.slice(0, -1);
+              target.value = nextMasked;
+              target.setSelectionRange(cursorPosition, cursorPosition);
+
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
+              onValueChangeProp?.(nextMasked, currentUnmasked);
             }
             return;
           }
@@ -1450,6 +1656,7 @@ function MaskInput(props: MaskInputProps) {
     },
     [
       maskPattern,
+      isControlled,
       onKeyDownProp,
       onValueChangeProp,
       transformOpts,
