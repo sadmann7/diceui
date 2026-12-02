@@ -517,6 +517,17 @@ describe("Mention", () => {
       expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
     });
 
+    test("drops a cut mention and keeps later highlighters synced", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
+
+      input.setSelectionRange(0, 10);
+      await userEvent.cut();
+
+      expect(input.value).toBe("hi @heelflip ");
+      expect(getTags()).toEqual(["@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    });
+
     test("keeps highlighters synced when pasting a mention before another one", async () => {
       const onValueChange = vi.fn();
       const { container } = renderMention({ onValueChange });
