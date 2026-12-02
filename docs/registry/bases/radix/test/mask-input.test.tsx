@@ -1710,4 +1710,123 @@ describe("MaskInput", () => {
       expect(input).toHaveValue("1");
     });
   });
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])("Overwrite in a filled mask (%s)", (_baseName, MaskInputComponent) => {
+    test("replaces existing characters in a phone mask", async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          onValueChange={onValueChange}
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(1, 1);
+
+      await user.keyboard("987");
+      expect(input).toHaveValue("(987) 456-7890");
+      expect(input.selectionStart).toBe(4);
+      expect(onValueChange).toHaveBeenLastCalledWith(
+        "(987) 456-7890",
+        "9874567890",
+      );
+    });
+
+    test("types across literals in a date mask", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <MaskInputComponent
+          mask="date"
+          defaultValue="12252023"
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(0, 0);
+
+      await user.keyboard("04151999");
+      expect(input).toHaveValue("04/15/1999");
+      expect(input.selectionStart).toBe(10);
+    });
+
+    test("ignores an invalid character", async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          onValueChange={onValueChange}
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(1, 1);
+
+      await user.keyboard("a");
+      expect(input).toHaveValue("(123) 456-7890");
+      expect(input.selectionStart).toBe(1);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("replaces characters in a controlled input", async () => {
+      const user = userEvent.setup();
+
+      function ControlledInput() {
+        const [value, setValue] = React.useState("(123) 456-7890");
+        return (
+          <MaskInputComponent
+            mask="phone"
+            value={value}
+            onValueChange={setValue}
+            data-testid="mask-input"
+          />
+        );
+      }
+
+      render(<ControlledInput />);
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(10, 10);
+
+      await user.keyboard("0000");
+      expect(input).toHaveValue("(123) 456-0000");
+      expect(input.selectionStart).toBe(14);
+    });
+
+    test("does not change a read-only input", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          readOnly
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(1, 1);
+
+      await user.keyboard("9");
+      expect(input).toHaveValue("(123) 456-7890");
+    });
+  });
 });

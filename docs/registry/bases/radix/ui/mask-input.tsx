@@ -918,6 +918,7 @@ function MaskInput(props: MaskInputProps) {
     onBlur: onBlurProp,
     onFocus: onFocusProp,
     onKeyDown: onKeyDownProp,
+    onBeforeInput: onBeforeInputProp,
     onPaste: onPasteProp,
     onCompositionStart: onCompositionStartProp,
     onCompositionEnd: onCompositionEndProp,
@@ -1478,6 +1479,86 @@ function MaskInput(props: MaskInputProps) {
     ],
   );
 
+  const onOverwrite = React.useCallback(
+    (target: HTMLInputElement, char: string) => {
+      if (withoutMask || !maskPattern || !tokenCount || mask === "ipv4") {
+        return false;
+      }
+      if (readOnly || disabled || composing || char.length !== 1) return false;
+
+      const caret = target.selectionStart ?? 0;
+      if (caret !== target.selectionEnd) return false;
+
+      const currentUnmasked = getUnmaskedValue({
+        value: target.value,
+        transform: maskPattern.transform,
+        ...transformOpts,
+      });
+      const unmaskedIndex = toUnmaskedIndex({
+        masked: target.value,
+        pattern: maskPattern.pattern,
+        caret,
+      });
+      if (currentUnmasked.length < tokenCount || unmaskedIndex >= tokenCount) {
+        return false;
+      }
+
+      const nextUnmasked = getUnmaskedValue({
+        value:
+          currentUnmasked.slice(0, unmaskedIndex) +
+          char +
+          currentUnmasked.slice(unmaskedIndex + 1),
+        transform: maskPattern.transform,
+        ...transformOpts,
+      });
+      if (nextUnmasked.length < tokenCount) return false;
+
+      const nextMasked = applyMask({
+        value: nextUnmasked,
+        pattern: maskPattern.pattern,
+        ...transformOpts,
+        mask,
+      });
+      const nextCaret = fromUnmaskedIndex({
+        masked: nextMasked,
+        pattern: maskPattern.pattern,
+        unmaskedIndex: unmaskedIndex + 1,
+      });
+
+      target.value = nextMasked;
+      target.setSelectionRange(nextCaret, nextCaret);
+
+      if (!isControlled) setInternalValue(nextMasked);
+      if (shouldValidate("change")) onInputValidate(nextUnmasked);
+      onValueChangeProp?.(nextMasked, nextUnmasked);
+      return true;
+    },
+    [
+      withoutMask,
+      maskPattern,
+      tokenCount,
+      mask,
+      readOnly,
+      disabled,
+      composing,
+      transformOpts,
+      isControlled,
+      shouldValidate,
+      onInputValidate,
+      onValueChangeProp,
+    ],
+  );
+
+  const onBeforeInput = React.useCallback(
+    (event: React.InputEvent<InputElement>) => {
+      onBeforeInputProp?.(event);
+      if (event.defaultPrevented) return;
+
+      if (onOverwrite(event.currentTarget, event.data)) event.preventDefault();
+    },
+    [onBeforeInputProp, onOverwrite],
+  );
+
   const onKeyDown = React.useCallback(
     (event: React.KeyboardEvent<InputElement>) => {
       onKeyDownProp?.(event);
@@ -1486,6 +1567,11 @@ function MaskInput(props: MaskInputProps) {
       if (withoutMask || !maskPattern) return;
 
       if (mask === "ipv4") return;
+
+      if (event.key.length === 1 && !(event.ctrlKey || event.metaKey)) {
+        if (onOverwrite(event.currentTarget, event.key)) event.preventDefault();
+        return;
+      }
 
       if (event.key === "Backspace") {
         const target = event.target as InputElement;
@@ -1658,6 +1744,7 @@ function MaskInput(props: MaskInputProps) {
       maskPattern,
       isControlled,
       onKeyDownProp,
+      onOverwrite,
       onValueChangeProp,
       transformOpts,
       mask,
@@ -1690,6 +1777,7 @@ function MaskInput(props: MaskInputProps) {
       onFocus={onFocus}
       onBlur={onBlur}
       onKeyDown={onKeyDown}
+      onBeforeInput={onBeforeInput}
       onPaste={onPaste}
       onChange={onValueChange}
       onCompositionStart={onCompositionStart}
