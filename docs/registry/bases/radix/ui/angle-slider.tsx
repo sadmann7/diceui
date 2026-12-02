@@ -653,6 +653,7 @@ function AngleSliderRange(props: React.ComponentProps<"path">) {
   const min = useStore((state) => state.min);
   const max = useStore((state) => state.max);
   const disabled = useStore((state) => state.disabled);
+  const inverted = useStore((state) => state.inverted);
   const size = useStore((state) => state.size);
   const thickness = useStore((state) => state.thickness);
   const startAngle = useStore((state) => state.startAngle);
@@ -671,10 +672,13 @@ function AngleSliderRange(props: React.ComponentProps<"path">) {
 
   if (rangeStart === rangeEnd || max <= min) return null;
 
-  const rangeStartPercent = clamp((rangeStart - min) / (max - min), [0, 1]);
-  const rangeEndPercent = clamp((rangeEnd - min) / (max - min), [0, 1]);
+  const valueStartPercent = clamp((rangeStart - min) / (max - min), [0, 1]);
+  const valueEndPercent = clamp((rangeEnd - min) / (max - min), [0, 1]);
 
-  if (rangeStartPercent === rangeEndPercent) return null;
+  if (valueStartPercent === valueEndPercent) return null;
+
+  const rangeStartPercent = inverted ? 1 - valueEndPercent : valueStartPercent;
+  const rangeEndPercent = inverted ? 1 - valueStartPercent : valueEndPercent;
 
   const totalAngle = (endAngle - startAngle + 360) % 360 || 360;
   const rangeStartAngle = startAngle + rangeStartPercent * totalAngle;

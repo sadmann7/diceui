@@ -32,8 +32,8 @@ describe.each(bases)("AngleSlider (%s)", (_baseName, Parts) => {
 
     const thumb = screen.getByRole("slider");
     expect(thumb).toHaveAttribute("aria-valuenow", "180");
-    expect(getRangePath(container)?.getAttribute("d")).toMatch(
-      /^M 80 20 A 60 60 0 0 1 80 140$/,
+    expect(getRangePath(container)?.getAttribute("d")).toBe(
+      "M 80 20 A 60 60 0 0 1 80 140",
     );
 
     fireEvent.focus(thumb);
@@ -106,5 +106,25 @@ describe.each(bases)("AngleSlider (%s)", (_baseName, Parts) => {
     expect(d.match(/ A /g)).toHaveLength(1);
     expect(d).toContain("A 60 60 0 1 1");
     expect(d).not.toContain("Z");
+  });
+
+  test("draws the range between the thumb and min when inverted", () => {
+    const { container } = render(
+      <Parts.AngleSlider defaultValue={[90]} min={0} max={360} inverted>
+        <Parts.AngleSliderTrack>
+          <Parts.AngleSliderRange />
+        </Parts.AngleSliderTrack>
+        <Parts.AngleSliderThumb />
+      </Parts.AngleSlider>,
+    );
+
+    const d = getRangePath(container)?.getAttribute("d") ?? "";
+    const match =
+      /^M ([\d.-]+) ([\d.-]+) A 60 60 0 0 1 ([\d.-]+) ([\d.-]+)$/.exec(d);
+    expect(match).not.toBeNull();
+    expect(Number(match?.[1])).toBeCloseTo(20, 5);
+    expect(Number(match?.[2])).toBeCloseTo(80, 5);
+    expect(Number(match?.[3])).toBeCloseTo(80, 5);
+    expect(Number(match?.[4])).toBeCloseTo(20, 5);
   });
 });
