@@ -374,4 +374,123 @@ describe("Mention", () => {
     expect(input.value).toBe("@kickflip  and then @heelflip ");
     expect(onValueChange).toHaveBeenLastCalledWith(["kickflip", "heelflip"]);
   });
+
+  describe("highlighter sync", () => {
+    function getInput() {
+      const input = screen.getByPlaceholderText(placeholder);
+
+      if (!(input instanceof HTMLInputElement)) {
+        throw new Error("Input element not found");
+      }
+
+      return input;
+    }
+
+    async function addMention(
+      input: HTMLInputElement,
+      text: string,
+      option: string,
+    ) {
+      await userEvent.type(input, text);
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole("option", { name: option }));
+      });
+    }
+
+    async function renderTwoMentions(between: string, second = "Heelflip") {
+      const onValueChange = vi.fn();
+      const { container } = renderMention({ onValueChange });
+      const input = getInput();
+
+      await addMention(input, "@kickflip", "Kickflip");
+      await addMention(input, `${between}@${second.toLowerCase()}`, second);
+
+      function getTags() {
+        return Array.from(container.querySelectorAll("[data-tag]")).map(
+          (node) => node.textContent,
+        );
+      }
+
+      return { input, onValueChange, getTags };
+    }
+
+    test("keeps highlighters synced while backspacing between two mentions", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
+
+      expect(input.value).toBe("@kickflip hi @heelflip ");
+      expect(getTags()).toEqual(["@kickflip", "@heelflip"]);
+
+      input.setSelectionRange(13, 13);
+
+      for (const value of [
+        "@kickflip hi@heelflip ",
+        "@kickflip h@heelflip ",
+        "@kickflip @heelflip ",
+        "@kickflip@heelflip ",
+      ]) {
+        await userEvent.keyboard("{Backspace}");
+        expect(input.value).toBe(value);
+        expect(getTags()).toEqual(["@kickflip", "@heelflip"]);
+      }
+
+      await userEvent.keyboard("{Backspace}");
+      expect(input.value).toBe("@heelflip ");
+      expect(getTags()).toEqual(["@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    });
+
+    test("keeps highlighters synced when deleting a selection across a mention", async () => {
+      const { input, onValueChange, getTags } =
+        await renderTwoMentions("hello ");
+
+      expect(input.value).toBe("@kickflip hello @heelflip ");
+
+      input.setSelectionRange(0, 15);
+      fireEvent.keyDown(input, { key: "Backspace" });
+
+      expect(input.value).toBe(" @heelflip ");
+      expect(getTags()).toEqual(["@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    });
+
+    test("keeps the other instance when backspacing one of two duplicate mentions", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions(
+        "and ",
+        "Kickflip",
+      );
+
+      expect(input.value).toBe("@kickflip and @kickflip ");
+      expect(getTags()).toEqual(["@kickflip", "@kickflip"]);
+
+      input.setSelectionRange(9, 9);
+      fireEvent.keyDown(input, { key: "Backspace" });
+
+      expect(input.value).toBe("and @kickflip ");
+      expect(getTags()).toEqual(["@kickflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+    });
+
+    test("keeps highlighters synced when adding a mention before another one", async () => {
+      const { container } = renderMention();
+      const input = getInput();
+
+      await addMention(input, "a @heelflip", "Heelflip");
+      expect(input.value).toBe("a @heelflip ");
+
+      await userEvent.type(input, " @kic", {
+        initialSelectionStart: 1,
+        initialSelectionEnd: 1,
+      });
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+      });
+
+      expect(input.value).toBe("a @kickflip  @heelflip ");
+      expect(
+        Array.from(container.querySelectorAll("[data-tag]")).map(
+          (node) => node.textContent,
+        ),
+      ).toEqual(["@kickflip", "@heelflip"]);
+    });
+  });
 });

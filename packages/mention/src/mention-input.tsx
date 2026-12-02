@@ -7,6 +7,11 @@ import {
 import * as React from "react";
 
 import { MentionHighlighter } from "./mention-highlighter";
+import {
+  getEditRange,
+  removeMentionValues,
+  syncMentionsForEdit,
+} from "./mention-range";
 import { type Mention, useMentionContext } from "./mention-root";
 
 const INPUT_NAME = "MentionInput";
@@ -157,7 +162,11 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
     );
 
     const onMentionUpdate = React.useCallback(
-      (element: InputElement, selectionStart: number | null = null) => {
+      (
+        element: InputElement,
+        selectionStart: number | null = null,
+        currentMentions: Mention[] = mentions,
+      ) => {
         if (disabled || readonly) return false;
 
         const currentPosition = selectionStart ?? element.selectionStart;
@@ -175,7 +184,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           return false;
         }
 
-        const isPartOfExistingMention = mentions.some(
+        const isPartOfExistingMention = currentMentions.some(
           (mention) =>
             mention.start <= lastTriggerIndex && mention.end > lastTriggerIndex,
         );
@@ -227,7 +236,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           firstCharAfterCursor === " " ||
           firstCharAfterCursor === "\n" ||
           firstCharAfterCursor === trigger;
-        const isTextAfterCursorPartOfMention = mentions.some(
+        const isTextAfterCursorPartOfMention = currentMentions.some(
           (mention) =>
             currentPosition >= mention.start && currentPosition < mention.end,
         );
@@ -285,34 +294,36 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         if (disabled || readonly) return;
         const input = event.target;
         const newValue = input.value;
-        const cursorPosition = input.selectionStart ?? 0;
+        const cursorPosition =
+          input.selectionEnd ?? input.selectionStart ?? newValue.length;
         const prevValue = inputValue;
-        const insertedLength = newValue.length - prevValue.length;
+        let nextMentions = mentions;
 
-        if (insertedLength !== 0) {
-          onMentionsChange((prev) =>
-            prev.map((mention) => {
-              if (
-                mention.start >=
-                cursorPosition - (insertedLength > 0 ? insertedLength : 0)
-              ) {
-                return {
-                  ...mention,
-                  start: mention.start + insertedLength,
-                  end: mention.end + insertedLength,
-                };
-              }
-              return mention;
-            }),
+        if (newValue !== prevValue) {
+          const { end, delta } = getEditRange(
+            prevValue,
+            newValue,
+            cursorPosition,
           );
+          nextMentions = mentions.map((mention) =>
+            mention.start >= end
+              ? {
+                  ...mention,
+                  start: mention.start + delta,
+                  end: mention.end + delta,
+                }
+              : mention,
+          );
+          onMentionsChange(nextMentions);
         }
 
         onInputValueChange?.(newValue);
-        onMentionUpdate(input);
+        onMentionUpdate(input, null, nextMentions);
       },
       [
         onInputValueChange,
         inputValue,
+        mentions,
         onMentionsChange,
         onMentionUpdate,
         disabled,
@@ -455,25 +466,23 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
             input.value.slice(0, cursorPosition) +
             input.value.slice(selectionEnd);
 
-          const affectedMentions = mentions.filter(
-            (m) =>
-              (m.start >= cursorPosition && m.start < selectionEnd) ||
-              (m.end > cursorPosition && m.end <= selectionEnd),
+          const { mentions: nextMentions, removed } = syncMentionsForEdit(
+            mentions,
+            cursorPosition,
+            selectionEnd,
+            -(selectionEnd - cursorPosition),
           );
 
-          if (affectedMentions.length > 0) {
+          if (removed.length > 0) {
             event.preventDefault();
 
             input.value = newValue;
             onInputValueChange?.(newValue);
-
-            const remainingValues = contextValue.filter(
-              (v) => !affectedMentions.some((m) => m.value === v),
-            );
-            onValueChange?.(remainingValues);
-            onMentionsRemove(affectedMentions);
+            onMentionsChange(nextMentions);
+            onValueChange?.(removeMentionValues(contextValue, removed));
 
             input.setSelectionRange(cursorPosition, cursorPosition);
+            onMentionUpdate(input, cursorPosition, nextMentions);
             return;
           }
         }
@@ -504,23 +513,26 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
 
             if (isCursorInsideMention || isCtrlOrCmd) {
               event.preventDefault();
+              const deleteStart = mentionBeforeCursor.start;
+              const deleteEnd =
+                mentionBeforeCursor.end + (hasTrailingSpace ? 1 : 0);
               const newValue =
-                input.value.slice(0, mentionBeforeCursor.start) +
-                input.value.slice(
-                  mentionBeforeCursor.end + (hasTrailingSpace ? 1 : 0),
-                );
+                input.value.slice(0, deleteStart) +
+                input.value.slice(deleteEnd);
 
               input.value = newValue;
               onInputValueChange?.(newValue);
 
-              const remainingValues = contextValue.filter(
-                (v) => v !== mentionBeforeCursor.value,
+              const { mentions: nextMentions, removed } = syncMentionsForEdit(
+                mentions,
+                deleteStart,
+                deleteEnd,
+                -(deleteEnd - deleteStart),
               );
-              onValueChange?.(remainingValues);
-              onMentionsRemove([mentionBeforeCursor]);
+              onMentionsChange(nextMentions);
+              onValueChange?.(removeMentionValues(contextValue, removed));
 
-              const newPosition = mentionBeforeCursor.start;
-              input.setSelectionRange(newPosition, newPosition);
+              input.setSelectionRange(deleteStart, deleteStart);
               return;
             }
 
@@ -530,38 +542,21 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
               !isCtrlOrCmd
             ) {
               event.preventDefault();
+              const deleteStart = mentionBeforeCursor.end;
+              const deleteEnd = mentionBeforeCursor.end + 1;
               const newValue =
-                input.value.slice(0, mentionBeforeCursor.end) +
-                input.value.slice(mentionBeforeCursor.end + 1);
+                input.value.slice(0, deleteStart) +
+                input.value.slice(deleteEnd);
 
               input.value = newValue;
               onInputValueChange?.(newValue);
-              input.setSelectionRange(
-                mentionBeforeCursor.end,
-                mentionBeforeCursor.end,
+              onMentionsChange(
+                syncMentionsForEdit(mentions, deleteStart, deleteEnd, -1)
+                  .mentions,
               );
+              input.setSelectionRange(deleteStart, deleteStart);
               return;
             }
-
-            event.preventDefault();
-            const newValue =
-              input.value.slice(0, mentionBeforeCursor.start) +
-              input.value.slice(
-                mentionBeforeCursor.end + (hasTrailingSpace ? 1 : 0),
-              );
-
-            input.value = newValue;
-            onInputValueChange?.(newValue);
-
-            const remainingValues = contextValue.filter(
-              (v) => v !== mentionBeforeCursor.value,
-            );
-            onValueChange?.(remainingValues);
-            onMentionsRemove([mentionBeforeCursor]);
-
-            const newPosition = mentionBeforeCursor.start;
-            input.setSelectionRange(newPosition, newPosition);
-            return;
           }
         }
 
@@ -664,7 +659,8 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         filterStore,
         mentions,
         onMentionAdd,
-        onMentionsRemove,
+        onMentionsChange,
+        onMentionUpdate,
         disabled,
         readonly,
         modal,
@@ -677,8 +673,12 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         if (disabled || readonly) return;
         const input = event.currentTarget;
         const cursorPosition = input.selectionStart ?? 0;
+        const selectionEnd = input.selectionEnd ?? cursorPosition;
 
-        if (event.inputType === "deleteContentBackward") {
+        if (
+          event.inputType === "deleteContentBackward" &&
+          cursorPosition === selectionEnd
+        ) {
           const mentionAtCursor = mentions.find(
             (m) => cursorPosition > m.start && cursorPosition <= m.end,
           );
@@ -686,24 +686,25 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           if (mentionAtCursor) {
             event.preventDefault();
             const hasTrailingSpace = input.value[mentionAtCursor.end] === " ";
+            const deleteStart = mentionAtCursor.start;
+            const deleteEnd = mentionAtCursor.end + (hasTrailingSpace ? 1 : 0);
 
             const newValue =
-              input.value.slice(0, mentionAtCursor.start) +
-              input.value.slice(
-                mentionAtCursor.end + (hasTrailingSpace ? 1 : 0),
-              );
+              input.value.slice(0, deleteStart) + input.value.slice(deleteEnd);
 
             input.value = newValue;
             onInputValueChange?.(newValue);
 
-            const remainingValues = contextValue.filter(
-              (v) => v !== mentionAtCursor.value,
+            const { mentions: nextMentions, removed } = syncMentionsForEdit(
+              mentions,
+              deleteStart,
+              deleteEnd,
+              -(deleteEnd - deleteStart),
             );
-            onValueChange?.(remainingValues);
-            onMentionsRemove([mentionAtCursor]);
+            onMentionsChange(nextMentions);
+            onValueChange?.(removeMentionValues(contextValue, removed));
 
-            const newPosition = mentionAtCursor.start;
-            input.setSelectionRange(newPosition, newPosition);
+            input.setSelectionRange(deleteStart, deleteStart);
           }
         }
       },
@@ -714,7 +715,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         contextValue,
         onValueChange,
         onInputValueChange,
-        onMentionsRemove,
+        onMentionsChange,
       ],
     );
 
