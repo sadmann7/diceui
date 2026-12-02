@@ -32,7 +32,7 @@ const REGEX_CACHE = {
   nonDigits: /\D/g,
   nonAlphaNumeric: /[^A-Z0-9]/gi,
   nonNumericDot: /[^0-9.]/g,
-  nonCurrencyChars: /[^\d.,]/g,
+  canonicalCurrencyDecimal: /^(?:\d+\.\d{0,2}|\.\d{1,2})$/,
   hashPattern: /#/g,
   currencyAtEnd: /\d\s*[^\d\s]+$/,
   percentageChars: /[^\d.]/g,
@@ -167,6 +167,158 @@ function isCurrencyMask(opts: {
     mask === "currency" ||
     Boolean(pattern && (pattern.includes("$") || pattern.includes("€")))
   );
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function countChar(value: string, char: string): number {
+  let count = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === char) count++;
+  }
+  return count;
+}
+
+function getAltDecimalSeparator(decimalSeparator: string): string | null {
+  if (decimalSeparator === ",") return ".";
+  if (decimalSeparator === ".") return ",";
+  return null;
+}
+
+function stripCurrencySymbol(value: string, currencySymbol: string): string {
+  return currencySymbol && value.includes(currencySymbol)
+    ? value.split(currencySymbol).join("")
+    : value;
+}
+
+function normalizeCurrencyPaste(opts: {
+  pastedData: string;
+  beforeSelection: string;
+  afterSelection: string;
+  transformOpts: TransformOptions;
+}): string {
+  const { pastedData, beforeSelection, afterSelection, transformOpts } = opts;
+  const { currency: currencySymbol, decimal: decimalSeparator } =
+    getCachedCurrencySymbols(transformOpts);
+  const strippedPaste = stripCurrencySymbol(pastedData, currencySymbol).replace(
+    /(?<=[^\d\s.,])[.,]/g,
+    "",
+  );
+  const cleanedPaste = strippedPaste.replace(/[^\d.,]/g, "");
+
+  const lastDot = cleanedPaste.lastIndexOf(".");
+  const lastComma = cleanedPaste.lastIndexOf(",");
+  const lastSepIndex = Math.max(lastDot, lastComma);
+
+  if (lastSepIndex === -1) {
+    return beforeSelection + cleanedPaste + afterSelection;
+  }
+
+  const lastSep = cleanedPaste[lastSepIndex] ?? "";
+  const beforeLast = cleanedPaste.slice(0, lastSepIndex);
+  const afterLast = cleanedPaste.slice(lastSepIndex + 1);
+  const hasExistingDecimal =
+    stripCurrencySymbol(beforeSelection, currencySymbol).includes(
+      decimalSeparator,
+    ) ||
+    stripCurrencySymbol(afterSelection, currencySymbol).includes(
+      decimalSeparator,
+    );
+  const afterCombinedDigits = (afterLast + afterSelection).replace(
+    REGEX_CACHE.nonDigits,
+    "",
+  );
+
+  if (
+    !hasExistingDecimal &&
+    countChar(cleanedPaste, lastSep) === 1 &&
+    afterLast.length <= 2 &&
+    afterCombinedDigits.length <= 2
+  ) {
+    const integerDigits = beforeLast.replace(REGEX_CACHE.nonDigits, "");
+    return (
+      beforeSelection +
+      `${integerDigits}${decimalSeparator}${afterLast}` +
+      afterSelection
+    );
+  }
+
+  return (
+    beforeSelection +
+    cleanedPaste.replace(REGEX_CACHE.nonDigits, "") +
+    afterSelection
+  );
+}
+
+function getCurrencyContentBounds(
+  value: string,
+  transformOpts: TransformOptions,
+): { start: number; end: number } {
+  if (!value) return { start: 0, end: 0 };
+
+  const { currency: currencySymbol } = getCachedCurrencySymbols(transformOpts);
+  const escapedCurrency = escapeRegExp(currencySymbol);
+
+  let start = 0;
+  let end = value.length;
+
+  const trailingMatch = value.match(new RegExp(`\\s*${escapedCurrency}$`));
+  if (trailingMatch && trailingMatch.index !== undefined) {
+    end = trailingMatch.index;
+  }
+
+  const leadingMatch = value.match(new RegExp(`^${escapedCurrency}\\s*`));
+  if (leadingMatch) {
+    start = Math.min(leadingMatch[0].length, end);
+  }
+
+  return { start, end };
+}
+
+function unmaskCurrencyValue(
+  value: string,
+  opts: TransformOptions = {},
+  allowCanonicalDecimal = true,
+): string {
+  const { currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = opts;
+  const { currency: currencySymbol, decimal: decimalSeparator } =
+    getCachedCurrencySymbols({ locale, currency });
+
+  const hasCurrencySymbol = Boolean(
+    currencySymbol && value.includes(currencySymbol),
+  );
+  const stripped = hasCurrencySymbol
+    ? value.split(currencySymbol).join("")
+    : value;
+
+  const decimalIndex = stripped.indexOf(decimalSeparator);
+  if (decimalIndex !== -1) {
+    const beforeDecimal = stripped
+      .slice(0, decimalIndex)
+      .replace(REGEX_CACHE.nonDigits, "");
+    const afterDecimal = stripped
+      .slice(decimalIndex + 1)
+      .replace(REGEX_CACHE.nonDigits, "");
+
+    if (afterDecimal === "") {
+      return beforeDecimal ? `${beforeDecimal}.` : "";
+    }
+
+    return `${beforeDecimal}.${afterDecimal.slice(0, 2)}`;
+  }
+
+  if (
+    allowCanonicalDecimal &&
+    !hasCurrencySymbol &&
+    decimalSeparator !== "." &&
+    REGEX_CACHE.canonicalCurrencyDecimal.test(value)
+  ) {
+    return value;
+  }
+
+  return stripped.replace(REGEX_CACHE.nonDigits, "");
 }
 
 function isSlashDateMask(
@@ -400,105 +552,7 @@ const MASK_PATTERNS: Record<MaskPatternKey, MaskPattern> = {
   },
   currency: {
     pattern: "$###,###.##",
-    transform: (
-      value,
-      { currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = {},
-    ) => {
-      let localeDecimalSeparator = ".";
-
-      try {
-        const formatter = getCachedFormatter(locale, {
-          currency,
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        });
-        const parts = formatter.formatToParts(1234.5);
-        const decimalPart = parts.find((part) => part.type === "decimal");
-
-        if (decimalPart) localeDecimalSeparator = decimalPart.value;
-      } catch {
-        // Keep defaults.
-      }
-
-      const cleaned = value.replace(REGEX_CACHE.nonCurrencyChars, "");
-
-      const dotIndex = cleaned.indexOf(".");
-      const commaIndex = cleaned.indexOf(",");
-
-      let hasDecimalSeparator = false;
-      let decimalIndex = -1;
-
-      if (localeDecimalSeparator === ",") {
-        const lastCommaIndex = cleaned.lastIndexOf(",");
-        if (lastCommaIndex !== -1) {
-          const afterComma = cleaned.substring(lastCommaIndex + 1);
-          if (afterComma.length <= 2 && /^\d*$/.test(afterComma)) {
-            hasDecimalSeparator = true;
-            decimalIndex = lastCommaIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && dotIndex !== -1) {
-          const afterDot = cleaned.substring(dotIndex + 1);
-          if (afterDot.length <= 2 && /^\d*$/.test(afterDot)) {
-            hasDecimalSeparator = true;
-            decimalIndex = dotIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && cleaned.length >= 4) {
-          const match = cleaned.match(/^(\d+)\.(\d{3})(\d{1,2})$/);
-          if (match) {
-            const [, beforeDot, thousandsPart, decimalPart] = match;
-            const integerPart = (beforeDot ?? "") + (thousandsPart ?? "");
-            const result = `${integerPart}.${decimalPart}`;
-            return result;
-          }
-        }
-      } else {
-        const lastDotIndex = cleaned.lastIndexOf(".");
-        if (lastDotIndex !== -1) {
-          const afterDot = cleaned.substring(lastDotIndex + 1);
-          if (afterDot.length <= 2 && /^\d*$/.test(afterDot)) {
-            hasDecimalSeparator = true;
-            decimalIndex = lastDotIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && commaIndex !== -1) {
-          const afterComma = cleaned.substring(commaIndex + 1);
-          const looksLikeThousands = commaIndex <= 3 && afterComma.length >= 3;
-          if (
-            !looksLikeThousands &&
-            afterComma.length <= 2 &&
-            /^\d*$/.test(afterComma)
-          ) {
-            hasDecimalSeparator = true;
-            decimalIndex = commaIndex;
-          }
-        }
-      }
-
-      if (hasDecimalSeparator && decimalIndex !== -1) {
-        const beforeDecimal = cleaned
-          .substring(0, decimalIndex)
-          .replace(/[.,]/g, "");
-        const afterDecimal = cleaned
-          .substring(decimalIndex + 1)
-          .replace(/[.,]/g, "");
-
-        if (afterDecimal === "") {
-          const result = `${beforeDecimal}.`;
-          return result;
-        }
-
-        const result = `${beforeDecimal}.${afterDecimal.substring(0, 2)}`;
-        return result;
-      }
-
-      const digitsOnly = cleaned.replace(/[.,]/g, "");
-      return digitsOnly;
-    },
+    transform: (value, opts) => unmaskCurrencyValue(value, opts, true),
     validate: (value) => {
       if (!REGEX_CACHE.currencyValidation.test(value)) return false;
       const num = parseFloat(value);
@@ -789,21 +843,44 @@ function getCurrencyCaretPosition(opts: {
     previousUnmasked,
   } = opts;
 
+  if (!newValue) return 0;
+
+  const isCurrency = isCurrencyMask({
+    mask,
+    pattern: typeof mask === "object" ? mask.pattern : undefined,
+  });
+  const bounds = isCurrency
+    ? getCurrencyContentBounds(newValue, transformOpts)
+    : { start: 0, end: newValue.length };
+  const { decimal: decimalSeparator } = getCachedCurrencySymbols(transformOpts);
+
   if (
     oldCursorPosition !== undefined &&
     oldValue &&
     previousUnmasked !== undefined
   ) {
     if (oldCursorPosition < oldValue.length) {
-      const digitsBeforeCursor = oldValue
-        .substring(0, oldCursorPosition)
-        .replace(/\D/g, "").length;
+      const beforeCursor = oldValue.substring(0, oldCursorPosition);
+      const digitsBeforeCursor = beforeCursor.replace(/\D/g, "").length;
+      const endsWithDecimal =
+        isCurrency && beforeCursor.endsWith(decimalSeparator);
+
+      if (digitsBeforeCursor === 0) {
+        if (endsWithDecimal) {
+          const decimalIndex = newValue.indexOf(decimalSeparator);
+          if (decimalIndex !== -1) return decimalIndex + 1;
+        }
+        return bounds.start;
+      }
 
       let digitCount = 0;
       for (let i = 0; i < newValue.length; i++) {
         if (/\d/.test(newValue[i] ?? "")) {
           digitCount++;
           if (digitCount === digitsBeforeCursor) {
+            if (endsWithDecimal && newValue[i + 1] === decimalSeparator) {
+              return i + 2;
+            }
             return i + 1;
           }
         }
@@ -811,21 +888,11 @@ function getCurrencyCaretPosition(opts: {
     }
   }
 
-  if (mask === "currency") {
-    const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-    if (currencyAtEnd) {
-      const match = newValue.match(/(\d)\s*([^\d\s]+)$/);
-      if (match?.[1]) {
-        return newValue.lastIndexOf(match[1]) + 1;
-      } else {
-        return newValue.length;
-      }
-    } else {
-      return newValue.length;
-    }
-  } else {
-    return newValue.length;
+  if (isCurrency) {
+    return bounds.end;
   }
+
+  return newValue.length;
 }
 
 function getPatternCaretPosition(opts: {
@@ -1110,6 +1177,7 @@ function MaskInput(props: MaskInputProps) {
 
       if (maskPattern) {
         let hasTrailingSlash = false;
+        let caretSourceValue = inputValue;
 
         if (isSlashDateMask(mask)) {
           const nativeEvent = event.nativeEvent;
@@ -1132,6 +1200,51 @@ function MaskInput(props: MaskInputProps) {
           });
           unmaskedValue = normalized.unmasked;
           hasTrailingSlash = normalized.hasTrailingSlash;
+        } else if (maskPattern === MASK_PATTERNS.currency && displayValue) {
+          const { currency: currencySymbol, decimal: decimalSeparator } =
+            getCachedCurrencySymbols(transformOpts);
+          const altDecimal = getAltDecimalSeparator(decimalSeparator);
+          const cursorPosition =
+            event.currentTarget instanceof HTMLInputElement
+              ? (event.currentTarget.selectionStart ?? inputValue.length)
+              : inputValue.length;
+
+          if (
+            altDecimal &&
+            !stripCurrencySymbol(inputValue, currencySymbol).includes(
+              decimalSeparator,
+            ) &&
+            cursorPosition > 0 &&
+            inputValue[cursorPosition - 1] === altDecimal
+          ) {
+            const nativeEvent = event.nativeEvent;
+            const insertedText =
+              "data" in nativeEvent && typeof nativeEvent.data === "string"
+                ? nativeEvent.data
+                : undefined;
+            const isAltDecimalInserted =
+              insertedText === altDecimal ||
+              countChar(inputValue, altDecimal) >
+                countChar(displayValue, altDecimal);
+
+            if (isAltDecimalInserted) {
+              const afterAltDigits = inputValue
+                .slice(cursorPosition)
+                .replace(REGEX_CACHE.nonDigits, "");
+              if (afterAltDigits.length <= 2) {
+                caretSourceValue =
+                  inputValue.slice(0, cursorPosition - 1) +
+                  decimalSeparator +
+                  inputValue.slice(cursorPosition);
+              }
+            }
+          }
+
+          unmaskedValue = unmaskCurrencyValue(
+            caretSourceValue,
+            transformOpts,
+            false,
+          );
         } else {
           unmaskedValue = getUnmaskedValue({
             value: inputValue,
@@ -1176,7 +1289,7 @@ function MaskInput(props: MaskInputProps) {
               mask,
               transformOpts,
               oldCursorPosition,
-              oldValue: inputValue,
+              oldValue: caretSourceValue,
               previousUnmasked,
             });
           } else {
@@ -1195,14 +1308,14 @@ function MaskInput(props: MaskInputProps) {
           }
 
           if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
-            if (mask === "currency") {
-              const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-              if (!currencyAtEnd) {
-                newCursorPosition = Math.max(1, newCursorPosition);
-              }
-            } else {
-              newCursorPosition = Math.max(1, newCursorPosition);
-            }
+            const { start, end } = getCurrencyContentBounds(
+              newValue,
+              transformOpts,
+            );
+            newCursorPosition = Math.max(
+              start,
+              Math.min(end, newCursorPosition),
+            );
           } else if (maskPattern.pattern.includes("%")) {
             newCursorPosition = Math.min(
               newValue.length - 1,
@@ -1408,6 +1521,14 @@ function MaskInput(props: MaskInputProps) {
         });
         unmasked = normalized.unmasked;
         hasTrailingSlash = normalized.hasTrailingSlash;
+      } else if (maskPattern === MASK_PATTERNS.currency) {
+        const currencyInput = normalizeCurrencyPaste({
+          pastedData,
+          beforeSelection,
+          afterSelection,
+          transformOpts,
+        });
+        unmasked = unmaskCurrencyValue(currencyInput, transformOpts, false);
       } else {
         unmasked = getUnmaskedValue({
           value: newInputValue,
@@ -1592,13 +1713,46 @@ function MaskInput(props: MaskInputProps) {
         const selectionEnd = target.selectionEnd ?? 0;
         const currentValue = target.value;
 
-        if (
-          mask === "currency" ||
-          mask === "percentage" ||
-          maskPattern.pattern.includes("$") ||
-          maskPattern.pattern.includes("€") ||
-          maskPattern.pattern.includes("%")
-        ) {
+        if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
+          if (
+            readOnly ||
+            disabled ||
+            composing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            cursorPosition !== selectionEnd ||
+            !currentValue
+          ) {
+            return;
+          }
+
+          const { group: groupSeparator } =
+            getCachedCurrencySymbols(transformOpts);
+          const { start: contentStart, end: contentEnd } =
+            getCurrencyContentBounds(currentValue, transformOpts);
+
+          let nextPos =
+            cursorPosition > contentEnd ? contentEnd : cursorPosition;
+          while (
+            nextPos > contentStart &&
+            currentValue[nextPos - 1] === groupSeparator
+          ) {
+            nextPos--;
+          }
+
+          if (nextPos <= contentStart) {
+            event.preventDefault();
+            return;
+          }
+
+          if (nextPos !== cursorPosition) {
+            target.setSelectionRange(nextPos, nextPos);
+          }
+          return;
+        }
+
+        if (mask === "percentage" || maskPattern.pattern.includes("%")) {
           return;
         }
 
@@ -1679,13 +1833,46 @@ function MaskInput(props: MaskInputProps) {
         const selectionEnd = target.selectionEnd ?? 0;
         const currentValue = target.value;
 
-        if (
-          mask === "currency" ||
-          mask === "percentage" ||
-          maskPattern.pattern.includes("$") ||
-          maskPattern.pattern.includes("€") ||
-          maskPattern.pattern.includes("%")
-        ) {
+        if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
+          if (
+            readOnly ||
+            disabled ||
+            composing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            cursorPosition !== selectionEnd ||
+            !currentValue
+          ) {
+            return;
+          }
+
+          const { group: groupSeparator } =
+            getCachedCurrencySymbols(transformOpts);
+          const { start: contentStart, end: contentEnd } =
+            getCurrencyContentBounds(currentValue, transformOpts);
+
+          let nextPos =
+            cursorPosition < contentStart ? contentStart : cursorPosition;
+          while (
+            nextPos < contentEnd &&
+            currentValue[nextPos] === groupSeparator
+          ) {
+            nextPos++;
+          }
+
+          if (nextPos >= contentEnd) {
+            event.preventDefault();
+            return;
+          }
+
+          if (nextPos !== cursorPosition) {
+            target.setSelectionRange(nextPos, nextPos);
+          }
+          return;
+        }
+
+        if (mask === "percentage" || maskPattern.pattern.includes("%")) {
           return;
         }
 
@@ -1761,6 +1948,9 @@ function MaskInput(props: MaskInputProps) {
       transformOpts,
       mask,
       withoutMask,
+      readOnly,
+      disabled,
+      composing,
     ],
   );
 

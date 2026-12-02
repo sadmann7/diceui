@@ -1332,20 +1332,19 @@ describe("MaskInput", () => {
       const input = screen.getByTestId("mask-input") as HTMLInputElement;
 
       await user.type(input, "123456");
-      expect(input.value).toContain("1");
-      expect(input.value).toContain("234");
-      expect(input.value).toContain("56");
+      expect(input).toHaveValue("123.456\u00A0€");
 
       const endPosition = input.selectionStart ?? 0;
 
-      const middlePosition = input.value.indexOf("234");
+      const middlePosition = input.value.indexOf("456");
       input.setSelectionRange(middlePosition, middlePosition);
 
       await user.keyboard("{Backspace}");
 
+      expect(input).toHaveValue("12.456\u00A0€");
       const newPosition = input.selectionStart ?? 0;
+      expect(newPosition).toBe(2);
       expect(newPosition).toBeLessThan(endPosition - 2);
-      expect(newPosition).toBeGreaterThan(0);
     });
 
     test("maintains cursor position when editing USD currency in the middle", async () => {
@@ -1848,6 +1847,450 @@ describe("MaskInput", () => {
       expect(input).toHaveValue("(123) 456-7890");
     });
   });
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])(
+    "Currency backspace and separators (%s)",
+    (_baseName, MaskInputComponent) => {
+      test("clears German decimal and thousands separators when backspacing to empty", async () => {
+        const user = userEvent.setup();
+        const onValueChange = vi.fn();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            onValueChange={onValueChange}
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+        expect(input.selectionStart).toBe(8);
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234,5\u00A0€");
+        expect(input.selectionStart).toBe(7);
+        expect(onValueChange).toHaveBeenLastCalledWith(
+          "1.234,5\u00A0€",
+          "1234.5",
+        );
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234,\u00A0€");
+        expect(input.selectionStart).toBe(6);
+        expect(onValueChange).toHaveBeenLastCalledWith(
+          "1.234,\u00A0€",
+          "1234.",
+        );
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234\u00A0€");
+        expect(input.selectionStart).toBe(5);
+        expect(onValueChange).toHaveBeenLastCalledWith("1.234\u00A0€", "1234");
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123\u00A0€");
+        expect(input.selectionStart).toBe(3);
+        expect(onValueChange).toHaveBeenLastCalledWith("123\u00A0€", "123");
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("12\u00A0€");
+        expect(input.selectionStart).toBe(2);
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1\u00A0€");
+        expect(input.selectionStart).toBe(1);
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("");
+        expect(input.selectionStart).toBe(0);
+        expect(onValueChange).toHaveBeenLastCalledWith("", "");
+      });
+
+      test("clears German decimal separator directly with backspace and delete", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+
+        input.setSelectionRange(6, 6);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123.456\u00A0€");
+        expect(input.selectionStart).toBe(5);
+
+        await user.clear(input);
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+
+        input.setSelectionRange(5, 5);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("123.456\u00A0€");
+        expect(input.selectionStart).toBe(5);
+      });
+
+      test("clears German thousands separator directly with backspace and delete", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+
+        input.setSelectionRange(2, 2);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("234,56\u00A0€");
+        expect(input.selectionStart).toBe(0);
+
+        await user.clear(input);
+        await user.type(input, "1234");
+        expect(input).toHaveValue("1.234\u00A0€");
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("134\u00A0€");
+        expect(input.selectionStart).toBe(1);
+      });
+
+      test("backspaces from after the trailing German currency symbol", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,5");
+        expect(input).toHaveValue("1.234,5\u00A0€");
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234,\u00A0€");
+        expect(input.selectionStart).toBe(6);
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234\u00A0€");
+        expect(input.selectionStart).toBe(5);
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123\u00A0€");
+        expect(input.selectionStart).toBe(3);
+      });
+
+      test("does not convert German thousands separator to decimal when selection includes currency symbol", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234");
+        expect(input).toHaveValue("1.234\u00A0€");
+
+        input.setSelectionRange(4, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123\u00A0€");
+      });
+
+      test("supports controlled masked and unmasked German currency values", async () => {
+        const user = userEvent.setup();
+
+        function ControlledCurrencyPair() {
+          const [masked, setMasked] = React.useState("");
+          const [unmasked, setUnmasked] = React.useState("1.23");
+
+          return (
+            <>
+              <MaskInputComponent
+                mask="currency"
+                currency="EUR"
+                locale="de-DE"
+                value={masked}
+                onValueChange={(nextMasked) => setMasked(nextMasked)}
+                data-testid="controlled-masked"
+              />
+              <MaskInputComponent
+                mask="currency"
+                currency="EUR"
+                locale="de-DE"
+                value={unmasked}
+                onValueChange={(_nextMasked, nextUnmasked) =>
+                  setUnmasked(nextUnmasked)
+                }
+                data-testid="controlled-unmasked"
+              />
+            </>
+          );
+        }
+
+        render(<ControlledCurrencyPair />);
+
+        const maskedInput = screen.getByTestId(
+          "controlled-masked",
+        ) as HTMLInputElement;
+        const unmaskedInput = screen.getByTestId(
+          "controlled-unmasked",
+        ) as HTMLInputElement;
+
+        expect(unmaskedInput).toHaveValue("1,23\u00A0€");
+
+        await user.type(maskedInput, "12345");
+        expect(maskedInput).toHaveValue("12.345\u00A0€");
+
+        await user.keyboard("{Backspace}{Backspace}");
+        expect(maskedInput).toHaveValue("123\u00A0€");
+
+        await user.click(unmaskedInput);
+        unmaskedInput.setSelectionRange(4, 4);
+        await user.keyboard("{Backspace}{Backspace}{Backspace}");
+        expect(unmaskedInput).toHaveValue("1\u00A0€");
+
+        await user.type(unmaskedInput, "234,5");
+        expect(unmaskedInput).toHaveValue("1.234,5\u00A0€");
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}");
+        expect(unmaskedInput).toHaveValue("123\u00A0€");
+      });
+
+      test("allows typing the alternate decimal separator without breaking backspace", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <>
+            <MaskInputComponent
+              mask="currency"
+              currency="EUR"
+              locale="de-DE"
+              data-testid="de-input"
+            />
+            <MaskInputComponent
+              mask="currency"
+              currency="USD"
+              locale="en-US"
+              data-testid="us-input"
+            />
+          </>,
+        );
+
+        const deInput = screen.getByTestId("de-input") as HTMLInputElement;
+        const usInput = screen.getByTestId("us-input") as HTMLInputElement;
+
+        await user.type(deInput, "12.56");
+        expect(deInput).toHaveValue("12,56\u00A0€");
+        expect(deInput.selectionStart).toBe(5);
+
+        await user.clear(deInput);
+        await user.type(deInput, "1234.56");
+        expect(deInput).toHaveValue("1.234,56\u00A0€");
+        expect(deInput.selectionStart).toBe(8);
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+        expect(deInput).toHaveValue("123\u00A0€");
+
+        await user.clear(deInput);
+        await user.type(deInput, "1234");
+        deInput.setSelectionRange(2, 5);
+        await user.keyboard("{Backspace}");
+        expect(deInput).toHaveValue("1\u00A0€");
+
+        await user.type(usInput, "12,56");
+        expect(usInput).toHaveValue("$12.56");
+        expect(usInput.selectionStart).toBe(6);
+
+        await user.clear(usInput);
+        await user.type(usInput, "1234,56");
+        expect(usInput).toHaveValue("$1,234.56");
+        expect(usInput.selectionStart).toBe(9);
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+        expect(usInput).toHaveValue("$123");
+      });
+
+      test("handles pasting formatted and canonical decimals across locales", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <>
+            <MaskInputComponent
+              mask="currency"
+              currency="EUR"
+              locale="de-DE"
+              data-testid="de-eur-input"
+            />
+            <MaskInputComponent
+              mask="currency"
+              currency="USD"
+              locale="de-DE"
+              data-testid="de-usd-input"
+            />
+            <MaskInputComponent
+              mask="currency"
+              currency="USD"
+              locale="en-US"
+              data-testid="us-usd-input"
+            />
+          </>,
+        );
+
+        const deEurInput = screen.getByTestId(
+          "de-eur-input",
+        ) as HTMLInputElement;
+        const deUsdInput = screen.getByTestId(
+          "de-usd-input",
+        ) as HTMLInputElement;
+        const usUsdInput = screen.getByTestId(
+          "us-usd-input",
+        ) as HTMLInputElement;
+
+        await user.click(deEurInput);
+        await user.paste("1.23");
+        expect(deEurInput).toHaveValue("1,23\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.paste("12.50 €");
+        expect(deEurInput).toHaveValue("12,50\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.paste("€12.50");
+        expect(deEurInput).toHaveValue("12,50\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.paste("1,234.56");
+        expect(deEurInput).toHaveValue("1.234,56\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.type(deEurInput, "5");
+        expect(deEurInput).toHaveValue("5\u00A0€");
+
+        await user.paste(".25");
+        expect(deEurInput).toHaveValue("5,25\u00A0€");
+
+        await user.click(deUsdInput);
+        await user.paste("$12.50");
+        expect(deUsdInput).toHaveValue("12,50\u00A0$");
+
+        await user.click(usUsdInput);
+        await user.paste("1.234,56");
+        expect(usUsdInput).toHaveValue("$1,234.56");
+
+        await user.clear(usUsdInput);
+        await user.paste("12,50 €");
+        expect(usUsdInput).toHaveValue("$12.50");
+
+        await user.clear(usUsdInput);
+        await user.paste("12.50 Rs.");
+        expect(usUsdInput).toHaveValue("$12.50");
+
+        await user.clear(deEurInput);
+        await user.paste("12.50 Rs.");
+        expect(deEurInput).toHaveValue("12,50\u00A0€");
+      });
+
+      test("preserves decimal paste when the locale currency symbol contains a period", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="XCG"
+            locale="en-US"
+            data-testid="xcg-input"
+          />,
+        );
+
+        const input = screen.getByTestId("xcg-input") as HTMLInputElement;
+
+        await user.type(input, "1");
+        expect(input.value).toContain("1");
+
+        await user.paste(".5");
+        const expected = new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "XCG",
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 2,
+        }).format(1.5);
+        expect(input).toHaveValue(expected);
+      });
+
+      test("clears US thousands and decimal separators consistently on backspace", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="USD"
+            locale="en-US"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234.56");
+        expect(input).toHaveValue("$1,234.56");
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+        expect(input).toHaveValue("$123");
+        expect(input.selectionStart).toBe(4);
+
+        await user.clear(input);
+        await user.type(input, "1234.56");
+        input.setSelectionRange(3, 3);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("$234.56");
+        expect(input.selectionStart).toBe(1);
+
+        await user.clear(input);
+        await user.type(input, "1234.56");
+        input.setSelectionRange(7, 7);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("$123,456");
+        expect(input.selectionStart).toBe(6);
+      });
+    },
+  );
 
   test.each([
     ["radix", MaskInput],
