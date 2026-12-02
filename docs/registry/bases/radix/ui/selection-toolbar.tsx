@@ -306,7 +306,6 @@ function SelectionToolbar(props: SelectionToolbarProps) {
   }));
 
   const propsRef = useValueAsRef({
-    open: openProp,
     onOpenChange,
     onSelectionChange,
   });
@@ -338,10 +337,8 @@ function SelectionToolbar(props: SelectionToolbarProps) {
         if (Object.is(stateRef.current[key], value)) return;
 
         if (key === "open" && typeof value === "boolean") {
+          stateRef.current.open = value;
           propsRef.current.onOpenChange?.(value);
-          if (propsRef.current.open === undefined) {
-            stateRef.current.open = value;
-          }
         } else if (key === "selectedText" && typeof value === "string") {
           stateRef.current.selectedText = value;
           propsRef.current.onSelectionChange?.(value);
@@ -371,11 +368,10 @@ function SelectionToolbar(props: SelectionToolbarProps) {
   }, [listenersRef, stateRef, propsRef]);
 
   useLayoutEffect(() => {
-    if (openProp !== undefined && stateRef.current.open !== openProp) {
-      stateRef.current.open = openProp;
-      store.notify();
+    if (openProp !== undefined) {
+      store.setState("open", openProp);
     }
-  }, [openProp, stateRef, store]);
+  }, [openProp, store]);
 
   const open = useStore((state) => state.open, store);
   const selectionRect = useStore((state) => state.selectionRect, store);
@@ -547,16 +543,44 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     },
   });
 
-  const closeToolbar = React.useCallback(() => {
-    const state = store.getState();
-    if (state.open || state.selectedText || state.selectionRect) {
-      store.batch(() => {
-        store.setState("open", false);
-        store.setState("selectedText", "");
-        store.setState("selectionRect", null);
-      });
-    }
-  }, [store]);
+  const returnFocusRef = React.useRef<HTMLElement | null>(null);
+
+  const restoreFocus = React.useCallback(() => {
+    const returnFocus = returnFocusRef.current;
+    returnFocusRef.current = null;
+
+    const floating = elements.floating;
+    if (!floating?.contains(floating.ownerDocument.activeElement)) return;
+
+    const target =
+      returnFocus?.isConnected && !floating.contains(returnFocus)
+        ? returnFocus
+        : getContainer();
+    target?.focus({ preventScroll: true });
+  }, [elements.floating, getContainer]);
+
+  useLayoutEffect(() => {
+    if (openProp === false) restoreFocus();
+  }, [openProp, restoreFocus]);
+
+  const closeToolbar = React.useCallback(
+    ({ shouldRestoreFocus = true }: { shouldRestoreFocus?: boolean } = {}) => {
+      const state = store.getState();
+      if (state.open || state.selectedText || state.selectionRect) {
+        if (shouldRestoreFocus) {
+          restoreFocus();
+        } else {
+          returnFocusRef.current = null;
+        }
+        store.batch(() => {
+          store.setState("open", false);
+          store.setState("selectedText", "");
+          store.setState("selectionRect", null);
+        });
+      }
+    },
+    [store, restoreFocus],
+  );
 
   const updateSelection = React.useCallback(() => {
     const selection = window.getSelection();
@@ -658,13 +682,16 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     };
   }, [getContainer, updateSelection, closeToolbar, scheduleUpdate]);
 
-  const clearSelection = React.useCallback(() => {
-    const selection = window.getSelection();
-    if (selection) {
-      selection.removeAllRanges();
-    }
-    closeToolbar();
-  }, [closeToolbar]);
+  const clearSelection = React.useCallback(
+    (options?: { shouldRestoreFocus?: boolean }) => {
+      const selection = window.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+      }
+      closeToolbar(options);
+    },
+    [closeToolbar],
+  );
 
   React.useEffect(() => {
     if (!open) return;
@@ -672,7 +699,7 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     function onMouseDown(event: MouseEvent) {
       const target = event.target as Node;
       if (elements.floating && !elements.floating.contains(target)) {
-        clearSelection();
+        clearSelection({ shouldRestoreFocus: false });
       }
     }
 
@@ -682,12 +709,29 @@ function SelectionToolbar(props: SelectionToolbarProps) {
       }
     }
 
+    function onFocusIn(event: FocusEvent) {
+      const floating = elements.floating;
+      if (!floating?.contains(event.target as Node)) return;
+
+      if (returnFocusRef.current?.isConnected) return;
+
+      const relatedTarget = event.relatedTarget;
+      if (
+        relatedTarget instanceof HTMLElement &&
+        !floating.contains(relatedTarget)
+      ) {
+        returnFocusRef.current = relatedTarget;
+      }
+    }
+
     document.addEventListener("mousedown", onMouseDown);
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
 
     return () => {
       document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
     };
   }, [open, elements.floating, clearSelection]);
 

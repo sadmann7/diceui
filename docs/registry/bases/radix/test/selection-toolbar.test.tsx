@@ -1,8 +1,14 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DirectionProvider as BaseDirectionProvider } from "@/registry/bases/base/ui/direction";
 import * as BaseSelectionToolbar from "@/registry/bases/base/ui/selection-toolbar";
@@ -32,8 +38,38 @@ const BASES: readonly {
   },
 ];
 
+let selectionAnchor: Node | null = null;
+let selectedText = "";
+
+beforeEach(() => {
+  selectionAnchor = document.body;
+  selectedText = "Selected text";
+  vi.spyOn(window, "getSelection").mockImplementation(
+    () =>
+      ({
+        get rangeCount() {
+          return selectedText ? 1 : 0;
+        },
+        toString: () => selectedText,
+        removeAllRanges: () => {
+          selectedText = "";
+        },
+        getRangeAt: () => ({
+          commonAncestorContainer: selectionAnchor,
+          getBoundingClientRect: () => ({
+            top: 0,
+            left: 0,
+            width: 40,
+            height: 16,
+          }),
+        }),
+      }) as unknown as Selection,
+  );
+});
+
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe.each(BASES)(
@@ -373,6 +409,161 @@ describe.each(BASES)(
 
       await user.keyboard(" ");
       expect(onSelect).toHaveBeenCalledTimes(3);
+    });
+
+    it("returns focus to the previously focused element on Escape", async () => {
+      const user = userEvent.setup();
+      render(
+        <div>
+          <button type="button">Before</button>
+          <SelectionToolbar>
+            <SelectionToolbarItem aria-label="Bold">B</SelectionToolbarItem>
+            <SelectionToolbarItem aria-label="Italic">I</SelectionToolbarItem>
+          </SelectionToolbar>
+        </div>,
+      );
+
+      fireEvent.mouseUp(document);
+      const bold = await screen.findByRole("button", { name: "Bold" });
+      const before = screen.getByRole("button", { name: "Before" });
+
+      before.focus();
+      await user.tab();
+      expect(bold).toHaveFocus();
+
+      await user.keyboard("{ArrowRight}{Escape}");
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      expect(before).toHaveFocus();
+    });
+
+    it("returns focus when a controlled open closes it and forgets the origin", async () => {
+      const user = userEvent.setup();
+
+      function Harness() {
+        const [open, setOpen] = React.useState(true);
+        return (
+          <div>
+            <button type="button">First</button>
+            <button type="button">Second</button>
+            <button type="button" onClick={() => setOpen(true)}>
+              Reopen
+            </button>
+            <SelectionToolbar open={open} onOpenChange={setOpen}>
+              <SelectionToolbarItem
+                aria-label="Bold"
+                onSelect={() => setOpen(false)}
+              >
+                B
+              </SelectionToolbarItem>
+            </SelectionToolbar>
+          </div>
+        );
+      }
+
+      render(<Harness />);
+      const first = screen.getByRole("button", { name: "First" });
+      const second = screen.getByRole("button", { name: "Second" });
+
+      first.focus();
+      screen.getByRole("button", { name: "Bold" }).focus();
+      await user.keyboard("{Enter}");
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      expect(first).toHaveFocus();
+
+      fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
+      const bold = await screen.findByRole("button", { name: "Bold" });
+      second.focus();
+      bold.focus();
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      expect(second).toHaveFocus();
+    });
+
+    it("leaves focus alone when an outside click closes the toolbar", async () => {
+      const user = userEvent.setup();
+      render(
+        <div>
+          <button type="button">Before</button>
+          <button type="button">Outside</button>
+          <SelectionToolbar>
+            <SelectionToolbarItem aria-label="Bold">B</SelectionToolbarItem>
+          </SelectionToolbar>
+        </div>,
+      );
+
+      fireEvent.mouseUp(document);
+      const bold = await screen.findByRole("button", { name: "Bold" });
+      const before = screen.getByRole("button", { name: "Before" });
+      const outside = screen.getByRole("button", { name: "Outside" });
+      const onBeforeFocus = vi.fn();
+      before.addEventListener("focus", onBeforeFocus);
+
+      before.focus();
+      bold.focus();
+      onBeforeFocus.mockClear();
+
+      await user.click(outside);
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      expect(outside).toHaveFocus();
+      expect(onBeforeFocus).not.toHaveBeenCalled();
+    });
+
+    it("leaves focus alone on Escape when focus is outside the toolbar", async () => {
+      const user = userEvent.setup();
+      render(
+        <div>
+          <button type="button">Before</button>
+          <button type="button">Outside</button>
+          <SelectionToolbar>
+            <SelectionToolbarItem aria-label="Bold">B</SelectionToolbarItem>
+          </SelectionToolbar>
+        </div>,
+      );
+
+      fireEvent.mouseUp(document);
+      const bold = await screen.findByRole("button", { name: "Bold" });
+      const before = screen.getByRole("button", { name: "Before" });
+      const outside = screen.getByRole("button", { name: "Outside" });
+
+      before.focus();
+      bold.focus();
+      outside.focus();
+
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      expect(outside).toHaveFocus();
+    });
+
+    it("returns focus to the container on Escape when focus had no origin", async () => {
+      const user = userEvent.setup();
+
+      function Harness() {
+        const containerRef = React.useRef<HTMLDivElement>(null);
+        return (
+          <div ref={containerRef} tabIndex={-1} data-testid="container">
+            Some text
+            <SelectionToolbar container={containerRef}>
+              <SelectionToolbarItem aria-label="Bold">B</SelectionToolbarItem>
+            </SelectionToolbar>
+          </div>
+        );
+      }
+
+      render(<Harness />);
+      const container = screen.getByTestId("container");
+      selectionAnchor = container;
+
+      fireEvent.mouseUp(container);
+      const bold = await screen.findByRole("button", { name: "Bold" });
+
+      bold.focus();
+      expect(bold).toHaveFocus();
+
+      await user.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("toolbar")).not.toBeInTheDocument(),
+      );
+      expect(container).toHaveFocus();
     });
 
     it("cancels mouse selection when onPointerUp prevents default", () => {
