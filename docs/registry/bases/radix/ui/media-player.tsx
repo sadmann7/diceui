@@ -717,7 +717,13 @@ function useMenuProps(onOpenChangeProp?: (open: boolean) => void) {
   return {
     onOpenChange,
     container: isFullscreen ? container : undefined,
+    onPointerUp: stopContainerFocus,
   };
+}
+
+// Video.js's Container takes focus on pointer up, which closes a portaled menu.
+function stopContainerFocus(event: React.PointerEvent) {
+  event.stopPropagation();
 }
 
 interface MediaPlayerMenuProps
@@ -753,7 +759,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
       dir={context.dir}
     >
       <MediaPlayerTooltip tooltip={playbackRate.label} shortcut={["<", ">"]}>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger asChild onPointerUp={menu.onPointerUp}>
           <Button
             type="button"
             aria-label={`${playbackRate.label}, ${playbackRate.selectedLabel}`}
@@ -770,6 +776,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
       </MediaPlayerTooltip>
       <DropdownMenuContent
         container={menu.container}
+        onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="center"
         className={cn("cn-media-player-menu")}
@@ -822,7 +829,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
       dir={context.dir}
     >
       <MediaPlayerTooltip tooltip="Settings">
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger asChild onPointerUp={menu.onPointerUp}>
           <Button
             type="button"
             aria-label="Settings"
@@ -847,6 +854,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
       </MediaPlayerTooltip>
       <DropdownMenuContent
         container={menu.container}
+        onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="end"
         className={cn("cn-media-player-settings-menu")}
@@ -854,7 +862,10 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         {[playbackRate, quality, captions].map((group) =>
           group && !group.hidden ? (
             <DropdownMenuSub key={group.label}>
-              <DropdownMenuSubTrigger disabled={group.disabled}>
+              <DropdownMenuSubTrigger
+                aria-label={`${group.label}, ${group.selectedLabel}`}
+                disabled={group.disabled}
+              >
                 <span className={cn("cn-media-player-settings-sub-label")}>
                   {group.label}
                 </span>
