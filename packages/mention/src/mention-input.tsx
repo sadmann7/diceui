@@ -422,29 +422,41 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           (event.key === "Backspace" || event.key === "Delete") &&
           hasSelection &&
           !disabled &&
-          !readonly
+          !readonly &&
+          !event.nativeEvent.isComposing
         ) {
-          const newValue =
-            input.value.slice(0, cursorPosition) +
-            input.value.slice(selectionEnd);
-
-          const { mentions: nextMentions, removed } = syncMentionsForEdit(
-            mentions,
-            cursorPosition,
-            selectionEnd,
-            -(selectionEnd - cursorPosition),
+          const touchedMentions = mentions.filter(
+            (m) => m.end > cursorPosition && m.start < selectionEnd,
           );
 
-          if (removed.length > 0) {
+          if (touchedMentions.length > 0) {
             event.preventDefault();
+
+            const deleteStart = Math.min(
+              cursorPosition,
+              ...touchedMentions.map((m) => m.start),
+            );
+            const deleteEnd = Math.max(
+              selectionEnd,
+              ...touchedMentions.map((m) => m.end),
+            );
+            const newValue =
+              input.value.slice(0, deleteStart) + input.value.slice(deleteEnd);
+
+            const { mentions: nextMentions, removed } = syncMentionsForEdit(
+              mentions,
+              deleteStart,
+              deleteEnd,
+              -(deleteEnd - deleteStart),
+            );
 
             input.value = newValue;
             onInputValueChange?.(newValue);
             onMentionsChange(nextMentions);
             onValueChange?.(removeMentionValues(contextValue, removed));
 
-            input.setSelectionRange(cursorPosition, cursorPosition);
-            onMentionUpdate(input, cursorPosition, nextMentions);
+            input.setSelectionRange(deleteStart, deleteStart);
+            onMentionUpdate(input, deleteStart, nextMentions);
             return;
           }
         }
@@ -454,7 +466,8 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           !open &&
           !hasSelection &&
           !disabled &&
-          !readonly
+          !readonly &&
+          !event.nativeEvent.isComposing
         ) {
           const mentionAtCursor = mentions.find(
             (m) => cursorPosition >= m.start && cursorPosition < m.end,
@@ -490,7 +503,8 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           !open &&
           !hasSelection &&
           !disabled &&
-          !readonly
+          !readonly &&
+          !event.nativeEvent.isComposing
         ) {
           const isCtrlOrCmd = event.metaKey || event.ctrlKey;
 

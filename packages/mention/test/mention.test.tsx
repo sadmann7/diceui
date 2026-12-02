@@ -517,6 +517,27 @@ describe("Mention", () => {
       expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
     });
 
+    test("deletes the whole mention when a selection covers part of it", async () => {
+      const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
+
+      input.setSelectionRange(5, 12);
+      fireEvent.keyDown(input, { key: "Backspace" });
+
+      expect(input.value).toBe(" @heelflip ");
+      expect(getTags()).toEqual(["@heelflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    });
+
+    test("leaves mentions alone on backspace during composition", async () => {
+      const { input, getTags } = await renderTwoMentions("hi ");
+
+      input.setSelectionRange(9, 9);
+      fireEvent.keyDown(input, { key: "Backspace", isComposing: true });
+
+      expect(input.value).toBe("@kickflip hi @heelflip ");
+      expect(getTags()).toEqual(["@kickflip", "@heelflip"]);
+    });
+
     test("drops a cut mention and keeps later highlighters synced", async () => {
       const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
 
