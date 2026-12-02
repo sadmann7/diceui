@@ -152,7 +152,8 @@ The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/
   data={[
     {
       keys: ["Tab"],
-      description: "Moves focus into or out of the toolbar.",
+      description:
+        "Moves focus out of the toolbar. By default the toolbar renders at the end of the `<body>`, so Tab from the selected text reaches it only after every other focusable element.",
     },
     {
       keys: ["Shift", "Tab"],
@@ -180,7 +181,8 @@ The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/
     },
     {
       keys: ["Escape"],
-      description: "Closes the toolbar and clears the text selection.",
+      description:
+        "Closes the toolbar and clears the text selection. When focus is in the toolbar, it returns to where it was before entering the toolbar, or to the `container`.",
     },
   ]}
 />
