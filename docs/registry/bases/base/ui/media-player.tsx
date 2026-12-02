@@ -150,7 +150,7 @@ function MediaPlayer(props: MediaPlayerProps) {
         >
           <Tooltip.Provider delay={tooltipDelay}>{children}</Tooltip.Provider>
           <MediaPlayerHotkeys disabled={disabled} />
-          <StatusAnnouncer />
+          <StatusAnnouncer className="sr-only" />
         </Container>
       </MediaPlayerContext.Provider>
     </Player>

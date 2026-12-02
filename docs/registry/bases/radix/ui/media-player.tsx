@@ -145,7 +145,7 @@ function MediaPlayer(props: MediaPlayerProps) {
             {children}
           </Tooltip.Provider>
           <MediaPlayerHotkeys disabled={disabled} />
-          <StatusAnnouncer />
+          <StatusAnnouncer className="sr-only" />
         </Container>
       </MediaPlayerContext.Provider>
     </Player>
