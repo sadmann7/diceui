@@ -146,8 +146,38 @@ A visual separator between toolbar items.
 
 ### Keyboard Interactions
 
+The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/) for keyboard navigation.
+
 <KeyboardShortcutsTable
   data={[
+    {
+      keys: ["Tab"],
+      description: "Moves focus into or out of the toolbar.",
+    },
+    {
+      keys: ["Shift", "Tab"],
+      description: "Moves focus to the previous focusable element.",
+    },
+    {
+      keys: ["ArrowRight"],
+      description: "Moves focus to the next toolbar item (or previous in RTL).",
+    },
+    {
+      keys: ["ArrowLeft"],
+      description: "Moves focus to the previous toolbar item (or next in RTL).",
+    },
+    {
+      keys: ["Home"],
+      description: "Moves focus to the first toolbar item.",
+    },
+    {
+      keys: ["End"],
+      description: "Moves focus to the last toolbar item.",
+    },
+    {
+      keys: ["Enter", "Space"],
+      description: "Activates the focused toolbar item.",
+    },
     {
       keys: ["Escape"],
       description: "Closes the toolbar and clears the text selection.",

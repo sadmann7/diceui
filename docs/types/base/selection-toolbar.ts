@@ -59,6 +59,20 @@ export interface SelectionToolbarProps extends RenderProps {
   portalContainer?: Element | DocumentFragment | null;
 
   /**
+   * The reading direction of the toolbar.
+   *
+   * @default "ltr"
+   */
+  dir?: "ltr" | "rtl";
+
+  /**
+   * Whether keyboard navigation should loop from last item to first item and vice versa.
+   *
+   * @default true
+   */
+  loop?: boolean;
+
+  /**
    * The preferred side of the selection to place the toolbar.
    *
    * ```tsx
