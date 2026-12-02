@@ -1,0 +1,51 @@
+import { YouTubeVideo } from "@videojs/react/media/youtube-video";
+
+import {
+  MediaPlayer,
+  MediaPlayerControls,
+  MediaPlayerControlsOverlay,
+  MediaPlayerError,
+  MediaPlayerFullscreen,
+  MediaPlayerLoading,
+  MediaPlayerPiP,
+  MediaPlayerPlay,
+  MediaPlayerSeek,
+  MediaPlayerSeekBackward,
+  MediaPlayerSeekForward,
+  MediaPlayerSettings,
+  MediaPlayerTime,
+  MediaPlayerVideo,
+  MediaPlayerVolume,
+} from "@/registry/bases/base/ui/media-player";
+
+export default function MediaPlayerYouTubeDemo() {
+  return (
+    <MediaPlayer className="aspect-video" autoHide>
+      <MediaPlayerVideo
+        render={
+          <YouTubeVideo src="https://www.youtube.com/watch?v=aqz-KE-bpKQ" />
+        }
+      />
+      <MediaPlayerLoading />
+      <MediaPlayerError />
+      <MediaPlayerControls className="flex-col items-start gap-2.5">
+        <MediaPlayerControlsOverlay />
+        <MediaPlayerSeek />
+        <div className="flex w-full items-center gap-2">
+          <div className="flex flex-1 items-center gap-2">
+            <MediaPlayerPlay />
+            <MediaPlayerSeekBackward />
+            <MediaPlayerSeekForward />
+            <MediaPlayerVolume expandable />
+            <MediaPlayerTime />
+          </div>
+          <div className="flex items-center gap-2">
+            <MediaPlayerSettings />
+            <MediaPlayerPiP />
+            <MediaPlayerFullscreen />
+          </div>
+        </div>
+      </MediaPlayerControls>
+    </MediaPlayer>
+  );
+}

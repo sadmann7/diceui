@@ -1,4 +1,4 @@
-import MuxVideo from "@mux/mux-video-react";
+import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 
 import {
   MediaPlayer,
@@ -22,12 +22,9 @@ import {
 
 export default function MediaPlayerHlsDemo() {
   return (
-    <MediaPlayer
-      className="[&_video]:size-full [&_video]:object-cover"
-      autoHide
-    >
+    <MediaPlayer className="aspect-video" autoHide>
       <MediaPlayerVideo asChild>
-        <MuxVideo playbackId="A3VXy02VoUinw01pwyomEO3bHnG4P32xzV7u1j1FSzjNg" />
+        <HlsJsVideo src="https://stream.mux.com/A3VXy02VoUinw01pwyomEO3bHnG4P32xzV7u1j1FSzjNg.m3u8" />
       </MediaPlayerVideo>
       <MediaPlayerLoading />
       <MediaPlayerError />

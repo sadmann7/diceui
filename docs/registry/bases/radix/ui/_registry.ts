@@ -413,15 +413,8 @@ export const ui: Registry["items"] = [
   {
     name: "media-player",
     type: "registry:ui",
-    dependencies: ["radix-ui", "media-chrome"],
-    registryDependencies: [
-      "badge",
-      "button",
-      "select",
-      "slider",
-      "tooltip",
-      "dropdown-menu",
-    ],
+    dependencies: ["radix-ui", "@videojs/react"],
+    registryDependencies: ["button", "dropdown-menu"],
     files: [
       {
         path: "ui/media-player.tsx",
