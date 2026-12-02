@@ -1718,7 +1718,9 @@ describe("MaskInput", () => {
     "calls the consumer onChange (%s)",
     async (_baseName, MaskInputComponent) => {
       const user = userEvent.setup();
-      const onChange = vi.fn();
+      const onChange = vi.fn(
+        (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+      );
       const onValueChange = vi.fn();
 
       render(
@@ -1730,9 +1732,10 @@ describe("MaskInput", () => {
         />,
       );
 
-      await user.type(screen.getByTestId("mask-input"), "123");
-      expect(onChange).toHaveBeenCalledTimes(3);
-      expect(onValueChange).toHaveBeenLastCalledWith("(123", "123");
+      await user.type(screen.getByTestId("mask-input"), "1234");
+      expect(onChange).toHaveBeenCalledTimes(4);
+      expect(onChange).toHaveLastReturnedWith("(123) 4");
+      expect(onValueChange).toHaveBeenLastCalledWith("(123) 4", "1234");
     },
   );
 });
