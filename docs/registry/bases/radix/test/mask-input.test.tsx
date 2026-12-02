@@ -1373,425 +1373,341 @@ describe("MaskInput", () => {
   });
 
   describe.each([
-    { name: "Radix", Component: MaskInput },
-    { name: "Base", Component: BaseMaskInput },
-  ])("Overwrite When Filled ($name)", ({ Component }) => {
-    test("replaces existing characters in place in a filled phone mask", async () => {
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])("Slash auto-padding (%s)", (_baseName, MaskInputComponent) => {
+    test("pads single-digit month and day when typing slash in date mask", async () => {
       const user = userEvent.setup();
       const onValueChange = vi.fn();
 
       render(
-        <Component
-          mask="phone"
-          defaultValue="1234567890"
+        <MaskInputComponent
+          mask="date"
           onValueChange={onValueChange}
-          data-testid="mask-input"
+          data-testid="date-input"
         />,
       );
 
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      expect(input).toHaveValue("(123) 456-7890");
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
 
-      await user.click(input);
-      input.setSelectionRange(1, 1);
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/", "01");
 
-      await user.keyboard("987");
-      expect(input).toHaveValue("(987) 456-7890");
-      expect(input.selectionStart).toBe(4);
-      expect(onValueChange).toHaveBeenLastCalledWith(
-        "(987) 456-7890",
-        "9874567890",
+      await user.type(input, "5/");
+      expect(input).toHaveValue("01/05/");
+      expect(input.selectionStart).toBe(6);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/05/", "0105");
+
+      await user.type(input, "2025");
+      expect(input).toHaveValue("01/05/2025");
+      expect(input.selectionStart).toBe(10);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/05/2025", "01052025");
+    });
+
+    test("pads single-digit month when typing slash in creditCardExpiry mask", async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="creditCardExpiry"
+          onValueChange={onValueChange}
+          data-testid="expiry-input"
+        />,
       );
 
-      await user.keyboard("6");
-      expect(input).toHaveValue("(987) 656-7890");
-      expect(input.selectionStart).toBe(7);
+      const input = screen.getByTestId("expiry-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/", "01");
+
+      await user.type(input, "28");
+      expect(input).toHaveValue("01/28");
+      expect(input.selectionStart).toBe(5);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/28", "0128");
+    });
+
+    test("pads single digits 2 through 9 when followed by slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "9/7/2026");
+      expect(input).toHaveValue("09/07/2026");
+    });
+
+    test("does not pad 0 or year digits on slash", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <>
+          <MaskInputComponent mask="date" data-testid="date-input" />
+          <MaskInputComponent
+            mask="creditCardExpiry"
+            data-testid="expiry-input"
+          />
+        </>,
+      );
+
+      const dateInput = screen.getByTestId("date-input") as HTMLInputElement;
+      const expiryInput = screen.getByTestId(
+        "expiry-input",
+      ) as HTMLInputElement;
+
+      await user.type(dateInput, "0/");
+      expect(dateInput).toHaveValue("0");
+
+      await user.type(dateInput, "1/0/");
+      expect(dateInput).toHaveValue("01/0");
+
+      await user.type(dateInput, "5/2/");
+      expect(dateInput).toHaveValue("01/05/2");
+
+      await user.type(expiryInput, "0/");
+      expect(expiryInput).toHaveValue("0");
+
+      await user.type(expiryInput, "1/2/");
+      expect(expiryInput).toHaveValue("01/2");
+    });
+
+    test("handles empty slash, duplicate slash, and ignored characters after trailing slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "/");
+      expect(input).toHaveValue("");
+
+      await user.type(input, "1//");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+
+      await user.type(input, "a");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+
+      await user.type(input, "2");
+      expect(input).toHaveValue("01/2");
+    });
+
+    test("keeps trailing slash in controlled masked and unmasked modes", async () => {
+      const user = userEvent.setup();
+
+      const ControlledPair = () => {
+        const [masked, setMasked] = React.useState("");
+        const [unmasked, setUnmasked] = React.useState("");
+
+        return (
+          <>
+            <MaskInputComponent
+              mask="date"
+              value={masked}
+              onValueChange={(nextMasked) => setMasked(nextMasked)}
+              data-testid="controlled-masked"
+            />
+            <MaskInputComponent
+              mask="date"
+              value={unmasked}
+              onValueChange={(_nextMasked, nextUnmasked) =>
+                setUnmasked(nextUnmasked)
+              }
+              data-testid="controlled-unmasked"
+            />
+          </>
+        );
+      };
+
+      render(<ControlledPair />);
+
+      const maskedInput = screen.getByTestId(
+        "controlled-masked",
+      ) as HTMLInputElement;
+      const unmaskedInput = screen.getByTestId(
+        "controlled-unmasked",
+      ) as HTMLInputElement;
+
+      await user.type(maskedInput, "1/");
+      expect(maskedInput).toHaveValue("01/");
+      expect(maskedInput.selectionStart).toBe(3);
+
+      await user.type(maskedInput, "5/2025");
+      expect(maskedInput).toHaveValue("01/05/2025");
+
+      await user.type(unmaskedInput, "1/");
+      expect(unmaskedInput).toHaveValue("01/");
+      expect(unmaskedInput.selectionStart).toBe(3);
+
+      await user.type(unmaskedInput, "5/");
+      expect(unmaskedInput).toHaveValue("01/05/");
+      expect(unmaskedInput.selectionStart).toBe(6);
+
+      await user.type(unmaskedInput, "2025");
+      expect(unmaskedInput).toHaveValue("01/05/2025");
+    });
+
+    test("handles backspace and delete around padded trailing slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+
+      await user.keyboard("{Backspace}");
+      expect(input).toHaveValue("01");
+      expect(input.selectionStart).toBe(2);
 
       await user.tab();
-      expect(input).toHaveValue("(987) 656-7890");
-    });
-
-    test("overwrites continuously across literals in a filled date mask", async () => {
-      const user = userEvent.setup();
-      const onValidate = vi.fn();
-
-      render(
-        <Component
-          mask="date"
-          defaultValue="12252023"
-          onValidate={onValidate}
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      expect(input).toHaveValue("12/25/2023");
+      expect(input).toHaveValue("01");
 
       await user.click(input);
-      input.setSelectionRange(0, 0);
-
-      await user.keyboard("04151999");
-      expect(input).toHaveValue("04/15/1999");
-      expect(input.selectionStart).toBe(10);
-      expect(onValidate).toHaveBeenLastCalledWith(true, "04151999");
-
-      await user.keyboard("5");
-      expect(input).toHaveValue("04/15/1999");
-      expect(input.selectionStart).toBe(10);
-    });
-
-    test("replaces characters in a controlled input without jumping the caret", async () => {
-      const user = userEvent.setup();
-
-      function ControlledInput() {
-        const [value, setValue] = React.useState("(123) 456-7890");
-        return (
-          <Component
-            mask="phone"
-            value={value}
-            onValueChange={(masked) => setValue(masked)}
-            data-testid="mask-input"
-          />
-        );
-      }
-
-      render(<ControlledInput />);
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-
-      await user.click(input);
-      input.setSelectionRange(0, 0);
-
-      await user.keyboard("555");
-      expect(input).toHaveValue("(555) 456-7890");
-      expect(input.selectionStart).toBe(4);
-
-      input.setSelectionRange(10, 10);
-      await user.keyboard("0000");
-      expect(input).toHaveValue("(555) 456-0000");
-      expect(input.selectionStart).toBe(14);
-    });
-
-    test("advances caret when typing the same character over itself", async () => {
-      const user = userEvent.setup();
-      const onValueChange = vi.fn();
-
-      function ControlledInput() {
-        const [value, setValue] = React.useState("1234567890");
-        return (
-          <Component
-            mask="phone"
-            value={value}
-            onValueChange={(masked, unmasked) => {
-              onValueChange(masked, unmasked);
-              setValue(unmasked);
-            }}
-            data-testid="mask-input"
-          />
-        );
-      }
-
-      render(<ControlledInput />);
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-
-      await user.click(input);
-      input.setSelectionRange(1, 1);
-
-      await user.keyboard("1239");
-      expect(input).toHaveValue("(123) 956-7890");
-      expect(input.selectionStart).toBe(7);
-      expect(onValueChange).toHaveBeenCalledTimes(1);
-      expect(onValueChange).toHaveBeenCalledWith(
-        "(123) 956-7890",
-        "1239567890",
-      );
-    });
-
-    test("ignores invalid characters without modifying the value or caret", async () => {
-      const user = userEvent.setup();
-      const onValueChange = vi.fn();
-
-      render(
-        <Component
-          mask="phone"
-          defaultValue="1234567890"
-          onValueChange={onValueChange}
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-
-      await user.click(input);
-      input.setSelectionRange(1, 1);
-
-      await user.keyboard("a! ");
-      expect(input).toHaveValue("(123) 456-7890");
+      input.setSelectionRange(2, 2);
+      await user.keyboard("{Backspace}");
+      expect(input).toHaveValue("0");
       expect(input.selectionStart).toBe(1);
-      expect(onValueChange).not.toHaveBeenCalled();
+
+      await user.clear(input);
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+
+      input.setSelectionRange(2, 2);
+      await user.keyboard("{Delete}");
+      expect(input).toHaveValue("01");
+      expect(input.selectionStart).toBe(2);
     });
 
-    test("handles custom transforms including prefix-enforcing patterns", async () => {
+    test("clears trailing slash after external reset in controlled unmasked mode", async () => {
       const user = userEvent.setup();
-      const productCodePattern: MaskPattern = {
-        pattern: "###-###-###",
-        transform: (value) => {
-          const cleaned = value.replace(/[^A-Z0-9]/gi, "").toUpperCase();
-          if (cleaned.length === 0) return "";
-          if (!cleaned.startsWith("PRD")) {
-            if (cleaned.length <= 2 && "PRD".startsWith(cleaned)) {
-              return cleaned;
-            }
-            return `PRD${cleaned}`;
-          }
-          return cleaned;
-        },
+
+      const ControlledWithReset = () => {
+        const [unmasked, setUnmasked] = React.useState("");
+
+        return (
+          <>
+            <MaskInputComponent
+              mask="date"
+              value={unmasked}
+              onValueChange={(_masked, nextUnmasked) =>
+                setUnmasked(nextUnmasked)
+              }
+              data-testid="date-input"
+            />
+            <button type="button" onClick={() => setUnmasked("")}>
+              Reset
+            </button>
+            <button type="button" onClick={() => setUnmasked("01")}>
+              Load
+            </button>
+          </>
+        );
+      };
+
+      render(<ControlledWithReset />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+
+      await user.click(screen.getByRole("button", { name: "Reset" }));
+      expect(input).toHaveValue("");
+
+      await user.click(screen.getByRole("button", { name: "Load" }));
+      expect(input).toHaveValue("01");
+    });
+
+    test("does not pad when replacing selected month digits without typing slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "12252025");
+      expect(input).toHaveValue("12/25/2025");
+
+      input.setSelectionRange(0, 2);
+      await user.keyboard("10");
+      expect(input).toHaveValue("10/25/2025");
+    });
+
+    test("pads single-digit segments when pasting slash-delimited values", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <>
+          <MaskInputComponent mask="date" data-testid="date-input" />
+          <MaskInputComponent
+            mask="creditCardExpiry"
+            data-testid="expiry-input"
+          />
+        </>,
+      );
+
+      const dateInput = screen.getByTestId("date-input") as HTMLInputElement;
+      const expiryInput = screen.getByTestId(
+        "expiry-input",
+      ) as HTMLInputElement;
+
+      await user.click(dateInput);
+      await user.paste("1/5/2025");
+      expect(dateInput).toHaveValue("01/05/2025");
+      expect(dateInput.selectionStart).toBe(10);
+
+      await user.click(expiryInput);
+      await user.paste("1/28");
+      expect(expiryInput).toHaveValue("01/28");
+      expect(expiryInput.selectionStart).toBe(5);
+
+      await user.clear(expiryInput);
+      await user.paste("1/");
+      expect(expiryInput).toHaveValue("01/");
+      expect(expiryInput.selectionStart).toBe(3);
+    });
+
+    test("does not rewrite partial date when typing or pasting slash in the middle", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "122520");
+      expect(input).toHaveValue("12/25/20");
+
+      input.setSelectionRange(1, 1);
+      await user.keyboard("/");
+      expect(input).toHaveValue("12/25/20");
+
+      input.setSelectionRange(1, 1);
+      await user.paste("/");
+      expect(input).toHaveValue("12/25/20");
+    });
+
+    test("does not alter custom slash masks", async () => {
+      const user = userEvent.setup();
+      const customMask: MaskPattern = {
+        pattern: "##/##",
       };
 
       render(
-        <Component
-          mask={productCodePattern}
-          defaultValue="PRDABC123"
-          data-testid="mask-input"
-        />,
+        <MaskInputComponent mask={customMask} data-testid="custom-input" />,
       );
 
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      expect(input).toHaveValue("PRD-ABC-123");
+      const input = screen.getByTestId("custom-input") as HTMLInputElement;
 
-      await user.click(input);
-      input.setSelectionRange(4, 4);
-
-      await user.keyboard("xy");
-      expect(input).toHaveValue("PRD-XYC-123");
-      expect(input.selectionStart).toBe(6);
-
-      input.setSelectionRange(0, 0);
-      await user.keyboard("!");
-      expect(input).toHaveValue("PRD-XYC-123");
-      expect(input.selectionStart).toBe(0);
-    });
-
-    test("overwrites cleanly when only mask literals are selected", async () => {
-      const user = userEvent.setup();
-
-      render(
-        <Component
-          mask="phone"
-          defaultValue="1234567890"
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-
-      await user.click(input);
-      input.setSelectionRange(4, 6);
-
-      await user.keyboard("9");
-      expect(input).toHaveValue("(123) 956-7890");
-      expect(input.selectionStart).toBe(7);
-    });
-
-    test("does not mutate a controlled input without onValueChange", async () => {
-      const user = userEvent.setup();
-
-      render(
-        <Component
-          mask="phone"
-          value="(123) 456-7890"
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      await user.click(input);
-      input.setSelectionRange(1, 1);
-
-      await user.keyboard("9");
-      expect(input).toHaveValue("(123) 456-7890");
-    });
-
-    test("does not mutate a readOnly filled input", async () => {
-      const user = userEvent.setup();
-
-      render(
-        <Component
-          mask="phone"
-          defaultValue="1234567890"
-          readOnly
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      await user.click(input);
-      input.setSelectionRange(1, 1);
-
-      await user.keyboard("9");
-      expect(input).toHaveValue("(123) 456-7890");
-    });
-
-    test("allows replacing a selected range of characters in a filled input", async () => {
-      const user = userEvent.setup();
-
-      render(
-        <Component
-          mask="phone"
-          defaultValue="1234567890"
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      await user.click(input);
-      input.setSelectionRange(0, input.value.length);
-
-      await user.keyboard("9");
-      expect(input).toHaveValue("(9");
-      expect(input.selectionStart).toBe(2);
-    });
-
-    test("preserves a consumer onChange prop and native input event when typing and overwriting", async () => {
-      const user = userEvent.setup();
-      const onChange = vi.fn();
-      const onFormInput = vi.fn();
-
-      render(
-        <form onInput={onFormInput}>
-          <Component
-            mask="phone"
-            onChange={onChange}
-            data-testid="mask-input"
-          />
-        </form>,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      await user.type(input, "1234567890");
-
-      expect(input).toHaveValue("(123) 456-7890");
-      expect(onChange).toHaveBeenCalledTimes(10);
-
-      onChange.mockClear();
-      onFormInput.mockClear();
-
-      input.setSelectionRange(1, 1);
-      await user.keyboard("9");
-
-      expect(input).toHaveValue("(923) 456-7890");
-      expect(input.selectionStart).toBe(2);
-      expect(onChange).toHaveBeenCalledTimes(1);
-      expect(onChange.mock.calls[0]?.[0].target.value).toBe("(923) 456-7890");
-      const nativeEvent = onChange.mock.calls[0]?.[0].nativeEvent;
-      expect(nativeEvent).toBeInstanceOf(InputEvent);
-      expect(
-        nativeEvent instanceof InputEvent ? nativeEvent.inputType : undefined,
-      ).toBe("insertText");
-      expect(onFormInput).toHaveBeenCalledTimes(1);
-    });
-
-    test("supports overwriting in a controlled input wired through onChange only", async () => {
-      const user = userEvent.setup();
-
-      function ControlledOnChangeInput() {
-        const [value, setValue] = React.useState("(123) 456-7890");
-        return (
-          <Component
-            mask="phone"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            data-testid="mask-input"
-          />
-        );
-      }
-
-      render(<ControlledOnChangeInput />);
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-
-      await user.click(input);
-      input.setSelectionRange(1, 1);
-      await user.keyboard("98");
-
-      expect(input).toHaveValue("(983) 456-7890");
-      expect(input.selectionStart).toBe(3);
-    });
-
-    test("restores controlled value when parent rejects an overwrite", async () => {
-      const user = userEvent.setup();
-      const onValueChange = vi.fn();
-
-      render(
-        <Component
-          mask="phone"
-          value="(123) 456-7890"
-          onValueChange={onValueChange}
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      await user.click(input);
-      input.setSelectionRange(1, 1);
-      await user.keyboard("9");
-
-      expect(onValueChange).toHaveBeenCalledWith(
-        "(923) 456-7890",
-        "9234567890",
-      );
-      expect(input).toHaveValue("(123) 456-7890");
-      await Promise.resolve();
-      expect(input.selectionStart).toBe(1);
-    });
-
-    test("replaces characters on beforeinput insertText when keydown is unidentified", async () => {
-      const user = userEvent.setup();
-      const onValueChange = vi.fn();
-
-      render(
-        <Component
-          mask="phone"
-          defaultValue="1234567890"
-          onValueChange={onValueChange}
-          data-testid="mask-input"
-        />,
-      );
-
-      const input = screen.getByTestId("mask-input") as HTMLInputElement;
-      await user.click(input);
-      input.setSelectionRange(1, 1);
-
-      fireEvent.keyDown(input, { key: "Unidentified" });
-      const singleEvent = new InputEvent("beforeinput", {
-        inputType: "insertText",
-        data: "9",
-        bubbles: true,
-        cancelable: true,
-      });
-      fireEvent(input, singleEvent);
-
-      expect(singleEvent.defaultPrevented).toBe(true);
-      expect(input).toHaveValue("(923) 456-7890");
-      expect(input.selectionStart).toBe(2);
-      expect(onValueChange).toHaveBeenLastCalledWith(
-        "(923) 456-7890",
-        "9234567890",
-      );
-
-      const multiEvent = new InputEvent("beforeinput", {
-        inputType: "insertText",
-        data: "876",
-        bubbles: true,
-        cancelable: true,
-      });
-      fireEvent(input, multiEvent);
-
-      expect(multiEvent.defaultPrevented).toBe(true);
-      expect(input).toHaveValue("(987) 656-7890");
-      expect(input.selectionStart).toBe(7);
-      expect(onValueChange).toHaveBeenLastCalledWith(
-        "(987) 656-7890",
-        "9876567890",
-      );
+      await user.type(input, "1/");
+      expect(input).toHaveValue("1");
     });
   });
 });
