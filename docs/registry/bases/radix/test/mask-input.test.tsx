@@ -1809,6 +1809,25 @@ describe("MaskInput", () => {
       expect(input.selectionStart).toBe(14);
     });
 
+    test("replaces characters from a virtual keyboard", () => {
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      input.focus();
+      input.setSelectionRange(1, 1);
+
+      fireEvent.keyDown(input, { key: "Unidentified" });
+      fireEvent.keyPress(input, { key: "9", charCode: 57, which: 57 });
+      expect(input).toHaveValue("(923) 456-7890");
+      expect(input.selectionStart).toBe(2);
+    });
+
     test("does not change a read-only input", async () => {
       const user = userEvent.setup();
 

@@ -1568,7 +1568,10 @@ function MaskInput(props: MaskInputProps) {
 
       if (mask === "ipv4") return;
 
-      if (event.key.length === 1 && !(event.ctrlKey || event.metaKey)) {
+      if (
+        event.key.length === 1 &&
+        !(event.ctrlKey || event.metaKey || event.altKey)
+      ) {
         if (onOverwrite(event.currentTarget, event.key)) event.preventDefault();
         return;
       }
