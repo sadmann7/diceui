@@ -1710,4 +1710,29 @@ describe("MaskInput", () => {
       expect(input).toHaveValue("1");
     });
   });
+
+  test.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])(
+    "calls the consumer onChange (%s)",
+    async (_baseName, MaskInputComponent) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          onChange={onChange}
+          onValueChange={onValueChange}
+          data-testid="mask-input"
+        />,
+      );
+
+      await user.type(screen.getByTestId("mask-input"), "123");
+      expect(onChange).toHaveBeenCalledTimes(3);
+      expect(onValueChange).toHaveBeenLastCalledWith("(123", "123");
+    },
+  );
 });
