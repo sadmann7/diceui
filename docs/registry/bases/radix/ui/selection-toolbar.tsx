@@ -147,6 +147,7 @@ function SelectionToolbar(props: SelectionToolbarProps) {
   }));
 
   const propsRef = useValueAsRef({
+    open: openProp,
     onOpenChange,
     onSelectionChange,
   });
@@ -178,8 +179,10 @@ function SelectionToolbar(props: SelectionToolbarProps) {
         if (Object.is(stateRef.current[key], value)) return;
 
         if (key === "open" && typeof value === "boolean") {
-          stateRef.current.open = value;
           propsRef.current.onOpenChange?.(value);
+          if (propsRef.current.open === undefined) {
+            stateRef.current.open = value;
+          }
         } else if (key === "selectedText" && typeof value === "string") {
           stateRef.current.selectedText = value;
           propsRef.current.onSelectionChange?.(value);
@@ -209,10 +212,11 @@ function SelectionToolbar(props: SelectionToolbarProps) {
   }, [listenersRef, stateRef, propsRef]);
 
   useLayoutEffect(() => {
-    if (openProp !== undefined) {
-      store.setState("open", openProp);
+    if (openProp !== undefined && stateRef.current.open !== openProp) {
+      stateRef.current.open = openProp;
+      store.notify();
     }
-  }, [openProp, store]);
+  }, [openProp, stateRef, store]);
 
   const open = useStore((state) => state.open, store);
   const selectionRect = useStore((state) => state.selectionRect, store);
