@@ -23,6 +23,7 @@ import * as React from "react";
 import * as ReactDOM from "react-dom";
 
 import { Button } from "@/registry/bases/base/ui/button";
+import { useDirection } from "@/registry/bases/base/ui/direction";
 
 const ROOT_NAME = "SelectionToolbar";
 const ITEM_NAME = "SelectionToolbarItem";
@@ -33,6 +34,15 @@ const ALIGN_OPTIONS = ["start", "center", "end"] as const;
 type Side = (typeof SIDE_OPTIONS)[number];
 type Align = (typeof ALIGN_OPTIONS)[number];
 type Boundary = Element | null;
+type Direction = "ltr" | "rtl";
+type FocusIntent = "first" | "last" | "prev" | "next";
+
+const MAP_KEY_TO_FOCUS_INTENT: Record<string, FocusIntent> = {
+  ArrowLeft: "prev",
+  ArrowRight: "next",
+  Home: "first",
+  End: "last",
+};
 
 interface DivProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
@@ -44,6 +54,137 @@ function getSideAndAlignFromPlacement(placement: Placement) {
 
 function isNotNull<T>(value: T | null): value is T {
   return value !== null;
+}
+
+function getDirectionAwareKey(key: string, dir?: Direction) {
+  if (dir !== "rtl") return key;
+  return key === "ArrowLeft"
+    ? "ArrowRight"
+    : key === "ArrowRight"
+      ? "ArrowLeft"
+      : key;
+}
+
+function getFocusIntent(
+  event: React.KeyboardEvent<ItemElement>,
+  dir?: Direction,
+) {
+  const key = getDirectionAwareKey(event.key, dir);
+  return MAP_KEY_TO_FOCUS_INTENT[key];
+}
+
+function wrapArray<T>(array: T[], startIndex: number) {
+  return array.map<T>(
+    (_, index) => array[(startIndex + index) % array.length] as T,
+  );
+}
+
+function focusFirst(
+  candidates: React.RefObject<ItemElement | null>[],
+  preventScroll = false,
+) {
+  const firstElement = candidates.find((ref) => ref.current)?.current;
+  const ownerDocument = firstElement?.ownerDocument ?? document;
+  const previouslyFocusedElement = ownerDocument.activeElement;
+  for (const candidateRef of candidates) {
+    const candidate = candidateRef.current;
+    if (!candidate) continue;
+    if (candidate === previouslyFocusedElement) return;
+    candidate.focus({ preventScroll });
+    if (ownerDocument.activeElement !== previouslyFocusedElement) return;
+  }
+}
+
+interface FocusItemData {
+  id: string;
+  ref: React.RefObject<ItemElement | null>;
+  disabled: boolean;
+}
+
+interface FocusStore {
+  subscribe: (callback: () => void) => () => void;
+  getTabStopId: () => string | null;
+  setTabStopId: (id: string | null) => void;
+  registerItem: (item: FocusItemData) => void;
+  unregisterItem: (id: string) => void;
+  getItems: () => FocusItemData[];
+}
+
+function createFocusStore(): FocusStore {
+  const listeners = new Set<() => void>();
+  const items = new Map<string, FocusItemData>();
+  let tabStopId: string | null = null;
+
+  function notify() {
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+
+  function getItems() {
+    return Array.from(items.values())
+      .filter((item) => item.ref.current !== null)
+      .sort((a, b) => {
+        const elementA = a.ref.current;
+        const elementB = b.ref.current;
+        if (!elementA || !elementB) return 0;
+        const position = elementA.compareDocumentPosition(elementB);
+        if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+        if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+        return 0;
+      });
+  }
+
+  function syncTabStop() {
+    const enabledItems = getItems().filter((item) => !item.disabled);
+    const isCurrentValid = enabledItems.some((item) => item.id === tabStopId);
+    const nextTabStopId = isCurrentValid
+      ? tabStopId
+      : (enabledItems[0]?.id ?? null);
+
+    if (nextTabStopId !== tabStopId) {
+      tabStopId = nextTabStopId;
+      notify();
+    }
+  }
+
+  return {
+    subscribe: (callback) => {
+      listeners.add(callback);
+      return () => listeners.delete(callback);
+    },
+    getTabStopId: () => tabStopId,
+    setTabStopId: (id) => {
+      if (tabStopId === id) return;
+      tabStopId = id;
+      notify();
+    },
+    registerItem: (item) => {
+      items.set(item.id, item);
+      syncTabStop();
+    },
+    unregisterItem: (id) => {
+      items.delete(id);
+      syncTabStop();
+    },
+    getItems,
+  };
+}
+
+interface FocusContextValue {
+  dir: Direction;
+  loop: boolean;
+  focusStore: FocusStore;
+}
+
+const FocusContext = React.createContext<FocusContextValue | null>(null);
+
+function useFocusContext(consumerName: string) {
+  const context = React.useContext(FocusContext);
+  if (!context) {
+    throw new Error(`\`${consumerName}\` must be used within \`${ROOT_NAME}\``);
+  }
+  return context;
 }
 
 interface SelectionRect {
@@ -104,6 +245,8 @@ interface SelectionToolbarProps
   onSelectionChange?: (text: string) => void;
   container?: HTMLElement | React.RefObject<HTMLElement | null> | null;
   portalContainer?: Element | DocumentFragment | null;
+  dir?: Direction;
+  loop?: boolean;
   side?: Side;
   sideOffset?: number;
   align?: Align;
@@ -123,6 +266,8 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     onSelectionChange,
     container: containerProp,
     portalContainer: portalContainerProp,
+    dir: dirProp,
+    loop = true,
     side = "top",
     sideOffset = 8,
     align = "center",
@@ -138,6 +283,19 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     render,
     ...rootProps
   } = props;
+
+  const contextDir = useDirection();
+  const dir = dirProp ?? contextDir;
+  const [focusStore] = React.useState(createFocusStore);
+
+  const focusContextValue = React.useMemo<FocusContextValue>(
+    () => ({
+      dir,
+      loop,
+      focusStore,
+    }),
+    [dir, loop, focusStore],
+  );
 
   const listenersRef = useRefWithInit(() => new Set<() => void>());
   const stateRef = useRefWithInit<StoreState>(() => ({
@@ -388,16 +546,44 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     },
   });
 
-  const closeToolbar = React.useCallback(() => {
-    const state = store.getState();
-    if (state.open || state.selectedText || state.selectionRect) {
-      store.batch(() => {
-        store.setState("open", false);
-        store.setState("selectedText", "");
-        store.setState("selectionRect", null);
-      });
-    }
-  }, [store]);
+  const returnFocusRef = React.useRef<HTMLElement | null>(null);
+
+  const restoreFocus = React.useCallback(() => {
+    const returnFocus = returnFocusRef.current;
+    returnFocusRef.current = null;
+
+    const floating = elements.floating;
+    if (!floating?.contains(floating.ownerDocument.activeElement)) return;
+
+    const target =
+      returnFocus?.isConnected && !floating.contains(returnFocus)
+        ? returnFocus
+        : getContainer();
+    target?.focus({ preventScroll: true });
+  }, [elements.floating, getContainer]);
+
+  useIsoLayoutEffect(() => {
+    if (openProp === false) restoreFocus();
+  }, [openProp, restoreFocus]);
+
+  const closeToolbar = React.useCallback(
+    ({ shouldRestoreFocus = true }: { shouldRestoreFocus?: boolean } = {}) => {
+      const state = store.getState();
+      if (state.open || state.selectedText || state.selectionRect) {
+        if (shouldRestoreFocus) {
+          restoreFocus();
+        } else {
+          returnFocusRef.current = null;
+        }
+        store.batch(() => {
+          store.setState("open", false);
+          store.setState("selectedText", "");
+          store.setState("selectionRect", null);
+        });
+      }
+    },
+    [store, restoreFocus],
+  );
 
   const updateSelection = React.useCallback(() => {
     const selection = window.getSelection();
@@ -499,13 +685,16 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     };
   }, [getContainer, updateSelection, closeToolbar, scheduleUpdate]);
 
-  const clearSelection = React.useCallback(() => {
-    const selection = window.getSelection();
-    if (selection) {
-      selection.removeAllRanges();
-    }
-    closeToolbar();
-  }, [closeToolbar]);
+  const clearSelection = React.useCallback(
+    (options?: { shouldRestoreFocus?: boolean }) => {
+      const selection = window.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+      }
+      closeToolbar(options);
+    },
+    [closeToolbar],
+  );
 
   React.useEffect(() => {
     if (!open) return;
@@ -513,7 +702,7 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     function onMouseDown(event: MouseEvent) {
       const target = event.target as Node;
       if (elements.floating && !elements.floating.contains(target)) {
-        clearSelection();
+        clearSelection({ shouldRestoreFocus: false });
       }
     }
 
@@ -523,12 +712,29 @@ function SelectionToolbar(props: SelectionToolbarProps) {
       }
     }
 
+    function onFocusIn(event: FocusEvent) {
+      const floating = elements.floating;
+      if (!floating?.contains(event.target as Node)) return;
+
+      if (returnFocusRef.current?.isConnected) return;
+
+      const relatedTarget = event.relatedTarget;
+      if (
+        relatedTarget instanceof HTMLElement &&
+        !floating.contains(relatedTarget)
+      ) {
+        returnFocusRef.current = relatedTarget;
+      }
+    }
+
     document.addEventListener("mousedown", onMouseDown);
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
 
     return () => {
       document.removeEventListener("mousedown", onMouseDown);
       document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
     };
   }, [open, elements.floating, clearSelection]);
 
@@ -538,6 +744,8 @@ function SelectionToolbar(props: SelectionToolbarProps) {
       {
         role: "toolbar",
         "aria-label": "Text formatting toolbar",
+        "aria-orientation": "horizontal",
+        dir,
         className: cn(
           "cn-selection-toolbar",
           isPositioned &&
@@ -568,26 +776,28 @@ function SelectionToolbar(props: SelectionToolbarProps) {
 
   return (
     <StoreContext.Provider value={store}>
-      {ReactDOM.createPortal(
-        <div
-          ref={setFloating}
-          style={{
-            ...floatingStyles,
-            transform: isPositioned
-              ? floatingStyles.transform
-              : "translate(0, -200%)",
-            minWidth: "max-content",
-            ...(middlewareData.hide?.referenceHidden && {
-              visibility: "hidden",
-              pointerEvents: "none",
-            }),
-          }}
-          data-state={isPositioned ? "positioned" : "measuring"}
-        >
-          {element}
-        </div>,
-        portalContainer,
-      )}
+      <FocusContext.Provider value={focusContextValue}>
+        {ReactDOM.createPortal(
+          <div
+            ref={setFloating}
+            style={{
+              ...floatingStyles,
+              transform: isPositioned
+                ? floatingStyles.transform
+                : "translate(0, -200%)",
+              minWidth: "max-content",
+              ...(middlewareData.hide?.referenceHidden && {
+                visibility: "hidden",
+                pointerEvents: "none",
+              }),
+            }}
+            data-state={isPositioned ? "positioned" : "measuring"}
+          >
+            {element}
+          </div>,
+          portalContainer,
+        )}
+      </FocusContext.Provider>
     </StoreContext.Provider>
   );
 }
@@ -608,24 +818,51 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
     onClick: onClickProp,
     onPointerDown: onPointerDownProp,
     onPointerUp: onPointerUpProp,
+    onFocus: onFocusProp,
+    onKeyDown: onKeyDownProp,
+    disabled,
     className,
     ref,
     ...itemProps
   } = props;
 
   const store = useStoreContext(ITEM_NAME);
+  const { dir, loop, focusStore } = useFocusContext(ITEM_NAME);
 
   const propsRef = useValueAsRef({
     onSelect: onSelectProp,
     onClick: onClickProp,
     onPointerDown: onPointerDownProp,
     onPointerUp: onPointerUpProp,
+    onFocus: onFocusProp,
+    onKeyDown: onKeyDownProp,
   });
 
+  const itemId = React.useId();
   const itemRef = React.useRef<ItemElement>(null);
   const composedRef = useMergedRefs(ref, itemRef);
-  const pointerTypeRef =
-    React.useRef<React.PointerEvent["pointerType"]>("touch");
+  const pointerTypeRef = React.useRef<React.PointerEvent["pointerType"] | null>(
+    null,
+  );
+  const handledByPointerUpRef = React.useRef(false);
+
+  const isTabStop = React.useSyncExternalStore(
+    focusStore.subscribe,
+    () => focusStore.getTabStopId() === itemId,
+    () => false,
+  );
+
+  useIsoLayoutEffect(() => {
+    focusStore.registerItem({
+      id: itemId,
+      ref: itemRef,
+      disabled: Boolean(disabled),
+    });
+
+    return () => {
+      focusStore.unregisterItem(itemId);
+    };
+  }, [focusStore, itemId, disabled]);
 
   const onSelect = React.useCallback(() => {
     const item = itemRef.current;
@@ -653,6 +890,7 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
   const onPointerDown = React.useCallback(
     (event: React.PointerEvent<ItemElement>) => {
       pointerTypeRef.current = event.pointerType;
+      handledByPointerUpRef.current = false;
       propsRef.current.onPointerDown?.(event);
 
       if (event.pointerType === "mouse") {
@@ -667,9 +905,12 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
       propsRef.current.onClick?.(event);
       if (event.defaultPrevented) return;
 
-      if (pointerTypeRef.current !== "mouse") {
-        onSelect();
+      if (handledByPointerUpRef.current) {
+        handledByPointerUpRef.current = false;
+        return;
       }
+
+      onSelect();
     },
     [propsRef, onSelect],
   );
@@ -677,13 +918,66 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
   const onPointerUp = React.useCallback(
     (event: React.PointerEvent<ItemElement>) => {
       propsRef.current.onPointerUp?.(event);
-      if (event.defaultPrevented) return;
-
       if (pointerTypeRef.current === "mouse") {
-        onSelect();
+        handledByPointerUpRef.current = true;
+        if (!event.defaultPrevented && !disabled) {
+          onSelect();
+        }
       }
     },
-    [propsRef, onSelect],
+    [propsRef, disabled, onSelect],
+  );
+
+  const onFocus: SelectionToolbarItemProps["onFocus"] = React.useCallback(
+    (event) => {
+      propsRef.current.onFocus?.(event);
+      if (event.defaultPrevented) return;
+
+      if (!disabled) {
+        focusStore.setTabStopId(itemId);
+      }
+    },
+    [propsRef, focusStore, itemId, disabled],
+  );
+
+  const onKeyDown: SelectionToolbarItemProps["onKeyDown"] = React.useCallback(
+    (event) => {
+      handledByPointerUpRef.current = false;
+      propsRef.current.onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+      if (event.target !== event.currentTarget) return;
+
+      const focusIntent = getFocusIntent(event, dir);
+      if (focusIntent === undefined) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
+        return;
+      }
+
+      event.preventDefault();
+
+      let candidateItems = focusStore.getItems();
+
+      if (focusIntent === "last") {
+        candidateItems.reverse();
+      } else if (focusIntent === "prev" || focusIntent === "next") {
+        if (focusIntent === "prev") {
+          candidateItems.reverse();
+        }
+        const currentIndex = candidateItems.findIndex(
+          (item) => item.ref.current === event.currentTarget,
+        );
+        candidateItems = loop
+          ? wrapArray(candidateItems, currentIndex + 1)
+          : candidateItems.slice(currentIndex + 1);
+      }
+
+      const candidateRefs = candidateItems
+        .filter((item) => !item.disabled)
+        .map((item) => item.ref);
+
+      focusFirst(candidateRefs, true);
+    },
+    [propsRef, dir, loop, focusStore],
   );
 
   return (
@@ -692,12 +986,16 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
       data-slot="selection-toolbar-item"
       variant="ghost"
       size="icon"
+      disabled={disabled}
+      tabIndex={isTabStop && !disabled ? 0 : -1}
       {...itemProps}
       className={cn("cn-selection-toolbar-item", className)}
       ref={composedRef}
       onPointerDown={onPointerDown}
       onClick={onClick}
       onPointerUp={onPointerUp}
+      onFocus={onFocus}
+      onKeyDown={onKeyDown}
     />
   );
 }
