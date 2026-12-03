@@ -11,7 +11,8 @@ import {
   MediaPlayerVolume,
 } from "@/registry/bases/base/ui/media-player";
 
-const AUDIO_SRC = "https://assets.diceui.com/media-player/carefree.mp3";
+const AUDIO_SRC =
+  "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3";
 
 export default function MediaPlayerAudioDemo() {
   return (
@@ -24,8 +25,8 @@ export default function MediaPlayerAudioDemo() {
             <MediaPlayerSeekBackward />
             <MediaPlayerPlay />
             <MediaPlayerSeekForward />
-            <MediaPlayerVolume />
-            <MediaPlayerPlaybackSpeed />
+            <MediaPlayerVolume className="@max-sm/media-player-controls:hidden" />
+            <MediaPlayerPlaybackSpeed className="@max-sm/media-player-controls:hidden" />
             <MediaPlayerLoop />
           </div>
         </MediaPlayerControls>

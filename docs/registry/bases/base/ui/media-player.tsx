@@ -431,7 +431,10 @@ function MediaPlayerControls(props: DivProps) {
         data-slot="media-player-controls"
         dir={dir}
         render={render}
-        className={cn("cn-media-player-controls dark", className)}
+        className={cn(
+          "cn-media-player-controls dark @container/media-player-controls",
+          className,
+        )}
         {...controlsProps}
       />
     </Controls.Root>
@@ -924,7 +927,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="center"
-        className={cn("cn-media-player-menu")}
+        className={cn("cn-media-player-menu dark")}
       >
         <DropdownMenuRadioGroup
           value={playbackRate.value}
@@ -1005,7 +1008,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="end"
-        className={cn("cn-media-player-settings-menu")}
+        className={cn("cn-media-player-settings-menu dark")}
       >
         {[playbackRate, quality, captions].map((group) =>
           group && !group.hidden ? (
@@ -1021,7 +1024,9 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className={cn("cn-media-player-menu")}>
+              <DropdownMenuSubContent
+                className={cn("cn-media-player-menu dark")}
+              >
                 <DropdownMenuRadioGroup
                   value={group.value}
                   onValueChange={group.setValue}

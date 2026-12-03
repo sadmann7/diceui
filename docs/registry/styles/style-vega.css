@@ -1031,7 +1031,7 @@
   }
 
   .cn-media-player-error-description {
-    @apply max-w-md text-sm leading-relaxed text-balance text-muted-foreground;
+    @apply max-w-md text-sm leading-relaxed text-balance wrap-anywhere text-muted-foreground;
   }
 
   .cn-media-player-volume-indicator {
@@ -1099,7 +1099,7 @@
   }
 
   .cn-media-player-seek-preview {
-    @apply pointer-events-none absolute bottom-full z-50 mb-3 flex -translate-x-1/2 flex-col items-center gap-1.5 overflow-hidden rounded-md border bg-popover text-popover-foreground opacity-0 shadow-xs transition-opacity duration-150 group-data-dragging/seek:opacity-100 group-data-pointing/seek:opacity-100 group-has-[:focus-visible]/seek:opacity-100;
+    @apply pointer-events-none absolute bottom-full z-50 mb-3 flex flex-col items-center gap-1.5 overflow-hidden rounded-md border bg-popover text-popover-foreground opacity-0 shadow-xs transition-opacity duration-150 group-data-dragging/seek:opacity-100 group-data-pointing/seek:opacity-100 group-has-[:focus-visible]/seek:opacity-100;
   }
 
   .cn-media-player-seek-thumbnail {
@@ -1227,11 +1227,11 @@
   }
 
   .cn-media-player-tooltip {
-    @apply m-0 flex items-center gap-2 border bg-accent px-2 py-1 font-medium text-foreground opacity-0 transition-opacity duration-150 data-open:opacity-100 dark:bg-popover;
+    @apply m-0 flex items-center gap-2 rounded-md border bg-accent px-2 py-1 text-xs font-medium text-foreground opacity-0 [--media-tooltip-boundary-offset:--spacing(2)] transition-opacity duration-150 data-open:opacity-100 dark:bg-popover;
   }
 
   .cn-media-player-tooltip-shortcut {
-    @apply rounded border bg-secondary px-1.5 py-px font-mono text-[11.2px] text-foreground shadow-xs select-none;
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border bg-secondary px-1 font-mono text-[11.2px] leading-none text-foreground shadow-xs select-none empty:hidden;
   }
 
   /* MARK: Mention */
