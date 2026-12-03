@@ -3,6 +3,7 @@
 import { clamp } from "@base-ui/utils/clamp";
 import { NOOP } from "@base-ui/utils/empty";
 import { ReactStore, useStore } from "@base-ui/utils/store";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { cn } from "cn";
 import { Slot as SlotPrimitive } from "radix-ui";
@@ -26,26 +27,37 @@ type RootElement = HTMLDivElement;
 
 interface StoreState {
   value: number;
-  valueProp: number | undefined;
 }
 
 interface StoreContext {
+  isValueControlled: boolean;
   onValueChange: (value: number) => void;
 }
 
 const selectors = {
-  value: (state: StoreState) =>
-    state.valueProp === undefined
-      ? state.value
-      : clamp(state.valueProp, 0, 100),
+  value: (state: StoreState) => state.value,
 };
 
-type Store = ReactStore<StoreState, StoreContext, typeof selectors>;
+type Store = ReturnType<typeof createStore>;
 
-function setValue(store: Store, value: number) {
-  if (Object.is(store.select("value"), value)) return;
-  store.context.onValueChange(value);
-  store.set("value", value);
+function createStore(state: StoreState) {
+  const store = new ReactStore<StoreState, StoreContext, typeof selectors>(
+    state,
+    { isValueControlled: false, onValueChange: NOOP },
+    selectors,
+  );
+
+  function setContext(context: Partial<StoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setValue(value: number) {
+    if (Object.is(store.state.value, value)) return;
+    store.context.onValueChange(value);
+    if (!store.context.isValueControlled) store.set("value", value);
+  }
+
+  return Object.assign(store, { setContext, setValue });
 }
 
 const StoreContext = React.createContext<Store | null>(null);
@@ -104,17 +116,23 @@ function CompareSlider(props: CompareSliderProps) {
     ...rootProps
   } = props;
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<StoreState, StoreContext, typeof selectors>(
-        { value: clamp(valueProp ?? defaultValue, 0, 100), valueProp },
-        { onValueChange: NOOP },
-        selectors,
-      ),
+  const [store] = React.useState(() =>
+    createStore({ value: clamp(valueProp ?? defaultValue, 0, 100) }),
   );
 
-  store.useControlledProp("valueProp", valueProp);
-  store.useContextCallback("onValueChange", onValueChange);
+  const isValueControlled = valueProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isValueControlled,
+      onValueChange: onValueChange ?? NOOP,
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    if (valueProp === undefined) return;
+    store.set("value", clamp(valueProp, 0, 100));
+  }, [store, valueProp]);
 
   const rootRef = React.useRef<RootElement | null>(null);
   const composedRef = useMergedRefs(ref, rootRef);
@@ -140,7 +158,7 @@ function CompareSlider(props: CompareSliderProps) {
       const size = isVertical ? rootRect.height : rootRect.width;
       const percentage = clamp((position / size) * 100, 0, 100);
 
-      setValue(store, percentage);
+      store.setValue(percentage);
     },
     [interaction, onPointerMoveProp, orientation, store],
   );
@@ -184,15 +202,15 @@ function CompareSlider(props: CompareSliderProps) {
       onKeyDownProp?.(event);
       if (event.defaultPrevented) return;
 
-      const currentValue = store.select("value");
+      const currentValue = store.state.value;
       const isVertical = orientation === "vertical";
 
       if (event.key === "Home") {
         event.preventDefault();
-        setValue(store, 0);
+        store.setValue(0);
       } else if (event.key === "End") {
         event.preventDefault();
-        setValue(store, 100);
+        store.setValue(100);
       } else if (PAGE_KEYS.concat(ARROW_KEYS).includes(event.key)) {
         event.preventDefault();
 
@@ -212,7 +230,7 @@ function CompareSlider(props: CompareSliderProps) {
 
         const stepInDirection = step * multiplier * direction;
         const newValue = clamp(currentValue + stepInDirection, 0, 100);
-        setValue(store, newValue);
+        store.setValue(newValue);
       }
     },
     [store, onKeyDownProp, orientation, step],

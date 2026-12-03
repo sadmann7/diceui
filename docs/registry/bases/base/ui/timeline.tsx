@@ -2,7 +2,7 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { ReactStore } from "@base-ui/utils/store";
+import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { cva } from "class-variance-authority";
@@ -70,22 +70,28 @@ const selectors = {
   },
 };
 
-type Store = ReactStore<StoreState, Record<string, never>, typeof selectors>;
+type Store = ReturnType<typeof createStore>;
 
-function registerItem(
-  store: Store,
-  id: string,
-  ref: React.RefObject<ItemElement | null>,
-) {
-  const items = new Map(store.state.items);
-  items.set(id, ref);
-  store.set("items", items);
-}
+function createStore() {
+  const store = new ReactStore<StoreState, object, typeof selectors>(
+    { items: new Map() },
+    {},
+    selectors,
+  );
 
-function unregisterItem(store: Store, id: string) {
-  const items = new Map(store.state.items);
-  items.delete(id);
-  store.set("items", items);
+  function registerItem(id: string, ref: React.RefObject<ItemElement | null>) {
+    const items = new Map(store.state.items);
+    items.set(id, ref);
+    store.set("items", items);
+  }
+
+  function unregisterItem(id: string) {
+    const items = new Map(store.state.items);
+    items.delete(id);
+    store.set("items", items);
+  }
+
+  return Object.assign(store, { registerItem, unregisterItem });
 }
 
 const StoreContext = React.createContext<Store | null>(null);
@@ -176,14 +182,7 @@ function Timeline(props: TimelineProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<StoreState, Record<string, never>, typeof selectors>(
-        { items: new Map() },
-        {},
-        selectors,
-      ),
-  );
+  const [store] = React.useState(createStore);
 
   const contextValue = React.useMemo<TimelineContextValue>(
     () => ({
@@ -306,16 +305,16 @@ function TimelineItem(props: TimelineItemProps) {
   const itemRef = React.useRef<ItemElement | null>(null);
   const composedRef = useMergedRefs(ref, itemRef);
 
-  const itemIndex = store.useState("itemIndex", itemId);
+  const itemIndex = useStore(store, selectors.itemIndex, itemId);
 
   const status = React.useMemo<Status>(() => {
     return getItemStatus(itemIndex, activeIndex);
   }, [activeIndex, itemIndex]);
 
   useIsoLayoutEffect(() => {
-    registerItem(store, itemId, itemRef);
+    store.registerItem(itemId, itemRef);
     return () => {
-      unregisterItem(store, itemId);
+      store.unregisterItem(itemId);
     };
   }, [itemId, store]);
 
@@ -604,7 +603,12 @@ function TimelineConnector(props: TimelineConnectorProps) {
     useTimelineItemContext(CONNECTOR_NAME);
 
   const store = useStoreContext(CONNECTOR_NAME);
-  const nextItemStatus = store.useState("nextItemStatus", id, activeIndex);
+  const nextItemStatus = useStore(
+    store,
+    selectors.nextItemStatus,
+    id,
+    activeIndex,
+  );
 
   const isLastItem = nextItemStatus === undefined;
   const isConnectorCompleted =

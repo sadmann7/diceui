@@ -1,7 +1,7 @@
 "use client";
 
 import { EMPTY_ARRAY, NOOP } from "@base-ui/utils/empty";
-import { ReactStore } from "@base-ui/utils/store";
+import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { Command as CommandPrimitive } from "cmdk";
@@ -33,18 +33,18 @@ interface FacetedOption {
   value: string;
 }
 
-interface FacetedStoreState {
+interface FacetedState {
   value: string | string[] | undefined;
-  valueProp: string | string[] | undefined;
   items: FacetedOption[];
   multiple: boolean;
   label: string | undefined;
   announcement: string;
 }
 
-interface FacetedController {
+interface FacetedContext {
+  isValueControlled: boolean;
   onValueChange: (value: string | string[] | undefined) => void;
-  setOpen: (open: boolean) => void;
+  onOpenChange: (open: boolean) => void;
 }
 
 function getIsValueSelected(
@@ -92,68 +92,77 @@ function getIsFacetedSelectedValue<Multiple extends boolean>(
   return multiple ? Array.isArray(value) : typeof value === "string";
 }
 
-function getValue(state: FacetedStoreState) {
-  return state.valueProp ?? state.value;
-}
-
 const facetedSelectors = {
-  value: getValue,
-  items: (state: FacetedStoreState) => state.items,
-  multiple: (state: FacetedStoreState) => state.multiple,
-  label: (state: FacetedStoreState) => state.label,
-  announcement: (state: FacetedStoreState) => state.announcement,
-  isValueSelected: (state: FacetedStoreState, itemValue: string) =>
-    getIsValueSelected(getValue(state), state.multiple, itemValue),
-  hasSelection: (state: FacetedStoreState) =>
-    getSelectedValues(getValue(state)).length > 0,
+  value: (state: FacetedState) => state.value,
+  items: (state: FacetedState) => state.items,
+  multiple: (state: FacetedState) => state.multiple,
+  label: (state: FacetedState) => state.label,
+  announcement: (state: FacetedState) => state.announcement,
+  isValueSelected: (state: FacetedState, itemValue: string) =>
+    getIsValueSelected(state.value, state.multiple, itemValue),
+  hasSelection: (state: FacetedState) =>
+    getSelectedValues(state.value).length > 0,
 };
 
-type FacetedStore = ReactStore<
-  FacetedStoreState,
-  FacetedController,
-  typeof facetedSelectors
->;
+type FacetedStore = ReturnType<typeof createFacetedStore>;
 
-function commitValue(
-  store: FacetedStore,
-  nextValue: string | string[] | undefined,
-) {
-  store.context.onValueChange(nextValue);
-  if (store.state.valueProp === undefined) store.set("value", nextValue);
-}
+function createFacetedStore(state: FacetedState) {
+  const store = new ReactStore<
+    FacetedState,
+    FacetedContext,
+    typeof facetedSelectors
+  >(
+    state,
+    {
+      isValueControlled: false,
+      onValueChange: NOOP,
+      onOpenChange: NOOP,
+    },
+    facetedSelectors,
+  );
 
-function setOpen(store: FacetedStore, open: boolean) {
-  store.set("announcement", "");
-  store.context.setOpen(open);
-}
-
-function selectItem(store: FacetedStore, selectedValue: string) {
-  const { multiple, items } = store.state;
-  const value = getValue(store.state);
-
-  if (multiple) {
-    const selected = Array.isArray(value) ? value : [];
-    const isRemoving = selected.includes(selectedValue);
-    commitValue(
-      store,
-      isRemoving
-        ? selected.filter((item) => item !== selectedValue)
-        : [...selected, selectedValue],
-    );
-    const itemLabel = getLabels(items).get(selectedValue) ?? selectedValue;
-    store.set(
-      "announcement",
-      `${itemLabel} ${isRemoving ? "not selected" : "selected"}`,
-    );
-    return;
+  function setContext(context: Partial<FacetedContext>) {
+    Object.assign(store.context, context);
   }
 
-  commitValue(store, value === selectedValue ? undefined : selectedValue);
-  setOpen(store, false);
-}
+  function commitValue(nextValue: string | string[] | undefined) {
+    store.context.onValueChange(nextValue);
+    if (!store.context.isValueControlled) store.set("value", nextValue);
+  }
 
-function clear(store: FacetedStore) {
-  commitValue(store, store.state.multiple ? [] : undefined);
+  function setOpen(open: boolean) {
+    store.set("announcement", "");
+    store.context.onOpenChange(open);
+  }
+
+  function selectItem(selectedValue: string) {
+    const { value, multiple, items } = store.state;
+
+    if (multiple) {
+      const selected = Array.isArray(value) ? value : [];
+      const isRemoving = selected.includes(selectedValue);
+      commitValue(
+        isRemoving
+          ? selected.filter((item) => item !== selectedValue)
+          : [...selected, selectedValue],
+      );
+      const itemLabel = getLabels(items).get(selectedValue) ?? selectedValue;
+      store.set(
+        "announcement",
+        `${itemLabel} ${isRemoving ? "not selected" : "selected"}`,
+      );
+      return;
+    }
+
+    commitValue(value === selectedValue ? undefined : selectedValue);
+    setOpen(false);
+  }
+
+  function clear() {
+    commitValue(store.state.multiple ? [] : undefined);
+  }
+
+  return Object.assign(store, { setContext, setOpen, selectItem, clear });
 }
 
 const FacetedStoreContext = React.createContext<FacetedStore | null>(null);
@@ -190,50 +199,51 @@ function Faceted<Multiple extends boolean = false>({
   const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
   const open = openProp ?? internalOpen;
 
-  const [store] = React.useState<FacetedStore>(
-    () =>
-      new ReactStore<
-        FacetedStoreState,
-        FacetedController,
-        typeof facetedSelectors
-      >(
-        {
-          value: defaultValue,
-          valueProp: value,
-          items,
-          multiple,
-          label: undefined,
-          announcement: "",
-        },
-        { onValueChange: NOOP, setOpen: NOOP },
-        facetedSelectors,
-      ),
+  const [store] = React.useState(() =>
+    createFacetedStore({
+      value: value ?? defaultValue,
+      items,
+      multiple,
+      label: undefined,
+      announcement: "",
+    }),
   );
 
-  store.useContextCallback("onValueChange", (nextValue) => {
-    if (!getIsFacetedSelectedValue(nextValue, multiple)) return;
-    onValueChange?.(nextValue);
-  });
-  store.useContextCallback("setOpen", (nextOpen) => {
-    onOpenChange?.(nextOpen);
-    if (openProp === undefined) setInternalOpen(nextOpen);
-  });
-  store.useSyncedValues({ items, multiple });
+  const isValueControlled = value !== undefined;
+  const wasValueControlledRef = React.useRef(isValueControlled);
 
   useIsoLayoutEffect(() => {
-    if (value !== undefined) {
-      store.set("valueProp", value);
-    } else if (store.state.valueProp !== undefined) {
-      store.update({ valueProp: undefined, value: undefined });
+    store.setContext({
+      isValueControlled,
+      onValueChange(nextValue) {
+        if (!getIsFacetedSelectedValue(nextValue, multiple)) return;
+        onValueChange?.(nextValue);
+      },
+      onOpenChange(nextOpen) {
+        onOpenChange?.(nextOpen);
+        if (openProp === undefined) setInternalOpen(nextOpen);
+      },
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    // A controlled value that turns undefined clears the selection.
+    if (isValueControlled || wasValueControlledRef.current) {
+      store.set("value", value);
     }
-  }, [store, value]);
+    wasValueControlledRef.current = isValueControlled;
+  }, [store, value, isValueControlled]);
+
+  useIsoLayoutEffect(() => {
+    store.update({ items, multiple });
+  }, [store, items, multiple]);
 
   return (
     <FacetedStoreContext.Provider value={store}>
       <Popover
         data-slot="faceted"
         open={open}
-        onOpenChange={(nextOpen) => setOpen(store, nextOpen)}
+        onOpenChange={(nextOpen) => store.setOpen(nextOpen)}
         {...props}
       />
     </FacetedStoreContext.Provider>
@@ -263,9 +273,9 @@ function FacetedValue({
   children,
 }: FacetedValueProps) {
   const store = useFacetedStore("FacetedValue");
-  const value = store.useState("value");
-  const items = store.useState("items");
-  const multiple = store.useState("multiple");
+  const value = useStore(store, facetedSelectors.value);
+  const items = useStore(store, facetedSelectors.items);
+  const multiple = useStore(store, facetedSelectors.multiple);
   const values = getSelectedValues(value);
 
   if (typeof children === "function") {
@@ -364,8 +374,8 @@ function FacetedContent({
   ...props
 }: FacetedContentProps) {
   const store = useFacetedStore("FacetedContent");
-  const label = store.useState("label");
-  const announcement = store.useState("announcement");
+  const label = useStore(store, facetedSelectors.label);
+  const announcement = useStore(store, facetedSelectors.announcement);
 
   return (
     <PopoverContent
@@ -441,7 +451,10 @@ function FacetedInput({
     return () => observer.disconnect();
   }, []);
 
-  store.useSyncedValueWithCleanup("label", label);
+  useIsoLayoutEffect(() => {
+    store.set("label", label);
+    return () => store.set("label", undefined);
+  }, [store, label]);
 
   if (variant === "line") {
     return (
@@ -483,8 +496,8 @@ function FacetedList({
   ...props
 }: React.ComponentProps<typeof CommandList>) {
   const store = useFacetedStore("FacetedList");
-  const label = store.useState("label");
-  const multiple = store.useState("multiple");
+  const label = useStore(store, facetedSelectors.label);
+  const multiple = useStore(store, facetedSelectors.multiple);
 
   return (
     <CommandList
@@ -582,7 +595,7 @@ interface FacetedItemProps extends React.ComponentProps<
 
 function FacetedItem({ value, onSelect, ...props }: FacetedItemProps) {
   const store = useFacetedStore("FacetedItem");
-  const isSelected = store.useState("isValueSelected", value);
+  const isSelected = useStore(store, facetedSelectors.isValueSelected, value);
 
   return (
     <FacetedCommandItem
@@ -594,7 +607,7 @@ function FacetedItem({ value, onSelect, ...props }: FacetedItemProps) {
           onSelect(value);
           return;
         }
-        selectItem(store, value);
+        store.selectItem(value);
       }}
       {...props}
     />
@@ -637,7 +650,7 @@ function FacetedClear({
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Item>) {
   const store = useFacetedStore("FacetedClear");
-  const hasSelection = store.useState("hasSelection");
+  const hasSelection = useStore(store, facetedSelectors.hasSelection);
 
   if (!hasSelection) return null;
 
@@ -650,7 +663,7 @@ function FacetedClear({
           className={cn("cn-faceted-clear", className)}
           onSelect={(value) => {
             onSelect?.(value);
-            clear(store);
+            store.clear();
           }}
           {...props}
         >

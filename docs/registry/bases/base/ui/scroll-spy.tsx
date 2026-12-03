@@ -2,7 +2,8 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { ReactStore } from "@base-ui/utils/store";
+import { NOOP } from "@base-ui/utils/empty";
+import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
@@ -33,23 +34,46 @@ function getDefaultScrollBehavior(): ScrollBehavior {
 
 interface StoreState {
   value: string;
-  valueProp: string | undefined;
 }
 
-interface StoreController {
-  onValueChange?: (value: string) => void;
+interface StoreContext {
+  isValueControlled: boolean;
+  onValueChange: (value: string) => void;
 }
 
 const selectors = {
-  value: (state: StoreState) => state.valueProp ?? state.value,
+  value: (state: StoreState) => state.value,
 };
 
-type Store = ReactStore<StoreState, StoreController, typeof selectors>;
+type Store = ReturnType<typeof createStore>;
 
-function setValue(store: Store, value: string) {
-  if (Object.is(store.select("value"), value)) return;
-  if (value) store.context.onValueChange?.(value);
-  store.set("value", value);
+function createStore(state: StoreState) {
+  const store = new ReactStore<StoreState, StoreContext, typeof selectors>(
+    state,
+    { isValueControlled: false, onValueChange: NOOP },
+    selectors,
+  );
+  let requestedValue = state.value;
+
+  function setContext(context: Partial<StoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setValue(value: string) {
+    if (Object.is(store.state.value, value)) return;
+    requestedValue = value;
+    if (value) store.context.onValueChange(value);
+    if (!store.context.isValueControlled) store.set("value", value);
+  }
+
+  function syncValue(value: string) {
+    const isRequested = Object.is(requestedValue, value);
+    requestedValue = value;
+    store.set("value", value);
+    return isRequested;
+  }
+
+  return Object.assign(store, { setContext, setValue, syncValue });
 }
 
 const StoreContext = React.createContext<Store | null>(null);
@@ -120,17 +144,18 @@ function ScrollSpy(props: ScrollSpyProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<StoreState, StoreController, typeof selectors>(
-        { value: value ?? defaultValue ?? "", valueProp: value },
-        { onValueChange },
-        selectors,
-      ),
+  const [store] = React.useState(() =>
+    createStore({ value: value ?? defaultValue ?? "" }),
   );
 
-  store.useControlledProp("valueProp", value);
-  store.useContextCallback("onValueChange", onValueChange);
+  const isValueControlled = value !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isValueControlled,
+      onValueChange: onValueChange ?? NOOP,
+    });
+  });
 
   const sectionMapRef = React.useRef(new Map<string, Element>());
   const isScrollingRef = React.useRef(false);
@@ -189,16 +214,16 @@ function ScrollSpy(props: ScrollSpyProps) {
 
   const onScrollToSection = React.useCallback(
     (sectionId: string) => {
-      setValue(store, sectionId);
+      store.setValue(sectionId);
       scrollToSection(sectionId);
     },
     [store, scrollToSection],
   );
 
   useIsoLayoutEffect(() => {
-    if (value === undefined || value === store.state.value) return;
-    store.set("value", value);
-    scrollToSection(value);
+    if (value === undefined) return;
+    const isRequested = store.syncValue(value);
+    if (!isRequested) scrollToSection(value);
   }, [value, scrollToSection, store]);
 
   useIsoLayoutEffect(() => {
@@ -224,7 +249,7 @@ function ScrollSpy(props: ScrollSpyProps) {
 
           const id = topmost.target.id;
           if (id && sectionMap.has(id)) {
-            setValue(store, id);
+            store.setValue(id);
           }
         });
       },
@@ -337,7 +362,7 @@ function ScrollSpyLink(props: ScrollSpyLinkProps) {
 
   const { orientation, onScrollToSection } = useScrollSpyContext(LINK_NAME);
   const store = useStoreContext(LINK_NAME);
-  const value = store.useState("value");
+  const value = useStore(store, selectors.value);
   const isActive = value === linkValue;
 
   const onLinkClick = React.useCallback(

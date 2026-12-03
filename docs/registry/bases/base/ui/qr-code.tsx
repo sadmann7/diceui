@@ -54,7 +54,27 @@ interface StoreController {
   onGenerated: () => void;
 }
 
-type Store = ReactStore<StoreState, StoreController, typeof selectors>;
+type Store = ReturnType<typeof createStore>;
+
+function createStore() {
+  const store = new ReactStore<StoreState, StoreController, typeof selectors>(
+    {
+      dataUrl: null,
+      svgString: null,
+      isGenerating: false,
+      error: null,
+      generationKey: "",
+    },
+    { onError: NOOP, onGenerated: NOOP },
+    selectors,
+  );
+
+  function setContext(context: Partial<StoreController>) {
+    Object.assign(store.context, context);
+  }
+
+  return Object.assign(store, { setContext });
+}
 
 interface QRCodeContextValue {
   value: string;
@@ -122,23 +142,14 @@ function QRCode(props: QRCodeProps) {
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<StoreState, StoreController, typeof selectors>(
-        {
-          dataUrl: null,
-          svgString: null,
-          isGenerating: false,
-          error: null,
-          generationKey: "",
-        },
-        { onError: NOOP, onGenerated: NOOP },
-        selectors,
-      ),
-  );
+  const [store] = React.useState(createStore);
 
-  store.useContextCallback("onError", onError);
-  store.useContextCallback("onGenerated", onGenerated);
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      onError: onError ?? NOOP,
+      onGenerated: onGenerated ?? NOOP,
+    });
+  });
 
   const generateFrame = useAnimationFrame();
 

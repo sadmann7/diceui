@@ -2,6 +2,7 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { NOOP } from "@base-ui/utils/empty";
 import { ownerDocument } from "@base-ui/utils/owner";
 import { activeElement } from "@base-ui/utils/shadowDom";
 import { ReactStore, useStore } from "@base-ui/utils/store";
@@ -91,45 +92,43 @@ interface RatingState {
   hoveredValue: number | null;
 }
 
-interface StoreState extends RatingState {
-  valueProp: number | undefined;
-}
-
 interface StoreContext {
-  onValueChange: ((value: number) => void) | undefined;
-  onHover: ((value: number | null) => void) | undefined;
+  isValueControlled: boolean;
+  onValueChange: (value: number) => void;
+  onHover: (value: number | null) => void;
 }
-
-const publicStates = new WeakMap<StoreState, RatingState>();
 
 const selectors = {
-  value: (state: StoreState) => state.valueProp ?? state.value,
-  hoveredValue: (state: StoreState) => state.hoveredValue,
-  publicState: (state: StoreState) => {
-    let publicState = publicStates.get(state);
-    if (!publicState) {
-      publicState = {
-        value: state.valueProp ?? state.value,
-        hoveredValue: state.hoveredValue,
-      };
-      publicStates.set(state, publicState);
-    }
-    return publicState;
-  },
+  value: (state: RatingState) => state.value,
+  hoveredValue: (state: RatingState) => state.hoveredValue,
 };
 
-type Store = ReactStore<StoreState, StoreContext, typeof selectors>;
+type Store = ReturnType<typeof createStore>;
 
-function setValue(store: Store, value: number) {
-  if (Object.is(store.select("value"), value)) return;
-  store.context.onValueChange?.(value);
-  store.set("value", value);
-}
+function createStore(state: RatingState) {
+  const store = new ReactStore<RatingState, StoreContext, typeof selectors>(
+    state,
+    { isValueControlled: false, onValueChange: NOOP, onHover: NOOP },
+    selectors,
+  );
 
-function setHoveredValue(store: Store, hoveredValue: number | null) {
-  if (Object.is(store.state.hoveredValue, hoveredValue)) return;
-  store.set("hoveredValue", hoveredValue);
-  store.context.onHover?.(hoveredValue);
+  function setContext(context: Partial<StoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setValue(value: number) {
+    if (Object.is(store.state.value, value)) return;
+    store.context.onValueChange(value);
+    if (!store.context.isValueControlled) store.set("value", value);
+  }
+
+  function setHoveredValue(hoveredValue: number | null) {
+    if (Object.is(store.state.hoveredValue, hoveredValue)) return;
+    store.set("hoveredValue", hoveredValue);
+    store.context.onHover(hoveredValue);
+  }
+
+  return Object.assign(store, { setContext, setValue, setHoveredValue });
 }
 
 const StoreContext = React.createContext<Store | null>(null);
@@ -154,9 +153,7 @@ function useRating<T>(
     throw new Error(`\`useRating\` must be used within \`${ROOT_NAME}\``);
   }
 
-  return useStore(store, (state: StoreState) =>
-    selector(selectors.publicState(state)),
-  );
+  return useStore(store, selector);
 }
 
 interface ItemData {
@@ -265,18 +262,24 @@ function Rating(props: RatingProps) {
   const instanceId = React.useId();
   const rootId = id ?? instanceId;
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<StoreState, StoreContext, typeof selectors>(
-        { value: valueProp ?? defaultValue, valueProp, hoveredValue: null },
-        { onValueChange, onHover },
-        selectors,
-      ),
+  const [store] = React.useState(() =>
+    createStore({ value: valueProp ?? defaultValue, hoveredValue: null }),
   );
 
-  store.useControlledProp("valueProp", valueProp);
-  store.useContextCallback("onValueChange", onValueChange);
-  store.useContextCallback("onHover", onHover);
+  const isValueControlled = valueProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isValueControlled,
+      onValueChange: onValueChange ?? NOOP,
+      onHover: onHover ?? NOOP,
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    if (valueProp === undefined) return;
+    store.set("value", valueProp);
+  }, [store, valueProp]);
 
   const propsRef = useValueAsRef({
     onFocus: onFocusProp,
@@ -285,7 +288,7 @@ function Rating(props: RatingProps) {
     step,
   });
 
-  const value = store.useState("value");
+  const value = useStore(store, selectors.value);
 
   const [formTrigger, setFormTrigger] = React.useState<RootElement | null>(
     null,
@@ -583,8 +586,8 @@ function RatingItem(props: RatingItemProps) {
   const itemValue = actualIndex + 1;
   const store = useStoreContext(ITEM_NAME);
   const focusContext = useFocusContext(ITEM_NAME);
-  const value = store.useState("value");
-  const hoveredValue = store.useState("hoveredValue");
+  const value = useStore(store, selectors.value);
+  const hoveredValue = useStore(store, selectors.hoveredValue);
   const clearable = context.clearable;
   const step = context.step;
   const activationMode = context.activationMode;
@@ -660,7 +663,7 @@ function RatingItem(props: RatingItemProps) {
           newValue = 0;
         }
 
-        setValue(store, newValue);
+        store.setValue(newValue);
       }
     },
     [
@@ -695,7 +698,7 @@ function RatingItem(props: RatingItemProps) {
 
         if (!isHalfStepValue) {
           const newValue = clearable && value === itemValue ? 0 : itemValue;
-          setValue(store, newValue);
+          store.setValue(newValue);
         }
       }
 
@@ -760,7 +763,7 @@ function RatingItem(props: RatingItemProps) {
               newValue = Math.max(value - step, 0);
             }
 
-            setValue(store, newValue);
+            store.setValue(newValue);
 
             const items = focusContext
               .getItems()
@@ -846,7 +849,7 @@ function RatingItem(props: RatingItemProps) {
           }
         }
 
-        setHoveredValue(store, hoverValue);
+        store.setHoveredValue(hoverValue);
       }
     },
     [isDisabled, isReadOnly, step, itemValue, store, context.dir, propsRef],
@@ -858,7 +861,7 @@ function RatingItem(props: RatingItemProps) {
       if (event.defaultPrevented) return;
 
       if (!isDisabled && !isReadOnly) {
-        setHoveredValue(store, null);
+        store.setHoveredValue(null);
       }
     },
     [isDisabled, isReadOnly, store, propsRef],
@@ -881,7 +884,7 @@ function RatingItem(props: RatingItemProps) {
           hoverValue = isLeftHalf ? itemValue - step : itemValue;
         }
 
-        setHoveredValue(store, hoverValue);
+        store.setHoveredValue(hoverValue);
       }
     },
     [isDisabled, isReadOnly, step, itemValue, store, context.dir, propsRef],
