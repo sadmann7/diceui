@@ -20,7 +20,7 @@ Each component's store is a `ReactStore` read with the standalone `useStore(stor
 ## Breaking changes
 
 - **Removed hook registry items.** The `use-as-ref`, `use-lazy-ref`, `use-isomorphic-layout-effect`, `use-ref-with-init` and `use-value-as-ref` items are removed from both bases, as the October changelogs announced. `shadcn add @diceui/use-as-ref` and the others now return 404. Components import these hooks from `@base-ui/utils` instead. See [Migrating](#migrating).
-- **Controlled or uncontrolled is decided once.** Editable, Key Value, Phone Input, Responsive Dialog and Swap now decide on their first render whether they're controlled, like Base UI's own inputs. Switching a prop between a value and `undefined` logs a warning in development and isn't followed. Pass a defined value from the start, such as `value={user?.name ?? ""}`.
+- **Controlled or uncontrolled is decided once.** Editable, Key Value, Phone Input, Responsive Dialog, Swap and Faceted's `open` now decide on their first render whether they're controlled, like Base UI's own inputs. Switching a prop between a value and `undefined` logs a warning in development and isn't followed. Pass a defined value from the start, such as `value={user?.name ?? ""}`.
 - **Selector hooks take one argument.** `useEditable`, `useKeyValueStore`, `usePhoneInput` and `useSwap` keep their names and their selector argument, but drop an undocumented second argument whose type was never exported.
 - **Tour `onSkip`.** `onSkip` runs only when the user closes the tour, not when the parent closes it through `open`.
 
@@ -37,6 +37,7 @@ Each component's store is a `ReactStore` read with the standalone `useStore(stor
 - **Stepper** enables `StepperNext` as soon as its steps mount, and in manual activation mode arrow keys move focus without activating steps.
 - **Angle Slider** moves its thumbs when `min`, `max`, `startAngle`, `endAngle` or `inverted` change.
 - **Base UI components** render their `data-disabled`, `data-readonly`, `data-invalid` and similar attributes. They were left out before, so styles that select on them didn't apply.
+- **Data Grid** and the **Data Table** range and slider filters handle focus, outside clicks and keyboard shortcuts inside shadow DOM and iframes, where they used to read the top-level `document`.
 - **Stack** in Base UI renders `data-front`, `data-visible` and `data-expanded` as `true` or `false`, as the docs and the Radix version do.
 
 ## Hooks
