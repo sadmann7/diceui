@@ -38,6 +38,7 @@ Each component's store is a `ReactStore` read with the standalone `useStore(stor
 - **Angle Slider** moves its thumbs when `min`, `max`, `startAngle`, `endAngle` or `inverted` change.
 - **Base UI components** render their `data-disabled`, `data-readonly`, `data-invalid` and similar attributes. They were left out before, so styles that select on them didn't apply.
 - **Data Grid** and the **Data Table** range and slider filters handle focus, outside clicks and keyboard shortcuts inside shadow DOM and iframes, where they used to read the top-level `document`.
+- **Data Grid** pastes a single value only into the cells you selected. Pasting into a Ctrl or Cmd click selection used to fill every cell in the rectangle around it, and the selection now stays as it was.
 - **Stack** in Base UI renders `data-front`, `data-visible` and `data-expanded` as `true` or `false`, as the docs and the Radix version do.
 
 ## Hooks
