@@ -55,6 +55,9 @@ const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const SEEK_STEP_SHORT = 5;
 const SEEK_STEP_LONG = 10;
 const FLOATING_MENU_SIDE_OFFSET = 10;
+const TIME_UPDATE_STEPS = 1000;
+
+const playbackRatesCache = new Map<string, number[]>();
 
 const VIDEO_PROPS = { "data-slot": "media-player-video", playsInline: true };
 const AUDIO_PROPS = {
@@ -66,9 +69,96 @@ const {
   usePlayer: useMediaPlayer,
   useMedia,
 } = createPlayer({
-  features: videoFeatures,
+  features: videoFeatures.map(getSteadyFeature) as typeof videoFeatures,
   displayName: ROOT_NAME,
 });
+
+type Feature = (typeof videoFeatures)[number];
+
+interface FeatureContext {
+  target: { media: Partial<HTMLMediaElement> };
+  get: () => Record<string, unknown>;
+  set: (patch: Record<string, unknown>) => void;
+}
+
+interface FeatureParts {
+  name: string;
+  attach?: (context: FeatureContext) => void;
+  derived?: Record<string, (context: unknown) => unknown>;
+}
+
+// Video.js 10.7 writes currentTime every animation frame and rebuilds playbackRates on every read, which re-renders subscribers each frame.
+// Reading the media as paused keeps the time feature on timeupdate events instead of its frame loop.
+function getSteadyFeature(feature: Feature): Feature {
+  const { name, attach, derived } = feature as unknown as FeatureParts;
+
+  if (name === "time" && attach) {
+    return {
+      ...feature,
+      attach: (context: FeatureContext) => {
+        const { media } = context.target;
+        const eventDrivenMedia = new Proxy(media, {
+          get: (target, key) => {
+            if (key === "paused") return true;
+            const value = Reflect.get(target, key);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+
+        return attach({
+          ...context,
+          target: { ...context.target, media: eventDrivenMedia },
+          set: (patch) => {
+            const isPlaying = !media.paused && !media.ended && !media.seeking;
+            if (isPlaying && !hasVisibleTimeChange(patch, context.get()))
+              return;
+            context.set(patch);
+          },
+        });
+      },
+    };
+  }
+
+  if (name === "playbackRate" && derived?.playbackRates) {
+    const getPlaybackRates = derived.playbackRates;
+
+    return {
+      ...feature,
+      derived: {
+        ...derived,
+        playbackRates: (context: unknown) => {
+          const rates = getPlaybackRates(context) as number[];
+          const key = rates.join();
+          const cachedRates = playbackRatesCache.get(key);
+          if (cachedRates) return cachedRates;
+          playbackRatesCache.set(key, rates);
+          return rates;
+        },
+      },
+    } as unknown as Feature;
+  }
+
+  return feature;
+}
+
+function hasVisibleTimeChange(
+  patch: Record<string, unknown>,
+  state: Record<string, unknown>,
+) {
+  for (const key of Object.keys(patch)) {
+    if (key !== "currentTime" && !Object.is(patch[key], state[key]))
+      return true;
+  }
+
+  const nextTime = Number(patch.currentTime);
+  const currentTime = Number(state.currentTime);
+  const step = Number(state.duration) / TIME_UPDATE_STEPS;
+
+  return (
+    Math.floor(nextTime) !== Math.floor(currentTime) ||
+    Math.abs(nextTime - currentTime) >= step
+  );
+}
 
 type Direction = "ltr" | "rtl";
 
