@@ -11,7 +11,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["button", "direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "angle-slider",
@@ -27,7 +27,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "avatar-group",
@@ -49,7 +49,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "banner",
@@ -61,7 +61,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["button"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "checkbox-group",
@@ -114,7 +114,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["button", "input", "popover", "select", "direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "color-swatch",
@@ -148,7 +148,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["command", "input-group"],
-    dependencies: ["@base-ui/react", "cmdk", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils", "cmdk"],
   },
   {
     name: "compare-slider",
@@ -159,7 +159,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "cropper",
@@ -170,7 +170,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "editable",
@@ -186,7 +186,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "faceted",
@@ -198,7 +198,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["command", "popover"],
-    dependencies: ["@base-ui/react", "cmdk", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils", "cmdk"],
   },
   {
     name: "file-upload",
@@ -210,12 +210,11 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "fps",
     type: "registry:ui",
-    dependencies: ["@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/fps.tsx",
@@ -232,7 +231,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "kanban",
@@ -245,11 +244,11 @@ export const ui: Registry["items"] = [
     ],
     dependencies: [
       "@base-ui/react",
+      "@base-ui/utils",
       "@dnd-kit/core",
       "@dnd-kit/modifiers",
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
-      "@base-ui/utils@0.5.0",
     ],
   },
   {
@@ -266,7 +265,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["button", "input", "textarea"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "listbox",
@@ -289,7 +288,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
     cssVars: {
       theme: {
         "--animate-marquee-left":
@@ -366,7 +365,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "masonry",
@@ -377,7 +376,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "media-player",
@@ -388,14 +387,8 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    registryDependencies: [
-      "badge",
-      "button",
-      "dropdown-menu",
-      "tooltip",
-      "direction",
-    ],
-    dependencies: ["@base-ui/react", "media-chrome", "@base-ui/utils@0.5.0"],
+    registryDependencies: ["button", "dropdown-menu", "direction"],
+    dependencies: ["@base-ui/react", "@videojs/react"],
   },
   {
     name: "mention",
@@ -422,7 +415,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["popover", "command", "input"],
-    dependencies: ["@base-ui/react", "cmdk", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils", "cmdk"],
   },
   {
     name: "presentation",
@@ -445,13 +438,13 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "qrcode", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils", "qrcode"],
     devDependencies: ["@types/qrcode"],
   },
   {
     name: "query-builder",
     type: "registry:ui",
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react"],
     registryDependencies: ["button", "input", "select", "@diceui/faceted"],
     files: [
       {
@@ -478,7 +471,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "relative-time-card",
@@ -490,12 +483,11 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["hover-card"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react"],
   },
   {
     name: "responsive-dialog",
     type: "registry:ui",
-    dependencies: ["@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/responsive-dialog.tsx",
@@ -503,6 +495,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["dialog", "drawer"],
+    dependencies: ["@base-ui/utils"],
   },
   {
     name: "scroll-spy",
@@ -514,7 +507,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "scroller",
@@ -525,7 +518,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "segmented-input",
@@ -551,8 +544,8 @@ export const ui: Registry["items"] = [
     registryDependencies: ["button", "direction"],
     dependencies: [
       "@base-ui/react",
+      "@base-ui/utils",
       "@floating-ui/react-dom",
-      "@base-ui/utils@0.5.0",
     ],
   },
   {
@@ -566,11 +559,11 @@ export const ui: Registry["items"] = [
     ],
     dependencies: [
       "@base-ui/react",
+      "@base-ui/utils",
       "@dnd-kit/core",
       "@dnd-kit/modifiers",
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
-      "@base-ui/utils@0.5.0",
     ],
   },
   {
@@ -583,7 +576,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["button"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "stack",
@@ -628,7 +621,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "swap",
@@ -639,7 +632,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "timeline",
@@ -651,7 +644,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["direction"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "tags-input",
@@ -678,7 +671,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["popover"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
     css: {
       "@utility scrollbar-none": {
         "scrollbar-width": "none",
@@ -700,8 +693,8 @@ export const ui: Registry["items"] = [
     registryDependencies: ["button", "direction"],
     dependencies: [
       "@base-ui/react",
+      "@base-ui/utils",
       "@floating-ui/react-dom",
-      "@base-ui/utils@0.5.0",
     ],
   },
 ];

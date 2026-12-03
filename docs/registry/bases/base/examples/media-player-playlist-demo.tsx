@@ -1,27 +1,28 @@
 "use client";
 
+import { useHotkey } from "@videojs/react";
 import { cn } from "cn";
 import {
   ListMusicIcon,
-  Loader2Icon,
   PauseCircleIcon,
   PlayCircleIcon,
   SkipBackIcon,
   SkipForwardIcon,
 } from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
 
 import { Button } from "@/registry/bases/base/ui/button";
 import {
   MediaPlayer,
   MediaPlayerAudio,
   MediaPlayerControls,
+  MediaPlayerLoading,
   MediaPlayerPlay,
   MediaPlayerSeek,
   MediaPlayerTime,
   MediaPlayerTooltip,
   MediaPlayerVolume,
+  useMediaPlayer,
 } from "@/registry/bases/base/ui/media-player";
 import { ScrollArea } from "@/registry/bases/base/ui/scroll-area";
 
@@ -33,266 +34,68 @@ interface Track {
   cover: string;
 }
 
+const AUDIO_BASE_URL = "https://assets.diceui.com/media-player";
+
 const tracks: Track[] = [
   {
-    id: "1",
-    title: "Medieval: Battle",
-    artist: "RandomMind",
-    src: "https://opengameart.org/sites/default/files/battle.mp3",
-    cover: "https://picsum.photos/seed/battle/200/200",
+    id: "carefree",
+    title: "Carefree",
+    artist: "Kevin MacLeod",
+    src: `${AUDIO_BASE_URL}/carefree.mp3`,
+    cover: "from-amber-300 via-orange-400 to-rose-500",
   },
   {
-    id: "2",
-    title: "City Lights",
-    artist: "The Lemming Shepherds",
-    src: "https://www.dropbox.com/s/mvvwaw1msplnteq/City%20Lights%20-%20The%20Lemming%20Shepherds.mp3?raw=1",
-    cover: "https://picsum.photos/seed/citylights/200/200",
+    id: "lobby-time",
+    title: "Lobby Time",
+    artist: "Kevin MacLeod",
+    src: `${AUDIO_BASE_URL}/lobby-time.mp3`,
+    cover: "from-emerald-300 via-teal-500 to-cyan-700",
+  },
+  {
+    id: "easy-lemon",
+    title: "Easy Lemon",
+    artist: "Kevin MacLeod",
+    src: `${AUDIO_BASE_URL}/easy-lemon.mp3`,
+    cover: "from-yellow-200 via-lime-300 to-green-500",
   },
 ];
 
 export default function MediaPlayerPlaylistDemo() {
-  const [currentTrackIndex, setCurrentTrackIndex] = React.useState(0);
-  const [isPlaying, setIsPlaying] = React.useState(false);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const audioRef = React.useRef<HTMLAudioElement | null>(null);
-  const shouldPlayAfterLoad = React.useRef(false);
+  const [trackIndex, setTrackIndex] = React.useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = React.useState(false);
+  const track = tracks[trackIndex] ?? tracks[0]!;
 
-  const onPlay = React.useCallback(() => {
-    setIsPlaying(true);
-  }, []);
-
-  const onPause = React.useCallback(() => {
-    setIsPlaying(false);
-  }, []);
-
-  const onLoadAndPlayTrack = React.useCallback(
-    async (index: number, shouldPlay = true) => {
-      const trackToPlay = tracks[index];
-      if (!trackToPlay) {
-        toast.error("Track not found");
-        return;
-      }
-
-      if (!audioRef.current) return;
-
-      if (!audioRef.current.paused) {
-        audioRef.current.pause();
-      }
-
-      setCurrentTrackIndex(index);
-      setIsLoading(true);
-      shouldPlayAfterLoad.current = shouldPlay;
-
-      audioRef.current.src = trackToPlay.src;
-      audioRef.current.load();
-    },
-    [],
-  );
-
-  const onPlayTrack = React.useCallback(
-    (index: number) => {
-      void onLoadAndPlayTrack(index, true);
-    },
-    [onLoadAndPlayTrack],
-  );
-
-  const onPreviousTrack = React.useCallback(() => {
-    const prevIndex = (currentTrackIndex - 1 + tracks.length) % tracks.length;
-    onPlayTrack(prevIndex);
-  }, [currentTrackIndex, onPlayTrack]);
-
-  const onNextTrack = React.useCallback(() => {
-    const nextIndex = (currentTrackIndex + 1) % tracks.length;
-    onPlayTrack(nextIndex);
-  }, [currentTrackIndex, onPlayTrack]);
-
-  const onEnded = React.useCallback(() => {
-    onNextTrack();
-  }, [onNextTrack]);
-
-  const onAudioPlay = React.useCallback(async () => {
-    if (!audioRef.current) return;
-
-    try {
-      await audioRef.current.play();
-      setIsPlaying(true);
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to play track",
-      );
-      setIsPlaying(false);
-    }
-  }, []);
-
-  const onTogglePlayPauseTrack = React.useCallback(
-    (index: number) => {
-      if (index === currentTrackIndex) {
-        if (isPlaying) {
-          audioRef.current?.pause();
-        } else {
-          void onAudioPlay();
-        }
-      } else {
-        onPlayTrack(index);
-      }
-    },
-    [currentTrackIndex, isPlaying, onAudioPlay, onPlayTrack],
-  );
-
-  const currentTrack = React.useMemo(
-    () => tracks[currentTrackIndex],
-    [currentTrackIndex],
-  );
-
-  React.useEffect(() => {
-    const audioElement = audioRef.current;
-    if (!audioElement) return;
-
-    const onCanPlay = () => {
-      setIsLoading(false);
-      if (shouldPlayAfterLoad.current) {
-        void onAudioPlay();
-        shouldPlayAfterLoad.current = false;
-      }
-    };
-
-    const onLoadStart = () => {
-      setIsLoading(true);
-    };
-
-    const onError = () => {
-      setIsLoading(false);
-      setIsPlaying(false);
-      toast.error("Failed to load track");
-    };
-
-    audioElement.addEventListener("canplay", onCanPlay);
-    audioElement.addEventListener("loadstart", onLoadStart);
-    audioElement.addEventListener("error", onError);
-
-    return () => {
-      audioElement.removeEventListener("canplay", onCanPlay);
-      audioElement.removeEventListener("loadstart", onLoadStart);
-      audioElement.removeEventListener("error", onError);
-    };
-  }, [onAudioPlay]);
-
-  React.useEffect(() => {
-    if (
-      audioRef.current &&
-      currentTrack &&
-      audioRef.current.src !== currentTrack.src
-    ) {
-      void onLoadAndPlayTrack(currentTrackIndex, false);
-    }
-  }, [currentTrack, currentTrackIndex, onLoadAndPlayTrack]);
-
-  const onKeyDown = React.useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      const isMediaFocused = event.currentTarget.contains(
-        document.activeElement,
-      );
-
-      if (!isMediaFocused) return;
-
-      switch (event.key.toLowerCase()) {
-        case "n":
-          event.preventDefault();
-          onNextTrack();
-          break;
-
-        case "p":
-          event.preventDefault();
-          onPreviousTrack();
-          break;
-      }
-    },
-    [onNextTrack, onPreviousTrack],
-  );
-
-  if (!currentTrack) return null;
+  function onTrackChange(index: number) {
+    setTrackIndex((index + tracks.length) % tracks.length);
+    setIsAutoPlaying(true);
+  }
 
   return (
-    <MediaPlayer
-      onPlay={onPlay}
-      onPause={onPause}
-      onEnded={onEnded}
-      onKeyDown={onKeyDown}
-      className="w-full max-w-2xl overflow-hidden border bg-background shadow-lg"
-    >
-      <MediaPlayerAudio
-        ref={audioRef}
-        src={currentTrack.src}
-        className="sr-only"
-      />
-      <div className="flex w-full flex-col items-center gap-4 md:items-start">
-        <div className="relative w-full overflow-hidden rounded-md rounded-b-none border-b">
-          <img
-            src={currentTrack.cover}
-            alt={currentTrack.title}
-            className="h-40 w-full object-cover"
-          />
+    <figure className="flex w-full max-w-2xl flex-col gap-2">
+      <MediaPlayer
+        label="Playlist player"
+        className="w-full overflow-hidden border bg-background shadow-lg"
+      >
+        <MediaPlayerAudio
+          src={track.src}
+          autoPlay={isAutoPlaying}
+          onEnded={() => onTrackChange(trackIndex + 1)}
+          className="sr-only"
+        />
+        <MediaPlayerLoading />
+        <div className="relative w-full overflow-hidden border-b">
+          <div className={cn("h-40 w-full bg-linear-to-br", track.cover)} />
           <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
           <div className="absolute right-0 bottom-0 left-0 p-4">
             <h2 className="text-2xl font-semibold tracking-tight text-white drop-shadow-lg">
-              {currentTrack.title}
+              {track.title}
             </h2>
             <p className="text-sm text-white/90 drop-shadow-md">
-              {currentTrack.artist}
+              {track.artist}
             </p>
           </div>
         </div>
-        <div className="w-full">
-          <div className="flex items-center border-b border-border px-4 pb-4">
-            <div className="flex flex-1 items-center gap-2">
-              <h3 className="text-lg font-medium tracking-tight">Playlist</h3>
-              <ListMusicIcon className="size-4" />
-            </div>
-            <span className="text-sm text-muted-foreground">{`${currentTrackIndex + 1} / ${tracks.length}`}</span>
-          </div>
-          <ScrollArea className="max-h-[200px]">
-            {tracks.map((track, index) => (
-              <Button
-                key={track.id}
-                variant="ghost"
-                className={cn(
-                  "h-auto w-full rounded-none px-4 py-3 text-left",
-                  index === currentTrackIndex && "bg-accent",
-                )}
-                onClick={() => onTogglePlayPauseTrack(index)}
-                disabled={isLoading}
-              >
-                <img
-                  src={track.cover}
-                  alt={track.title}
-                  className="aspect-square size-9 rounded object-cover"
-                />
-                <div className="flex flex-1 flex-col">
-                  <span
-                    className={cn(
-                      "leading-tight font-medium",
-                      index === currentTrackIndex && "text-primary",
-                    )}
-                  >
-                    {track.title}
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {track.artist}
-                  </span>
-                </div>
-                {index === currentTrackIndex && isLoading ? (
-                  <Loader2Icon className="size-6 animate-spin text-primary" />
-                ) : index === currentTrackIndex && isPlaying ? (
-                  <PauseCircleIcon className="size-6 text-primary" />
-                ) : index === currentTrackIndex && !isPlaying ? (
-                  <PlayCircleIcon className="size-6 text-muted-foreground" />
-                ) : (
-                  <PlayCircleIcon className="size-6 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                )}
-              </Button>
-            ))}
-          </ScrollArea>
-        </div>
+        <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
         <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
           <MediaPlayerSeek />
           <div className="flex w-full items-center justify-center gap-2">
@@ -302,8 +105,7 @@ export default function MediaPlayerPlaylistDemo() {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                onClick={onPreviousTrack}
-                disabled={isLoading}
+                onClick={() => onTrackChange(trackIndex - 1)}
               >
                 <SkipBackIcon />
               </Button>
@@ -315,17 +117,118 @@ export default function MediaPlayerPlaylistDemo() {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                onClick={onNextTrack}
-                disabled={isLoading}
+                onClick={() => onTrackChange(trackIndex + 1)}
               >
                 <SkipForwardIcon />
               </Button>
             </MediaPlayerTooltip>
-            <MediaPlayerTime variant="progress" />
+            <MediaPlayerTime />
             <MediaPlayerVolume className="ml-auto" />
           </div>
         </MediaPlayerControls>
+      </MediaPlayer>
+      <figcaption className="text-xs text-muted-foreground">
+        {tracks.map((track) => (
+          <span key={track.id} className="block">
+            &quot;{track.title}&quot; Kevin MacLeod (
+            <a
+              href="https://incompetech.com"
+              className="underline underline-offset-4"
+            >
+              incompetech.com
+            </a>
+            ), licensed under Creative Commons:{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              className="underline underline-offset-4"
+            >
+              By Attribution 4.0
+            </a>
+            .
+          </span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+
+interface PlaylistProps {
+  trackIndex: number;
+  onTrackChange: (index: number) => void;
+}
+
+function Playlist({ trackIndex, onTrackChange }: PlaylistProps) {
+  const store = useMediaPlayer();
+  const isPaused = useMediaPlayer((state) => state.paused);
+
+  useHotkey({ keys: "b", onActivate: () => onTrackChange(trackIndex - 1) });
+  useHotkey({ keys: "n", onActivate: () => onTrackChange(trackIndex + 1) });
+
+  return (
+    <div className="w-full">
+      <div className="flex items-center border-b px-4 py-3">
+        <div className="flex flex-1 items-center gap-2">
+          <h3 className="text-lg font-medium tracking-tight">Playlist</h3>
+          <ListMusicIcon className="size-4" />
+        </div>
+        <span className="text-sm text-muted-foreground">
+          {`${trackIndex + 1} / ${tracks.length}`}
+        </span>
       </div>
-    </MediaPlayer>
+      <ScrollArea className="max-h-[200px]">
+        {tracks.map((track, index) => {
+          const isCurrent = index === trackIndex;
+          const isPlaying = isCurrent && !isPaused;
+
+          return (
+            <Button
+              key={track.id}
+              variant="ghost"
+              aria-pressed={isPlaying}
+              className={cn(
+                "group h-auto w-full rounded-none px-4 py-3 text-left",
+                isCurrent && "bg-accent",
+              )}
+              onClick={() => {
+                if (!isCurrent) onTrackChange(index);
+                else if (isPaused) void store.play();
+                else store.pause();
+              }}
+            >
+              <div
+                className={cn(
+                  "aspect-square size-9 rounded bg-linear-to-br",
+                  track.cover,
+                )}
+              />
+              <div className="flex flex-1 flex-col">
+                <span
+                  className={cn(
+                    "leading-tight font-medium",
+                    isCurrent && "text-primary",
+                  )}
+                >
+                  {track.title}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {track.artist}
+                </span>
+              </div>
+              {isPlaying ? (
+                <PauseCircleIcon className="size-6 text-primary" />
+              ) : (
+                <PlayCircleIcon
+                  className={cn(
+                    "size-6 text-muted-foreground",
+                    !isCurrent &&
+                      "opacity-0 transition-opacity group-hover:opacity-100",
+                  )}
+                />
+              )}
+            </Button>
+          );
+        })}
+      </ScrollArea>
+    </div>
   );
 }
