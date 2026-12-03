@@ -47,6 +47,7 @@
     "@videojs/mux-audio": "10.7.1",
     "@videojs/mux-video": "10.7.1",
     "@videojs/react": "10.7.1",
+    "@videojs/shaka-video": "10.7.1",
     "@videojs/vimeo-video": "10.7.1",
     "@videojs/youtube-video": "10.7.1",
     "class-variance-authority": "^0.7.1",

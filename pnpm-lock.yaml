@@ -376,7 +376,10 @@ importers:
         version: 10.7.1
       '@videojs/react':
         specifier: 10.7.1
-        version: 10.7.1(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 10.7.1(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/shaka-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@videojs/shaka-video':
+        specifier: 10.7.1
+        version: 10.7.1
       '@videojs/vimeo-video':
         specifier: 10.7.1
         version: 10.7.1
@@ -3998,6 +4001,9 @@ packages:
       '@videojs/youtube-video':
         optional: true
 
+  '@videojs/shaka-video@10.7.1':
+    resolution: {integrity: sha512-onkJDw0EIRMQBdUTnBdtvmLvN3C1oLISgNYuY5VixAREpfMm67IuWQqff3PZ/3mlNXA2gAI3Ll1EH3Mk/ja5zg==}
+
   '@videojs/spf@10.7.1':
     resolution: {integrity: sha512-7mGrc56AtJYexfQMpSvvYAj3sB3LQlNXbgEveHfotrx2engXGxKlR///I41T3qNVPOJ5lLJDCpHBKmzSpvh0dg==}
 
@@ -6702,6 +6708,10 @@ packages:
     resolution: {integrity: sha512-lKgq7QPFgkV/6EOrMCwvEn7ZAw/YnM/grhxzJmK4cZdw3E4F3Ut2EmWvrn2E+vzJp1y/76mxU185OSkXo9Ff+Q==}
     engines: {node: '>=20.18.1'}
     hasBin: true
+
+  shaka-player@5.2.4:
+    resolution: {integrity: sha512-vf81av2EIcb03jRpeeZBhrPT3PMyggXnZA9k4sxGBxpr/H6v0iEL6b51T2Kwz5YNrQG/yDYoadgBW+oW40LeoA==}
+    engines: {node: '>=18'}
 
   sharp@0.35.5:
     resolution: {integrity: sha512-Ywn4OnzGukp7CDMrp08RQ50YKmuwG47brZgIVPTvBaaAfQlRlygrRqSrxdCiL9M+LlzLBiJ68IR1QqvzHyjC7g==}
@@ -10275,7 +10285,7 @@ snapshots:
       '@videojs/spf': 10.7.1
       '@videojs/utils': 10.7.1
 
-  '@videojs/react@10.7.1(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@videojs/react@10.7.1(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/shaka-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@videojs/core': 10.7.1(react@19.3.1)
       '@videojs/media': 10.7.1
@@ -10290,10 +10300,17 @@ snapshots:
       '@videojs/hlsjs-video': 10.7.1
       '@videojs/mux-audio': 10.7.1
       '@videojs/mux-video': 10.7.1
+      '@videojs/shaka-video': 10.7.1
       '@videojs/vimeo-video': 10.7.1
       '@videojs/youtube-video': 10.7.1
     transitivePeerDependencies:
       - '@videojs/element'
+
+  '@videojs/shaka-video@10.7.1':
+    dependencies:
+      '@videojs/media': 10.7.1
+      '@videojs/utils': 10.7.1
+      shaka-player: 5.2.4
 
   '@videojs/spf@10.7.1':
     dependencies:
@@ -13533,6 +13550,8 @@ snapshots:
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
+
+  shaka-player@5.2.4: {}
 
   sharp@0.35.5(@types/node@26.6.5):
     dependencies:

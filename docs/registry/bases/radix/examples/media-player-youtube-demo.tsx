@@ -20,30 +20,49 @@ import {
 
 export default function MediaPlayerYouTubeDemo() {
   return (
-    <MediaPlayer className="aspect-video" autoHide>
-      <MediaPlayerVideo asChild>
-        <YouTubeVideo src="https://www.youtube.com/watch?v=aqz-KE-bpKQ" />
-      </MediaPlayerVideo>
-      <MediaPlayerLoading />
-      <MediaPlayerError />
-      <MediaPlayerControls className="flex-col items-start gap-2.5">
-        <MediaPlayerControlsOverlay />
-        <MediaPlayerSeek />
-        <div className="flex w-full items-center gap-2">
-          <div className="flex flex-1 items-center gap-2">
-            <MediaPlayerPlay />
-            <MediaPlayerSeekBackward />
-            <MediaPlayerSeekForward />
-            <MediaPlayerVolume expandable />
-            <MediaPlayerTime />
+    <figure className="flex w-full flex-col gap-2">
+      <MediaPlayer className="aspect-video" autoHide>
+        <MediaPlayerVideo asChild>
+          <YouTubeVideo src="https://www.youtube.com/watch?v=eRsGyueVLvQ" />
+        </MediaPlayerVideo>
+        <MediaPlayerLoading />
+        <MediaPlayerError />
+        <MediaPlayerControls className="flex-col items-start gap-2.5">
+          <MediaPlayerControlsOverlay />
+          <MediaPlayerSeek />
+          <div className="flex w-full items-center gap-2">
+            <div className="flex flex-1 items-center gap-2">
+              <MediaPlayerPlay />
+              <MediaPlayerSeekBackward />
+              <MediaPlayerSeekForward />
+              <MediaPlayerVolume expandable />
+              <MediaPlayerTime />
+            </div>
+            <div className="flex items-center gap-2">
+              <MediaPlayerSettings />
+              <MediaPlayerPiP />
+              <MediaPlayerFullscreen />
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <MediaPlayerSettings />
-            <MediaPlayerPiP />
-            <MediaPlayerFullscreen />
-          </div>
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+        </MediaPlayerControls>
+      </MediaPlayer>
+      <figcaption className="text-xs text-muted-foreground">
+        Sintel, © copyright Blender Foundation |{" "}
+        <a
+          href="https://durian.blender.org"
+          className="underline underline-offset-4"
+        >
+          durian.blender.org
+        </a>
+        , licensed under{" "}
+        <a
+          href="https://creativecommons.org/licenses/by/3.0/"
+          className="underline underline-offset-4"
+        >
+          CC BY 3.0
+        </a>
+        .
+      </figcaption>
+    </figure>
   );
 }

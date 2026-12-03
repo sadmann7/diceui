@@ -111,15 +111,23 @@ Use `MediaPlayerAudio` instead of `MediaPlayerVideo` for audio. Controls an audi
 
 <ComponentTabs name="media-player-audio-demo" />
 
-### With Settings Menu
+### Captions, Chapters and Thumbnails
 
-A settings menu with playback speed, quality and captions. Chapters and seek thumbnails come from the `chapters` and `metadata` text tracks of the video.
+An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality and subtitles.
 
 <ComponentTabs name="media-player-settings-demo" />
+
+### Custom Skin
+
+The parts take class names and compose into a different layout. This one floats a compact bar over the video, shows the time remaining, and adds its own play button with `useMediaPlayer`.
+
+<ComponentTabs name="media-player-custom-demo" />
 
 ### HLS Playback
 
 Pass a Video.js media component like `HlsJsVideo` to the `render` prop of `MediaPlayerVideo`. Install its package, `@videojs/hlsjs-video` here, next to `@videojs/react`.
+
+Automatic quality stops at 720p by default, so a small player doesn't start on a 1080p segment. Set `maxAutoResolution` on `MediaPlayerVideo` to move the cap, or to `null` to lift it.
 
 <ComponentTabs name="media-player-hls-demo" />
 
@@ -134,6 +142,12 @@ Pass a Video.js media component like `HlsJsVideo` to the `render` prop of `Media
 `VimeoVideo` plays a Vimeo video behind the same controls. Install `@videojs/vimeo-video`.
 
 <ComponentTabs name="media-player-vimeo-demo" />
+
+### DRM
+
+`ShakaVideo` plays protected DASH and HLS from the license servers in `source.drm`, and `HlsJsVideo` takes the same `source.drm`. Install `@videojs/shaka-video`. Shaka adds about 230 KB gzipped, so this example loads it with `React.lazy`. The stream uses Widevine, which Safari doesn't support.
+
+<ComponentTabs name="media-player-drm-demo" />
 
 ### With Error Handling
 
@@ -557,12 +571,10 @@ Shortcuts work while focus is inside the player.
 ## Credits
 
 - [Video.js](https://videojs.org/) - For the player state, media components and headless controls.
-- [FASSounds](https://pixabay.com/users/fassounds-3433550/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=160166) - For the audio file used in basic examples.
-- [Pika](https://pika.art) - For the video file used in basic examples.
-- [Elephants Dream](https://orange.blender.org/) - Open movie by the Blender Foundation, used in settings demo under Creative Commons Attribution 2.5.
-- [Big Buck Bunny](https://peach.blender.org/) - Open movie by the Blender Foundation, used in the YouTube demo under Creative Commons Attribution 3.0.
-- [Mux](https://www.mux.com/) - For HLS video streaming and VTT files used in HLS and settings demos.
-- [Media Chrome](https://www.media-chrome.org/) - For VTT chapter and caption files used in examples.
-- [RandomMind](https://opengameart.org/users/randommind) - For "Medieval: Battle" track used in playlist demo, available under CC0 from OpenGameArt.org.
-- [The Lemming Shepherds](https://www.dropbox.com/s/mvvwaw1msplnteq/City%20Lights%20-%20The%20Lemming%20Shepherds.mp3) - For "City Lights" track used in playlist demo.
-- [Picsum](https://picsum.photos/) - For placeholder cover images used in playlist demo.
+- [Sintel](https://durian.blender.org/) - © copyright Blender Foundation, under Creative Commons Attribution 3.0. Used in the default, custom skin, YouTube and DRM examples.
+- [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under Creative Commons Attribution 3.0. Used in the HLS and Vimeo examples.
+- [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under Creative Commons Attribution 2.5. Used in the captions example.
+- [Kevin MacLeod](https://incompetech.com/) - "Carefree", "Lobby Time" and "Easy Lemon", under Creative Commons Attribution 4.0. Used in the audio and playlist examples.
+- [Mux](https://www.mux.com/) - For the HLS test stream, and the Elephants Dream stream and storyboard.
+- [Media Chrome](https://www.media-chrome.org/) - For the Elephants Dream chapters, by Owen Edwards under Creative Commons Attribution 2.5.
+- [Shaka Player](https://github.com/shaka-project/shaka-player) - For the Widevine test stream and license server.

@@ -2,7 +2,6 @@ import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 
 import {
   MediaPlayer,
-  MediaPlayerCaptions,
   MediaPlayerControls,
   MediaPlayerControlsOverlay,
   MediaPlayerError,
@@ -22,32 +21,57 @@ import {
 
 export default function MediaPlayerHlsDemo() {
   return (
-    <MediaPlayer className="aspect-video" autoHide>
-      <MediaPlayerVideo asChild>
-        <HlsJsVideo src="https://stream.mux.com/A3VXy02VoUinw01pwyomEO3bHnG4P32xzV7u1j1FSzjNg.m3u8" />
-      </MediaPlayerVideo>
-      <MediaPlayerLoading />
-      <MediaPlayerError />
-      <MediaPlayerVolumeIndicator />
-      <MediaPlayerControls className="flex-col items-start gap-2.5">
-        <MediaPlayerControlsOverlay />
-        <MediaPlayerSeek />
-        <div className="flex w-full items-center gap-2">
-          <div className="flex flex-1 items-center gap-2">
-            <MediaPlayerPlay />
-            <MediaPlayerSeekBackward />
-            <MediaPlayerSeekForward />
-            <MediaPlayerVolume expandable />
-            <MediaPlayerTime />
+    <figure className="flex w-full flex-col gap-2">
+      <MediaPlayer className="aspect-video" autoHide>
+        <MediaPlayerVideo asChild>
+          <HlsJsVideo src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" />
+        </MediaPlayerVideo>
+        <MediaPlayerLoading />
+        <MediaPlayerError />
+        <MediaPlayerVolumeIndicator />
+        <MediaPlayerControls className="flex-col items-start gap-2.5">
+          <MediaPlayerControlsOverlay />
+          <MediaPlayerSeek />
+          <div className="flex w-full items-center gap-2">
+            <div className="flex flex-1 items-center gap-2">
+              <MediaPlayerPlay />
+              <MediaPlayerSeekBackward />
+              <MediaPlayerSeekForward />
+              <MediaPlayerVolume expandable />
+              <MediaPlayerTime />
+            </div>
+            <div className="flex items-center gap-2">
+              <MediaPlayerSettings />
+              <MediaPlayerPiP />
+              <MediaPlayerFullscreen />
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <MediaPlayerCaptions />
-            <MediaPlayerSettings />
-            <MediaPlayerPiP />
-            <MediaPlayerFullscreen />
-          </div>
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+        </MediaPlayerControls>
+      </MediaPlayer>
+      <figcaption className="text-xs text-muted-foreground">
+        Big Buck Bunny, (c) copyright 2008, Blender Foundation /{" "}
+        <a
+          href="https://www.bigbuckbunny.org"
+          className="underline underline-offset-4"
+        >
+          www.bigbuckbunny.org
+        </a>
+        , licensed under{" "}
+        <a
+          href="https://creativecommons.org/licenses/by/3.0/"
+          className="underline underline-offset-4"
+        >
+          CC BY 3.0
+        </a>
+        . Stream from Mux&apos;s{" "}
+        <a
+          href="https://test-streams.mux.dev"
+          className="underline underline-offset-4"
+        >
+          test streams
+        </a>
+        .
+      </figcaption>
+    </figure>
   );
 }

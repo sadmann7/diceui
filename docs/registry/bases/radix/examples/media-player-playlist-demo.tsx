@@ -34,20 +34,29 @@ interface Track {
   cover: string;
 }
 
+const AUDIO_BASE_URL = "https://assets.diceui.com/media-player";
+
 const tracks: Track[] = [
   {
-    id: "1",
-    title: "Medieval: Battle",
-    artist: "RandomMind",
-    src: "https://opengameart.org/sites/default/files/battle.mp3",
-    cover: "https://picsum.photos/seed/battle/200/200",
+    id: "carefree",
+    title: "Carefree",
+    artist: "Kevin MacLeod",
+    src: `${AUDIO_BASE_URL}/carefree.mp3`,
+    cover: "from-amber-300 via-orange-400 to-rose-500",
   },
   {
-    id: "2",
-    title: "City Lights",
-    artist: "The Lemming Shepherds",
-    src: "https://www.dropbox.com/s/mvvwaw1msplnteq/City%20Lights%20-%20The%20Lemming%20Shepherds.mp3?raw=1",
-    cover: "https://picsum.photos/seed/citylights/200/200",
+    id: "lobby-time",
+    title: "Lobby Time",
+    artist: "Kevin MacLeod",
+    src: `${AUDIO_BASE_URL}/lobby-time.mp3`,
+    cover: "from-emerald-300 via-teal-500 to-cyan-700",
+  },
+  {
+    id: "easy-lemon",
+    title: "Easy Lemon",
+    artist: "Kevin MacLeod",
+    src: `${AUDIO_BASE_URL}/easy-lemon.mp3`,
+    cover: "from-yellow-200 via-lime-300 to-green-500",
   },
 ];
 
@@ -62,63 +71,84 @@ export default function MediaPlayerPlaylistDemo() {
   }
 
   return (
-    <MediaPlayer
-      label="Playlist player"
-      className="w-full max-w-2xl overflow-hidden border bg-background shadow-lg"
-    >
-      <MediaPlayerAudio
-        src={track.src}
-        autoPlay={isAutoPlaying}
-        onEnded={() => onTrackChange(trackIndex + 1)}
-        className="sr-only"
-      />
-      <MediaPlayerLoading />
-      <div className="relative w-full overflow-hidden border-b">
-        <img
-          src={track.cover}
-          alt={track.title}
-          className="h-40 w-full object-cover"
+    <figure className="flex w-full max-w-2xl flex-col gap-2">
+      <MediaPlayer
+        label="Playlist player"
+        className="w-full overflow-hidden border bg-background shadow-lg"
+      >
+        <MediaPlayerAudio
+          src={track.src}
+          autoPlay={isAutoPlaying}
+          onEnded={() => onTrackChange(trackIndex + 1)}
+          className="sr-only"
         />
-        <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
-        <div className="absolute right-0 bottom-0 left-0 p-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-white drop-shadow-lg">
-            {track.title}
-          </h2>
-          <p className="text-sm text-white/90 drop-shadow-md">{track.artist}</p>
+        <MediaPlayerLoading />
+        <div className="relative w-full overflow-hidden border-b">
+          <div className={cn("h-40 w-full bg-linear-to-br", track.cover)} />
+          <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
+          <div className="absolute right-0 bottom-0 left-0 p-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-white drop-shadow-lg">
+              {track.title}
+            </h2>
+            <p className="text-sm text-white/90 drop-shadow-md">
+              {track.artist}
+            </p>
+          </div>
         </div>
-      </div>
-      <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
-      <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
-        <MediaPlayerSeek />
-        <div className="flex w-full items-center justify-center gap-2">
-          <MediaPlayerTooltip tooltip="Previous track" shortcut="B">
-            <Button
-              aria-label="Previous track"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              onClick={() => onTrackChange(trackIndex - 1)}
+        <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
+        <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
+          <MediaPlayerSeek />
+          <div className="flex w-full items-center justify-center gap-2">
+            <MediaPlayerTooltip tooltip="Previous track" shortcut="B">
+              <Button
+                aria-label="Previous track"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => onTrackChange(trackIndex - 1)}
+              >
+                <SkipBackIcon />
+              </Button>
+            </MediaPlayerTooltip>
+            <MediaPlayerPlay />
+            <MediaPlayerTooltip tooltip="Next track" shortcut="N">
+              <Button
+                aria-label="Next track"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => onTrackChange(trackIndex + 1)}
+              >
+                <SkipForwardIcon />
+              </Button>
+            </MediaPlayerTooltip>
+            <MediaPlayerTime />
+            <MediaPlayerVolume className="ml-auto" />
+          </div>
+        </MediaPlayerControls>
+      </MediaPlayer>
+      <figcaption className="text-xs text-muted-foreground">
+        {tracks.map((track) => (
+          <span key={track.id} className="block">
+            &quot;{track.title}&quot; Kevin MacLeod (
+            <a
+              href="https://incompetech.com"
+              className="underline underline-offset-4"
             >
-              <SkipBackIcon />
-            </Button>
-          </MediaPlayerTooltip>
-          <MediaPlayerPlay />
-          <MediaPlayerTooltip tooltip="Next track" shortcut="N">
-            <Button
-              aria-label="Next track"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              onClick={() => onTrackChange(trackIndex + 1)}
+              incompetech.com
+            </a>
+            ), licensed under Creative Commons:{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              className="underline underline-offset-4"
             >
-              <SkipForwardIcon />
-            </Button>
-          </MediaPlayerTooltip>
-          <MediaPlayerTime />
-          <MediaPlayerVolume className="ml-auto" />
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+              By Attribution 4.0
+            </a>
+            .
+          </span>
+        ))}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -165,10 +195,11 @@ function Playlist({ trackIndex, onTrackChange }: PlaylistProps) {
                 else store.pause();
               }}
             >
-              <img
-                src={track.cover}
-                alt=""
-                className="aspect-square size-9 rounded object-cover"
+              <div
+                className={cn(
+                  "aspect-square size-9 rounded bg-linear-to-br",
+                  track.cover,
+                )}
               />
               <div className="flex flex-1 flex-col">
                 <span

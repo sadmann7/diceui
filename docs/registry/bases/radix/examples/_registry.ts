@@ -1172,6 +1172,30 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "media-player-custom-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["button", "media-player"],
+    files: [
+      {
+        path: "examples/media-player-custom-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-drm-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/shaka-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-drm-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "media-player-audio-demo",
     type: "registry:example",
     dependencies: ["@videojs/react"],
@@ -1222,7 +1246,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-settings-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react"],
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
     registryDependencies: ["media-player"],
     files: [
       {
