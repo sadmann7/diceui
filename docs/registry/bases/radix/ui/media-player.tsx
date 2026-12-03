@@ -173,7 +173,7 @@ interface MediaPlayerContextValue {
   dir: Direction;
   disabled: boolean;
   autoHide: boolean;
-  withoutTooltip: boolean;
+  showTooltip: boolean;
   tooltipSideOffset: number;
 }
 
@@ -195,7 +195,7 @@ interface MediaPlayerProps extends React.ComponentProps<typeof Container> {
   speeds?: number[];
   autoHide?: boolean;
   disabled?: boolean;
-  withoutTooltip?: boolean;
+  showTooltip?: boolean;
   tooltipDelayDuration?: number;
   tooltipSideOffset?: number;
 }
@@ -207,7 +207,7 @@ function MediaPlayer(props: MediaPlayerProps) {
     speeds = SPEEDS,
     autoHide = false,
     disabled = false,
-    withoutTooltip = false,
+    showTooltip = true,
     tooltipDelayDuration = 600,
     tooltipSideOffset = FLOATING_MENU_SIDE_OFFSET,
     className,
@@ -220,7 +220,7 @@ function MediaPlayer(props: MediaPlayerProps) {
   return (
     <Player defaultPlaybackRates={speeds}>
       <MediaPlayerContext.Provider
-        value={{ dir, disabled, autoHide, withoutTooltip, tooltipSideOffset }}
+        value={{ dir, disabled, autoHide, showTooltip, tooltipSideOffset }}
       >
         <Container
           aria-label={label}
@@ -616,16 +616,16 @@ interface MediaPlayerSeekProps extends Omit<
   React.ComponentProps<typeof TimeSlider.Root>,
   "children"
 > {
-  withTime?: boolean;
-  withoutChapter?: boolean;
-  withoutTooltip?: boolean;
+  showTime?: boolean;
+  showChapter?: boolean;
+  showTooltip?: boolean;
 }
 
 function MediaPlayerSeek(props: MediaPlayerSeekProps) {
   const {
-    withTime = false,
-    withoutChapter = false,
-    withoutTooltip = false,
+    showTime = false,
+    showChapter = true,
+    showTooltip = true,
     className,
     ...seekProps
   } = props;
@@ -642,7 +642,7 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
       <TimeSlider.Track className={cn("cn-media-player-seek-track")}>
         <TimeSlider.Buffer className={cn("cn-media-player-seek-buffer")} />
         <TimeSlider.Fill className={cn("cn-media-player-seek-fill")} />
-        {!withoutChapter && (
+        {showChapter && (
           <TimeSlider.Chapters
             className={cn("cn-media-player-seek-chapters")}
             renderChapter={(chapterProps) => (
@@ -655,7 +655,7 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
         )}
       </TimeSlider.Track>
       <TimeSlider.Thumb className={cn("cn-media-player-seek-thumb")} />
-      {!withoutTooltip && (
+      {showTooltip && (
         <TimeSlider.Preview className={cn("cn-media-player-seek-preview")}>
           <Slider.Thumbnail.Root
             className={cn("cn-media-player-seek-thumbnail")}
@@ -664,7 +664,7 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
               className={cn("cn-media-player-seek-thumbnail-image")}
             />
           </Slider.Thumbnail.Root>
-          {!withoutChapter && (
+          {showChapter && (
             <TimeSlider.ChapterTitle
               className={cn("cn-media-player-seek-chapter-title")}
             />
@@ -678,7 +678,7 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
     </TimeSlider.Root>
   );
 
-  if (!withTime) return seek;
+  if (!showTime) return seek;
 
   return (
     <div
@@ -1225,7 +1225,7 @@ function MediaPlayerTooltip(props: MediaPlayerTooltipProps) {
 
   const context = useMediaPlayerContext("MediaPlayerTooltip");
 
-  if (context.withoutTooltip) return children;
+  if (!context.showTooltip) return children;
 
   return (
     <Tooltip.Root side={side} {...tooltipProps}>

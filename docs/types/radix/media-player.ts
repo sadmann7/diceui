@@ -70,15 +70,15 @@ export interface MediaPlayerProps extends EmptyProps<"div"> {
   disabled?: boolean;
 
   /**
-   * Whether to hide the tooltips on the controls.
+   * Whether to show the tooltips on the controls.
    *
    * ```ts
-   * <MediaPlayer withoutTooltip />
+   * <MediaPlayer showTooltip={false} />
    * ```
    *
-   * @default false
+   * @default true
    */
-  withoutTooltip?: boolean;
+  showTooltip?: boolean;
 
   /**
    * The delay in milliseconds before a control's tooltip opens.
@@ -187,34 +187,34 @@ export interface MediaPlayerSeekProps extends EmptyProps<"div"> {
    * Whether to show the current time and duration next to the slider.
    *
    * ```ts
-   * <MediaPlayerSeek withTime />
+   * <MediaPlayerSeek showTime />
    * ```
    *
    * @default false
    */
-  withTime?: boolean;
+  showTime?: boolean;
 
   /**
-   * Whether to hide the chapter separators and chapter title.
+   * Whether to show the chapter separators and chapter title.
    *
    * ```ts
-   * <MediaPlayerSeek withoutChapter />
+   * <MediaPlayerSeek showChapter={false} />
    * ```
    *
-   * @default false
+   * @default true
    */
-  withoutChapter?: boolean;
+  showChapter?: boolean;
 
   /**
-   * Whether to hide the preview with the thumbnail, chapter title and time.
+   * Whether to show the preview with the thumbnail, chapter title and time.
    *
    * ```ts
-   * <MediaPlayerSeek withoutTooltip />
+   * <MediaPlayerSeek showTooltip={false} />
    * ```
    *
-   * @default false
+   * @default true
    */
-  withoutTooltip?: boolean;
+  showTooltip?: boolean;
 
   /**
    * The step in seconds for arrow keys on the slider.
