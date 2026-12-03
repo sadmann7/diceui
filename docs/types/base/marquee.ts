@@ -1,6 +1,6 @@
 import type { RenderProps } from "@/types";
 
-type Side = "left" | "right" | "top" | "bottom";
+type Side = "top" | "right" | "bottom" | "left";
 
 export interface MarqueeProps extends RenderProps {
   /**

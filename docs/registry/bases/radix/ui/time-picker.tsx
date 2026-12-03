@@ -1,13 +1,15 @@
 "use client";
 
+import { clamp } from "@base-ui/utils/clamp";
+import { NOOP } from "@base-ui/utils/empty";
+import { ReactStore, useStore } from "@base-ui/utils/store";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { cn } from "cn";
 import { Slot as SlotPrimitive } from "radix-ui";
-import { useComposedRefs, useLayoutEffect } from "radix-ui/internal";
 import * as React from "react";
 
 import { VisuallyHiddenInput } from "@/registry/bases/radix/components/visually-hidden-input";
-import { useRefWithInit } from "@/registry/bases/radix/hooks/use-ref-with-init";
-import { useValueAsRef } from "@/registry/bases/radix/hooks/use-value-as-ref";
 import {
   Popover,
   PopoverAnchor,
@@ -50,11 +52,11 @@ interface ButtonProps extends React.ComponentProps<"button"> {
 
 type PopoverContentProps = React.ComponentProps<typeof PopoverContent>;
 
-type InputGroupElement = React.ComponentRef<typeof TimePickerInputGroup>;
-type InputElement = React.ComponentRef<typeof TimePickerInput>;
-type TriggerElement = React.ComponentRef<typeof TimePickerTrigger>;
-type ColumnElement = React.ComponentRef<typeof TimePickerColumn>;
-type ColumnItemElement = React.ComponentRef<typeof TimePickerColumnItem>;
+type InputGroupElement = HTMLDivElement;
+type InputElement = HTMLInputElement;
+type TriggerElement = HTMLButtonElement;
+type ColumnElement = HTMLDivElement;
+type ColumnItemElement = HTMLButtonElement;
 
 interface TimeValue {
   hour?: number;
@@ -189,24 +191,66 @@ function to24Hour(hour12: number, period: Period): number {
   return period === "PM" ? hour12 + 12 : hour12;
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
 interface StoreState {
   value: string;
   open: boolean;
   openedViaFocus: boolean;
 }
 
-interface Store {
-  subscribe: (callback: () => void) => () => void;
-  getState: () => StoreState;
-  setState: <K extends keyof StoreState>(key: K, value: StoreState[K]) => void;
-  notify: () => void;
+interface TimePickerStoreContext {
+  isValueControlled: boolean;
+  isOpenControlled: boolean;
+  onValueChange: (value: string) => void;
+  onOpenChange: (open: boolean) => void;
 }
 
-const StoreContext = React.createContext<Store | null>(null);
+const selectors = {
+  value: (state: StoreState) => state.value,
+  open: (state: StoreState) => state.open,
+};
+
+type TimePickerStore = ReturnType<typeof createTimePickerStore>;
+
+function createTimePickerStore(state: StoreState) {
+  const store = new ReactStore<
+    StoreState,
+    TimePickerStoreContext,
+    typeof selectors
+  >(
+    state,
+    {
+      isValueControlled: false,
+      isOpenControlled: false,
+      onValueChange: NOOP,
+      onOpenChange: NOOP,
+    },
+    selectors,
+  );
+
+  function setContext(context: Partial<TimePickerStoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setValue(value: string) {
+    if (store.state.value === value) return;
+    store.context.onValueChange(value);
+    if (!store.context.isValueControlled) store.set("value", value);
+  }
+
+  function setOpen(open: boolean, openedViaFocus = false) {
+    if (store.state.open === open) return;
+    store.context.onOpenChange(open);
+    if (store.context.isOpenControlled) {
+      store.set("openedViaFocus", open && openedViaFocus);
+    } else {
+      store.update({ open, openedViaFocus: open && openedViaFocus });
+    }
+  }
+
+  return Object.assign(store, { setContext, setValue, setOpen });
+}
+
+const StoreContext = React.createContext<TimePickerStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -216,24 +260,19 @@ function useStoreContext(consumerName: string) {
   return context;
 }
 
-function useStore<T>(
+function useTimePicker<T>(
   selector: (state: StoreState) => T,
-  ogStore?: Store | null,
+  ogStore?: TimePickerStore | null,
 ): T {
   const contextStore = React.useContext(StoreContext);
 
   const store = ogStore ?? contextStore;
 
   if (!store) {
-    throw new Error(`\`useStore\` must be used within \`${ROOT_NAME}\``);
+    throw new Error(`\`useTimePicker\` must be used within \`${ROOT_NAME}\``);
   }
 
-  const getSnapshot = React.useCallback(
-    () => selector(store.getState()),
-    [store, selector],
-  );
-
-  return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+  return useStore(store, selector);
 }
 
 type SegmentPlaceholder =
@@ -354,68 +393,45 @@ function TimePicker(props: TimePickerProps) {
   );
   const isFormControl = inputGroup ? !!inputGroup.closest("form") : true;
 
-  const listenersRef = useRefWithInit(() => new Set<() => void>());
-  const stateRef = useRefWithInit<StoreState>(() => ({
-    value: valueProp ?? defaultValue ?? "",
-    open: open ?? defaultOpen ?? false,
-    openedViaFocus: false,
-  }));
+  const [store] = React.useState(() =>
+    createTimePickerStore({
+      value: valueProp ?? defaultValue ?? "",
+      open: open ?? defaultOpen ?? false,
+      openedViaFocus: false,
+    }),
+  );
 
-  const propsRef = useValueAsRef({ onValueChange, onOpenChange });
+  const isValueControlled = valueProp !== undefined;
+  const isOpenControlled = open !== undefined;
 
-  const store: Store = React.useMemo(() => {
-    const store: Store = {
-      subscribe: (cb) => {
-        listenersRef.current.add(cb);
-        return () => listenersRef.current.delete(cb);
-      },
-      getState: () => stateRef.current,
-      setState: (key, value) => {
-        if (Object.is(stateRef.current[key], value)) return;
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isValueControlled,
+      isOpenControlled,
+      onValueChange: onValueChange ?? NOOP,
+      onOpenChange: onOpenChange ?? NOOP,
+    });
+  });
 
-        if (key === "value" && typeof value === "string") {
-          stateRef.current.value = value;
-          propsRef.current.onValueChange?.(value);
-        } else if (key === "open" && typeof value === "boolean") {
-          stateRef.current.open = value;
-          propsRef.current.onOpenChange?.(value);
-          if (!value) {
-            stateRef.current.openedViaFocus = false;
-          }
-        } else {
-          stateRef.current[key] = value;
-        }
+  useIsoLayoutEffect(() => {
+    if (valueProp === undefined) return;
+    store.set("value", valueProp);
+  }, [store, valueProp]);
 
-        store.notify();
-      },
-      notify: () => {
-        for (const cb of listenersRef.current) {
-          cb();
-        }
-      },
-    };
+  useIsoLayoutEffect(() => {
+    if (open === undefined) return;
+    store.set("open", open);
+  }, [store, open]);
 
-    return store;
-  }, [listenersRef, stateRef, propsRef]);
+  useIsoLayoutEffect(() => {
+    if (open === false) store.set("openedViaFocus", false);
+  }, [store, open]);
 
-  const value = useStore((state) => state.value, store);
-
-  useLayoutEffect(() => {
-    if (valueProp !== undefined) {
-      store.setState("value", valueProp);
-    }
-  }, [valueProp, store]);
-
-  useLayoutEffect(() => {
-    if (open !== undefined) {
-      store.setState("open", open);
-    }
-  }, [open, store]);
-
-  const storeOpen = useStore((state) => state.open, store);
+  const value = useStore(store, selectors.value);
+  const storeOpen = useStore(store, selectors.open);
 
   const onPopoverOpenChange = React.useCallback(
-    (newOpen: boolean) => store.setState("open", newOpen),
+    (newOpen: boolean) => store.setOpen(newOpen),
     [store],
   );
 
@@ -589,7 +605,7 @@ function TimePickerInputGroup(props: DivProps) {
 
   const store = useStoreContext(INPUT_GROUP_NAME);
 
-  const composedRef = useComposedRefs(ref, inputGroupRef, onInputGroupChange);
+  const composedRef = useMergedRefs(ref, inputGroupRef, onInputGroupChange);
 
   const inputRefsMap = React.useRef<
     Map<Segment, React.RefObject<InputElement | null>>
@@ -666,7 +682,7 @@ function TimePickerInputGroup(props: DivProps) {
       }
 
       if (inputGroupClickAction === "open") {
-        store.setState("open", true);
+        store.setOpen(true);
       } else {
         const activeElement = document.activeElement;
         const isInputAlreadyFocused =
@@ -781,13 +797,13 @@ function TimePickerInput(props: TimePickerInputProps) {
   const isDisabled = disabledProp || disabled;
   const isReadOnly = readOnlyProp || readOnly;
 
-  const value = useStore((state) => state.value);
+  const value = useStore(store, selectors.value);
   const timeValue = parseTimeString(value);
 
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const composedRef = useComposedRefs(ref, inputRef);
+  const composedRef = useMergedRefs(ref, inputRef);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (segment) {
       inputGroupContext.onInputRegister(segment, inputRef);
       return () => inputGroupContext.onInputUnregister(segment);
@@ -897,7 +913,8 @@ function TimePickerInput(props: TimePickerInputProps) {
       }
 
       const newValue = formatTimeValue(newTime, showSeconds);
-      store.setState("value", newValue);
+      store.setValue(newValue);
+      return newValue;
     },
     [timeValue, segment, is12Hour, showSeconds, store, segmentPlaceholder],
   );
@@ -908,6 +925,7 @@ function TimePickerInput(props: TimePickerInputProps) {
       if (event.defaultPrevented) return;
 
       setIsEditing(false);
+      if (!store.state.open) store.set("openedViaFocus", false);
 
       const placeholder = segment
         ? segmentPlaceholder[segment]
@@ -926,10 +944,12 @@ function TimePickerInput(props: TimePickerInputProps) {
           }
         }
 
-        updateTimeValue(valueToUpdate, true);
+        const nextValue = updateTimeValue(valueToUpdate, true);
 
         queueMicrotask(() => {
-          const currentTimeValue = parseTimeString(store.getState().value);
+          const currentTimeValue = parseTimeString(
+            nextValue ?? store.state.value,
+          );
           if (currentTimeValue) {
             const now = new Date();
             const newTime = { ...currentTimeValue };
@@ -952,7 +972,7 @@ function TimePickerInput(props: TimePickerInputProps) {
 
             if (needsUpdate) {
               const newValue = formatTimeValue(newTime, showSeconds);
-              store.setState("value", newValue);
+              store.setValue(newValue);
             }
           }
         });
@@ -1126,10 +1146,7 @@ function TimePickerInput(props: TimePickerInputProps) {
       setIsEditing(true);
       setPendingDigit(null);
 
-      if (openOnFocus && !store.getState().open) {
-        store.setState("openedViaFocus", true);
-        store.setState("open", true);
-      }
+      if (openOnFocus) store.setOpen(true, true);
 
       queueMicrotask(() => event.target.select());
     },
@@ -1208,12 +1225,12 @@ function TimePickerInput(props: TimePickerInputProps) {
               newTime.period !== undefined
             ) {
               const newValue = formatTimeValue(newTime, showSeconds);
-              store.setState("value", newValue);
+              store.setValue(newValue);
             } else {
-              store.setState("value", "");
+              store.setValue("");
             }
           } else {
-            store.setState("value", "");
+            store.setValue("");
           }
 
           queueMicrotask(() => {
@@ -1442,7 +1459,7 @@ function TimePickerTrigger(props: ButtonProps) {
 
   const isDisabled = disabledProp || disabled;
 
-  const composedRef = useComposedRefs(ref, triggerRef);
+  const composedRef = useMergedRefs(ref, triggerRef);
 
   return (
     <PopoverTrigger
@@ -1541,10 +1558,10 @@ function TimePickerContent(props: TimePickerContentProps) {
 
         event.preventDefault();
 
-        const { openedViaFocus } = store.getState();
+        const { openedViaFocus } = store.state;
 
         if (openedViaFocus) {
-          store.setState("openedViaFocus", false);
+          store.set("openedViaFocus", false);
           return;
         }
 
@@ -1632,7 +1649,7 @@ function TimePickerColumn(props: TimePickerColumnProps) {
 
   const columnId = React.useId();
   const columnRef = React.useRef<ColumnElement | null>(null);
-  const composedRef = useComposedRefs(ref, columnRef);
+  const composedRef = useMergedRefs(ref, columnRef);
 
   const itemsRef = React.useRef<
     Map<
@@ -1677,7 +1694,7 @@ function TimePickerColumn(props: TimePickerColumnProps) {
     return items.find((item) => item.selected)?.ref ?? null;
   }, [getItems]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     groupContext.onColumnRegister({
       id: columnId,
       ref: columnRef,
@@ -1729,16 +1746,16 @@ function TimePickerColumnItem(props: TimePickerColumnItemProps) {
   } = props;
 
   const itemRef = React.useRef<ColumnItemElement | null>(null);
-  const composedRef = useComposedRefs(ref, itemRef);
+  const composedRef = useMergedRefs(ref, itemRef);
   const columnContext = useTimePickerColumnContext(COLUMN_ITEM_NAME);
   const groupContext = useTimePickerGroupContext(COLUMN_ITEM_NAME);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     columnContext.onItemRegister(value, itemRef, selected);
     return () => columnContext.onItemUnregister(value);
   }, [columnContext, value, selected]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (selected && itemRef.current) {
       itemRef.current.scrollIntoView({ block: "nearest" });
     }
@@ -1857,7 +1874,7 @@ function TimePickerHour(props: TimePickerHourProps) {
   const { is12Hour, hourStep, showSeconds } = useTimePickerContext(HOUR_NAME);
   const store = useStoreContext(HOUR_NAME);
 
-  const value = useStore((state) => state.value);
+  const value = useStore(store, selectors.value);
   const timeValue = parseTimeString(value);
 
   const hours = Array.from(
@@ -1905,7 +1922,7 @@ function TimePickerHour(props: TimePickerHourProps) {
       }
 
       const newValue = formatTimeValue(newTime, showSeconds);
-      store.setState("value", newValue);
+      store.setValue(newValue);
     },
     [timeValue, showSeconds, is12Hour, store],
   );
@@ -1945,7 +1962,7 @@ function TimePickerMinute(props: TimePickerMinuteProps) {
   const { minuteStep, showSeconds } = useTimePickerContext(MINUTE_NAME);
   const store = useStoreContext(MINUTE_NAME);
 
-  const value = useStore((state) => state.value);
+  const value = useStore(store, selectors.value);
   const timeValue = parseTimeString(value);
 
   const minutes = Array.from(
@@ -1968,7 +1985,7 @@ function TimePickerMinute(props: TimePickerMinuteProps) {
       }
 
       const newValue = formatTimeValue(newTime, showSeconds);
-      store.setState("value", newValue);
+      store.setValue(newValue);
     },
     [timeValue, showSeconds, store],
   );
@@ -2007,7 +2024,7 @@ function TimePickerSecond(props: TimePickerSecondProps) {
   const { secondStep } = useTimePickerContext(SECOND_NAME);
   const store = useStoreContext(SECOND_NAME);
 
-  const value = useStore((state) => state.value);
+  const value = useStore(store, selectors.value);
   const timeValue = parseTimeString(value);
 
   const seconds = Array.from(
@@ -2030,7 +2047,7 @@ function TimePickerSecond(props: TimePickerSecondProps) {
       }
 
       const newValue = formatTimeValue(newTime, true);
-      store.setState("value", newValue);
+      store.setValue(newValue);
     },
     [timeValue, store],
   );
@@ -2065,7 +2082,7 @@ function TimePickerPeriod(props: DivProps) {
   const { is12Hour, showSeconds } = useTimePickerContext(PERIOD_NAME);
   const store = useStoreContext(PERIOD_NAME);
 
-  const value = useStore((state) => state.value);
+  const value = useStore(store, selectors.value);
   const timeValue = parseTimeString(value);
 
   const onPeriodToggle = React.useCallback(
@@ -2089,7 +2106,7 @@ function TimePickerPeriod(props: DivProps) {
       }
 
       const newValue = formatTimeValue(newTime, showSeconds);
-      store.setState("value", newValue);
+      store.setValue(newValue);
     },
     [timeValue, showSeconds, store],
   );
@@ -2163,7 +2180,7 @@ function TimePickerClear(props: ButtonProps) {
 
       event.preventDefault();
       if (disabled || readOnly) return;
-      store.setState("value", "");
+      store.setValue("");
     },
     [onClickProp, disabled, readOnly, store],
   );
@@ -2198,5 +2215,5 @@ export {
   TimePickerSecond,
   TimePickerSeparator,
   TimePickerTrigger,
-  useStore as useTimePicker,
+  useTimePicker,
 };
