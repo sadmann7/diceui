@@ -102,7 +102,7 @@ export interface SortableProps<TData> extends DndContextProps {
    * Specifies the axis for the drag-and-drop operation.
    * @default "vertical"
    */
-  orientation?: "vertical" | "horizontal" | "mixed";
+  orientation?: "horizontal" | "vertical" | "mixed";
 
   /**
    * The id of the sortable component.

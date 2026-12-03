@@ -205,7 +205,7 @@ export interface KeyValueListProps extends RenderProps {
    *
    * @default "vertical"
    */
-  orientation?: "vertical" | "horizontal";
+  orientation?: "horizontal" | "vertical";
 }
 
 export interface KeyValueItemProps extends RenderProps {}
