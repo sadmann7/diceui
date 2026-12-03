@@ -5,7 +5,7 @@ export interface ScrollerProps extends RenderProps {
    * The scroll direction of the container.
    * @default "vertical"
    */
-  orientation?: "vertical" | "horizontal";
+  orientation?: "horizontal" | "vertical";
 
   /**
    * Whether to hide the scrollbar.

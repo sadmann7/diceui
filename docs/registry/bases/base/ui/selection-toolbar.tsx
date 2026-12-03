@@ -33,11 +33,8 @@ import { useDirection } from "@/registry/bases/base/ui/direction";
 const ROOT_NAME = "SelectionToolbar";
 const ITEM_NAME = "SelectionToolbarItem";
 
-const SIDE_OPTIONS = ["top", "right", "bottom", "left"] as const;
-const ALIGN_OPTIONS = ["start", "center", "end"] as const;
-
-type Side = (typeof SIDE_OPTIONS)[number];
-type Align = (typeof ALIGN_OPTIONS)[number];
+type Side = "top" | "right" | "bottom" | "left";
+type Align = "start" | "center" | "end";
 type Boundary = Element | null;
 type Direction = "ltr" | "rtl";
 type FocusIntent = "first" | "last" | "prev" | "next";

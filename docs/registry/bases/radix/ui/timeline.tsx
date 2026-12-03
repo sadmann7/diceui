@@ -12,7 +12,7 @@ import {
 import * as React from "react";
 
 type Direction = "ltr" | "rtl";
-type Orientation = "vertical" | "horizontal";
+type Orientation = "horizontal" | "vertical";
 type Variant = "default" | "alternate";
 type Status = "completed" | "active" | "pending";
 

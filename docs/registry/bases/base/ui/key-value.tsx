@@ -24,7 +24,7 @@ const REMOVE_NAME = "KeyValueRemove";
 const ADD_NAME = "KeyValueAdd";
 const ERROR_NAME = "KeyValueError";
 
-type Orientation = "vertical" | "horizontal";
+type Orientation = "horizontal" | "vertical";
 type Field = "key" | "value";
 
 interface DivProps

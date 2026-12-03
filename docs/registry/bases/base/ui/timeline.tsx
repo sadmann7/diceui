@@ -12,7 +12,7 @@ import * as React from "react";
 import { useDirection } from "@/registry/bases/base/ui/direction";
 
 type Direction = "ltr" | "rtl";
-type Orientation = "vertical" | "horizontal";
+type Orientation = "horizontal" | "vertical";
 type Variant = "default" | "alternate";
 type Status = "completed" | "active" | "pending";
 

@@ -12,7 +12,7 @@ import * as React from "react";
 const ROOT_NAME = "Marquee";
 const CONTENT_NAME = "MarqueeContent";
 
-type Side = "left" | "right" | "top" | "bottom";
+type Side = "top" | "right" | "bottom" | "left";
 type Orientation = "horizontal" | "vertical";
 type Direction = "ltr" | "rtl";
 
