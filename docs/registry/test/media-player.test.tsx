@@ -1,0 +1,399 @@
+import "@testing-library/jest-dom/vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import * as BaseMediaPlayer from "@/registry/bases/base/ui/media-player";
+import * as RadixMediaPlayer from "@/registry/bases/radix/ui/media-player";
+
+const DURATION = 100;
+const HAVE_ENOUGH_DATA = 4;
+
+interface MediaState {
+  paused: boolean;
+  currentTime: number;
+  seeking: boolean;
+}
+
+const mediaStates = new WeakMap<HTMLMediaElement, MediaState>();
+
+function getMediaState(media: HTMLMediaElement) {
+  let state = mediaStates.get(media);
+  if (!state) {
+    state = { paused: true, currentTime: 0, seeking: false };
+    mediaStates.set(media, state);
+  }
+  return state;
+}
+
+function dispatchMediaEvents(media: HTMLMediaElement, ...types: string[]) {
+  for (const type of types) media.dispatchEvent(new Event(type));
+}
+
+function stubMedia() {
+  const proto = HTMLMediaElement.prototype;
+
+  const play = vi.spyOn(proto, "play").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    getMediaState(this).paused = false;
+    dispatchMediaEvents(this, "play", "playing");
+    return Promise.resolve();
+  });
+  const pause = vi.spyOn(proto, "pause").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    getMediaState(this).paused = true;
+    dispatchMediaEvents(this, "pause");
+  });
+  vi.spyOn(proto, "load").mockImplementation(() => {});
+
+  vi.spyOn(proto, "paused", "get").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    return getMediaState(this).paused;
+  });
+  vi.spyOn(proto, "seeking", "get").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    return getMediaState(this).seeking;
+  });
+  vi.spyOn(proto, "currentTime", "get").mockImplementation(function (
+    this: HTMLMediaElement,
+  ) {
+    return getMediaState(this).currentTime;
+  });
+  vi.spyOn(proto, "currentTime", "set").mockImplementation(function (
+    this: HTMLMediaElement,
+    time: number,
+  ) {
+    const state = getMediaState(this);
+    state.currentTime = time;
+    state.seeking = true;
+    dispatchMediaEvents(this, "seeking");
+    queueMicrotask(() => {
+      state.seeking = false;
+      dispatchMediaEvents(this, "seeked", "timeupdate");
+    });
+  });
+  vi.spyOn(proto, "duration", "get").mockReturnValue(DURATION);
+  vi.spyOn(proto, "readyState", "get").mockReturnValue(HAVE_ENOUGH_DATA);
+  vi.spyOn(proto, "audioTracks", "get").mockReturnValue(
+    Object.assign(new EventTarget(), {
+      length: 0,
+      *[Symbol.iterator]() {},
+    }) as never,
+  );
+  vi.spyOn(proto, "seekable", "get").mockReturnValue({
+    length: 1,
+    start: () => 0,
+    end: () => DURATION,
+  });
+
+  return { play, pause };
+}
+
+function stubFinePointer() {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+}
+
+function getVideo() {
+  const video = document.querySelector("video");
+  if (!video) throw new Error("No video element rendered");
+  return video;
+}
+
+function getPlayer() {
+  const player = document.querySelector<HTMLElement>(
+    "[data-slot='media-player']",
+  );
+  if (!player) throw new Error("No media player rendered");
+  return player;
+}
+
+function queryTooltip() {
+  return document.querySelector("[data-slot='media-player-tooltip']");
+}
+
+async function flushStore() {
+  await act(async () => {});
+}
+
+function pressKey(key: string) {
+  const player = getPlayer();
+  act(() => player.focus());
+  fireEvent.keyDown(player, { key });
+}
+
+describe.each([
+  ["radix", RadixMediaPlayer],
+  ["base", BaseMediaPlayer],
+])(
+  "MediaPlayer (%s)",
+  (
+    _,
+    {
+      MediaPlayer,
+      MediaPlayerControls,
+      MediaPlayerLoop,
+      MediaPlayerPlay,
+      MediaPlayerSeek,
+      MediaPlayerSeekBackward,
+      MediaPlayerSeekForward,
+      MediaPlayerVideo,
+      MediaPlayerVolume,
+    },
+  ) => {
+    let media: ReturnType<typeof stubMedia>;
+
+    beforeEach(() => {
+      media = stubMedia();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    async function renderPlayer(
+      props: React.ComponentProps<typeof MediaPlayer> = {},
+      children: React.ReactNode = null,
+    ) {
+      render(
+        <MediaPlayer {...props}>
+          <MediaPlayerVideo src="video.mp4" />
+          <MediaPlayerControls>
+            <MediaPlayerPlay />
+            <MediaPlayerSeekBackward />
+            <MediaPlayerSeekForward />
+            <MediaPlayerLoop />
+            <MediaPlayerVolume />
+            {children}
+          </MediaPlayerControls>
+        </MediaPlayer>,
+      );
+      await flushStore();
+    }
+
+    describe("play and pause", () => {
+      test("plays the media and switches the button to pause", async () => {
+        await renderPlayer();
+
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+        expect(media.play).toHaveBeenCalledOnce();
+        expect(getVideo().paused).toBe(false);
+        const pauseButton = await screen.findByRole("button", {
+          name: "Pause",
+        });
+        expect(pauseButton).not.toHaveAttribute("data-paused");
+      });
+
+      test("pauses the media on a second click", async () => {
+        await renderPlayer();
+
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
+
+        expect(media.pause).toHaveBeenCalledOnce();
+        expect(getVideo().paused).toBe(true);
+        const playButton = await screen.findByRole("button", { name: "Play" });
+        expect(playButton).toHaveAttribute("data-paused");
+      });
+    });
+
+    describe("seek", () => {
+      test("seeks forward by the long step and back by the short step", async () => {
+        await renderPlayer();
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Seek forward 10 seconds" }),
+        );
+        await waitFor(() => expect(getVideo().currentTime).toBe(10));
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Seek backward 5 seconds" }),
+        );
+        await waitFor(() => expect(getVideo().currentTime).toBe(5));
+      });
+
+      test("clamps a backward seek at the start", async () => {
+        await renderPlayer();
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Seek backward 5 seconds" }),
+        );
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(0));
+      });
+    });
+
+    describe("tooltip", () => {
+      test("shows the control's label after the hover delay", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        await renderPlayer();
+
+        fireEvent.pointerEnter(screen.getByRole("button", { name: "Play" }), {
+          pointerType: "mouse",
+        });
+        await flushStore();
+        expect(queryTooltip()).not.toBeInTheDocument();
+
+        await act(async () => {
+          vi.advanceTimersByTime(600);
+        });
+
+        expect(queryTooltip()).toHaveTextContent("Play");
+      });
+
+      test("shows the control's label on focus", async () => {
+        stubFinePointer();
+        await renderPlayer();
+
+        act(() => screen.getByRole("button", { name: "Loop" }).focus());
+        await flushStore();
+
+        expect(queryTooltip()).toHaveTextContent("Loop");
+      });
+
+      test("renders no tooltip when showTooltip is false", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        stubFinePointer();
+        await renderPlayer({ showTooltip: false });
+
+        fireEvent.pointerEnter(screen.getByRole("button", { name: "Play" }), {
+          pointerType: "mouse",
+        });
+        await act(async () => {
+          vi.advanceTimersByTime(600);
+        });
+        act(() => screen.getByRole("button", { name: "Loop" }).focus());
+        await flushStore();
+
+        expect(queryTooltip()).not.toBeInTheDocument();
+      });
+    });
+
+    describe("seek time and chapters", () => {
+      test("renders the time labels with showTime", async () => {
+        await renderPlayer({}, <MediaPlayerSeek showTime />);
+
+        const seekContainer = document.querySelector(
+          "[data-slot='media-player-seek-container']",
+        );
+        expect(seekContainer).toBeInTheDocument();
+        const times = seekContainer?.querySelectorAll("time") ?? [];
+        expect(times).toHaveLength(2);
+        expect(times[0]).toHaveTextContent("0:00");
+        await waitFor(() => expect(times[1]).toHaveTextContent("1:40"));
+      });
+
+      test("renders no time labels by default", async () => {
+        await renderPlayer({}, <MediaPlayerSeek />);
+
+        expect(
+          document.querySelector("[data-slot='media-player-seek']"),
+        ).toBeInTheDocument();
+        expect(
+          document.querySelector("[data-slot='media-player-seek-container']"),
+        ).not.toBeInTheDocument();
+        expect(document.querySelector("time")).not.toBeInTheDocument();
+      });
+
+      test("renders the chapters track by default", async () => {
+        await renderPlayer({}, <MediaPlayerSeek />);
+
+        expect(
+          document.querySelector(".cn-media-player-seek-chapters"),
+        ).toBeInTheDocument();
+      });
+
+      test("renders no chapters track when showChapter is false", async () => {
+        await renderPlayer({}, <MediaPlayerSeek showChapter={false} />);
+
+        expect(
+          document.querySelector(".cn-media-player-seek-chapters"),
+        ).not.toBeInTheDocument();
+      });
+    });
+
+    describe("keyboard", () => {
+      test("toggles playback with space and k", async () => {
+        await renderPlayer();
+
+        pressKey(" ");
+        expect(media.play).toHaveBeenCalledOnce();
+        await screen.findByRole("button", { name: "Pause" });
+
+        pressKey("k");
+        expect(media.pause).toHaveBeenCalledOnce();
+        await screen.findByRole("button", { name: "Play" });
+      });
+
+      test("seeks with the arrow keys", async () => {
+        await renderPlayer();
+
+        pressKey("ArrowRight");
+        await waitFor(() => expect(getVideo().currentTime).toBe(5));
+
+        pressKey("ArrowRight");
+        await waitFor(() => expect(getVideo().currentTime).toBe(10));
+
+        pressKey("ArrowLeft");
+        await waitFor(() => expect(getVideo().currentTime).toBe(5));
+      });
+
+      test("toggles mute with m", async () => {
+        await renderPlayer();
+
+        pressKey("m");
+
+        expect(getVideo().muted).toBe(true);
+        expect(
+          await screen.findByRole("button", { name: "Unmute" }),
+        ).toBeInTheDocument();
+
+        pressKey("m");
+
+        expect(getVideo().muted).toBe(false);
+        expect(
+          await screen.findByRole("button", { name: "Mute" }),
+        ).toBeInTheDocument();
+      });
+
+      test("toggles loop with r", async () => {
+        await renderPlayer();
+        const loopButton = screen.getByRole("button", { name: "Loop" });
+        expect(loopButton).toHaveAttribute("aria-pressed", "false");
+
+        pressKey("r");
+
+        expect(getVideo().loop).toBe(true);
+        expect(loopButton).toHaveAttribute("aria-pressed", "true");
+
+        pressKey("r");
+
+        expect(getVideo().loop).toBe(false);
+        expect(loopButton).toHaveAttribute("aria-pressed", "false");
+      });
+    });
+  },
+);
