@@ -1,5 +1,14 @@
 "use client";
 
+import { NOOP } from "@base-ui/utils/empty";
+import { useIsHydrated } from "@base-ui/utils/hydration";
+import { ownerDocument } from "@base-ui/utils/owner";
+import { activeElement, contains } from "@base-ui/utils/shadowDom";
+import { ReactStore, useStore } from "@base-ui/utils/store";
+import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
+import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
 import {
   autoUpdate,
   flip,
@@ -17,12 +26,9 @@ import {
   Direction as DirectionPrimitive,
   Slot as SlotPrimitive,
 } from "radix-ui";
-import { useComposedRefs, useLayoutEffect } from "radix-ui/internal";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 
-import { useRefWithInit } from "@/registry/bases/radix/hooks/use-ref-with-init";
-import { useValueAsRef } from "@/registry/bases/radix/hooks/use-value-as-ref";
 import { Button } from "@/registry/bases/radix/ui/button";
 
 const ROOT_NAME = "SelectionToolbar";
@@ -48,7 +54,7 @@ interface DivProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-type ItemElement = React.ComponentRef<typeof SelectionToolbarItem>;
+type ItemElement = HTMLButtonElement;
 
 function getSideAndAlignFromPlacement(placement: Placement) {
   const [side, align = "center"] = placement.split("-");
@@ -87,14 +93,14 @@ function focusFirst(
   preventScroll = false,
 ) {
   const firstElement = candidates.find((ref) => ref.current)?.current;
-  const ownerDocument = firstElement?.ownerDocument ?? document;
-  const previouslyFocusedElement = ownerDocument.activeElement;
+  const doc = ownerDocument(firstElement ?? null);
+  const previouslyFocusedElement = activeElement(doc);
   for (const candidateRef of candidates) {
     const candidate = candidateRef.current;
     if (!candidate) continue;
     if (candidate === previouslyFocusedElement) return;
     candidate.focus({ preventScroll });
-    if (ownerDocument.activeElement !== previouslyFocusedElement) return;
+    if (activeElement(doc) !== previouslyFocusedElement) return;
   }
 }
 
@@ -104,25 +110,23 @@ interface FocusItemData {
   disabled: boolean;
 }
 
-interface FocusStore {
-  subscribe: (callback: () => void) => () => void;
-  getTabStopId: () => string | null;
-  setTabStopId: (id: string | null) => void;
-  registerItem: (item: FocusItemData) => void;
-  unregisterItem: (id: string) => void;
-  getItems: () => FocusItemData[];
+interface FocusState {
+  tabStopId: string | null;
 }
 
-function createFocusStore(): FocusStore {
-  const listeners = new Set<() => void>();
-  const items = new Map<string, FocusItemData>();
-  let tabStopId: string | null = null;
+const focusSelectors = {
+  isTabStop: (state: FocusState, id: string) => state.tabStopId === id,
+};
 
-  function notify() {
-    for (const listener of listeners) {
-      listener();
-    }
-  }
+type FocusStore = ReturnType<typeof createFocusStore>;
+
+function createFocusStore() {
+  const store = new ReactStore<FocusState, object, typeof focusSelectors>(
+    { tabStopId: null },
+    {},
+    focusSelectors,
+  );
+  const items = new Map<string, FocusItemData>();
 
   function getItems() {
     return Array.from(items.values())
@@ -139,39 +143,33 @@ function createFocusStore(): FocusStore {
   }
 
   function syncTabStop() {
+    const { tabStopId } = store.state;
     const enabledItems = getItems().filter((item) => !item.disabled);
     const isCurrentValid = enabledItems.some((item) => item.id === tabStopId);
-    const nextTabStopId = isCurrentValid
-      ? tabStopId
-      : (enabledItems[0]?.id ?? null);
-
-    if (nextTabStopId !== tabStopId) {
-      tabStopId = nextTabStopId;
-      notify();
-    }
+    if (isCurrentValid) return;
+    store.set("tabStopId", enabledItems[0]?.id ?? null);
   }
 
-  return {
-    subscribe: (callback) => {
-      listeners.add(callback);
-      return () => listeners.delete(callback);
-    },
-    getTabStopId: () => tabStopId,
-    setTabStopId: (id) => {
-      if (tabStopId === id) return;
-      tabStopId = id;
-      notify();
-    },
-    registerItem: (item) => {
-      items.set(item.id, item);
-      syncTabStop();
-    },
-    unregisterItem: (id) => {
-      items.delete(id);
-      syncTabStop();
-    },
+  function setTabStopId(id: string | null) {
+    store.set("tabStopId", id);
+  }
+
+  function registerItem(item: FocusItemData) {
+    items.set(item.id, item);
+    syncTabStop();
+  }
+
+  function unregisterItem(id: string) {
+    items.delete(id);
+    syncTabStop();
+  }
+
+  return Object.assign(store, {
     getItems,
-  };
+    setTabStopId,
+    registerItem,
+    unregisterItem,
+  });
 }
 
 interface FocusContextValue {
@@ -203,12 +201,59 @@ interface StoreState {
   selectionRect: SelectionRect | null;
 }
 
-interface Store {
-  subscribe: (callback: () => void) => () => void;
-  getState: () => StoreState;
-  setState: <K extends keyof StoreState>(key: K, value: StoreState[K]) => void;
-  notify: () => void;
-  batch: (fn: () => void) => void;
+interface StoreContext {
+  isOpenControlled: boolean;
+  hasRequestedOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSelectionChange: (text: string) => void;
+}
+
+const selectors = {
+  open: (state: StoreState) => state.open,
+  selectionRect: (state: StoreState) => state.selectionRect,
+};
+
+type Store = ReturnType<typeof createStore>;
+
+function createStore(state: StoreState) {
+  const store = new ReactStore<StoreState, StoreContext, typeof selectors>(
+    state,
+    {
+      isOpenControlled: false,
+      hasRequestedOpen: false,
+      onOpenChange: NOOP,
+      onSelectionChange: NOOP,
+    },
+    selectors,
+  );
+
+  function setContext(context: Partial<StoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function openSelection(selectedText: string, selectionRect: SelectionRect) {
+    const { state, context } = store;
+    if (state.selectedText !== selectedText) {
+      context.onSelectionChange(selectedText);
+    }
+    if (!state.open && !context.hasRequestedOpen) {
+      context.onOpenChange(true);
+      if (context.isOpenControlled) context.hasRequestedOpen = true;
+    }
+    store.update({ selectedText, selectionRect });
+    if (!context.isOpenControlled) store.set("open", true);
+  }
+
+  function closeSelection() {
+    const { state, context } = store;
+    if (state.open) context.onOpenChange(false);
+    if (state.selectedText) context.onSelectionChange("");
+    context.hasRequestedOpen = false;
+    store.update({ selectedText: "", selectionRect: null });
+    if (!context.isOpenControlled) store.set("open", false);
+  }
+
+  return Object.assign(store, { setContext, openSelection, closeSelection });
 }
 
 const StoreContext = React.createContext<Store | null>(null);
@@ -221,7 +266,7 @@ function useStoreContext(consumerName: string) {
   return context;
 }
 
-function useStore<T>(
+function useSelectionToolbar<T>(
   selector: (state: StoreState) => T,
   ogStore?: Store | null,
 ): T {
@@ -230,15 +275,12 @@ function useStore<T>(
   const store = ogStore ?? contextStore;
 
   if (!store) {
-    throw new Error(`\`useStore\` must be used within \`${ROOT_NAME}\``);
+    throw new Error(
+      `\`useSelectionToolbar\` must be used within \`${ROOT_NAME}\``,
+    );
   }
 
-  const getSnapshot = React.useCallback(
-    () => selector(store.getState()),
-    [store, selector],
-  );
-
-  return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+  return useStore(store, selector);
 }
 
 interface SelectionToolbarProps extends DivProps {
@@ -298,18 +340,29 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     [dir, loop, focusStore],
   );
 
-  const listenersRef = useRefWithInit(() => new Set<() => void>());
-  const stateRef = useRefWithInit<StoreState>(() => ({
-    open: openProp ?? false,
-    selectedText: "",
-    selectionRect: null,
-  }));
+  const [store] = React.useState(() =>
+    createStore({
+      open: openProp ?? false,
+      selectedText: "",
+      selectionRect: null,
+    }),
+  );
 
-  const propsRef = useValueAsRef({
-    open: openProp,
-    onOpenChange,
-    onSelectionChange,
+  const isOpenControlled = openProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isOpenControlled,
+      onOpenChange: onOpenChange ?? NOOP,
+      onSelectionChange: onSelectionChange ?? NOOP,
+    });
   });
+
+  useIsoLayoutEffect(() => {
+    if (openProp === undefined) return;
+    store.setContext({ hasRequestedOpen: false });
+    store.set("open", openProp);
+  }, [store, openProp]);
 
   const getContainer = React.useCallback((): HTMLElement | null => {
     if (containerProp === undefined || containerProp === null) return null;
@@ -319,74 +372,13 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     return containerProp;
   }, [containerProp]);
 
-  const isBatchingRef = React.useRef(false);
+  const open = useStore(store, selectors.open);
+  const selectionRect = useStore(store, selectors.selectionRect);
 
-  const store = React.useMemo<Store>(() => {
-    function notify() {
-      for (const cb of listenersRef.current) {
-        cb();
-      }
-    }
+  const updateFrame = useAnimationFrame();
+  const mouseUpFrame = useAnimationFrame();
 
-    return {
-      subscribe: (callback) => {
-        listenersRef.current.add(callback);
-        return () => listenersRef.current.delete(callback);
-      },
-      getState: () => stateRef.current,
-      setState: (key, value) => {
-        if (Object.is(stateRef.current[key], value)) return;
-
-        if (key === "open" && typeof value === "boolean") {
-          propsRef.current.onOpenChange?.(value);
-          if (propsRef.current.open === undefined) {
-            stateRef.current.open = value;
-          }
-        } else if (key === "selectedText" && typeof value === "string") {
-          stateRef.current.selectedText = value;
-          propsRef.current.onSelectionChange?.(value);
-        } else {
-          stateRef.current[key] = value;
-        }
-
-        if (!isBatchingRef.current) {
-          notify();
-        }
-      },
-      notify,
-      batch: (fn: () => void) => {
-        if (isBatchingRef.current) {
-          fn();
-          return;
-        }
-        isBatchingRef.current = true;
-        try {
-          fn();
-        } finally {
-          isBatchingRef.current = false;
-          notify();
-        }
-      },
-    };
-  }, [listenersRef, stateRef, propsRef]);
-
-  useLayoutEffect(() => {
-    if (openProp !== undefined && stateRef.current.open !== openProp) {
-      stateRef.current.open = openProp;
-      store.notify();
-    }
-  }, [openProp, stateRef, store]);
-
-  const open = useStore((state) => state.open, store);
-  const selectionRect = useStore((state) => state.selectionRect, store);
-
-  const rafRef = React.useRef<number | null>(null);
-
-  const mounted = React.useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const mounted = useIsHydrated();
 
   const virtualElement = React.useMemo(() => {
     if (!selectionRect) return null;
@@ -554,33 +546,33 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     returnFocusRef.current = null;
 
     const floating = elements.floating;
-    if (!floating?.contains(floating.ownerDocument.activeElement)) return;
+    if (
+      !floating ||
+      !contains(floating, activeElement(ownerDocument(floating)))
+    )
+      return;
 
     const target =
-      returnFocus?.isConnected && !floating.contains(returnFocus)
+      returnFocus?.isConnected && !contains(floating, returnFocus)
         ? returnFocus
         : getContainer();
     target?.focus({ preventScroll: true });
   }, [elements.floating, getContainer]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (openProp === false) restoreFocus();
   }, [openProp, restoreFocus]);
 
   const closeToolbar = React.useCallback(
     ({ shouldRestoreFocus = true }: { shouldRestoreFocus?: boolean } = {}) => {
-      const state = store.getState();
+      const { state } = store;
       if (state.open || state.selectedText || state.selectionRect) {
         if (shouldRestoreFocus) {
           restoreFocus();
         } else {
           returnFocusRef.current = null;
         }
-        store.batch(() => {
-          store.setState("open", false);
-          store.setState("selectedText", "");
-          store.setState("selectionRect", null);
-        });
+        store.closeSelection();
       }
     },
     [store, restoreFocus],
@@ -610,7 +602,7 @@ function SelectionToolbar(props: SelectionToolbarProps) {
           ? (commonAncestor as Element)
           : commonAncestor.parentElement;
 
-      if (!element || !resolvedContainer.contains(element)) {
+      if (!element || !contains(resolvedContainer, element)) {
         closeToolbar();
         return;
       }
@@ -619,7 +611,7 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     const range = selection.getRangeAt(0);
     const rect = range.getBoundingClientRect();
 
-    const state = store.getState();
+    const { state } = store;
     const hasChanges =
       state.selectedText !== text ||
       !state.selectionRect ||
@@ -630,36 +622,29 @@ function SelectionToolbar(props: SelectionToolbarProps) {
       !state.open;
 
     if (hasChanges) {
-      store.batch(() => {
-        store.setState("selectedText", text);
-        store.setState("selectionRect", {
-          top: rect.top,
-          left: rect.left,
-          width: rect.width,
-          height: rect.height,
-        });
-        store.setState("open", true);
+      store.openSelection(text, {
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
       });
     }
   }, [containerProp, getContainer, store, closeToolbar]);
 
   const scheduleUpdate = React.useCallback(() => {
-    if (rafRef.current !== null) return;
-    rafRef.current = requestAnimationFrame(() => {
-      if (store.getState().open) {
+    if (updateFrame.currentId !== null) return;
+    updateFrame.request(() => {
+      if (store.state.open) {
         updateSelection();
       }
-      rafRef.current = null;
     });
-  }, [store, updateSelection]);
+  }, [store, updateSelection, updateFrame]);
 
   React.useEffect(() => {
     const container = getContainer() ?? document;
 
     function onMouseUp() {
-      requestAnimationFrame(() => {
-        updateSelection();
-      });
+      mouseUpFrame.request(updateSelection);
     }
 
     function onSelectionChange() {
@@ -679,12 +664,16 @@ function SelectionToolbar(props: SelectionToolbarProps) {
       document.removeEventListener("selectionchange", onSelectionChange);
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
+      updateFrame.cancel();
     };
-  }, [getContainer, updateSelection, closeToolbar, scheduleUpdate]);
+  }, [
+    getContainer,
+    updateSelection,
+    closeToolbar,
+    scheduleUpdate,
+    updateFrame,
+    mouseUpFrame,
+  ]);
 
   const clearSelection = React.useCallback(
     (options?: { shouldRestoreFocus?: boolean }) => {
@@ -701,8 +690,8 @@ function SelectionToolbar(props: SelectionToolbarProps) {
     if (!open) return;
 
     function onMouseDown(event: MouseEvent) {
-      const target = event.target as Node;
-      if (elements.floating && !elements.floating.contains(target)) {
+      const target = event.target as Element;
+      if (elements.floating && !contains(elements.floating, target)) {
         clearSelection({ shouldRestoreFocus: false });
       }
     }
@@ -715,14 +704,14 @@ function SelectionToolbar(props: SelectionToolbarProps) {
 
     function onFocusIn(event: FocusEvent) {
       const floating = elements.floating;
-      if (!floating?.contains(event.target as Node)) return;
+      if (!floating || !contains(floating, event.target as Element)) return;
 
       if (returnFocusRef.current?.isConnected) return;
 
       const relatedTarget = event.relatedTarget;
       if (
         relatedTarget instanceof HTMLElement &&
-        !floating.contains(relatedTarget)
+        !contains(floating, relatedTarget)
       ) {
         returnFocusRef.current = relatedTarget;
       }
@@ -830,19 +819,15 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
 
   const itemId = React.useId();
   const itemRef = React.useRef<ItemElement>(null);
-  const composedRef = useComposedRefs(ref, itemRef);
+  const composedRef = useMergedRefs(ref, itemRef);
   const pointerTypeRef = React.useRef<React.PointerEvent["pointerType"] | null>(
     null,
   );
   const handledByPointerUpRef = React.useRef(false);
 
-  const isTabStop = React.useSyncExternalStore(
-    focusStore.subscribe,
-    () => focusStore.getTabStopId() === itemId,
-    () => false,
-  );
+  const isTabStop = useStore(focusStore, focusSelectors.isTabStop, itemId);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     focusStore.registerItem({
       id: itemId,
       ref: itemRef,
@@ -858,7 +843,7 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
     const item = itemRef.current;
     if (!item) return;
 
-    const text = store.getState().selectedText;
+    const text = store.state.selectedText;
 
     const selectEvent = new CustomEvent("selectiontoolbar.select", {
       bubbles: true,
@@ -1012,5 +997,5 @@ export {
   SelectionToolbarItem,
   type SelectionToolbarProps,
   SelectionToolbarSeparator,
-  useStore as useSelectionToolbar,
+  useSelectionToolbar,
 };
