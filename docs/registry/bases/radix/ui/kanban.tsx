@@ -1,5 +1,7 @@
 "use client";
 
+import { useIsHydrated } from "@base-ui/utils/hydration";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import {
   type Active,
   type Announcements,
@@ -45,7 +47,6 @@ import {
 import { CSS, isKeyboardEvent } from "@dnd-kit/utilities";
 import { cn } from "cn";
 import { Slot as SlotPrimitive } from "radix-ui";
-import { useComposedRefs } from "radix-ui/internal";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 
@@ -815,7 +816,7 @@ function KanbanColumn(props: KanbanColumnProps) {
     [setNodeRef],
   );
 
-  const composedRef = useComposedRefs(ref, onNodeRefChange);
+  const composedRef = useMergedRefs(ref, onNodeRefChange);
 
   const composedStyle = React.useMemo<React.CSSProperties>(() => {
     return {
@@ -843,6 +844,9 @@ function KanbanColumn(props: KanbanColumnProps) {
     [id, attributes, listeners, setActivatorNodeRef, isDragging, disabled],
   );
 
+  const handleProps =
+    asHandle && !disabled ? { ...attributes, ...listeners } : undefined;
+
   const ColumnPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
@@ -861,8 +865,7 @@ function KanbanColumn(props: KanbanColumnProps) {
           data-dragging={isDragging ? "" : undefined}
           data-slot="kanban-column"
           {...columnProps}
-          {...(asHandle && !disabled ? attributes : {})}
-          {...(asHandle && !disabled ? listeners : {})}
+          {...handleProps}
           ref={composedRef}
           style={composedStyle}
           className={cn(
@@ -905,7 +908,11 @@ function KanbanColumnHandle(props: KanbanColumnHandleProps) {
     [isDisabled, setActivatorNodeRef],
   );
 
-  const composedRef = useComposedRefs(ref, onActivatorNodeRef);
+  const composedRef = useMergedRefs(ref, onActivatorNodeRef);
+
+  const handleProps = isDisabled
+    ? undefined
+    : { ...columnContext.attributes, ...columnContext.listeners };
 
   const HandlePrimitive = asChild ? SlotPrimitive.Slot : "button";
 
@@ -917,8 +924,7 @@ function KanbanColumnHandle(props: KanbanColumnHandleProps) {
       data-dragging={columnContext.isDragging ? "" : undefined}
       data-slot="kanban-column-handle"
       {...columnHandleProps}
-      {...(isDisabled ? {} : columnContext.attributes)}
-      {...(isDisabled ? {} : columnContext.listeners)}
+      {...handleProps}
       ref={composedRef}
       className={cn(
         "cn-kanban-column-handle",
@@ -1006,7 +1012,7 @@ function KanbanItem(props: KanbanItemProps) {
     [setNodeRef],
   );
 
-  const composedRef = useComposedRefs(ref, onNodeRef);
+  const composedRef = useMergedRefs(ref, onNodeRef);
 
   const composedStyle = React.useMemo<React.CSSProperties>(() => {
     return {
@@ -1028,6 +1034,9 @@ function KanbanItem(props: KanbanItemProps) {
     [id, attributes, listeners, setActivatorNodeRef, isDragging, disabled],
   );
 
+  const handleProps =
+    asHandle && !disabled ? { ...attributes, ...listeners } : undefined;
+
   const ItemPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
@@ -1038,8 +1047,7 @@ function KanbanItem(props: KanbanItemProps) {
         data-dragging={isDragging ? "" : undefined}
         data-slot="kanban-item"
         {...itemProps}
-        {...(asHandle && !disabled ? attributes : {})}
-        {...(asHandle && !disabled ? listeners : {})}
+        {...handleProps}
         ref={composedRef}
         style={composedStyle}
         className={cn(
@@ -1081,7 +1089,11 @@ function KanbanItemHandle(props: KanbanItemHandleProps) {
     [isDisabled, setActivatorNodeRef],
   );
 
-  const composedRef = useComposedRefs(ref, onActivatorNodeRef);
+  const composedRef = useMergedRefs(ref, onActivatorNodeRef);
+
+  const handleProps = isDisabled
+    ? undefined
+    : { ...itemContext.attributes, ...itemContext.listeners };
 
   const HandlePrimitive = asChild ? SlotPrimitive.Slot : "button";
 
@@ -1093,8 +1105,7 @@ function KanbanItemHandle(props: KanbanItemHandleProps) {
       data-dragging={itemContext.isDragging ? "" : undefined}
       data-slot="kanban-item-handle"
       {...itemHandleProps}
-      {...(isDisabled ? {} : itemContext.attributes)}
-      {...(isDisabled ? {} : itemContext.listeners)}
+      {...handleProps}
       ref={composedRef}
       className={cn(
         "cn-kanban-item-handle",
@@ -1120,10 +1131,6 @@ const dropAnimation: DropAnimation = {
   }),
 };
 
-function subscribe() {
-  return () => {};
-}
-
 interface KanbanOverlayProps extends Omit<
   React.ComponentProps<typeof DragOverlay>,
   "children"
@@ -1142,11 +1149,7 @@ function KanbanOverlay(props: KanbanOverlayProps) {
 
   const context = useKanbanContext(OVERLAY_NAME);
 
-  const mounted = React.useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const mounted = useIsHydrated();
 
   const container =
     containerProp ?? (mounted ? globalThis.document?.body : null);
