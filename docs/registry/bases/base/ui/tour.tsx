@@ -3,9 +3,10 @@
 import { useDirection } from "@base-ui/react/direction-provider";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { NOOP } from "@base-ui/utils/empty";
 import { ownerDocument } from "@base-ui/utils/owner";
 import { contains } from "@base-ui/utils/shadowDom";
-import { ReactStore } from "@base-ui/utils/store";
+import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
@@ -312,9 +313,7 @@ interface StepData {
 
 interface StoreState {
   open: boolean;
-  openProp: boolean | undefined;
   value: number;
-  valueProp: number | undefined;
   steps: StepData[];
   stepIds: string[];
   maskPath: string;
@@ -324,94 +323,143 @@ interface StoreState {
   scrollOffset: ScrollOffset | undefined;
 }
 
-interface StoreController {
-  onOpenChange?: (open: boolean) => void;
-  onValueChange?: (value: number) => void;
-  onComplete?: () => void;
-  onSkip?: () => void;
+interface TourStoreContext {
+  isOpenControlled: boolean;
+  isValueControlled: boolean;
+  onOpenChange: (open: boolean) => void;
+  onValueChange: (value: number) => void;
+  onComplete: () => void;
+  onSkip: () => void;
 }
 
 const selectors = {
-  open: (state: StoreState) => state.openProp ?? state.open,
-  value: (state: StoreState) => state.valueProp ?? state.value,
+  open: (state: StoreState) => state.open,
+  value: (state: StoreState) => state.value,
   steps: (state: StoreState) => state.steps,
   maskPath: (state: StoreState) => state.maskPath,
   spotlightRect: (state: StoreState) => state.spotlightRect,
   stepIndex: (state: StoreState, id: string) => state.stepIds.indexOf(id),
 };
 
-type Store = ReactStore<StoreState, StoreController, typeof selectors>;
+type TourStore = ReturnType<typeof createTourStore>;
 
-function setOpen(store: Store, open: boolean) {
-  const { state, context } = store;
-  if (store.select("open") === open) return;
+function createTourStore(state: StoreState) {
+  const store = new ReactStore<StoreState, TourStoreContext, typeof selectors>(
+    state,
+    {
+      isOpenControlled: false,
+      isValueControlled: false,
+      onOpenChange: NOOP,
+      onValueChange: NOOP,
+      onComplete: NOOP,
+      onSkip: NOOP,
+    },
+    selectors,
+  );
 
-  context.onOpenChange?.(open);
-  if (!open && store.select("value") < state.steps.length - 1) {
-    context.onSkip?.();
-  }
-  store.set("open", open);
-}
-
-function setValue(store: Store, value: number) {
-  const { state, context } = store;
-  if (store.select("value") === value) return;
-
-  const isValueControlled = state.valueProp !== undefined;
-
-  if (value >= state.steps.length) {
-    context.onComplete?.();
-    if (isValueControlled) context.onValueChange?.(value);
-    else store.set("value", value);
-    setOpen(store, false);
-    return;
+  function setContext(context: Partial<TourStoreContext>) {
+    Object.assign(store.context, context);
   }
 
-  context.onValueChange?.(value);
-  store.set("value", value);
-  if (isValueControlled) return;
+  function setOpen(open: boolean) {
+    const { state, context } = store;
+    if (state.open === open) return;
 
-  const nextStep = state.steps[value];
-  if (nextStep && state.autoScroll) {
-    const targetElement = getTargetElement(nextStep.target);
-    if (targetElement) {
-      onScrollToElement(
-        targetElement,
-        state.scrollBehavior,
-        state.scrollOffset,
-      );
+    context.onOpenChange(open);
+    if (!open && state.value < state.steps.length - 1) {
+      context.onSkip();
+    }
+    if (!context.isOpenControlled) store.set("open", open);
+  }
+
+  function setValue(value: number) {
+    const { state, context } = store;
+    if (state.value === value) return;
+
+    if (value >= state.steps.length) {
+      context.onComplete();
+      if (context.isValueControlled) context.onValueChange(value);
+      else store.set("value", value);
+      setOpen(false);
+      return;
+    }
+
+    context.onValueChange(value);
+    if (context.isValueControlled) return;
+    store.set("value", value);
+
+    const nextStep = state.steps[value];
+    if (nextStep && state.autoScroll) {
+      const targetElement = getTargetElement(nextStep.target);
+      if (targetElement) {
+        onScrollToElement(
+          targetElement,
+          state.scrollBehavior,
+          state.scrollOffset,
+        );
+      }
     }
   }
-}
 
-function addStep(store: Store, id: string, stepData: StepData) {
-  store.update({
-    steps: [...store.state.steps, stepData],
-    stepIds: [...store.state.stepIds, id],
+  function addStep(id: string, stepData: StepData) {
+    store.update({
+      steps: [...store.state.steps, stepData],
+      stepIds: [...store.state.stepIds, id],
+    });
+  }
+
+  function removeStep(id: string) {
+    const index = store.state.stepIds.indexOf(id);
+    if (index === -1) return;
+
+    store.update({
+      steps: store.state.steps.filter((_, i) => i !== index),
+      stepIds: store.state.stepIds.filter((_, i) => i !== index),
+    });
+  }
+
+  function updateStep(id: string, stepData: StepData) {
+    const index = store.state.stepIds.indexOf(id);
+    if (index === -1) return;
+
+    const prevStepData = store.state.steps[index];
+    if (prevStepData && getIsStepDataEqual(prevStepData, stepData)) return;
+
+    store.set(
+      "steps",
+      store.state.steps.map((step, i) => (i === index ? stepData : step)),
+    );
+  }
+
+  function updateMask(
+    targetElement: HTMLElement,
+    padding: number = DEFAULT_SPOTLIGHT_PADDING,
+  ) {
+    const clientRect = targetElement.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    const x = Math.max(0, clientRect.left - padding);
+    const y = Math.max(0, clientRect.top - padding);
+    const width = Math.min(viewportWidth - x, clientRect.width + padding * 2);
+    const height = Math.min(
+      viewportHeight - y,
+      clientRect.height + padding * 2,
+    );
+
+    const path = `polygon(0% 0%, 0% 100%, ${x}px 100%, ${x}px ${y}px, ${x + width}px ${y}px, ${x + width}px ${y + height}px, ${x}px ${y + height}px, ${x}px 100%, 100% 100%, 100% 0%)`;
+    store.update({ maskPath: path, spotlightRect: { x, y, width, height } });
+  }
+
+  return Object.assign(store, {
+    setContext,
+    setOpen,
+    setValue,
+    addStep,
+    removeStep,
+    updateStep,
+    updateMask,
   });
-}
-
-function removeStep(store: Store, id: string) {
-  const index = store.state.stepIds.indexOf(id);
-  if (index === -1) return;
-
-  store.update({
-    steps: store.state.steps.filter((_, i) => i !== index),
-    stepIds: store.state.stepIds.filter((_, i) => i !== index),
-  });
-}
-
-function updateStep(store: Store, id: string, stepData: StepData) {
-  const index = store.state.stepIds.indexOf(id);
-  if (index === -1) return;
-
-  const prevStepData = store.state.steps[index];
-  if (prevStepData && getIsStepDataEqual(prevStepData, stepData)) return;
-
-  store.set(
-    "steps",
-    store.state.steps.map((step, i) => (i === index ? stepData : step)),
-  );
 }
 
 function getIsStepDataEqual(a: StepData, b: StepData) {
@@ -497,25 +545,7 @@ function getPlacement(side: Side, align: Align): Placement {
   return `${side}-${align}` as Placement;
 }
 
-function updateMask(
-  store: Store,
-  targetElement: HTMLElement,
-  padding: number = DEFAULT_SPOTLIGHT_PADDING,
-) {
-  const clientRect = targetElement.getBoundingClientRect();
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-
-  const x = Math.max(0, clientRect.left - padding);
-  const y = Math.max(0, clientRect.top - padding);
-  const width = Math.min(viewportWidth - x, clientRect.width + padding * 2);
-  const height = Math.min(viewportHeight - y, clientRect.height + padding * 2);
-
-  const path = `polygon(0% 0%, 0% 100%, ${x}px 100%, ${x}px ${y}px, ${x + width}px ${y}px, ${x + width}px ${y + height}px, ${x}px ${y + height}px, ${x}px 100%, 100% 100%, 100% 0%)`;
-  store.update({ maskPath: path, spotlightRect: { x, y, width, height } });
-}
-
-const StoreContext = React.createContext<Store | null>(null);
+const StoreContext = React.createContext<TourStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -655,42 +685,55 @@ function Tour(props: TourProps) {
   const prevOpenRef = React.useRef<boolean | undefined>(undefined);
   const previouslyFocusedElementRef = React.useRef<HTMLElement | null>(null);
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<StoreState, StoreController, typeof selectors>(
-        {
-          open: defaultOpen,
-          openProp,
-          value: defaultValue,
-          valueProp,
-          steps: [],
-          stepIds: [],
-          maskPath: "",
-          spotlightRect: null,
-          autoScroll,
-          scrollBehavior,
-          scrollOffset,
-        },
-        {},
-        selectors,
-      ),
+  const [store] = React.useState(() =>
+    createTourStore({
+      open: openProp ?? defaultOpen,
+      value: valueProp ?? defaultValue,
+      steps: [],
+      stepIds: [],
+      maskPath: "",
+      spotlightRect: null,
+      autoScroll,
+      scrollBehavior,
+      scrollOffset,
+    }),
   );
 
-  store.useControlledProp("openProp", openProp);
-  store.useControlledProp("valueProp", valueProp);
-  store.useContextCallback("onOpenChange", onOpenChange);
-  store.useContextCallback("onValueChange", onValueChange);
-  store.useContextCallback("onComplete", onComplete);
-  store.useContextCallback("onSkip", onSkip);
-  store.useSyncedValues({ autoScroll, scrollBehavior, scrollOffset });
+  const isOpenControlled = openProp !== undefined;
+  const isValueControlled = valueProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isOpenControlled,
+      isValueControlled,
+      onOpenChange: onOpenChange ?? NOOP,
+      onValueChange: onValueChange ?? NOOP,
+      onComplete: onComplete ?? NOOP,
+      onSkip: onSkip ?? NOOP,
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    if (openProp === undefined) return;
+    store.set("open", openProp);
+  }, [store, openProp]);
+
+  useIsoLayoutEffect(() => {
+    if (valueProp === undefined) return;
+    store.set("value", valueProp);
+  }, [store, valueProp]);
+
+  useIsoLayoutEffect(() => {
+    store.update({ autoScroll, scrollBehavior, scrollOffset });
+  }, [store, autoScroll, scrollBehavior, scrollOffset]);
 
   const propsRef = useValueAsRef({
     onEscapeKeyDown,
     onCloseAutoFocus,
   });
 
-  const open = store.useState("open");
-  const value = store.useState("value");
+  const open = useStore(store, selectors.open);
+  const value = useStore(store, selectors.value);
 
   const prevValueRef = React.useRef(value);
 
@@ -708,8 +751,8 @@ function Tour(props: TourProps) {
     if (!open) return;
 
     const { steps } = store.state;
-    if (steps.length > 0 && store.select("value") >= steps.length) {
-      setValue(store, 0);
+    if (steps.length > 0 && store.state.value >= steps.length) {
+      store.setValue(0);
     }
   }, [store, open]);
 
@@ -720,7 +763,7 @@ function Tour(props: TourProps) {
           propsRef.current.onEscapeKeyDown(event);
           if (event.defaultPrevented) return;
         }
-        setOpen(store, false);
+        store.setOpen(false);
       }
     }
 
@@ -879,9 +922,9 @@ function TourStep(props: TourStepProps) {
   const isPointerInsideReactTreeRef = React.useRef(false);
   const isFocusInsideReactTreeRef = React.useRef(false);
 
-  const open = store.useState("open");
-  const value = store.useState("value");
-  const steps = store.useState("steps");
+  const open = useStore(store, selectors.open);
+  const value = useStore(store, selectors.value);
+  const steps = useStore(store, selectors.steps);
   const context = useTourContext(STEP_NAME);
 
   const resolvedSideOffset = sideOffset ?? context.sideOffset;
@@ -906,21 +949,21 @@ function TourStep(props: TourStepProps) {
   const stepOptionsRef = useValueAsRef(stepOptions);
 
   useIsoLayoutEffect(() => {
-    addStep(store, stepId, stepOptionsRef.current);
+    store.addStep(stepId, stepOptionsRef.current);
 
     return () => {
-      removeStep(store, stepId);
+      store.removeStep(stepId);
     };
   }, [store, stepId, stepOptionsRef]);
 
   useIsoLayoutEffect(() => {
-    updateStep(store, stepId, stepOptions);
+    store.updateStep(stepId, stepOptions);
   });
 
   const stepData = steps[value];
   const targetElement = stepData ? getTargetElement(stepData.target) : null;
 
-  const stepIndex = store.useState("stepIndex", stepId);
+  const stepIndex = useStore(store, selectors.stepIndex, stepId);
   const scrollFrame = useAnimationFrame();
   const pointerDownTimeout = useTimeout();
   const isCurrentStep = stepIndex === value;
@@ -1021,11 +1064,11 @@ function TourStep(props: TourStepProps) {
 
   React.useEffect(() => {
     if (open && targetElement && isCurrentStep) {
-      updateMask(store, targetElement, context.spotlightPadding);
+      store.updateMask(targetElement, context.spotlightPadding);
 
       function onResize() {
         if (targetElement) {
-          updateMask(store, targetElement, context.spotlightPadding);
+          store.updateMask(targetElement, context.spotlightPadding);
         }
       }
 
@@ -1033,7 +1076,7 @@ function TourStep(props: TourStepProps) {
         if (scrollFrame.currentId !== null) return;
         scrollFrame.request(() => {
           if (targetElement) {
-            updateMask(store, targetElement, context.spotlightPadding);
+            store.updateMask(targetElement, context.spotlightPadding);
           }
         });
       }
@@ -1084,7 +1127,7 @@ function TourStep(props: TourStepProps) {
           !interactOutsideEvent.defaultPrevented &&
           context.dismissible
         ) {
-          setOpen(store, false);
+          store.setOpen(false);
         }
       }
 
@@ -1129,7 +1172,7 @@ function TourStep(props: TourStepProps) {
         context.onInteractOutside?.(interactOutsideEvent);
 
         if (!interactOutsideEvent.defaultPrevented && context.dismissible) {
-          setOpen(store, false);
+          store.setOpen(false);
         }
       }
     }
@@ -1278,8 +1321,8 @@ function TourSpotlight(props: TourSpotlightProps) {
   } = props;
 
   const store = useStoreContext(SPOTLIGHT_NAME);
-  const open = store.useState("open");
-  const maskPath = store.useState("maskPath");
+  const open = useStore(store, selectors.open);
+  const maskPath = useStore(store, selectors.maskPath);
 
   const element = useRender({
     defaultTagName: "div",
@@ -1313,8 +1356,8 @@ function TourSpotlightRing(props: TourSpotlightRingProps) {
   const { render, className, style, forceMount = false, ...ringProps } = props;
 
   const store = useStoreContext(SPOTLIGHT_RING_NAME);
-  const open = store.useState("open");
-  const spotlightRect = store.useState("spotlightRect");
+  const open = useStore(store, selectors.open);
+  const spotlightRect = useStore(store, selectors.spotlightRect);
 
   const element = useRender({
     defaultTagName: "div",
@@ -1517,7 +1560,7 @@ function TourClose(props: TourCloseProps) {
       onClickProp?.(event);
       if (event.defaultPrevented) return;
 
-      setOpen(store, false);
+      store.setOpen(false);
     },
     [store, onClickProp],
   );
@@ -1559,7 +1602,7 @@ function TourPrev(props: TourPrevProps) {
   const { children, onClick: onClickProp, ...prevButtonProps } = props;
 
   const store = useStoreContext(PREV_NAME);
-  const value = store.useState("value");
+  const value = useStore(store, selectors.value);
 
   const onClick = React.useCallback(
     (event: React.MouseEvent<PrevElement>) => {
@@ -1567,7 +1610,7 @@ function TourPrev(props: TourPrevProps) {
       if (event.defaultPrevented) return;
 
       if (value > 0) {
-        setValue(store, value - 1);
+        store.setValue(value - 1);
       }
     },
     [value, store, onClickProp],
@@ -1609,8 +1652,8 @@ interface TourNextProps extends Omit<
 function TourNext(props: TourNextProps) {
   const { children, onClick: onClickProp, ...nextButtonProps } = props;
   const store = useStoreContext(NEXT_NAME);
-  const value = store.useState("value");
-  const steps = store.useState("steps");
+  const value = useStore(store, selectors.value);
+  const steps = useStore(store, selectors.steps);
 
   const isLastStep = value === steps.length - 1;
 
@@ -1619,7 +1662,7 @@ function TourNext(props: TourNextProps) {
       onClickProp?.(event);
       if (event.defaultPrevented) return;
 
-      setValue(store, value + 1);
+      store.setValue(value + 1);
     },
     [value, store, onClickProp],
   );
@@ -1667,7 +1710,7 @@ function TourSkip(props: TourSkipProps) {
       onClickProp?.(event);
       if (event.defaultPrevented) return;
 
-      setOpen(store, false);
+      store.setOpen(false);
     },
     [store, onClickProp],
   );
@@ -1700,8 +1743,8 @@ function TourStepCounter(props: TourStepCounterProps) {
   } = props;
 
   const store = useStoreContext(STEP_COUNTER_NAME);
-  const value = store.useState("value");
-  const steps = store.useState("steps");
+  const value = useStore(store, selectors.value);
+  const steps = useStore(store, selectors.steps);
 
   return useRender({
     defaultTagName: "div",
