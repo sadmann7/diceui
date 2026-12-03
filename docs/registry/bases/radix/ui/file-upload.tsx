@@ -155,30 +155,25 @@ interface FileState {
   status: "idle" | "uploading" | "error" | "success";
 }
 
-interface StoreState {
+interface FileUploadState {
   files: Map<File, FileState>;
   dragOver: boolean;
   invalid: boolean;
 }
 
-interface State extends StoreState {
-  valueProp: File[] | undefined;
-}
-
-interface StoreController {
+interface FileUploadStoreContext {
+  isValueControlled: boolean;
   onValueChange: (files: File[]) => void;
 }
 
 const selectors = {
-  dragOver: (state: StoreState) => state.dragOver,
-  invalid: (state: StoreState) => state.invalid,
-  fileCount: (state: StoreState) => state.files.size,
-  fileState: (state: StoreState, file: File) => state.files.get(file),
-  fileIndex: (state: StoreState, file: File) =>
+  dragOver: (state: FileUploadState) => state.dragOver,
+  invalid: (state: FileUploadState) => state.invalid,
+  fileCount: (state: FileUploadState) => state.files.size,
+  fileState: (state: FileUploadState, file: File) => state.files.get(file),
+  fileIndex: (state: FileUploadState, file: File) =>
     Array.from(state.files.keys()).indexOf(file) + 1,
 };
-
-type Store = ReactStore<State, StoreController, typeof selectors>;
 
 function getFileStates(
   files: File[],
@@ -205,37 +200,49 @@ function getFileStates(
   return nextFiles;
 }
 
-function setFiles(
-  store: Store,
-  files: File[],
+type FileUploadStore = ReturnType<typeof createFileUploadStore>;
+
+function createFileUploadStore(
+  state: FileUploadState,
   urlCache: WeakMap<File, string>,
 ) {
-  store.set("files", getFileStates(files, store.state.files, urlCache));
+  const store = new ReactStore<
+    FileUploadState,
+    FileUploadStoreContext,
+    typeof selectors
+  >(state, { isValueControlled: false, onValueChange: NOOP }, selectors);
+
+  function setContext(context: Partial<FileUploadStoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setFiles(files: File[]) {
+    store.set("files", getFileStates(files, store.state.files, urlCache));
+  }
+
+  function commitFiles(files: File[]) {
+    store.context.onValueChange(files);
+    if (!store.context.isValueControlled) setFiles(files);
+  }
+
+  function updateFileState(file: File, changes: Partial<FileState>) {
+    const fileState = store.state.files.get(file);
+    if (!fileState) return;
+
+    const files = new Map(store.state.files);
+    files.set(file, { ...fileState, ...changes });
+    store.set("files", files);
+  }
+
+  return Object.assign(store, {
+    setContext,
+    setFiles,
+    commitFiles,
+    updateFileState,
+  });
 }
 
-function commitFiles(
-  store: Store,
-  files: File[],
-  urlCache: WeakMap<File, string>,
-) {
-  store.context.onValueChange(files);
-  if (store.state.valueProp === undefined) setFiles(store, files, urlCache);
-}
-
-function updateFileState(
-  store: Store,
-  file: File,
-  changes: Partial<FileState>,
-) {
-  const fileState = store.state.files.get(file);
-  if (!fileState) return;
-
-  const files = new Map(store.state.files);
-  files.set(file, { ...fileState, ...changes });
-  store.set("files", files);
-}
-
-const StoreContext = React.createContext<Store | null>(null);
+const StoreContext = React.createContext<FileUploadStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -246,13 +253,13 @@ function useStoreContext(consumerName: string) {
 }
 
 const selectionCache = new WeakMap<
-  (state: StoreState) => unknown,
-  WeakMap<StoreState, { value: unknown }>
+  (state: FileUploadState) => unknown,
+  WeakMap<FileUploadState, { value: unknown }>
 >();
 
 function selectCached<T>(
-  state: StoreState,
-  selector: (state: StoreState) => T,
+  state: FileUploadState,
+  selector: (state: FileUploadState) => T,
 ) {
   let cache = selectionCache.get(selector);
   if (!cache) {
@@ -268,7 +275,7 @@ function selectCached<T>(
   return value;
 }
 
-function useFileUpload<T>(selector: (state: StoreState) => T): T {
+function useFileUpload<T>(selector: (state: FileUploadState) => T): T {
   const store = useStoreContext("useFileUpload");
   return useStore(store, selectCached<T>, selector);
 }
@@ -363,31 +370,34 @@ function FileUpload(props: FileUploadProps) {
   const [urlCache] = React.useState(() => new WeakMap<File, string>());
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<State, StoreController, typeof selectors>(
-        {
-          files: getFileStates(
-            value ?? defaultValue ?? [],
-            new Map(),
-            urlCache,
-          ),
-          valueProp: value,
-          dragOver: false,
-          invalid,
-        },
-        { onValueChange: NOOP },
-        selectors,
-      ),
+  const [store] = React.useState(() =>
+    createFileUploadStore(
+      {
+        files: getFileStates(value ?? defaultValue ?? [], new Map(), urlCache),
+        dragOver: false,
+        invalid,
+      },
+      urlCache,
+    ),
   );
 
-  store.useControlledProp("valueProp", value);
-  store.useContextCallback("onValueChange", onValueChange);
-  store.useSyncedValue("invalid", invalid);
+  const isValueControlled = value !== undefined;
 
   useIsoLayoutEffect(() => {
-    if (value !== undefined) setFiles(store, value, urlCache);
-  }, [store, value, urlCache]);
+    store.setContext({
+      isValueControlled,
+      onValueChange: onValueChange ?? NOOP,
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    if (value === undefined) return;
+    store.setFiles(value);
+  }, [store, value]);
+
+  useIsoLayoutEffect(() => {
+    store.set("invalid", invalid);
+  }, [store, invalid]);
 
   const propsRef = useValueAsRef({
     onAccept,
@@ -408,7 +418,7 @@ function FileUpload(props: FileUploadProps) {
   const [onProgress] = React.useState(() => (file: File, progress: number) => {
     if (progressFrame.currentId !== null) return;
     progressFrame.request(() => {
-      updateFileState(store, file, {
+      store.updateFileState(file, {
         progress: clamp(progress, 0, 100),
         status: "uploading",
       });
@@ -430,20 +440,20 @@ function FileUpload(props: FileUploadProps) {
     async (files: File[]) => {
       try {
         for (const file of files) {
-          updateFileState(store, file, { progress: 0, status: "uploading" });
+          store.updateFileState(file, { progress: 0, status: "uploading" });
         }
 
         if (propsRef.current.onUpload) {
           await propsRef.current.onUpload(files, {
             onProgress,
             onSuccess: (file) => {
-              updateFileState(store, file, {
+              store.updateFileState(file, {
                 progress: 100,
                 status: "success",
               });
             },
             onError: (file, error) => {
-              updateFileState(store, file, {
+              store.updateFileState(file, {
                 error: error.message ?? "Upload failed",
                 status: "error",
               });
@@ -451,14 +461,14 @@ function FileUpload(props: FileUploadProps) {
           });
         } else {
           for (const file of files) {
-            updateFileState(store, file, { progress: 100, status: "success" });
+            store.updateFileState(file, { progress: 100, status: "success" });
           }
         }
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : "Upload failed";
         for (const file of files) {
-          updateFileState(store, file, {
+          store.updateFileState(file, {
             error: errorMessage,
             status: "error",
           });
@@ -560,11 +570,7 @@ function FileUpload(props: FileUploadProps) {
       }
 
       if (acceptedFiles.length > 0) {
-        commitFiles(
-          store,
-          [...store.state.files.keys(), ...acceptedFiles],
-          urlCache,
-        );
+        store.commitFiles([...store.state.files.keys(), ...acceptedFiles]);
 
         if (propsRef.current.onAccept) {
           propsRef.current.onAccept(acceptedFiles);
@@ -583,7 +589,6 @@ function FileUpload(props: FileUploadProps) {
     },
     [
       store,
-      urlCache,
       propsRef,
       invalidTimeout,
       onFilesUpload,
@@ -1276,7 +1281,6 @@ interface FileUploadItemDeleteProps extends React.ComponentProps<"button"> {
 function FileUploadItemDelete(props: FileUploadItemDeleteProps) {
   const { asChild, onClick: onClickProp, ...deleteProps } = props;
 
-  const context = useFileUploadContext(ITEM_DELETE_NAME);
   const store = useStoreContext(ITEM_DELETE_NAME);
   const itemContext = useFileUploadItemContext(ITEM_DELETE_NAME);
 
@@ -1287,13 +1291,11 @@ function FileUploadItemDelete(props: FileUploadItemDeleteProps) {
       if (!itemContext.fileState || event.defaultPrevented) return;
 
       const removedFile = itemContext.fileState.file;
-      commitFiles(
-        store,
+      store.commitFiles(
         [...store.state.files.keys()].filter((file) => file !== removedFile),
-        context.urlCache,
       );
     },
-    [store, context.urlCache, itemContext.fileState, onClickProp],
+    [store, itemContext.fileState, onClickProp],
   );
 
   if (!itemContext.fileState) return null;
@@ -1338,10 +1340,10 @@ function FileUploadClear(props: FileUploadClearProps) {
 
       if (event.defaultPrevented) return;
 
-      commitFiles(store, [], context.urlCache);
+      store.commitFiles([]);
       store.set("invalid", false);
     },
-    [store, context.urlCache, onClickProp],
+    [store, onClickProp],
   );
 
   const shouldRender = forceMount || fileCount > 0;

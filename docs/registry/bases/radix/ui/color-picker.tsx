@@ -2,11 +2,8 @@
 
 import { clamp } from "@base-ui/utils/clamp";
 import { NOOP } from "@base-ui/utils/empty";
-import {
-  createSelectorMemoized,
-  ReactStore,
-  useStore,
-} from "@base-ui/utils/store";
+import { ReactStore, useStore } from "@base-ui/utils/store";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
@@ -436,84 +433,101 @@ interface ColorPickerState {
   format: ColorFormat;
 }
 
-interface StoreState extends ColorPickerState {
-  valueProp: string | undefined;
-  openProp: boolean | undefined;
-  formatProp: ColorFormat | undefined;
-}
-
-interface StoreContext {
+interface ColorPickerStoreContext {
+  isValueControlled: boolean;
+  isOpenControlled: boolean;
+  isFormatControlled: boolean;
   onValueChange: (value: string) => void;
   onOpenChange: (open: boolean) => void;
   onFormatChange: (format: ColorFormat) => void;
 }
 
-const getControlledColor = createSelectorMemoized(
-  (state: StoreState) => state.valueProp,
-  (state: StoreState) => state.color,
-  (valueProp, color) => {
-    if (valueProp === undefined) return color;
-    const valueColor = parseColorValue(valueProp, color.a);
-    return isSameColor(valueColor, color) ? color : valueColor;
-  },
-);
-
-const getControlledHsv = createSelectorMemoized(
-  getControlledColor,
-  (state: StoreState) => state.hsv,
-  (color, hsv) => (isSameColor(hsvToRgb(hsv), color) ? hsv : rgbToHsv(color)),
-);
-
-function getOpen(state: StoreState) {
-  return state.openProp ?? state.open;
-}
-
-function getFormat(state: StoreState) {
-  return state.formatProp ?? state.format;
-}
-
 const selectors = {
-  color: getControlledColor,
-  hex: (state: StoreState) => rgbToHex(getControlledColor(state)),
-  hsv: getControlledHsv,
-  open: getOpen,
-  format: getFormat,
-  state: createSelectorMemoized(
-    getControlledColor,
-    getControlledHsv,
-    getOpen,
-    getFormat,
-    (color, hsv, open, format): ColorPickerState => ({
-      color,
-      hsv,
-      open,
-      format,
-    }),
-  ),
+  color: (state: ColorPickerState) => state.color,
+  hex: (state: ColorPickerState) => rgbToHex(state.color),
+  hsv: (state: ColorPickerState) => state.hsv,
+  open: (state: ColorPickerState) => state.open,
+  format: (state: ColorPickerState) => state.format,
 };
 
-type Store = ReactStore<StoreState, StoreContext, typeof selectors>;
+type ColorPickerStore = ReturnType<typeof createColorPickerStore>;
 
-function setColor(store: Store, color: ColorValue, hsv: HSVColorValue) {
-  if (!isSameColor(store.select("color"), color)) {
-    store.context.onValueChange(colorToString(color, store.select("format")));
+function createColorPickerStore(state: ColorPickerState) {
+  const store = new ReactStore<
+    ColorPickerState,
+    ColorPickerStoreContext,
+    typeof selectors
+  >(
+    state,
+    {
+      isValueControlled: false,
+      isOpenControlled: false,
+      isFormatControlled: false,
+      onValueChange: NOOP,
+      onOpenChange: NOOP,
+      onFormatChange: NOOP,
+    },
+    selectors,
+  );
+
+  let controlledValue: string | undefined;
+  let pendingHsv: HSVColorValue | null = null;
+
+  function setContext(context: Partial<ColorPickerStoreContext>) {
+    Object.assign(store.context, context);
   }
-  store.update({ color, hsv });
+
+  function syncValue(value: string) {
+    controlledValue = value;
+    const color = parseColorValue(value, store.state.color.a);
+    if (isSameColor(color, store.state.color)) return;
+    const hsv =
+      pendingHsv && isSameColor(hsvToRgb(pendingHsv), color)
+        ? pendingHsv
+        : rgbToHsv(color);
+    pendingHsv = null;
+    store.update({ color, hsv });
+  }
+
+  function setColor(color: ColorValue, hsv: HSVColorValue) {
+    const { state, context } = store;
+    if (!isSameColor(state.color, color)) {
+      context.onValueChange(colorToString(color, state.format));
+    }
+    // Changes a controlled value can't express, like hex alpha, stay local.
+    if (
+      context.isValueControlled &&
+      controlledValue !== undefined &&
+      !isSameColor(parseColorValue(controlledValue, color.a), color)
+    ) {
+      pendingHsv = hsv;
+      return;
+    }
+    store.update({ color, hsv });
+  }
+
+  function setOpen(open: boolean) {
+    if (store.state.open === open) return;
+    store.context.onOpenChange(open);
+    if (!store.context.isOpenControlled) store.set("open", open);
+  }
+
+  function setFormat(format: ColorFormat) {
+    if (store.state.format === format) return;
+    store.context.onFormatChange(format);
+    if (!store.context.isFormatControlled) store.set("format", format);
+  }
+
+  return Object.assign(store, {
+    setContext,
+    syncValue,
+    setColor,
+    setOpen,
+    setFormat,
+  });
 }
 
-function setOpen(store: Store, open: boolean) {
-  if (store.select("open") === open) return;
-  store.context.onOpenChange(open);
-  store.set("open", open);
-}
-
-function setFormat(store: Store, format: ColorFormat) {
-  if (store.select("format") === format) return;
-  store.context.onFormatChange(format);
-  store.set("format", format);
-}
-
-const StoreContext = React.createContext<Store | null>(null);
+const StoreContext = React.createContext<ColorPickerStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -525,7 +539,7 @@ function useStoreContext(consumerName: string) {
 
 function useColorPicker<U>(selector: (state: ColorPickerState) => U): U {
   const store = useStoreContext("useColorPicker");
-  return useStore(store, (state) => selector(selectors.state(state)));
+  return useStore(store, selector);
 }
 
 interface ColorPickerContextValue {
@@ -589,30 +603,46 @@ function ColorPicker(props: ColorPickerProps) {
     ...rootProps
   } = props;
 
-  const [store] = React.useState<Store>(() => {
+  const [store] = React.useState(() => {
     const color = parseColorValue(valueProp ?? defaultValue, 1);
 
-    return new ReactStore<StoreState, StoreContext, typeof selectors>(
-      {
-        color,
-        hsv: rgbToHsv(color),
-        valueProp,
-        open: openProp ?? defaultOpen ?? false,
-        openProp,
-        format: formatProp ?? defaultFormat,
-        formatProp,
-      },
-      { onValueChange: NOOP, onOpenChange: NOOP, onFormatChange: NOOP },
-      selectors,
-    );
+    return createColorPickerStore({
+      color,
+      hsv: rgbToHsv(color),
+      open: openProp ?? defaultOpen ?? false,
+      format: formatProp ?? defaultFormat,
+    });
   });
 
-  store.useControlledProp("valueProp", valueProp);
-  store.useControlledProp("openProp", openProp);
-  store.useControlledProp("formatProp", formatProp);
-  store.useContextCallback("onValueChange", onValueChange);
-  store.useContextCallback("onOpenChange", onOpenChange);
-  store.useContextCallback("onFormatChange", onFormatChange);
+  const isValueControlled = valueProp !== undefined;
+  const isOpenControlled = openProp !== undefined;
+  const isFormatControlled = formatProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isValueControlled,
+      isOpenControlled,
+      isFormatControlled,
+      onValueChange: onValueChange ?? NOOP,
+      onOpenChange: onOpenChange ?? NOOP,
+      onFormatChange: onFormatChange ?? NOOP,
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    if (valueProp === undefined) return;
+    store.syncValue(valueProp);
+  }, [store, valueProp]);
+
+  useIsoLayoutEffect(() => {
+    if (openProp === undefined) return;
+    store.set("open", openProp);
+  }, [store, openProp]);
+
+  useIsoLayoutEffect(() => {
+    if (formatProp === undefined) return;
+    store.set("format", formatProp);
+  }, [store, formatProp]);
 
   return (
     <StoreContext.Provider value={store}>
@@ -706,7 +736,7 @@ function ColorPickerImpl(props: ColorPickerImplProps) {
       <Popover
         defaultOpen={defaultOpen}
         open={open}
-        onOpenChange={(open) => setOpen(store, open)}
+        onOpenChange={(open) => store.setOpen(open)}
         modal={modal}
       >
         <RootPrimitive {...rootProps} ref={composedRef} />
@@ -812,7 +842,7 @@ function ColorPickerArea(props: DivProps) {
         a: hsv?.a ?? 1,
       };
 
-      setColor(store, hsvToRgb(newHsv), newHsv);
+      store.setColor(hsvToRgb(newHsv), newHsv);
     },
     [hsv, store],
   );
@@ -921,7 +951,7 @@ function ColorPickerHueSlider(
         v: hsv?.v ?? 0,
         a: hsv?.a ?? 1,
       };
-      setColor(store, hsvToRgb(newHsv), newHsv);
+      store.setColor(hsvToRgb(newHsv), newHsv);
     },
     [hsv, store],
   );
@@ -961,7 +991,7 @@ function ColorPickerAlphaSlider(
       const alpha = (values[0] ?? 0) / 100;
       const newColor = { ...color, a: alpha };
       const newHsv = { ...hsv, a: alpha };
-      setColor(store, newColor, newHsv);
+      store.setColor(newColor, newHsv);
     },
     [color, hsv, store],
   );
@@ -1089,7 +1119,7 @@ function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
         const currentAlpha = color?.a ?? 1;
         const newColor = hexToRgb(result.sRGBHex, currentAlpha);
         const newHsv = rgbToHsv(newColor);
-        setColor(store, newColor, newHsv);
+        store.setColor(newColor, newHsv);
       }
     } catch (error) {
       console.warn("EyeDropper error:", error);
@@ -1144,7 +1174,7 @@ function ColorPickerFormatSelect(props: ColorPickerFormatSelectProps) {
 
   const onFormatChange = React.useCallback(
     (value: ColorFormat) => {
-      setFormat(store, value);
+      store.setFormat(value);
     },
     [store],
   );
@@ -1192,7 +1222,7 @@ function ColorPickerInput(props: ColorPickerInputProps) {
 
   const onColorChange = React.useCallback(
     (newColor: ColorValue, newHsv = rgbToHsv(newColor)) => {
-      setColor(store, newColor, newHsv);
+      store.setColor(newColor, newHsv);
     },
     [store],
   );

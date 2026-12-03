@@ -6,7 +6,7 @@ import { NOOP } from "@base-ui/utils/empty";
 import { useIsHydrated } from "@base-ui/utils/hydration";
 import { ownerDocument } from "@base-ui/utils/owner";
 import { activeElement, contains } from "@base-ui/utils/shadowDom";
-import { ReactStore } from "@base-ui/utils/store";
+import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
@@ -71,28 +71,42 @@ function getTransformOrigin(side: Side): string {
   }
 }
 
-interface StoreState {
+interface SpeedDialState {
   open: boolean;
-  openProp: boolean | undefined;
 }
 
-interface StoreController {
-  onOpenChange?: (open: boolean) => void;
+interface SpeedDialStoreContext {
+  isOpenControlled: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 const selectors = {
-  open: (state: StoreState) => state.openProp ?? state.open,
+  open: (state: SpeedDialState) => state.open,
 };
 
-type Store = ReactStore<StoreState, StoreController, typeof selectors>;
+type SpeedDialStore = ReturnType<typeof createSpeedDialStore>;
 
-function setOpen(store: Store, open: boolean) {
-  if (store.select("open") === open) return;
-  store.context.onOpenChange?.(open);
-  store.set("open", open);
+function createSpeedDialStore(state: SpeedDialState) {
+  const store = new ReactStore<
+    SpeedDialState,
+    SpeedDialStoreContext,
+    typeof selectors
+  >(state, { isOpenControlled: false, onOpenChange: NOOP }, selectors);
+
+  function setContext(context: Partial<SpeedDialStoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setOpen(open: boolean) {
+    if (store.state.open === open) return;
+    store.context.onOpenChange(open);
+    if (!store.context.isOpenControlled) store.set("open", open);
+  }
+
+  return Object.assign(store, { setContext, setOpen });
 }
 
-const StoreContext = React.createContext<Store | null>(null);
+const StoreContext = React.createContext<SpeedDialStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -172,17 +186,23 @@ function SpeedDial(props: SpeedDialProps) {
   const isPointerInsideReactTreeRef = React.useRef(false);
   const hoverCloseTimeout = useTimeout();
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<StoreState, StoreController, typeof selectors>(
-        { open: defaultOpen ?? false, openProp },
-        {},
-        selectors,
-      ),
+  const [store] = React.useState(() =>
+    createSpeedDialStore({ open: openProp ?? defaultOpen ?? false }),
   );
 
-  store.useControlledProp("openProp", openProp);
-  store.useContextCallback("onOpenChange", onOpenChange);
+  const isOpenControlled = openProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isOpenControlled,
+      onOpenChange: onOpenChange ?? NOOP,
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    if (openProp === undefined) return;
+    store.set("open", openProp);
+  }, [store, openProp]);
 
   const propsRef = useValueAsRef({
     onPointerDownCapture: onPointerDownCaptureProp,
@@ -214,7 +234,7 @@ function SpeedDial(props: SpeedDialProps) {
     nodesRef.current.delete(id);
   }, []);
 
-  const open = store.useState("open");
+  const open = useStore(store, selectors.open);
 
   const onPointerDownCapture = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
@@ -323,7 +343,7 @@ function SpeedDialTrigger(props: SpeedDialTriggerProps) {
     disabled,
   } = useSpeedDialContext(TRIGGER_NAME);
 
-  const open = store.useState("open");
+  const open = useStore(store, selectors.open);
   const isDisabled = disabledProp || disabled;
 
   const instanceId = React.useId();
@@ -352,7 +372,7 @@ function SpeedDialTrigger(props: SpeedDialTriggerProps) {
       hoverOpenTimeout.clear();
       hoverCloseTimeout.clear();
 
-      setOpen(store, !open);
+      store.setOpen(!open);
     },
     [onClickProp, store, open, hoverOpenTimeout, hoverCloseTimeout],
   );
@@ -365,7 +385,7 @@ function SpeedDialTrigger(props: SpeedDialTriggerProps) {
 
       hoverCloseTimeout.clear();
       hoverOpenTimeout.start(delay, () => {
-        setOpen(store, true);
+        store.setOpen(true);
       });
     },
     [
@@ -387,7 +407,7 @@ function SpeedDialTrigger(props: SpeedDialTriggerProps) {
 
       hoverOpenTimeout.clear();
       hoverCloseTimeout.start(DEFAULT_HOVER_CLOSE_DELAY, () => {
-        setOpen(store, false);
+        store.setOpen(false);
       });
     },
     [
@@ -498,7 +518,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
   } = props;
 
   const store = useStoreContext(CONTENT_NAME);
-  const open = store.useState("open");
+  const open = useStore(store, selectors.open);
 
   const {
     contentId,
@@ -611,7 +631,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
         propsRef.current?.onEscapeKeyDown?.(event);
         if (event.defaultPrevented) return;
 
-        setOpen(store, false);
+        store.setOpen(false);
       }
 
       if (event.key === "Tab") {
@@ -627,11 +647,11 @@ function SpeedDialContent(props: SpeedDialContentProps) {
 
         if (event.shiftKey) {
           if (focusedElement === firstElement) {
-            setOpen(store, false);
+            store.setOpen(false);
           }
         } else {
           if (focusedElement === lastElement) {
-            setOpen(store, false);
+            store.setOpen(false);
           }
         }
       }
@@ -667,7 +687,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
             if (interactEvent.defaultPrevented) return;
           }
 
-          setOpen(store, false);
+          store.setOpen(false);
         }
 
         if (event.pointerType === "touch") {
@@ -719,7 +739,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
       if (event.defaultPrevented || activationMode !== "hover") return;
 
       hoverCloseTimeout.start(DEFAULT_HOVER_CLOSE_DELAY, () => {
-        setOpen(store, false);
+        store.setOpen(false);
       });
     },
     [propsRef, hoverCloseTimeout, store, activationMode],
@@ -958,7 +978,7 @@ function SpeedDialAction(props: SpeedDialActionProps) {
       action.dispatchEvent(actionSelectEvent);
       if (actionSelectEvent.defaultPrevented) return;
 
-      setOpen(store, false);
+      store.setOpen(false);
     },
     [propsRef, store],
   );

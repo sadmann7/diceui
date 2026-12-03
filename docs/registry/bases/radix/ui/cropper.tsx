@@ -325,14 +325,14 @@ interface StoreState {
   isWheelZooming: boolean;
 }
 
-interface State extends StoreState {
-  cropProp: Point | undefined;
-  zoomProp: number | undefined;
-  rotationProp: number | undefined;
+interface CropperState extends StoreState {
   aspectRatio: number;
 }
 
-interface StoreController {
+interface CropperStoreContext {
+  isCropControlled: boolean;
+  isZoomControlled: boolean;
+  isRotationControlled: boolean;
   onCropChange: (crop: Point) => void;
   onCropSizeChange: (cropSize: Size) => void;
   onCropAreaChange: (croppedArea: Area, croppedAreaPixels: Area) => void;
@@ -345,14 +345,12 @@ interface StoreController {
 }
 
 const selectors = {
-  crop: (state: State) => state.cropProp ?? state.crop,
-  zoom: (state: State) => state.zoomProp ?? state.zoom,
-  rotation: (state: State) => state.rotationProp ?? state.rotation,
-  mediaSize: (state: State) => state.mediaSize,
-  cropSize: (state: State) => state.cropSize,
+  crop: (state: CropperState) => state.crop,
+  zoom: (state: CropperState) => state.zoom,
+  rotation: (state: CropperState) => state.rotation,
+  mediaSize: (state: CropperState) => state.mediaSize,
+  cropSize: (state: CropperState) => state.cropSize,
 };
-
-type Store = ReactStore<State, StoreController, typeof selectors>;
 
 type Transform = Pick<StoreState, "crop" | "zoom" | "rotation">;
 
@@ -364,116 +362,135 @@ const CROP_AREA_KEYS = [
   "cropSize",
 ] as const;
 
-const publicStateCache = new WeakMap<State, StoreState>();
+type CropperStore = ReturnType<typeof createCropperStore>;
 
-function getPublicState(state: State): StoreState {
-  let publicState = publicStateCache.get(state);
-  if (!publicState) {
-    publicState = {
-      crop: selectors.crop(state),
-      zoom: selectors.zoom(state),
-      rotation: selectors.rotation(state),
-      mediaSize: state.mediaSize,
-      cropSize: state.cropSize,
-      isDragging: state.isDragging,
-      isWheelZooming: state.isWheelZooming,
-    };
-    publicStateCache.set(state, publicState);
-  }
-  return publicState;
-}
-
-function getStoreCroppedArea(store: Store) {
-  const { crop, mediaSize, cropSize, zoom, rotation } = getPublicState(
-    store.state,
-  );
-  if (!mediaSize || !cropSize) return null;
-  return getCroppedArea(
-    crop,
-    mediaSize,
-    cropSize,
-    store.state.aspectRatio,
-    zoom,
-    rotation,
-  );
-}
-
-function setTransform(store: Store, changes: Partial<Transform>) {
-  const current = getPublicState(store.state);
-  const next: Partial<Transform> = {};
-
-  if (changes.crop && !Object.is(current.crop, changes.crop)) {
-    store.context.onCropChange(changes.crop);
-    next.crop = changes.crop;
-  }
-  if (changes.zoom !== undefined && current.zoom !== changes.zoom) {
-    store.context.onZoomChange(changes.zoom);
-    next.zoom = changes.zoom;
-  }
-  if (changes.rotation !== undefined && current.rotation !== changes.rotation) {
-    store.context.onRotationChange(changes.rotation);
-    next.rotation = changes.rotation;
-  }
-
-  if (Object.keys(next).length > 0) {
-    store.setState({ ...store.state, ...next });
-  }
-}
-
-function clampStoreCrop(store: Store) {
-  const { crop, mediaSize, cropSize, zoom, rotation } = getPublicState(
-    store.state,
-  );
-  if (!cropSize || !mediaSize) return;
-
-  const newPosition = onPositionClamp(
-    crop,
-    mediaSize,
-    cropSize,
-    zoom,
-    rotation,
+function createCropperStore(state: CropperState) {
+  const store = new ReactStore<
+    CropperState,
+    CropperStoreContext,
+    typeof selectors
+  >(
+    state,
+    {
+      isCropControlled: false,
+      isZoomControlled: false,
+      isRotationControlled: false,
+      onCropChange: NOOP,
+      onCropSizeChange: NOOP,
+      onCropAreaChange: NOOP,
+      onCropComplete: NOOP,
+      onZoomChange: NOOP,
+      onRotationChange: NOOP,
+      onMediaLoaded: NOOP,
+      onInteractionStart: NOOP,
+      onInteractionEnd: NOOP,
+    },
+    selectors,
   );
 
-  if (
-    Math.abs(newPosition.x - crop.x) > 0.001 ||
-    Math.abs(newPosition.y - crop.y) > 0.001
-  ) {
-    setTransform(store, { crop: newPosition });
-  }
-}
-
-function setIsDragging(store: Store, isDragging: boolean) {
-  if (store.state.isDragging === isDragging) return;
-  store.set("isDragging", isDragging);
-
-  if (isDragging) {
-    store.context.onInteractionStart();
-    return;
+  function setContext(context: Partial<CropperStoreContext>) {
+    Object.assign(store.context, context);
   }
 
-  store.context.onInteractionEnd();
-  const croppedArea = getStoreCroppedArea(store);
-  if (croppedArea) {
-    store.context.onCropComplete(
-      croppedArea.croppedAreaPercentages,
-      croppedArea.croppedAreaPixels,
+  function getCroppedAreaFromState() {
+    const { crop, mediaSize, cropSize, zoom, rotation, aspectRatio } =
+      store.state;
+    if (!mediaSize || !cropSize) return null;
+    return getCroppedArea(
+      crop,
+      mediaSize,
+      cropSize,
+      aspectRatio,
+      zoom,
+      rotation,
     );
   }
+
+  function setTransform(changes: Partial<Transform>) {
+    const { state, context } = store;
+    const next: Partial<Transform> = {};
+
+    if (changes.crop && !Object.is(state.crop, changes.crop)) {
+      context.onCropChange(changes.crop);
+      if (!context.isCropControlled) next.crop = changes.crop;
+    }
+    if (changes.zoom !== undefined && state.zoom !== changes.zoom) {
+      context.onZoomChange(changes.zoom);
+      if (!context.isZoomControlled) next.zoom = changes.zoom;
+    }
+    if (changes.rotation !== undefined && state.rotation !== changes.rotation) {
+      context.onRotationChange(changes.rotation);
+      if (!context.isRotationControlled) next.rotation = changes.rotation;
+    }
+
+    if (Object.keys(next).length > 0) {
+      store.setState({ ...store.state, ...next });
+    }
+  }
+
+  function clampCrop() {
+    const { crop, mediaSize, cropSize, zoom, rotation } = store.state;
+    if (!cropSize || !mediaSize) return;
+
+    const newPosition = onPositionClamp(
+      crop,
+      mediaSize,
+      cropSize,
+      zoom,
+      rotation,
+    );
+
+    if (
+      Math.abs(newPosition.x - crop.x) > 0.001 ||
+      Math.abs(newPosition.y - crop.y) > 0.001
+    ) {
+      setTransform({ crop: newPosition });
+    }
+  }
+
+  function setIsDragging(isDragging: boolean) {
+    if (store.state.isDragging === isDragging) return;
+    store.set("isDragging", isDragging);
+
+    if (isDragging) {
+      store.context.onInteractionStart();
+      return;
+    }
+
+    store.context.onInteractionEnd();
+    const croppedArea = getCroppedAreaFromState();
+    if (croppedArea) {
+      store.context.onCropComplete(
+        croppedArea.croppedAreaPercentages,
+        croppedArea.croppedAreaPixels,
+      );
+    }
+  }
+
+  function setMediaSize(mediaSize: MediaSize) {
+    if (Object.is(store.state.mediaSize, mediaSize)) return;
+    store.set("mediaSize", mediaSize);
+    store.context.onMediaLoaded(mediaSize);
+  }
+
+  function setCropSize(cropSize: Size) {
+    if (Object.is(store.state.cropSize, cropSize)) return;
+    store.set("cropSize", cropSize);
+    store.context.onCropSizeChange(cropSize);
+  }
+
+  return Object.assign(store, {
+    setContext,
+    getCroppedAreaFromState,
+    setTransform,
+    clampCrop,
+    setIsDragging,
+    setMediaSize,
+    setCropSize,
+  });
 }
 
-function setMediaSize(store: Store, mediaSize: MediaSize) {
-  if (Object.is(store.state.mediaSize, mediaSize)) return;
-  store.set("mediaSize", mediaSize);
-  store.context.onMediaLoaded(mediaSize);
-}
-
-function setCropSize(store: Store, cropSize: Size) {
-  if (Object.is(store.state.cropSize, cropSize)) return;
-  store.set("cropSize", cropSize);
-  store.context.onCropSizeChange(cropSize);
-}
-
-const StoreContext = React.createContext<Store | null>(null);
+const StoreContext = React.createContext<CropperStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -485,7 +502,7 @@ function useStoreContext(consumerName: string) {
 
 function useCropper<T>(selector: (state: StoreState) => T): T {
   const store = useStoreContext("useCropper");
-  return useStore(store, (state) => selector(getPublicState(state)));
+  return useStore(store, selector);
 }
 
 type RootElement = HTMLDivElement;
@@ -569,68 +586,75 @@ function Cropper(props: CropperProps) {
     ...rootProps
   } = props;
 
-  const [store] = React.useState<Store>(
-    () =>
-      new ReactStore<State, StoreController, typeof selectors>(
-        {
-          crop,
-          zoom,
-          rotation,
-          cropProp: props.crop,
-          zoomProp: props.zoom,
-          rotationProp: props.rotation,
-          aspectRatio,
-          mediaSize: null,
-          cropSize: null,
-          isDragging: false,
-          isWheelZooming: false,
-        },
-        {
-          onCropChange: NOOP,
-          onCropSizeChange: NOOP,
-          onCropAreaChange: NOOP,
-          onCropComplete: NOOP,
-          onZoomChange: NOOP,
-          onRotationChange: NOOP,
-          onMediaLoaded: NOOP,
-          onInteractionStart: NOOP,
-          onInteractionEnd: NOOP,
-        },
-        selectors,
-      ),
+  const [store] = React.useState(() =>
+    createCropperStore({
+      crop,
+      zoom,
+      rotation,
+      aspectRatio,
+      mediaSize: null,
+      cropSize: null,
+      isDragging: false,
+      isWheelZooming: false,
+    }),
   );
 
-  store.useControlledProp("cropProp", props.crop);
-  store.useControlledProp("zoomProp", props.zoom);
-  store.useControlledProp("rotationProp", props.rotation);
-  store.useSyncedValues({ aspectRatio });
-  store.useContextCallback("onCropChange", onCropChange);
-  store.useContextCallback("onCropSizeChange", onCropSizeChange);
-  store.useContextCallback("onCropAreaChange", onCropAreaChange);
-  store.useContextCallback("onCropComplete", onCropComplete);
-  store.useContextCallback("onZoomChange", onZoomChange);
-  store.useContextCallback("onRotationChange", onRotationChange);
-  store.useContextCallback("onMediaLoaded", onMediaLoaded);
-  store.useContextCallback("onInteractionStart", onInteractionStart);
-  store.useContextCallback("onInteractionEnd", onInteractionEnd);
+  const isCropControlled = props.crop !== undefined;
+  const isZoomControlled = props.zoom !== undefined;
+  const isRotationControlled = props.rotation !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isCropControlled,
+      isZoomControlled,
+      isRotationControlled,
+      onCropChange: onCropChange ?? NOOP,
+      onCropSizeChange: onCropSizeChange ?? NOOP,
+      onCropAreaChange: onCropAreaChange ?? NOOP,
+      onCropComplete: onCropComplete ?? NOOP,
+      onZoomChange: onZoomChange ?? NOOP,
+      onRotationChange: onRotationChange ?? NOOP,
+      onMediaLoaded: onMediaLoaded ?? NOOP,
+      onInteractionStart: onInteractionStart ?? NOOP,
+      onInteractionEnd: onInteractionEnd ?? NOOP,
+    });
+  });
+
+  useIsoLayoutEffect(() => {
+    if (props.crop === undefined) return;
+    store.set("crop", props.crop);
+  }, [store, props.crop]);
+
+  useIsoLayoutEffect(() => {
+    if (props.zoom === undefined) return;
+    store.set("zoom", props.zoom);
+  }, [store, props.zoom]);
+
+  useIsoLayoutEffect(() => {
+    if (props.rotation === undefined) return;
+    store.set("rotation", props.rotation);
+  }, [store, props.rotation]);
+
+  useIsoLayoutEffect(() => {
+    store.set("aspectRatio", aspectRatio);
+  }, [store, aspectRatio]);
 
   const rootRef = React.useRef<RootElement | null>(null);
   const cropAreaFrame = useAnimationFrame();
   const clampFrame = useAnimationFrame();
 
   useIsoLayoutEffect(() => {
-    let previousState = getPublicState(store.state);
+    let previousState = store.state;
 
     return store.subscribe((state) => {
-      const publicState = getPublicState(state);
       const hasChanged = CROP_AREA_KEYS.some(
-        (key) => !Object.is(previousState[key], publicState[key]),
+        (key) => !Object.is(previousState[key], state[key]),
       );
-      previousState = publicState;
+      previousState = state;
       if (!hasChanged || cropAreaFrame.currentId !== null) return;
 
       cropAreaFrame.request(() => {
-        const croppedArea = getStoreCroppedArea(store);
+        const croppedArea = store.getCroppedAreaFromState();
         if (croppedArea) {
           store.context.onCropAreaChange(
             croppedArea.croppedAreaPercentages,
@@ -647,7 +671,7 @@ function Cropper(props: CropperProps) {
 
     clampFrame.request(() => {
       if (allowOverflow) return;
-      clampStoreCrop(store);
+      store.clampCrop();
     });
   }, [store, clampFrame, props.zoom, props.rotation, allowOverflow]);
 
@@ -814,7 +838,7 @@ function CropperImpl(props: CropperImplProps) {
       Math.abs(newPosition.x - crop.x) > 0.001 ||
       Math.abs(newPosition.y - crop.y) > 0.001
     ) {
-      setTransform(store, { crop: newPosition });
+      store.setTransform({ crop: newPosition });
     }
   }, [cropSize, mediaSize, context.allowOverflow, crop, zoom, rotation, store]);
 
@@ -842,9 +866,9 @@ function CropperImpl(props: CropperImplProps) {
             )
           : requestedPosition;
 
-        setTransform(store, { crop: newPosition, zoom: clampedZoom });
+        store.setTransform({ crop: newPosition, zoom: clampedZoom });
       } else {
-        setTransform(store, { zoom: clampedZoom });
+        store.setTransform({ zoom: clampedZoom });
       }
 
       recomputeFrame.request(recomputeCropPosition);
@@ -868,7 +892,7 @@ function CropperImpl(props: CropperImplProps) {
     ({ x, y }: Point) => {
       dragStartPositionRef.current = { x, y };
       dragStartCropRef.current = { ...crop };
-      setIsDragging(store, true);
+      store.setIsDragging(true);
     },
     [crop, store],
   );
@@ -906,7 +930,7 @@ function CropperImpl(props: CropperImplProps) {
           Math.abs(newPosition.x - currentCrop.x) > 1 ||
           Math.abs(newPosition.y - currentCrop.y) > 1
         ) {
-          setTransform(store, { crop: newPosition });
+          store.setTransform({ crop: newPosition });
         }
       });
     },
@@ -952,7 +976,7 @@ function CropperImpl(props: CropperImplProps) {
 
             if (Math.abs(rotationDiff) > 0.5) {
               const newRotation = rotation + rotationDiff;
-              setTransform(store, { rotation: newRotation });
+              store.setTransform({ rotation: newRotation });
               lastPinchRotationRef.current = rotationAngle;
             }
           });
@@ -979,7 +1003,7 @@ function CropperImpl(props: CropperImplProps) {
       onZoomChange(newZoom, point, true);
 
       const newRotation = gestureRotationStartRef.current + event.rotation;
-      setTransform(store, { rotation: newRotation });
+      store.setTransform({ rotation: newRotation });
     },
     [onZoomChange, store],
   );
@@ -1048,7 +1072,7 @@ function CropperImpl(props: CropperImplProps) {
   const onDragStopped = React.useCallback(
     function onDragStoppedListener() {
       isTouchingRef.current = false;
-      setIsDragging(store, false);
+      store.setIsDragging(false);
       onRefsCleanup();
       ownerDocument(context.rootRef.current).removeEventListener(
         "mouseup",
@@ -1093,11 +1117,11 @@ function CropperImpl(props: CropperImplProps) {
       onZoomChange(newZoom, point, true);
 
       store.set("isWheelZooming", true);
-      setIsDragging(store, true);
+      store.setIsDragging(true);
 
       wheelTimeout.start(250, () => {
         store.set("isWheelZooming", false);
-        setIsDragging(store, false);
+        store.setIsDragging(false);
       });
     },
     [
@@ -1126,7 +1150,7 @@ function CropperImpl(props: CropperImplProps) {
 
       if (arrowKeys.has(event.key)) {
         event.preventDefault();
-        setIsDragging(store, false);
+        store.setIsDragging(false);
       }
     },
     [propsRef, store],
@@ -1161,10 +1185,10 @@ function CropperImpl(props: CropperImplProps) {
       }
 
       if (!event.repeat) {
-        setIsDragging(store, true);
+        store.setIsDragging(true);
       }
 
-      setTransform(store, { crop: newCrop });
+      store.setTransform({ crop: newCrop });
     },
     [
       propsRef,
@@ -1333,7 +1357,7 @@ interface UseMediaComputationProps<
 > {
   mediaRef: React.RefObject<T | null>;
   context: CropperContextValue;
-  store: Store;
+  store: CropperStore;
   rotation: number;
   getNaturalDimensions: (media: T) => Size;
 }
@@ -1419,7 +1443,7 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
       naturalHeight,
     };
 
-    setMediaSize(store, mediaSize);
+    store.setMediaSize(mediaSize);
 
     const cropSize = getCropSize(
       mediaSize.width,
@@ -1430,26 +1454,10 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
       rotation,
     );
 
-    setCropSize(store, cropSize);
+    store.setCropSize(cropSize);
 
     clampFrame.request(() => {
-      const currentState = getPublicState(store.state);
-      if (currentState.cropSize && currentState.mediaSize) {
-        const newPosition = onPositionClamp(
-          currentState.crop,
-          currentState.mediaSize,
-          currentState.cropSize,
-          currentState.zoom,
-          currentState.rotation,
-        );
-
-        if (
-          Math.abs(newPosition.x - currentState.crop.x) > 0.001 ||
-          Math.abs(newPosition.y - currentState.crop.y) > 0.001
-        ) {
-          setTransform(store, { crop: newPosition });
-        }
-      }
+      store.clampCrop();
     });
 
     return { mediaSize, cropSize };
