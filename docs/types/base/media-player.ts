@@ -107,7 +107,30 @@ export interface MediaPlayerProps extends EmptyProps<"div"> {
 }
 
 export interface MediaPlayerVideoProps
-  extends EmptyProps<"video">, RenderProps {}
+  extends EmptyProps<"video">, RenderProps {
+  /**
+   * The highest resolution an HLS adapter such as `HlsJsVideo` picks on its own, or `null` to leave it uncapped.
+   *
+   * ```ts
+   * <MediaPlayerVideo
+   *   maxAutoResolution="1080p"
+   *   render={<HlsJsVideo src="https://example.com/stream.m3u8" />}
+   * />
+   * ```
+   *
+   * @default "720p"
+   */
+  maxAutoResolution?:
+    | "270p"
+    | "360p"
+    | "480p"
+    | "540p"
+    | "720p"
+    | "1080p"
+    | "1440p"
+    | "2160p"
+    | null;
+}
 
 export interface MediaPlayerAudioProps
   extends EmptyProps<"audio">, RenderProps {}

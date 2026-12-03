@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import {
   BufferingIndicator,
   CaptionsButton,
@@ -11,6 +12,7 @@ import {
   Gesture,
   Hotkey,
   isMediaSeekCapable,
+  type MediaResolution,
   MuteButton,
   PiPButton,
   PlayButton,
@@ -296,14 +298,63 @@ function MediaPlayerHotkeys({ disabled }: { disabled: boolean }) {
   );
 }
 
+interface AutoResolutionSource {
+  maxAutoResolution?: MediaResolution;
+}
+
+function hasAutoResolutionSource(
+  media: object | null,
+): media is { source: AutoResolutionSource | null } {
+  return !!media && "source" in media && "videoRenditions" in media;
+}
+
+function applyMaxAutoResolution(
+  media: object | null,
+  maxAutoResolution: MediaResolution | null,
+  applied: MediaResolution | null,
+) {
+  if (!hasAutoResolutionSource(media) || !media.source) return applied;
+
+  const current = media.source.maxAutoResolution;
+  const isOwnCap = current === undefined || current === applied;
+  const next = maxAutoResolution ?? undefined;
+
+  if (!isOwnCap || current === next) return applied;
+
+  media.source = { ...media.source, maxAutoResolution: next };
+  return maxAutoResolution;
+}
+
+function useMaxAutoResolution(maxAutoResolution: MediaResolution | null) {
+  const media = useMedia();
+  const appliedRef = React.useRef<MediaResolution | null>(null);
+
+  // The adapter writes its own `source` prop on every commit, so the cap is checked after each one.
+  useIsoLayoutEffect(() => {
+    appliedRef.current = applyMaxAutoResolution(
+      media,
+      maxAutoResolution,
+      appliedRef.current,
+    );
+  });
+}
+
 interface MediaPlayerVideoProps extends React.ComponentProps<typeof Video> {
+  maxAutoResolution?: MediaResolution | null;
   asChild?: boolean;
 }
 
 function MediaPlayerVideo(props: MediaPlayerVideoProps) {
-  const { asChild, className, ...videoProps } = props;
+  const {
+    maxAutoResolution = "720p",
+    asChild,
+    className,
+    ...videoProps
+  } = props;
 
   const { disabled } = useMediaPlayerContext("MediaPlayerVideo");
+
+  useMaxAutoResolution(maxAutoResolution);
 
   const VideoPrimitive = asChild ? SlotPrimitive.Slot : Video;
 
