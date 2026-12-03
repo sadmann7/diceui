@@ -1,11 +1,8 @@
 {
-  "ref": "eb43f048368920c3e932a18b8c68052edb9e4744",
+  "ref": "bef057673ded1fd1f1bbf6856a54d444696a1f27",
   "files": [
     "hooks/use-badge-overflow.ts",
     "hooks/use-debounced-callback.ts",
-    "hooks/use-isomorphic-layout-effect.ts",
-    "hooks/use-ref-with-init.ts",
-    "hooks/use-value-as-ref.ts",
     "lib/data-grid-announcer.ts",
     "lib/data-grid-features.ts",
     "lib/data-grid-filters.ts",
