@@ -4,7 +4,7 @@ export const ui: Registry["items"] = [
   {
     name: "action-bar",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button"],
     files: [
       {
@@ -16,7 +16,7 @@ export const ui: Registry["items"] = [
   {
     name: "angle-slider",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/angle-slider.tsx",
@@ -42,7 +42,7 @@ export const ui: Registry["items"] = [
   {
     name: "badge-overflow",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/badge-overflow.tsx",
@@ -53,7 +53,7 @@ export const ui: Registry["items"] = [
   {
     name: "banner",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button"],
     files: [
       {
@@ -102,7 +102,7 @@ export const ui: Registry["items"] = [
   {
     name: "color-picker",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button", "input", "popover", "select"],
     files: [
       {
@@ -136,12 +136,12 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["command", "input-group"],
-    dependencies: ["cmdk", "radix-ui"],
+    dependencies: ["cmdk", "radix-ui", "@base-ui/utils@0.5.0"],
   },
   {
     name: "compare-slider",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/compare-slider.tsx",
@@ -152,7 +152,7 @@ export const ui: Registry["items"] = [
   {
     name: "cropper",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/cropper.tsx",
@@ -174,7 +174,7 @@ export const ui: Registry["items"] = [
   {
     name: "editable",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/editable.tsx",
@@ -196,12 +196,12 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["command", "popover"],
-    dependencies: ["cmdk", "radix-ui"],
+    dependencies: ["cmdk", "radix-ui", "@base-ui/utils@0.5.0"],
   },
   {
     name: "file-upload",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/file-upload.tsx",
@@ -212,6 +212,7 @@ export const ui: Registry["items"] = [
   {
     name: "fps",
     type: "registry:ui",
+    dependencies: ["@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/fps.tsx",
@@ -239,6 +240,7 @@ export const ui: Registry["items"] = [
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
       "radix-ui",
+      "@base-ui/utils@0.5.0",
     ],
     files: [
       {
@@ -250,7 +252,7 @@ export const ui: Registry["items"] = [
   {
     name: "key-value",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button", "input", "textarea"],
     files: [
       {
@@ -277,7 +279,7 @@ export const ui: Registry["items"] = [
   {
     name: "marquee",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     cssVars: {
       theme: {
         "--animate-marquee-left":
@@ -365,7 +367,7 @@ export const ui: Registry["items"] = [
   {
     name: "masonry",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/masonry.tsx",
@@ -376,7 +378,7 @@ export const ui: Registry["items"] = [
   {
     name: "media-player",
     type: "registry:ui",
-    dependencies: ["radix-ui", "@videojs/react"],
+    dependencies: ["radix-ui", "@videojs/react", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button", "dropdown-menu"],
     files: [
       {
@@ -399,7 +401,7 @@ export const ui: Registry["items"] = [
   {
     name: "phone-input",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["command", "input", "popover"],
     files: [
       {
@@ -427,7 +429,7 @@ export const ui: Registry["items"] = [
   {
     name: "relative-time-card",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["hover-card"],
     files: [
       {
@@ -439,7 +441,7 @@ export const ui: Registry["items"] = [
   {
     name: "responsive-dialog",
     type: "registry:ui",
-    dependencies: ["radix-ui", "vaul"],
+    dependencies: ["radix-ui", "vaul", "@base-ui/utils@0.5.0"],
     registryDependencies: ["dialog", "drawer"],
     files: [
       {
@@ -451,7 +453,7 @@ export const ui: Registry["items"] = [
   {
     name: "scroller",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/scroller.tsx",
@@ -462,7 +464,7 @@ export const ui: Registry["items"] = [
   {
     name: "scroll-spy",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/scroll-spy.tsx",
@@ -485,7 +487,11 @@ export const ui: Registry["items"] = [
   {
     name: "selection-toolbar",
     type: "registry:ui",
-    dependencies: ["@floating-ui/react-dom", "radix-ui"],
+    dependencies: [
+      "@floating-ui/react-dom",
+      "radix-ui",
+      "@base-ui/utils@0.5.0",
+    ],
     registryDependencies: ["button"],
     files: [
       {
@@ -503,6 +509,7 @@ export const ui: Registry["items"] = [
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
       "radix-ui",
+      "@base-ui/utils@0.5.0",
     ],
     files: [
       {
@@ -514,7 +521,7 @@ export const ui: Registry["items"] = [
   {
     name: "speed-dial",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button"],
     files: [
       {
@@ -559,7 +566,7 @@ export const ui: Registry["items"] = [
   {
     name: "stepper",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button"],
     files: [
       {
@@ -571,7 +578,7 @@ export const ui: Registry["items"] = [
   {
     name: "swap",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/swap.tsx",
@@ -582,7 +589,7 @@ export const ui: Registry["items"] = [
   {
     name: "qr-code",
     type: "registry:ui",
-    dependencies: ["radix-ui", "qrcode"],
+    dependencies: ["radix-ui", "qrcode", "@base-ui/utils@0.5.0"],
     devDependencies: ["@types/qrcode"],
     files: [
       {
@@ -594,7 +601,7 @@ export const ui: Registry["items"] = [
   {
     name: "query-builder",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button", "input", "select", "@diceui/faceted"],
     files: [
       {
@@ -610,7 +617,7 @@ export const ui: Registry["items"] = [
   {
     name: "rating",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/rating.tsx",
@@ -636,7 +643,7 @@ export const ui: Registry["items"] = [
   {
     name: "timeline",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/timeline.tsx",
@@ -647,7 +654,7 @@ export const ui: Registry["items"] = [
   {
     name: "time-picker",
     type: "registry:ui",
-    dependencies: ["radix-ui"],
+    dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
     registryDependencies: ["popover"],
     css: {
       "@utility scrollbar-none": {
@@ -671,7 +678,11 @@ export const ui: Registry["items"] = [
   {
     name: "tour",
     type: "registry:ui",
-    dependencies: ["@floating-ui/react-dom", "radix-ui"],
+    dependencies: [
+      "@floating-ui/react-dom",
+      "radix-ui",
+      "@base-ui/utils@0.5.0",
+    ],
     registryDependencies: ["button"],
     files: [
       {
