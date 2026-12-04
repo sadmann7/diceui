@@ -1031,9 +1031,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent
-                className={cn("cn-media-player-menu dark")}
-              >
+              <DropdownMenuSubContent className={cn("dark")}>
                 <DropdownMenuRadioGroup
                   value={group.value}
                   onValueChange={group.setValue}

@@ -990,7 +990,7 @@ function MediaPlayerSettingsSubContent({
       ref={onContentMount}
       sideOffset={sideOffset}
       collisionPadding={SUB_MENU_COLLISION_PADDING}
-      className={cn("cn-media-player-menu dark")}
+      className={cn("dark")}
     >
       {children}
     </DropdownMenuSubContent>
