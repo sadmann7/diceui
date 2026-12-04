@@ -1047,7 +1047,7 @@
   }
 
   .cn-media-player-shortcuts-list {
-    @apply m-0 grid min-h-0 gap-x-8 gap-y-2 overflow-y-auto rounded-none text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring @lg/media-player-shortcuts:grid-cols-2;
+    @apply -mx-1 my-0 grid min-h-0 gap-x-8 gap-y-2 overflow-y-auto rounded-none px-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring @lg/media-player-shortcuts:grid-cols-2;
   }
 
   .cn-media-player-shortcuts-item {

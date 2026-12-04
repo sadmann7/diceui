@@ -1648,6 +1648,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
   const context = useMediaPlayerContext("MediaPlayerShortcuts");
   const t = useTranslator();
   const isMac = useIsMac();
+  const title = t("shortcuts.title", { default: "Keyboard shortcuts" });
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
   const open = openProp ?? uncontrolledOpen;
 
@@ -1688,7 +1689,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
       >
         <div className={cn("cn-media-player-shortcuts-header")}>
           <Dialog.Title className={cn("cn-media-player-shortcuts-title")}>
-            {t("shortcuts.title", { default: "Keyboard shortcuts" })}
+            {title}
           </Dialog.Title>
           <Dialog.Close
             aria-label={t("shortcuts.close", { default: "Close" })}
@@ -1703,7 +1704,11 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
             />
           </Dialog.Close>
         </div>
-        <dl tabIndex={0} className={cn("cn-media-player-shortcuts-list")}>
+        <dl
+          tabIndex={0}
+          aria-label={title}
+          className={cn("cn-media-player-shortcuts-list")}
+        >
           {SHORTCUT_ITEMS.map((item) => (
             <MediaPlayerShortcutsItem
               key={`${item.action}${item.value ?? ""}`}

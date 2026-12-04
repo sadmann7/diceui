@@ -545,7 +545,7 @@ The player is a labelled group. Each control has an accessible name that follows
 
 ### Keyboard Interactions
 
-Shortcuts work while focus is inside the player. Frame steps use the frame length measured with `requestVideoFrameCallback` while the video plays, and a thirtieth of a second until then or where the browser doesn't support it.
+Shortcuts work while focus is inside the player. The chapter keys work when the media has chapters, with Option in place of Ctrl on macOS. Frame steps use the frame length measured with `requestVideoFrameCallback` while the video plays, and a thirtieth of a second until then or where the browser doesn't support it.
 
 <KeyboardShortcutsTable
   data={[
@@ -569,7 +569,7 @@ Shortcuts work while focus is inside the player. Frame steps use the frame lengt
     {
       keys: ["Ctrl + ArrowLeft", "Ctrl + ArrowRight"],
       description:
-        "Seeks to the previous or next chapter, when the media has chapters. Option on macOS.",
+        "Seeks to the previous or next chapter.",
     },
     {
       keys: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
