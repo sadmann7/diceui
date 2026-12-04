@@ -6,8 +6,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { I18nProvider } from "@videojs/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import * as React from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseMediaPlayer from "@/registry/bases/base/ui/media-player";
@@ -161,8 +163,11 @@ describe.each([
       MediaPlayerSeek,
       MediaPlayerSeekBackward,
       MediaPlayerSeekForward,
+      MediaPlayerSettings,
+      MediaPlayerShortcuts,
       MediaPlayerVideo,
       MediaPlayerVolume,
+      useMediaPlayer,
     },
   ) => {
     let media: ReturnType<typeof stubMedia>;
@@ -339,6 +344,94 @@ describe.each([
       });
     });
 
+    function Chapters({ starts }: { starts: number[] }) {
+      const store = useMediaPlayer();
+
+      React.useEffect(() => {
+        const track = store.addTextTrack({
+          kind: "chapters",
+          cues: starts.map((startTime) => ({
+            startTime,
+            text: `Chapter at ${startTime}`,
+          })),
+        });
+        return () => track.remove();
+      }, [store, starts]);
+
+      return null;
+    }
+
+    describe("shortcuts help", () => {
+      test("opens with ? and lists the registered shortcuts", async () => {
+        await renderPlayer({}, <MediaPlayerShortcuts />);
+
+        pressKey("?");
+
+        const dialog = await screen.findByRole("dialog", {
+          name: "Keyboard shortcuts",
+        });
+        expect(dialog).toHaveTextContent("Play or pause");
+        expect(dialog).toHaveTextContent("Step one frame while paused");
+        expect(dialog).toHaveTextContent("Loop");
+        expect(dialog).not.toHaveTextContent("Download");
+        expect(dialog).not.toHaveTextContent("Previous or next chapter");
+
+        fireEvent.click(screen.getByRole("button", { name: "Close" }));
+        await waitFor(() =>
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
+      });
+
+      test("lists the chapter keys when the media has chapters", async () => {
+        await renderPlayer(
+          {},
+          <>
+            <Chapters starts={[0, 50]} />
+            <MediaPlayerShortcuts defaultOpen />
+          </>,
+        );
+
+        expect(
+          await screen.findByText("Previous or next chapter"),
+        ).toBeInTheDocument();
+      });
+    });
+
+    describe("translations", () => {
+      test("translates the settings, loop and help labels", async () => {
+        render(
+          <I18nProvider
+            locale="fr"
+            translations={{
+              menu: { settings: "Paramètres" },
+              buttons: { loop: "Boucle" },
+              shortcuts: { title: "Raccourcis clavier" },
+            }}
+          >
+            <MediaPlayer>
+              <MediaPlayerVideo src="video.mp4" />
+              <MediaPlayerControls>
+                <MediaPlayerLoop />
+                <MediaPlayerSettings />
+              </MediaPlayerControls>
+              <MediaPlayerShortcuts defaultOpen />
+            </MediaPlayer>
+          </I18nProvider>,
+        );
+        await flushStore();
+
+        expect(
+          screen.getByRole("button", { name: "Paramètres" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "Boucle" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("dialog", { name: "Raccourcis clavier" }),
+        ).toBeInTheDocument();
+      });
+    });
+
     describe("keyboard", () => {
       test("toggles playback with space and k", async () => {
         await renderPlayer();
@@ -397,6 +490,47 @@ describe.each([
 
         expect(getVideo().loop).toBe(false);
         expect(loopButton).toHaveAttribute("aria-pressed", "false");
+      });
+
+      test("steps one frame with . and , while paused", async () => {
+        await renderPlayer();
+
+        pressKey(".");
+        await waitFor(() => expect(getVideo().currentTime).toBeCloseTo(1 / 30));
+
+        pressKey(".");
+        await waitFor(() => expect(getVideo().currentTime).toBeCloseTo(2 / 30));
+
+        pressKey(",");
+        await waitFor(() => expect(getVideo().currentTime).toBeCloseTo(1 / 30));
+      });
+
+      test("doesn't step frames while playing", async () => {
+        await renderPlayer();
+
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+        await screen.findByRole("button", { name: "Pause" });
+        pressKey(".");
+        await flushStore();
+
+        expect(getVideo().currentTime).toBe(0);
+      });
+
+      test("jumps between chapters with the chapter keys", async () => {
+        const modifier = /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+          ? { altKey: true }
+          : { ctrlKey: true };
+        await renderPlayer({}, <Chapters starts={[0, 30, 60]} />);
+
+        act(() => getPlayer().focus());
+        fireEvent.keyDown(getPlayer(), { key: "ArrowRight", ...modifier });
+        await waitFor(() => expect(getVideo().currentTime).toBe(30));
+
+        fireEvent.keyDown(getPlayer(), { key: "ArrowRight", ...modifier });
+        await waitFor(() => expect(getVideo().currentTime).toBe(60));
+
+        fireEvent.keyDown(getPlayer(), { key: "ArrowLeft", ...modifier });
+        await waitFor(() => expect(getVideo().currentTime).toBe(30));
       });
     });
   },

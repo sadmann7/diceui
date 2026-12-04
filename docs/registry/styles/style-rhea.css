@@ -1034,6 +1034,34 @@
     @apply max-w-md text-sm leading-relaxed text-balance wrap-anywhere text-muted-foreground;
   }
 
+  .cn-media-player-shortcuts {
+    @apply absolute inset-0 z-50 flex flex-col gap-3 overflow-y-auto bg-black/85 p-4 text-white outline-none backdrop-blur-sm sm:p-6;
+  }
+
+  .cn-media-player-shortcuts-header {
+    @apply flex items-center justify-between gap-6;
+  }
+
+  .cn-media-player-shortcuts-title {
+    @apply text-base font-medium tracking-tight;
+  }
+
+  .cn-media-player-shortcuts-list {
+    @apply m-0 grid gap-x-8 gap-y-2 text-sm @lg/media-player-shortcuts:grid-cols-2;
+  }
+
+  .cn-media-player-shortcuts-item {
+    @apply flex items-center justify-between gap-6;
+  }
+
+  .cn-media-player-shortcuts-keys {
+    @apply m-0 flex shrink-0 items-center gap-1;
+  }
+
+  .cn-media-player-shortcuts-key {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border bg-secondary px-1 font-mono text-[11.2px] leading-none text-foreground shadow-xs select-none;
+  }
+
   .cn-media-player-volume-indicator {
     @apply pointer-events-none absolute top-1/2 left-1/2 z-50 flex w-40 -translate-1/2 items-center gap-3 rounded-2xl bg-black/40 px-4 py-3 text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 data-open:opacity-100;
   }

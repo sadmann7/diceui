@@ -321,6 +321,37 @@ export interface MediaPlayerDownloadProps extends EmptyCompProps<
   "button"
 > {}
 
+export interface MediaPlayerShortcutsProps extends EmptyProps<"div"> {
+  /**
+   * Whether the shortcuts dialog is open.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts open={open} onOpenChange={setOpen} />
+   * ```
+   */
+  open?: boolean;
+
+  /**
+   * Whether the shortcuts dialog is open on the first render.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts defaultOpen />
+   * ```
+   *
+   * @default false
+   */
+  defaultOpen?: boolean;
+
+  /**
+   * Called when the dialog opens or closes, from `?`, Escape or the close button.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts onOpenChange={(open) => console.log({ open })} />
+   * ```
+   */
+  onOpenChange?: (open: boolean) => void;
+}
+
 export interface MediaPlayerTooltipProps {
   /**
    * The tooltip's label. Falls back to the trigger's accessible label.
