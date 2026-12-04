@@ -1103,11 +1103,11 @@
   }
 
   .cn-media-player-seek-thumbnail {
-    @apply overflow-hidden data-hidden:hidden;
+    @apply max-h-[calc(56.25cqw-8.5rem)] max-w-[min(--spacing(72),50cqw)] overflow-hidden data-hidden:hidden @max-sm/media-player-controls:hidden;
   }
 
   .cn-media-player-seek-thumbnail-image {
-    @apply block max-w-56;
+    @apply block;
   }
 
   .cn-media-player-seek-chapter-title {
