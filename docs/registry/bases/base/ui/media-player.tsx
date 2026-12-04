@@ -349,7 +349,9 @@ function useFrameStep(disabled: boolean) {
       clock.mediaTime = frame.mediaTime;
       if (!video || video.paused) return;
 
+      // Above 1x the display drops frames, so presented frames undercount decoded ones.
       if (
+        video.playbackRate === 1 &&
         previous &&
         frame.presentedFrames > previous.presentedFrames &&
         frame.mediaTime > previous.mediaTime
@@ -432,11 +434,16 @@ function useFrameStep(disabled: boolean) {
 
 function useChapterJump(disabled: boolean) {
   const store = useMediaPlayer();
+  const media = useMedia();
   const hasChapters = useMediaPlayer((state) => state.chaptersCues.length > 1);
   const modifier = useIsMac() ? "Alt" : "Ctrl";
 
   function onChapterJump(direction: number) {
-    const { chaptersCues, currentTime } = store.state;
+    const { chaptersCues } = store.state;
+    const currentTime =
+      media && "currentTime" in media && typeof media.currentTime === "number"
+        ? media.currentTime
+        : store.state.currentTime;
     const cues =
       direction > 0
         ? chaptersCues.filter(
@@ -1591,6 +1598,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
     open: openProp,
     defaultOpen = false,
     onOpenChange,
+    onKeyDown,
     className,
     ...shortcutsProps
   } = props;
@@ -1602,6 +1610,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
   const open = openProp ?? uncontrolledOpen;
 
   function setOpen(nextOpen: boolean) {
+    if (nextOpen === open) return;
     onOpenChange?.(nextOpen);
     if (openProp === undefined) setUncontrolledOpen(nextOpen);
   }
@@ -1622,6 +1631,13 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
           className,
         )}
         {...shortcutsProps}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented || event.key !== "?") return;
+          // Player hotkeys are locked while the dialog is open.
+          event.preventDefault();
+          setOpen(false);
+        }}
       >
         <div className={cn("cn-media-player-shortcuts-header")}>
           <Dialog.Title className={cn("cn-media-player-shortcuts-title")}>

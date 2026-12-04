@@ -382,6 +382,23 @@ describe.each([
         );
       });
 
+      test("closes with ? and reports each change once", async () => {
+        const onOpenChange = vi.fn();
+        await renderPlayer(
+          {},
+          <MediaPlayerShortcuts onOpenChange={onOpenChange} />,
+        );
+
+        pressKey("?");
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.keyDown(dialog, { key: "?" });
+
+        await waitFor(() =>
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
+        expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+      });
+
       test("lists the chapter keys when the media has chapters", async () => {
         await renderPlayer(
           {},
