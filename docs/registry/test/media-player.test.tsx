@@ -399,6 +399,121 @@ describe.each([
         expect(loopButton).toHaveAttribute("aria-pressed", "false");
       });
     });
+
+    describe("storage", () => {
+      const STORAGE_KEY = "media-player-test";
+
+      beforeEach(() => {
+        vi.spyOn(
+          HTMLMediaElement.prototype,
+          "currentSrc",
+          "get",
+        ).mockImplementation(function (this: HTMLMediaElement) {
+          return this.src;
+        });
+      });
+
+      afterEach(() => {
+        window.localStorage.clear();
+      });
+
+      function getStored() {
+        return JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
+      }
+
+      test("restores the saved volume, mute, speed and position", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            volume: 0.4,
+            muted: true,
+            playbackRate: 1.5,
+            time: { src: new URL("video.mp4", location.href).href, value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(42));
+        expect(getVideo().volume).toBe(0.4);
+        expect(getVideo().muted).toBe(true);
+        expect(getVideo().playbackRate).toBe(1.5);
+      });
+
+      test("doesn't restore a position saved for another source", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            time: { src: "https://example.com/other.mp4", value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() =>
+          expect(getStored().time).toEqual({
+            src: getVideo().src,
+            value: 0,
+          }),
+        );
+        expect(getVideo().currentTime).toBe(0);
+      });
+
+      test("saves volume, mute and position changes", async () => {
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        pressKey("ArrowDown");
+        pressKey("m");
+        pressKey("l");
+
+        await waitFor(() =>
+          expect(getStored()).toMatchObject({
+            volume: getVideo().volume,
+            muted: true,
+            time: { src: getVideo().src, value: 10 },
+          }),
+        );
+        expect(getVideo().volume).toBeLessThan(1);
+      });
+
+      test("ignores malformed values", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ volume: 4, muted: "yes", playbackRate: -1 }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        expect(getVideo().volume).toBe(1);
+        expect(getVideo().muted).toBe(false);
+        expect(getVideo().playbackRate).toBe(1);
+      });
+
+      test("keeps playing when storage throws", async () => {
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+          throw new DOMException("Blocked", "SecurityError");
+        });
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+          throw new DOMException("Full", "QuotaExceededError");
+        });
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+        pressKey("m");
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+        expect(media.play).toHaveBeenCalledOnce();
+        expect(getVideo().muted).toBe(true);
+      });
+
+      test("doesn't touch storage without a storage key", async () => {
+        const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+        await renderPlayer();
+        pressKey("m");
+
+        expect(setItem).not.toHaveBeenCalled();
+      });
+    });
   },
 );
 

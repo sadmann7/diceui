@@ -149,6 +149,12 @@ Automatic quality stops at 720p by default, so a small player doesn't start on a
 
 <ComponentTabs name="media-player-drm-demo" />
 
+### Saved Preferences
+
+Set `storageKey` to keep the volume, mute, speed and caption choice in `localStorage`, and to resume where the viewer left off after a reload. The position is kept for the source that was playing, so another video under the same key starts from the beginning. Nothing is saved without a key, and the player carries on when storage is blocked or full.
+
+<ComponentTabs name="media-player-storage-demo" />
+
 ### With Error Handling
 
 `MediaPlayerError` opens an alert dialog when the media fails to load or play.
@@ -575,7 +581,7 @@ Shortcuts work while focus is inside the player.
 - [Video.js](https://videojs.org/) - For the player state, media components and headless controls.
 - [Sintel](https://durian.blender.org/) - © copyright Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the default, custom skin, YouTube and DRM examples.
 - [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the HLS and Vimeo examples.
-- [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/). Used in the captions example.
+- [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/). Used in the captions and saved preferences examples.
 - [Kevin MacLeod](https://incompetech.com/) - "Carefree", "Lobby Time" and "Easy Lemon", licensed under Creative Commons: [By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used in the audio and playlist examples.
 - [Mux](https://www.mux.com/) - For the HLS test stream, and the Elephants Dream stream and storyboard.
 - [Media Chrome](https://www.media-chrome.org/) - For the Elephants Dream chapters, by Owen Edwards under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/).
