@@ -7,8 +7,10 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nProvider } from "@videojs/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import * as React from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseMediaPlayer from "@/registry/bases/base/ui/media-player";
@@ -163,8 +165,10 @@ describe.each([
       MediaPlayerSeekBackward,
       MediaPlayerSeekForward,
       MediaPlayerSettings,
+      MediaPlayerShortcuts,
       MediaPlayerVideo,
       MediaPlayerVolume,
+      useMediaPlayer,
     },
   ) => {
     let media: ReturnType<typeof stubMedia>;
@@ -341,6 +345,135 @@ describe.each([
       });
     });
 
+    function Chapters({ starts }: { starts: number[] }) {
+      const store = useMediaPlayer();
+
+      React.useEffect(() => {
+        const track = store.addTextTrack({
+          kind: "chapters",
+          cues: starts.map((startTime) => ({
+            startTime,
+            text: `Chapter at ${startTime}`,
+          })),
+        });
+        return () => track.remove();
+      }, [store, starts]);
+
+      return null;
+    }
+
+    describe("shortcuts help", () => {
+      test("opens with ? and lists the registered shortcuts", async () => {
+        await renderPlayer({}, <MediaPlayerShortcuts />);
+
+        pressKey("?");
+
+        const dialog = await screen.findByRole("dialog", {
+          name: "Keyboard shortcuts",
+        });
+        expect(dialog).toHaveTextContent("Play or pause");
+        expect(dialog).toHaveTextContent("Step one frame while paused");
+        expect(dialog).toHaveTextContent("Loop");
+        expect(dialog).not.toHaveTextContent("Download");
+        expect(dialog).not.toHaveTextContent("Previous or next chapter");
+
+        fireEvent.click(screen.getByRole("button", { name: "Close" }));
+        await waitFor(() =>
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
+      });
+
+      test("closes with ? and reports each change once", async () => {
+        const onOpenChange = vi.fn();
+        await renderPlayer(
+          {},
+          <MediaPlayerShortcuts onOpenChange={onOpenChange} />,
+        );
+
+        pressKey("?");
+        const dialog = await screen.findByRole("dialog");
+        fireEvent.keyDown(dialog, { key: "?" });
+
+        await waitFor(() =>
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+        );
+        expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+      });
+
+      test("keeps Tab focus inside the dialog", async () => {
+        await renderPlayer({}, <MediaPlayerShortcuts />);
+
+        pressKey("?");
+        const dialog = await screen.findByRole("dialog");
+        const close = screen.getByRole("button", { name: "Close" });
+        act(() => close.focus());
+
+        fireEvent.keyDown(close, { key: "Tab" });
+        expect(dialog).toContainElement(document.activeElement as HTMLElement);
+        expect(document.activeElement).not.toBe(close);
+
+        fireEvent.keyDown(document.activeElement as Element, { key: "Tab" });
+        expect(document.activeElement).toBe(close);
+      });
+
+      test("lists the chapter keys when the media has chapters", async () => {
+        await renderPlayer(
+          {},
+          <>
+            <Chapters starts={[0, 50]} />
+            <MediaPlayerShortcuts defaultOpen />
+          </>,
+        );
+
+        expect(
+          await screen.findByText("Previous or next chapter"),
+        ).toBeInTheDocument();
+      });
+    });
+
+    describe("translations", () => {
+      test("labels the settings button in English by default", async () => {
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        expect(
+          screen.getByRole("button", { name: "Settings" }),
+        ).toBeInTheDocument();
+      });
+
+      test("translates the settings, loop and help labels", async () => {
+        render(
+          <I18nProvider
+            locale="fr"
+            translations={{
+              menu: { settings: "Paramètres" },
+              buttons: { loop: "Boucle" },
+              shortcuts: { title: "Raccourcis clavier" },
+            }}
+          >
+            <MediaPlayer>
+              <MediaPlayerVideo src="video.mp4" />
+              <MediaPlayerControls>
+                <MediaPlayerLoop />
+                <MediaPlayerSettings />
+              </MediaPlayerControls>
+              <MediaPlayerShortcuts defaultOpen />
+            </MediaPlayer>
+          </I18nProvider>,
+        );
+        await flushStore();
+
+        expect(
+          screen.getByRole("button", { name: "Paramètres" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "Boucle" }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("dialog", { name: "Raccourcis clavier" }),
+        ).toBeInTheDocument();
+      });
+    });
+
     describe("keyboard", () => {
       test("toggles playback with space and k", async () => {
         await renderPlayer();
@@ -399,6 +532,217 @@ describe.each([
 
         expect(getVideo().loop).toBe(false);
         expect(loopButton).toHaveAttribute("aria-pressed", "false");
+      });
+
+      test("steps one frame with . and , while paused", async () => {
+        await renderPlayer();
+
+        pressKey(".");
+        await waitFor(() => expect(getVideo().currentTime).toBeCloseTo(1 / 30));
+
+        pressKey(".");
+        await waitFor(() => expect(getVideo().currentTime).toBeCloseTo(2 / 30));
+
+        pressKey(",");
+        await waitFor(() => expect(getVideo().currentTime).toBeCloseTo(1 / 30));
+      });
+
+      test("doesn't step frames while playing", async () => {
+        await renderPlayer();
+
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+        await screen.findByRole("button", { name: "Pause" });
+        pressKey(".");
+        await flushStore();
+
+        expect(getVideo().currentTime).toBe(0);
+      });
+
+      test("jumps between chapters with the chapter keys", async () => {
+        const modifier = /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+          ? { altKey: true }
+          : { ctrlKey: true };
+        await renderPlayer({}, <Chapters starts={[0, 30, 60]} />);
+
+        act(() => getPlayer().focus());
+        fireEvent.keyDown(getPlayer(), { key: "ArrowRight", ...modifier });
+        await waitFor(() => expect(getVideo().currentTime).toBe(30));
+
+        fireEvent.keyDown(getPlayer(), { key: "ArrowRight", ...modifier });
+        await waitFor(() => expect(getVideo().currentTime).toBe(60));
+
+        fireEvent.keyDown(getPlayer(), { key: "ArrowLeft", ...modifier });
+        await waitFor(() => expect(getVideo().currentTime).toBe(30));
+      });
+    });
+
+    describe("storage", () => {
+      const STORAGE_KEY = "media-player-test";
+
+      beforeEach(() => {
+        vi.spyOn(
+          HTMLMediaElement.prototype,
+          "currentSrc",
+          "get",
+        ).mockImplementation(function (this: HTMLMediaElement) {
+          return this.src;
+        });
+      });
+
+      afterEach(() => {
+        window.localStorage.clear();
+      });
+
+      function getStored() {
+        return JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
+      }
+
+      test("restores the saved volume, mute, speed and position", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            volume: 0.4,
+            muted: true,
+            playbackRate: 1.5,
+            time: { src: new URL("video.mp4", location.href).href, value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(42));
+        expect(getVideo().volume).toBe(0.4);
+        expect(getVideo().muted).toBe(true);
+        expect(getVideo().playbackRate).toBe(1.5);
+      });
+
+      test("restores the position when the media plays from a blob URL", async () => {
+        vi.spyOn(
+          HTMLMediaElement.prototype,
+          "currentSrc",
+          "get",
+        ).mockReturnValue(`blob:${location.origin}/${crypto.randomUUID()}`);
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            time: { src: new URL("video.mp4", location.href).href, value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(42));
+      });
+
+      test("keeps a muted autoplay muted while restoring the volume", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ volume: 0.4, muted: false }),
+        );
+
+        render(
+          <MediaPlayer storageKey={STORAGE_KEY}>
+            <MediaPlayerVideo src="video.mp4" autoPlay muted />
+          </MediaPlayer>,
+        );
+        await flushStore();
+
+        await waitFor(() => expect(getVideo().volume).toBe(0.4));
+        expect(getVideo().muted).toBe(true);
+      });
+
+      test("doesn't save or restore a position for a live stream", async () => {
+        vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(
+          Number.POSITIVE_INFINITY,
+        );
+        vi.spyOn(HTMLMediaElement.prototype, "seekable", "get").mockReturnValue(
+          { length: 1, start: () => 0, end: () => 300 } as never,
+        );
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            time: { src: new URL("video.mp4", location.href).href, value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() => expect(getStored()).not.toHaveProperty("time"));
+        expect(getVideo().currentTime).toBe(0);
+      });
+
+      test("doesn't restore a position saved for another source", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            time: { src: "https://example.com/other.mp4", value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() =>
+          expect(getStored().time).toEqual({
+            src: getVideo().src,
+            value: 0,
+          }),
+        );
+        expect(getVideo().currentTime).toBe(0);
+      });
+
+      test("saves volume, mute and position changes", async () => {
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        pressKey("ArrowDown");
+        pressKey("m");
+        pressKey("l");
+
+        await waitFor(() =>
+          expect(getStored()).toMatchObject({
+            volume: getVideo().volume,
+            muted: true,
+            time: { src: getVideo().src, value: 10 },
+          }),
+        );
+        expect(getVideo().volume).toBeLessThan(1);
+      });
+
+      test("ignores malformed values", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ volume: 4, muted: "yes", playbackRate: -1 }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        expect(getVideo().volume).toBe(1);
+        expect(getVideo().muted).toBe(false);
+        expect(getVideo().playbackRate).toBe(1);
+      });
+
+      test("keeps playing when storage throws", async () => {
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+          throw new DOMException("Blocked", "SecurityError");
+        });
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+          throw new DOMException("Full", "QuotaExceededError");
+        });
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+        pressKey("m");
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+
+        expect(media.play).toHaveBeenCalledOnce();
+        expect(getVideo().muted).toBe(true);
+      });
+
+      test("doesn't touch storage without a storage key", async () => {
+        const setItem = vi.spyOn(Storage.prototype, "setItem");
+
+        await renderPlayer();
+        pressKey("m");
+
+        expect(setItem).not.toHaveBeenCalled();
       });
     });
 

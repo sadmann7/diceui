@@ -1035,6 +1035,34 @@
     @apply mb-1.5 max-w-md text-sm leading-relaxed text-balance wrap-anywhere text-muted-foreground @max-md/media-player-error:mb-0 @max-sm/media-player-error:text-xs @max-sm/media-player-error:leading-snug;
   }
 
+  .cn-media-player-shortcuts {
+    @apply absolute inset-0 z-60 flex flex-col gap-3 overflow-hidden bg-black/85 p-4 text-white outline-none backdrop-blur-sm sm:p-6;
+  }
+
+  .cn-media-player-shortcuts-header {
+    @apply flex items-center justify-between gap-4;
+  }
+
+  .cn-media-player-shortcuts-title {
+    @apply text-base font-semibold tracking-tight;
+  }
+
+  .cn-media-player-shortcuts-list {
+    @apply -mx-1 my-0 grid min-h-0 gap-x-8 gap-y-2 overflow-y-auto rounded-sm px-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring @lg/media-player-shortcuts:grid-cols-2;
+  }
+
+  .cn-media-player-shortcuts-item {
+    @apply flex items-center justify-between gap-4;
+  }
+
+  .cn-media-player-shortcuts-keys {
+    @apply m-0 flex shrink-0 items-center gap-1;
+  }
+
+  .cn-media-player-shortcuts-key {
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded border bg-secondary px-1 font-mono text-[11.2px] leading-none text-foreground shadow-xs select-none;
+  }
+
   .cn-media-player-volume-indicator {
     @apply pointer-events-none absolute top-1/2 left-1/2 z-50 flex w-40 -translate-1/2 items-center gap-3 rounded-lg bg-black/40 px-4 py-3 text-white opacity-0 backdrop-blur-xs transition-opacity duration-200 data-open:opacity-100;
   }

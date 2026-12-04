@@ -9,6 +9,7 @@ import {
   MediaPlayerSeek,
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
+  MediaPlayerShortcuts,
   MediaPlayerTime,
   MediaPlayerVideo,
   MediaPlayerVolume,
@@ -27,6 +28,7 @@ export default function MediaPlayerDemo() {
           poster={POSTER_SRC}
           preload="metadata"
         />
+        <MediaPlayerShortcuts />
         <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
           <MediaPlayerSeek />
