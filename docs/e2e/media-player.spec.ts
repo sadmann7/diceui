@@ -267,7 +267,8 @@ for (const base of ["radix", "base"]) {
           const speed = player.locator(
             "[data-slot=media-player-playback-speed]",
           );
-          if (await speed.isVisible()) {
+          if (width > 500) {
+            await expect(speed).toBeVisible();
             await speed.click();
             const menu = page.getByRole("menu");
             await expect(menu).toBeVisible();
@@ -277,6 +278,8 @@ for (const base of ["radix", "base"]) {
               `${variant}-speed-menu.png`,
             );
             await page.keyboard.press("Escape");
+          } else {
+            await expect(speed).toBeHidden();
           }
 
           const settings = await getDemo(
