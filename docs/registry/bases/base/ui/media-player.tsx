@@ -588,6 +588,13 @@ interface MediaPlayerSeekButtonProps extends ButtonProps {
   seconds?: number;
 }
 
+const SEEK_SHORTCUTS: Record<number, string> = {
+  [-SEEK_STEP_SHORT]: "←",
+  [SEEK_STEP_SHORT]: "→",
+  [-SEEK_STEP_LONG]: "J",
+  [SEEK_STEP_LONG]: "L",
+};
+
 function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
   const {
     seconds = SEEK_STEP_SHORT,
@@ -600,7 +607,7 @@ function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerSeekBackward");
 
   return (
-    <MediaPlayerTooltip>
+    <MediaPlayerTooltip shortcut={SEEK_SHORTCUTS[-seconds]}>
       <SeekButton
         data-slot="media-player-seek-backward"
         seconds={-seconds}
@@ -635,7 +642,7 @@ function MediaPlayerSeekForward(props: MediaPlayerSeekButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerSeekForward");
 
   return (
-    <MediaPlayerTooltip>
+    <MediaPlayerTooltip shortcut={SEEK_SHORTCUTS[seconds]}>
       <SeekButton
         data-slot="media-player-seek-forward"
         seconds={seconds}
