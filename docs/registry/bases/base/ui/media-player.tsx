@@ -975,6 +975,9 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   const playbackRate = usePlaybackRateOptions();
   const quality = useQualityOptions();
   const audioTrack = useAudioTrackOptions();
+  // Tracks that share a label, like two encodings of one language, offer no choice.
+  const hasAudioChoice =
+    new Set(audioTrack?.options.map((option) => option.label)).size > 1;
   const captions = useCaptionsOptions();
 
   return (
@@ -1019,7 +1022,12 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
-        {[playbackRate, quality, audioTrack, captions].map((group) =>
+        {[
+          playbackRate,
+          quality,
+          hasAudioChoice ? audioTrack : null,
+          captions,
+        ].map((group) =>
           group && !group.hidden ? (
             <DropdownMenuSub key={group.label}>
               <DropdownMenuSubTrigger

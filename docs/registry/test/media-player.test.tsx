@@ -453,6 +453,20 @@ describe.each([
         );
       });
 
+      test("hides the audio submenu when every track has the same label", async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        const { tracks } = stubAudioTracks(["en", "en"]);
+        tracks[1] = { ...createAudioTrack("en"), id: "en-2" };
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        await user.click(screen.getByRole("button", { name: "Settings" }));
+        await screen.findByRole("menu");
+
+        expect(
+          screen.queryByRole("menuitem", { name: /^Audio/ }),
+        ).not.toBeInTheDocument();
+      });
+
       test("shows the audio submenu once a second track arrives", async () => {
         const user = userEvent.setup({ pointerEventsCheck: 0 });
         const { tracks, list } = stubAudioTracks(["en"]);

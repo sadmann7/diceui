@@ -113,13 +113,13 @@ Use `MediaPlayerAudio` instead of `MediaPlayerVideo` for audio. Controls an audi
 
 ### Audio Tracks
 
-`MediaPlayerSettings` adds an audio submenu when the stream has more than one audio track, such as a dub or an audio description. This HLS stream has English and Italian audio.
+`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels, such as a dub or an audio description. This HLS stream has English and Italian audio.
 
 <ComponentTabs name="media-player-audio-track-demo" />
 
 ### Captions, Chapters and Thumbnails
 
-An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality and subtitles.
+An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality, audio and subtitles.
 
 <ComponentTabs name="media-player-settings-demo" />
 
@@ -411,7 +411,7 @@ A menu that picks the playback speed from the root's `speeds`.
 
 ### MediaPlayerSettings
 
-A menu with submenus for playback speed, quality, audio track and captions. A submenu shows only when the media offers its options, so the audio submenu needs at least two audio tracks.
+A menu with submenus for playback speed, quality, audio track and captions. A submenu shows only when the media offers its options, so the audio submenu needs at least two audio tracks with different labels.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
