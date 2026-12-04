@@ -346,7 +346,7 @@ function useFrameStep(disabled: boolean) {
 
       // Above 1x the display drops frames, so presented frames undercount decoded ones.
       if (
-        video.playbackRate === 1 &&
+        video.playbackRate <= 1 &&
         previous &&
         frame.presentedFrames > previous.presentedFrames &&
         frame.mediaTime > previous.mediaTime
@@ -1204,7 +1204,9 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   const playbackRate = usePlaybackRateOptions();
   const quality = useQualityOptions();
   const captions = useCaptionsOptions();
-  const settingsLabel = useTranslator()("menu.settings");
+  const settingsLabel = useTranslator()("menu.settings", {
+    default: "Settings",
+  });
 
   return (
     <DropdownMenu
@@ -1673,10 +1675,15 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
         {...shortcutsProps}
         onKeyDown={(event) => {
           onKeyDown?.(event);
-          if (event.defaultPrevented || event.key !== "?") return;
-          // Player hotkeys are locked while the dialog is open.
-          event.preventDefault();
-          setOpen(false);
+          if (event.defaultPrevented) return;
+          if (event.key === "Tab") {
+            event.preventDefault();
+            focusNext(event.currentTarget, event.shiftKey ? -1 : 1);
+          } else if (event.key === "?") {
+            // Player hotkeys are locked while the dialog is open.
+            event.preventDefault();
+            setOpen(false);
+          }
         }}
       >
         <div className={cn("cn-media-player-shortcuts-header")}>
@@ -1696,7 +1703,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
             />
           </Dialog.Close>
         </div>
-        <dl className={cn("cn-media-player-shortcuts-list")}>
+        <dl tabIndex={0} className={cn("cn-media-player-shortcuts-list")}>
           {SHORTCUT_ITEMS.map((item) => (
             <MediaPlayerShortcutsItem
               key={`${item.action}${item.value ?? ""}`}
@@ -1721,6 +1728,14 @@ interface MediaPlayerShortcutsItemProps {
   value?: number;
   label: string;
   keys: string[];
+}
+
+function focusNext(container: HTMLElement, direction: number) {
+  const items = Array.from(
+    container.querySelectorAll<HTMLElement>("button, [tabindex='0']"),
+  );
+  const index = items.indexOf(document.activeElement as HTMLElement);
+  items.at((index + direction) % items.length)?.focus();
 }
 
 function MediaPlayerShortcutsItem(props: MediaPlayerShortcutsItemProps) {

@@ -399,6 +399,22 @@ describe.each([
         expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
       });
 
+      test("keeps Tab focus inside the dialog", async () => {
+        await renderPlayer({}, <MediaPlayerShortcuts />);
+
+        pressKey("?");
+        const dialog = await screen.findByRole("dialog");
+        const close = screen.getByRole("button", { name: "Close" });
+        act(() => close.focus());
+
+        fireEvent.keyDown(close, { key: "Tab" });
+        expect(dialog).toContainElement(document.activeElement as HTMLElement);
+        expect(document.activeElement).not.toBe(close);
+
+        fireEvent.keyDown(document.activeElement as Element, { key: "Tab" });
+        expect(document.activeElement).toBe(close);
+      });
+
       test("lists the chapter keys when the media has chapters", async () => {
         await renderPlayer(
           {},
@@ -415,6 +431,14 @@ describe.each([
     });
 
     describe("translations", () => {
+      test("labels the settings button in English by default", async () => {
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        expect(
+          screen.getByRole("button", { name: "Settings" }),
+        ).toBeInTheDocument();
+      });
+
       test("translates the settings, loop and help labels", async () => {
         render(
           <I18nProvider

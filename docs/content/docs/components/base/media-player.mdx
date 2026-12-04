@@ -534,7 +534,7 @@ import { I18nProvider } from "@videojs/react";
 </I18nProvider>
 ```
 
-- `menu.settings`: the settings button. Video.js translates it already.
+- `menu.settings`: the settings button.
 - `buttons.loop` and `buttons.download`: the loop and download buttons.
 - `shortcuts.title` and `shortcuts.close`: the shortcuts dialog's title and close button.
 - `shortcuts.playPause`, `shortcuts.seekShort`, `shortcuts.seekLong`, `shortcuts.frameStep`, `shortcuts.chapter`, `shortcuts.seekPercent`, `shortcuts.seekEnds`, `shortcuts.volume`, `shortcuts.mute`, `shortcuts.speed`, `shortcuts.captions`, `shortcuts.fullscreen`, `shortcuts.pip`, `shortcuts.loop`, `shortcuts.download` and `shortcuts.help`: the rows of the shortcuts dialog.
@@ -545,7 +545,7 @@ The player is a labelled group. Each control has an accessible name that follows
 
 ### Keyboard Interactions
 
-Shortcuts work while focus is inside the player.
+Shortcuts work while focus is inside the player. Frame steps use the frame length measured with `requestVideoFrameCallback` while the video plays, and a thirtieth of a second until then or where the browser doesn't support it.
 
 <KeyboardShortcutsTable
   data={[
@@ -564,7 +564,7 @@ Shortcuts work while focus is inside the player.
     {
       keys: [",", "."],
       description:
-        "Steps one frame backward or forward while paused. The frame length is measured with requestVideoFrameCallback while the video plays, and is 1/30 of a second until then or where it isn't supported.",
+        "Steps one frame backward or forward while paused.",
     },
     {
       keys: ["Ctrl + ArrowLeft", "Ctrl + ArrowRight"],
@@ -614,7 +614,7 @@ Shortcuts work while focus is inside the player.
     {
       keys: ["?"],
       description:
-        "Opens and closes the shortcuts dialog, when `MediaPlayerShortcuts` is present.",
+        "Opens and closes the shortcuts dialog, when MediaPlayerShortcuts is present.",
     },
   ]}
 />
