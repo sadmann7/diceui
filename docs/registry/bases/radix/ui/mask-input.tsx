@@ -961,6 +961,42 @@ function getPatternCaretPosition(opts: {
 
 type InputElement = React.ComponentRef<"input">;
 
+function createSyntheticChangeEvent(
+  target: InputElement,
+  sourceEvent: React.SyntheticEvent<InputElement>,
+): React.ChangeEvent<InputElement> {
+  let defaultPrevented = false;
+  let propagationStopped = false;
+
+  return {
+    nativeEvent: sourceEvent.nativeEvent,
+    currentTarget: target,
+    target,
+    bubbles: true,
+    cancelable: false,
+    get defaultPrevented() {
+      return defaultPrevented;
+    },
+    eventPhase: sourceEvent.eventPhase,
+    isTrusted: sourceEvent.isTrusted,
+    preventDefault() {
+      defaultPrevented = true;
+    },
+    isDefaultPrevented() {
+      return defaultPrevented;
+    },
+    stopPropagation() {
+      propagationStopped = true;
+    },
+    isPropagationStopped() {
+      return propagationStopped;
+    },
+    persist() {},
+    timeStamp: sourceEvent.timeStamp,
+    type: "change",
+  };
+}
+
 interface MaskInputProps extends React.ComponentProps<"input"> {
   value?: string;
   defaultValue?: string;
@@ -1357,6 +1393,14 @@ function MaskInput(props: MaskInputProps) {
     ],
   );
 
+  const onSyntheticChange = React.useCallback(
+    (target: InputElement, sourceEvent: React.SyntheticEvent<InputElement>) => {
+      if (!onChangeProp) return;
+      onChangeProp(createSyntheticChangeEvent(target, sourceEvent));
+    },
+    [onChangeProp],
+  );
+
   const onChange = React.useCallback(
     (event: React.ChangeEvent<InputElement>) => {
       onValueChange(event);
@@ -1466,10 +1510,15 @@ function MaskInput(props: MaskInputProps) {
       });
       const masked = hasTrailingSlash ? `${maskedValue}/` : maskedValue;
 
+      if (masked !== inputValue) {
+        inputElement.value = masked;
+      }
+
       setTrailingSlashUnmasked(hasTrailingSlash ? unmasked : null);
       if (!isControlled) setInternalValue(masked);
       if (shouldValidate("change")) onInputValidate(unmasked);
       onValueChangeProp?.(masked, unmasked);
+      onSyntheticChange(inputElement, event);
     },
     [
       onCompositionEndProp,
@@ -1479,6 +1528,7 @@ function MaskInput(props: MaskInputProps) {
       shouldValidate,
       onValidate,
       onValueChangeProp,
+      onSyntheticChange,
       transformOpts,
       mask,
       onInputValidate,
@@ -1493,6 +1543,8 @@ function MaskInput(props: MaskInputProps) {
       if (withoutMask || !maskPattern) return;
 
       if (mask === "ipv4") return;
+
+      if (readOnly || disabled) return;
 
       const target = event.target as InputElement;
       if (!(target instanceof HTMLInputElement)) return;
@@ -1549,68 +1601,72 @@ function MaskInput(props: MaskInputProps) {
 
       if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
         const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-        const caret = currencyAtEnd
+        const trailingIndex = currencyAtEnd
           ? newMaskedValue.search(/\s*[^\d\s]+$/)
-          : newMaskedValue.length;
+          : -1;
+        const caret =
+          trailingIndex >= 0 ? trailingIndex : newMaskedValue.length;
         target.setSelectionRange(caret, caret);
-        return;
-      }
+      } else if (maskPattern.pattern.includes("%")) {
+        const caret = Math.max(0, newMaskedValue.length - 1);
+        target.setSelectionRange(caret, caret);
+      } else {
+        let newCursorPosition = newMaskedValue.length;
+        if (!hasTrailingSlash) {
+          try {
+            const unmaskedCount = unmasked.length;
+            let position = 0;
+            let count = 0;
 
-      if (maskPattern.pattern.includes("%")) {
-        target.setSelectionRange(
-          newMaskedValue.length - 1,
-          newMaskedValue.length - 1,
-        );
-        return;
-      }
-
-      let newCursorPosition = newMaskedValue.length;
-      if (!hasTrailingSlash) {
-        try {
-          const unmaskedCount = unmasked.length;
-          let position = 0;
-          let count = 0;
-
-          for (
-            let i = 0;
-            i < maskPattern.pattern.length && i < newMaskedValue.length;
-            i++
-          ) {
-            if (maskPattern.pattern[i] === "#") {
-              count++;
-              if (count <= unmaskedCount) {
-                position = i + 1;
+            for (
+              let i = 0;
+              i < maskPattern.pattern.length && i < newMaskedValue.length;
+              i++
+            ) {
+              if (maskPattern.pattern[i] === "#") {
+                count++;
+                if (count <= unmaskedCount) {
+                  position = i + 1;
+                }
               }
             }
+            newCursorPosition = position;
+          } catch {
+            // fallback to end.
           }
-          newCursorPosition = position;
-        } catch {
-          // fallback to end.
         }
-      }
 
-      target.setSelectionRange(newCursorPosition, newCursorPosition);
+        target.setSelectionRange(newCursorPosition, newCursorPosition);
+      }
 
       setTrailingSlashUnmasked(hasTrailingSlash ? unmasked : null);
       if (!isControlled) setInternalValue(newMaskedValue);
       if (shouldValidate("change")) onInputValidate(unmasked);
       onValueChangeProp?.(newMaskedValue, unmasked);
+      onSyntheticChange(target, event);
     },
     [
       onPasteProp,
       withoutMask,
       maskPattern,
       mask,
+      readOnly,
+      disabled,
       transformOpts,
       isControlled,
       shouldValidate,
       onInputValidate,
       onValueChangeProp,
+      onSyntheticChange,
     ],
   );
 
   const onOverwrite = React.useCallback(
-    (target: HTMLInputElement, char: string) => {
+    (
+      target: HTMLInputElement,
+      char: string,
+      sourceEvent: React.SyntheticEvent<InputElement>,
+    ) => {
       if (withoutMask || !maskPattern || !tokenCount || mask === "ipv4") {
         return false;
       }
@@ -1661,6 +1717,7 @@ function MaskInput(props: MaskInputProps) {
       if (!isControlled) setInternalValue(nextMasked);
       if (shouldValidate("change")) onInputValidate(nextUnmasked);
       onValueChangeProp?.(nextMasked, nextUnmasked);
+      onSyntheticChange(target, sourceEvent);
       return true;
     },
     [
@@ -1676,6 +1733,7 @@ function MaskInput(props: MaskInputProps) {
       shouldValidate,
       onInputValidate,
       onValueChangeProp,
+      onSyntheticChange,
     ],
   );
 
@@ -1684,7 +1742,9 @@ function MaskInput(props: MaskInputProps) {
       onBeforeInputProp?.(event);
       if (event.defaultPrevented) return;
 
-      if (onOverwrite(event.currentTarget, event.data)) event.preventDefault();
+      if (onOverwrite(event.currentTarget, event.data, event)) {
+        event.preventDefault();
+      }
     },
     [onBeforeInputProp, onOverwrite],
   );
@@ -1702,7 +1762,9 @@ function MaskInput(props: MaskInputProps) {
         event.key.length === 1 &&
         !(event.ctrlKey || event.metaKey || event.altKey)
       ) {
-        if (onOverwrite(event.currentTarget, event.key)) event.preventDefault();
+        if (onOverwrite(event.currentTarget, event.key, event)) {
+          event.preventDefault();
+        }
         return;
       }
 
@@ -1756,6 +1818,10 @@ function MaskInput(props: MaskInputProps) {
           return;
         }
 
+        if (readOnly || disabled || composing) {
+          return;
+        }
+
         if (cursorPosition !== selectionEnd) {
           return;
         }
@@ -1783,6 +1849,7 @@ function MaskInput(props: MaskInputProps) {
               setTrailingSlashUnmasked(null);
               if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, currentUnmasked);
+              onSyntheticChange(target, event);
               return;
             }
 
@@ -1820,6 +1887,7 @@ function MaskInput(props: MaskInputProps) {
               setTrailingSlashUnmasked(null);
               if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, nextUnmasked);
+              onSyntheticChange(target, event);
             }
             return;
           }
@@ -1876,6 +1944,10 @@ function MaskInput(props: MaskInputProps) {
           return;
         }
 
+        if (readOnly || disabled || composing) {
+          return;
+        }
+
         if (cursorPosition !== selectionEnd) {
           return;
         }
@@ -1921,6 +1993,7 @@ function MaskInput(props: MaskInputProps) {
               setTrailingSlashUnmasked(null);
               if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, nextUnmasked);
+              onSyntheticChange(target, event);
             } else if (
               isSlashDateMask(mask) &&
               charAtCursor === "/" &&
@@ -1933,6 +2006,7 @@ function MaskInput(props: MaskInputProps) {
               setTrailingSlashUnmasked(null);
               if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, currentUnmasked);
+              onSyntheticChange(target, event);
             }
             return;
           }
@@ -1945,6 +2019,7 @@ function MaskInput(props: MaskInputProps) {
       onKeyDownProp,
       onOverwrite,
       onValueChangeProp,
+      onSyntheticChange,
       transformOpts,
       mask,
       withoutMask,

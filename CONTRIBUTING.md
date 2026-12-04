@@ -83,7 +83,7 @@ packages/your-component/
 
 | Path | Description |
 | --- | --- |
-| `packages/your-component/` | Component package directory |
+| `packages/[your-component]/` | Component package directory |
 | `src/` | Component source files |
 | `index.ts` | Entry point for the component |
 | `your-component-root.tsx` | Root component file |
