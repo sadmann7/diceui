@@ -151,7 +151,7 @@ Automatic quality stops at 720p by default, so a small player doesn't start on a
 
 ### Saved Preferences
 
-Set `storageKey` to keep the volume, mute, speed and caption choice in `localStorage`, and to resume where the viewer left off after a reload. The position is kept for the source that was playing, so another video under the same key starts from the beginning. Nothing is saved without a key, and the player carries on when storage is blocked or full.
+Set `storageKey` to keep the volume, mute, speed and caption choice in `localStorage`, and to resume where the viewer left off after a reload. The position is kept for the source that was playing, so another video under the same key starts from the beginning. Live streams don't keep a position, and a muted autoplay stays muted. Give each player on a page its own key, since players that share one overwrite each other. Nothing is saved without a key, and the player carries on when storage is blocked or full.
 
 <ComponentTabs name="media-player-storage-demo" />
 

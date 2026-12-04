@@ -277,12 +277,17 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
       const state = store.state;
       const src = getSourceKey(media, state.currentSrc);
       const subtitles = state.textTrackList.filter(isSubtitlesTrack);
+      const isLive = getIsLive(media);
 
       if (!hasRestoredVolume) {
         hasRestoredVolume = true;
-        if (saved.volume !== undefined) store.setVolume(saved.volume);
-        if (saved.muted !== undefined && !(state.autoplay && state.muted)) {
-          store.setMuted(saved.muted);
+        if (state.autoplay && state.muted) {
+          if (saved.volume !== undefined && "volume" in media) {
+            media.volume = saved.volume;
+          }
+        } else {
+          if (saved.volume !== undefined) store.setVolume(saved.volume);
+          if (saved.muted !== undefined) store.setMuted(saved.muted);
         }
       }
 
@@ -292,7 +297,9 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
           store.setPlaybackRate(saved.playbackRate);
         }
         const time = saved.time?.src === src ? saved.time.value : 0;
-        if (time > 0 && time < state.duration - 1) void store.seek(time);
+        if (!isLive && time > 0 && time < state.duration - 1) {
+          void store.seek(time);
+        }
       }
 
       if (
@@ -314,9 +321,9 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
 
       if (restoredSrc === src) {
         saved.playbackRate = state.playbackRate;
-        if (state.ended) {
+        if (state.ended || isLive) {
           delete saved.time;
-        } else if (Number.isFinite(state.duration) && !state.seeking) {
+        } else if (!state.seeking) {
           saved.time = { src, value: Math.floor(state.currentTime) };
         }
       }
@@ -339,6 +346,11 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
   }, [store, media, storageKey]);
 
   return null;
+}
+
+// The store reports a live stream's seekable end as its duration.
+function getIsLive(media: object) {
+  return "duration" in media && media.duration === Number.POSITIVE_INFINITY;
 }
 
 // Streaming engines play from a `blob:` URL that changes on every load.

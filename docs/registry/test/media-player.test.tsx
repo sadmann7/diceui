@@ -458,6 +458,43 @@ describe.each([
         await waitFor(() => expect(getVideo().currentTime).toBe(42));
       });
 
+      test("keeps a muted autoplay muted while restoring the volume", async () => {
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ volume: 0.4, muted: false }),
+        );
+
+        render(
+          <MediaPlayer storageKey={STORAGE_KEY}>
+            <MediaPlayerVideo src="video.mp4" autoPlay muted />
+          </MediaPlayer>,
+        );
+        await flushStore();
+
+        await waitFor(() => expect(getVideo().volume).toBe(0.4));
+        expect(getVideo().muted).toBe(true);
+      });
+
+      test("doesn't save or restore a position for a live stream", async () => {
+        vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(
+          Number.POSITIVE_INFINITY,
+        );
+        vi.spyOn(HTMLMediaElement.prototype, "seekable", "get").mockReturnValue(
+          { length: 1, start: () => 0, end: () => 300 } as never,
+        );
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            time: { src: new URL("video.mp4", location.href).href, value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() => expect(getStored()).not.toHaveProperty("time"));
+        expect(getVideo().currentTime).toBe(0);
+      });
+
       test("doesn't restore a position saved for another source", async () => {
         window.localStorage.setItem(
           STORAGE_KEY,
