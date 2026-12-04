@@ -5,6 +5,11 @@ import { source } from "@/lib/source";
 
 type Page = InferPageType<typeof source>;
 
+const replacements: Record<string, string> = {
+  kbd: "shadcn/ui's Kbd",
+  "direction-provider": "shadcn/ui's Direction",
+};
+
 const useWhen: Record<string, string> = {
   "action-bar":
     "a list or table lets people select items and they need bulk actions on the selection.",
@@ -42,7 +47,6 @@ const useWhen: Record<string, string> = {
   gauge:
     "a single value is shown against a range, such as a score or a usage metric on a dashboard.",
   kanban: "items move between columns by drag and drop, as on a task board.",
-  kbd: "never; it is deprecated, use shadcn/ui's Kbd instead.",
   "key-value":
     "people enter a variable list of key and value pairs, such as environment variables or headers.",
   listbox:
@@ -94,8 +98,6 @@ const useWhen: Record<string, string> = {
     "a component relies on browser APIs and must render only after hydration.",
   composition:
     "you need to replace a part's element or merge your own props and refs into it.",
-  "direction-provider":
-    "never; it is deprecated, use shadcn/ui's Direction component instead.",
   hitbox:
     "a small control needs a larger clickable area without changing its look.",
   pending:
@@ -126,10 +128,17 @@ export function getInstallCommand(markdown: string) {
 async function getItem(page: Page) {
   const slug = getSlug(page);
   const markdown = await page.data.getText("processed");
-  const install = getInstallCommand(markdown);
-  const guidance = slug ? useWhen[slug] : undefined;
-
   let line = `- [${page.data.title}](${getMarkdownUrl(page)}): ${page.data.description ?? ""}`;
+
+  if (page.data.deprecated) {
+    const replacement = slug ? replacements[slug] : undefined;
+    return replacement
+      ? `${line} Deprecated: use ${replacement} instead.`
+      : `${line} Deprecated.`;
+  }
+
+  const guidance = slug ? useWhen[slug] : undefined;
+  const install = getInstallCommand(markdown);
   if (guidance) line += ` Use when ${guidance}`;
   if (install) line += ` Install: \`${install}\``;
 
