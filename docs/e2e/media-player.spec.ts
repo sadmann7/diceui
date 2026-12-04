@@ -23,12 +23,14 @@ const CONTENT_TYPES: Record<string, string> = {
 const DEMOS = [
   { name: "default", heading: null },
   { name: "audio", heading: "audio-player" },
+  { name: "audio-tracks", heading: "audio-tracks" },
   { name: "settings", heading: "captions-chapters-and-thumbnails" },
   { name: "custom", heading: "custom-skin" },
   { name: "hls", heading: "hls-playback" },
   { name: "youtube", heading: "youtube" },
   { name: "vimeo", heading: "vimeo" },
   { name: "drm", heading: "drm" },
+  { name: "storage", heading: "saved-preferences" },
   { name: "error", heading: "with-error-handling" },
   { name: "playlist", heading: "with-playlist" },
 ] as const;
@@ -83,12 +85,21 @@ async function routeMedia(context: BrowserContext, baseURL: string) {
       return fulfillFixture(route, "audio.mp3");
     if (url.host === "media-chrome.mux.dev")
       return fulfillFixture(route, "chapters.vtt");
-    if (url.host === "image.mux.com")
-      return fulfillFixture(
-        route,
-        url.pathname.endsWith(".vtt") ? "storyboard.vtt" : "storyboard.jpg",
-      );
-    if (url.host === "stream.mux.com" || url.host === "test-streams.mux.dev") {
+    if (url.host === "image.mux.com") {
+      if (url.pathname.endsWith("/storyboard.vtt"))
+        return fulfillFixture(route, "storyboard.vtt");
+      if (url.pathname.endsWith("/storyboard.jpg"))
+        return fulfillFixture(route, "storyboard.jpg");
+      if (url.pathname.includes("/thumbnail."))
+        return fulfillFixture(route, "poster.jpg");
+    }
+    if (url.host === "stream.mux.com" && url.pathname.endsWith(".mp4"))
+      return fulfillFixture(route, "video.mp4");
+    if (
+      url.host === "stream.mux.com" ||
+      url.host === "test-streams.mux.dev" ||
+      url.host === "demo.unified-streaming.com"
+    ) {
       const fixture = getStreamFixture(url);
       if (fixture) return fulfillFixture(route, fixture);
     }
@@ -117,11 +128,15 @@ async function getDemo(page: Page, heading: string | null) {
   return player;
 }
 
-async function settleMedia(player: Locator, isRequired = true) {
+async function settleMedia(
+  player: Locator,
+  { name = "media", isRequired = true, canError = false } = {},
+) {
   await expect(async () => {
     const isSettled = await player.evaluate(async (element) => {
       const media = element.querySelector("video, audio");
-      if (!(media instanceof HTMLMediaElement) || media.error) return true;
+      if (!(media instanceof HTMLMediaElement)) return true;
+      if (media.error) return "error";
       media.preload = "auto";
       const deadline = Date.now() + 5_000;
       while (
@@ -131,7 +146,7 @@ async function settleMedia(player: Locator, isRequired = true) {
       ) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
-      if (media.error) return true;
+      if (media.error) return "error";
       if (!Number.isFinite(media.duration)) return null;
       media.pause();
       const slider = element.querySelector(
@@ -156,11 +171,15 @@ async function settleMedia(player: Locator, isRequired = true) {
         media.readyState >= 2
       );
     });
-    if (isSettled === null) {
-      expect(isRequired).toBe(false);
+    if (isSettled === "error") {
+      expect(canError, `${name} failed to load`).toBe(true);
       return;
     }
-    expect(isSettled).toBe(true);
+    if (isSettled === null) {
+      expect(isRequired, `${name} has no duration`).toBe(false);
+      return;
+    }
+    expect(isSettled, `${name} didn't settle at 1 s`).toBe(true);
   }).toPass({ timeout: 30_000 });
 }
 
@@ -229,7 +248,12 @@ for (const base of ["radix", "base"]) {
 
           for (const demo of DEMOS) {
             const player = await getDemo(page, demo.heading);
-            await settleMedia(player, !UNSTUBBED_DEMOS.includes(demo.name));
+            await settleMedia(player, {
+              name: demo.name,
+              isRequired: !UNSTUBBED_DEMOS.includes(demo.name),
+              canError:
+                UNSTUBBED_DEMOS.includes(demo.name) || demo.name === "error",
+            });
             await page.mouse.move(0, 0);
             await page.evaluate(() => {
               if (document.activeElement instanceof HTMLElement)
