@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -161,6 +162,7 @@ describe.each([
       MediaPlayerSeek,
       MediaPlayerSeekBackward,
       MediaPlayerSeekForward,
+      MediaPlayerSettings,
       MediaPlayerVideo,
       MediaPlayerVolume,
     },
@@ -397,6 +399,64 @@ describe.each([
 
         expect(getVideo().loop).toBe(false);
         expect(loopButton).toHaveAttribute("aria-pressed", "false");
+      });
+    });
+
+    describe("audio tracks", () => {
+      function stubAudioTracks(languages: string[]) {
+        const tracks = languages.map((language, index) => ({
+          id: language,
+          kind: "main",
+          label: new Intl.DisplayNames(["en"], { type: "language" }).of(
+            language,
+          ),
+          language,
+          enabled: index === 0,
+        }));
+        vi.spyOn(
+          HTMLMediaElement.prototype,
+          "audioTracks",
+          "get",
+        ).mockReturnValue(
+          Object.assign(new EventTarget(), {
+            length: tracks.length,
+            *[Symbol.iterator]() {
+              yield* tracks;
+            },
+          }) as never,
+        );
+        return tracks;
+      }
+
+      test("switches the audio track from the settings menu", async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        const tracks = stubAudioTracks(["en", "it"]);
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        await user.click(screen.getByRole("button", { name: "Settings" }));
+        await user.click(
+          await screen.findByRole("menuitem", { name: "Audio, English" }),
+        );
+        fireEvent.click(
+          await screen.findByRole("menuitemradio", { name: "Italian" }),
+        );
+
+        await waitFor(() =>
+          expect(tracks.map((track) => track.enabled)).toEqual([false, true]),
+        );
+      });
+
+      test("hides the audio submenu with a single track", async () => {
+        const user = userEvent.setup();
+        stubAudioTracks(["en"]);
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        await user.click(screen.getByRole("button", { name: "Settings" }));
+        await screen.findByRole("menu");
+
+        expect(
+          screen.queryByRole("menuitem", { name: /^Audio/ }),
+        ).not.toBeInTheDocument();
       });
     });
   },

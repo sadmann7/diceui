@@ -24,6 +24,7 @@ import {
   Time,
   TimeSlider,
   Tooltip,
+  useAudioTrackOptions,
   useCaptionsOptions,
   useContainer,
   useHotkey,
@@ -973,6 +974,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   const menu = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
   const quality = useQualityOptions();
+  const audioTrack = useAudioTrackOptions();
   const captions = useCaptionsOptions();
 
   return (
@@ -1017,7 +1019,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
-        {[playbackRate, quality, captions].map((group) =>
+        {[playbackRate, quality, audioTrack, captions].map((group) =>
           group && !group.hidden ? (
             <DropdownMenuSub key={group.label}>
               <DropdownMenuSubTrigger
