@@ -16,7 +16,7 @@ const TABLECN_ITEM = /^(?:use-)?data-(?:table|grid)/;
 const TABLECN_IMPORT =
   /^(?:lib\/data-(?:table|grid)-|hooks\/use-data-(?:table|grid)|components\/data-(?:table|grid)\/)/;
 const EXTENSIONS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
-// TODO: https://linear.app/gamepad/issue/BASE-TBD Examples name dice items
+// TODO: https://linear.app/gamepad/issue/BASE-504 Examples name dice items
 // without `@diceui/` and skip the components they import, so only their own
 // files and `@diceui/` dependencies are checked until they're fixed.
 const PARTLY_CHECKED_TYPES = new Set(["registry:example"]);
