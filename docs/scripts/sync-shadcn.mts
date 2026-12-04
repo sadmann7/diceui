@@ -33,18 +33,32 @@ const PATCHES: Record<string, Patch[]> = {
   return (
     <MenuPrimitive.Portal>`,
       `  sideOffset = 4,
+  collisionPadding,
   className,
   container,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding"
   > & {
     container?: MenuPrimitive.Portal.Props["container"]
   }) {
   return (
     <MenuPrimitive.Portal container={container}>`,
+    ],
+    [
+      `        side={side}
+        sideOffset={sideOffset}
+      >
+        <MenuPrimitive.Popup
+          data-slot="dropdown-menu-content"`,
+      `        side={side}
+        sideOffset={sideOffset}
+        collisionPadding={collisionPadding}
+      >
+        <MenuPrimitive.Popup
+          data-slot="dropdown-menu-content"`,
     ],
     [
       `    <MenuPrimitive.GroupLabel
