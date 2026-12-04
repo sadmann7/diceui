@@ -37,8 +37,10 @@ function rewrite(request: NextRequest, pathname: string) {
 }
 
 function isUnknownPagePath(pathname: string) {
-  const segment = pathname.split("/")[1] ?? "";
-  return !PASSTHROUGH_SEGMENTS.has(segment) && !segment.includes(".");
+  const segments = pathname.split("/");
+  const first = segments[1] ?? "";
+  const last = segments[segments.length - 1] ?? "";
+  return !PASSTHROUGH_SEGMENTS.has(first) && !last.includes(".");
 }
 
 export default function proxy(request: NextRequest) {
@@ -54,9 +56,7 @@ export default function proxy(request: NextRequest) {
     if (docsPath) return rewrite(request, docsPath);
 
     if (isUnknownPagePath(pathname)) {
-      const url = new URL(NOT_FOUND_CONTENT_ROUTE, request.nextUrl);
-      url.searchParams.set("path", pathname);
-      return withVary(NextResponse.rewrite(url));
+      return rewrite(request, NOT_FOUND_CONTENT_ROUTE);
     }
   }
 

@@ -13,9 +13,7 @@ export async function GET(
   const { slug } = await params;
   const pageSlug = slug?.slice(0, -1);
   const page = source.getPage(pageSlug);
-  if (!page) {
-    return notFoundMarkdownResponse(["/docs", ...(pageSlug ?? [])].join("/"));
-  }
+  if (!page) return notFoundMarkdownResponse();
 
   return new Response(await getLLMText(page), { headers: MARKDOWN_HEADERS });
 }

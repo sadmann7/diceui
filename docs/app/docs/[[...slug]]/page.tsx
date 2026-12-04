@@ -40,7 +40,7 @@ export default async function DocPage(props: PageProps<"/docs/[[...slug]]">) {
       full={page.data.full}
       breadcrumb={{ enabled: false }}
     >
-      <JsonLd data={getDocJsonLd(page)} />
+      <JsonLd data={await getDocJsonLd(page)} />
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <DocsTitle className="flex-1">{page.data.title}</DocsTitle>

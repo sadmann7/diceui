@@ -2,6 +2,7 @@ import type { InferPageType } from "fumadocs-core/source";
 
 import type { source } from "@/lib/source";
 
+import { getInstallCommand } from "@/lib/llms";
 import { GITHUB_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
@@ -45,11 +46,12 @@ const publisher = {
   url: SITE_URL,
 };
 
-export function getDocJsonLd(page: InferPageType<typeof source>) {
+export async function getDocJsonLd(page: InferPageType<typeof source>) {
   const url = `${SITE_URL}${page.url}`;
   const isSourceCode =
     page.slugs.length === 3 &&
-    (page.slugs[0] === "components" || page.slugs[0] === "utilities");
+    (page.slugs[0] === "components" || page.slugs[0] === "utilities") &&
+    getInstallCommand(await page.data.getText("processed")) !== null;
 
   if (isSourceCode) {
     return {

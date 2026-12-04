@@ -17,7 +17,7 @@ const useWhen: Record<string, string> = {
     "a value is an angle or a position on a circle, such as rotation or hue.",
   "avatar-group": "several people or entities share one compact spot.",
   "badge-overflow":
-    "a row of badges or tags has to fit one line and show a +N count for the rest.",
+    "a set number of lines of badges or tags must show a +N count for the rest.",
   banner:
     "an app-wide notice, such as an announcement or a maintenance warning, sits above or below the page.",
   "checkbox-group":
@@ -76,18 +76,17 @@ const useWhen: Record<string, string> = {
   scroller:
     "a scroll area needs fade shadows at its edges or buttons to scroll.",
   "segmented-input":
-    "several inputs read as one field, such as a one-time code or a split date.",
+    "several related values read as one field, such as first and last name or RGB channels.",
   "selection-toolbar":
     "selecting text should show a floating toolbar with formatting or actions.",
   sortable: "items in a list or grid are reordered by drag and drop.",
   "speed-dial": "a floating action button expands into a few related actions.",
   stack: "cards or notifications stack and expand on hover.",
   stat: "a dashboard shows key numbers with labels, trends and descriptions.",
-  status:
-    "a small indicator shows a state such as online, offline or degraded.",
+  status: "a small indicator shows a state such as online, offline or away.",
   stepper:
     "a task is split into ordered steps, such as checkout or onboarding.",
-  swap: "one element toggles between two states, such as a play and pause icon.",
+  swap: "one element toggles between two states, such as a light and dark mode icon.",
   "tags-input":
     "people type free-form values that become removable tags in one field.",
   "time-picker":
@@ -222,10 +221,10 @@ export const MARKDOWN_HEADERS = {
   Vary: "Accept",
 };
 
-export function getNotFoundMarkdown(pathname: string) {
+export function getNotFoundMarkdown() {
   return `# Page not found
 
-Nothing exists at \`${pathname}\` on ${SITE_NAME}.
+This page doesn't exist on ${SITE_NAME}.
 
 - [Docs](${SITE_URL}/docs/introduction.md)
 - [Components](${SITE_URL}/docs/components.md)
@@ -233,8 +232,8 @@ Nothing exists at \`${pathname}\` on ${SITE_NAME}.
 `;
 }
 
-export function notFoundMarkdownResponse(pathname: string) {
-  return new Response(getNotFoundMarkdown(pathname), {
+export function notFoundMarkdownResponse() {
+  return new Response(getNotFoundMarkdown(), {
     status: 404,
     headers: MARKDOWN_HEADERS,
   });
