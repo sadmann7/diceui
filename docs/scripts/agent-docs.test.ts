@@ -71,9 +71,7 @@ function isRepoPath(span: string, base: string) {
   const [first = ""] = span.split("/");
   return (
     span.includes("/") &&
-    (existsSync(path.join(ROOT, base, first)) ||
-      FILE_EXTENSION.test(span) ||
-      span.endsWith("/"))
+    (existsSync(path.join(ROOT, base, first)) || FILE_EXTENSION.test(span))
   );
 }
 
