@@ -24,7 +24,10 @@ export default function MediaPlayerHlsDemo() {
     <div className="w-full">
       <MediaPlayer className="aspect-video" autoHide>
         <MediaPlayerVideo asChild>
-          <HlsJsVideo src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" />
+          <HlsJsVideo
+            src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+            poster="https://image.mux.com/VcmKA6aqzIzlg3MayLJDnbF55kX00mds028Z65QxvBYaA/thumbnail.webp?width=1280&time=24"
+          />
         </MediaPlayerVideo>
         <MediaPlayerLoading />
         <MediaPlayerError />
