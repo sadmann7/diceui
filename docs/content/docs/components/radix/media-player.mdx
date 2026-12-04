@@ -258,6 +258,8 @@ A spinner that shows when playback waits on data for longer than `delayMs`.
 
 An alert dialog that opens when the media fails. Closing it dismisses the error.
 
+It sits above the controls, which stay disabled until it closes. It's a `media-player-error` container, so custom children can shrink in small players with classes like `@max-sm/media-player-error:text-xs`.
+
 <AutoTypeTable
   path="./types/radix/media-player.ts"
   name="MediaPlayerErrorProps"
