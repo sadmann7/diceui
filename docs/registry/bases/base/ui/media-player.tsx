@@ -268,6 +268,7 @@ interface StoredPreferences {
 
 function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
   const store = useMediaPlayer();
+  const media = useMedia();
 
   React.useEffect(() => {
     const saved = readPreferences(storageKey);
@@ -277,9 +278,9 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
     let restoredCaptionsSrc: string | null = null;
 
     function onStateChange() {
-      if (!store.target) return;
+      if (!store.target || !media) return;
       const state = store.state;
-      const src = state.currentSrc;
+      const src = getSourceKey(media, state.currentSrc);
       const subtitles = state.textTrackList.filter(isSubtitlesTrack);
 
       if (!hasRestoredVolume) {
@@ -299,7 +300,11 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
         if (time > 0 && time < state.duration - 1) void store.seek(time);
       }
 
-      if (restoredCaptionsSrc !== src && subtitles.length > 0) {
+      if (
+        restoredCaptionsSrc !== src &&
+        state.duration > 0 &&
+        subtitles.length > 0
+      ) {
         restoredCaptionsSrc = src;
         if (saved.captions !== undefined) {
           store.selectSubtitlesTrack(
@@ -336,9 +341,15 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
 
     onStateChange();
     return store.subscribe(onStateChange);
-  }, [store, storageKey]);
+  }, [store, media, storageKey]);
 
   return null;
+}
+
+// Streaming engines play from a `blob:` URL that changes on every load.
+function getSourceKey(media: object, currentSrc: string) {
+  const src = "src" in media && typeof media.src === "string" ? media.src : "";
+  return src && !src.startsWith("blob:") ? src : currentSrc;
 }
 
 function isSubtitlesTrack(track: MediaTextTrack) {

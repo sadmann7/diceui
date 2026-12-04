@@ -440,6 +440,24 @@ describe.each([
         expect(getVideo().playbackRate).toBe(1.5);
       });
 
+      test("restores the position when the media plays from a blob URL", async () => {
+        vi.spyOn(
+          HTMLMediaElement.prototype,
+          "currentSrc",
+          "get",
+        ).mockReturnValue(`blob:${location.origin}/${crypto.randomUUID()}`);
+        window.localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            time: { src: new URL("video.mp4", location.href).href, value: 42 },
+          }),
+        );
+
+        await renderPlayer({ storageKey: STORAGE_KEY });
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(42));
+      });
+
       test("doesn't restore a position saved for another source", async () => {
         window.localStorage.setItem(
           STORAGE_KEY,
