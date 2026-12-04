@@ -203,10 +203,11 @@ Dice UI supports multiple UI base libraries (Radix UI and Base UI). When adding 
 pnpm test
 ```
 
-1. Screenshot tests in `docs/e2e` compare the media player docs demos with the baselines in `docs/e2e/__screenshots__`. They run against a production build, so build the docs first:
+1. Screenshot tests in `docs/e2e` compare the media player docs demos with the baselines in `docs/e2e/__screenshots__`. They run in Chromium against a production build, so install the browser and build the docs first:
 
 ```bash
-pnpm --filter docs build
+pnpm --filter docs exec playwright install chromium
+pnpm build --filter=docs
 pnpm --filter docs test:e2e
 ```
 
