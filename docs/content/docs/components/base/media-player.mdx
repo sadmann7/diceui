@@ -113,9 +113,15 @@ Use `MediaPlayerAudio` instead of `MediaPlayerVideo` for audio. Controls an audi
 
 <ComponentTabs name="media-player-audio-demo" />
 
+### Audio Tracks
+
+`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels, such as a dub or an audio description. This HLS stream has English and Italian audio.
+
+<ComponentTabs name="media-player-audio-track-demo" />
+
 ### Captions, Chapters and Thumbnails
 
-An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality and subtitles, and Ctrl+arrows (Option+arrows on macOS) jump between chapters. Press `?` for the full list of shortcuts.
+An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality, audio and subtitles, and Ctrl+arrows (Option+arrows on macOS) jump between chapters. Press `?` for the full list of shortcuts.
 
 <ComponentTabs name="media-player-settings-demo" />
 
@@ -424,7 +430,7 @@ A menu that picks the playback speed from the root's `speeds`.
 
 ### MediaPlayerSettings
 
-A menu with submenus for playback speed, quality and captions. A submenu shows only when the media offers its options.
+A menu with submenus for playback speed, quality, audio track and captions. A submenu shows only when the media offers its options, so the audio submenu needs at least two audio tracks with different labels.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -634,6 +640,8 @@ Shortcuts work while focus is inside the player. The chapter keys work when the 
 - [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the default, HLS, YouTube and Vimeo examples.
 - [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/). Used in the captions, custom skin and saved preferences examples.
 - [Kevin MacLeod](https://incompetech.com/) - "Carefree", "Lobby Time" and "Easy Lemon", licensed under Creative Commons: [By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used in the audio and playlist examples.
+- [Tears of Steel](https://mango.blender.org/) - (CC) Blender Foundation | mango.blender.org, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the audio tracks example, with a still from the stream as its poster.
 - [Mux](https://www.mux.com/) - For the HLS test stream, the Big Buck Bunny clip, the Elephants Dream stream, MP4 and storyboard, and the poster thumbnails.
 - [Media Chrome](https://www.media-chrome.org/) - For the Elephants Dream chapters, by Owen Edwards under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/).
 - [Shaka Player](https://github.com/shaka-project/shaka-player) - For the Widevine test stream and license server.
+- [Unified Streaming](https://www.unified-streaming.com/) - For the multi-language Tears of Steel stream.

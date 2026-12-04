@@ -24,6 +24,7 @@ import {
   Time,
   TimeSlider,
   Tooltip,
+  useAudioTrackOptions,
   useCaptionsOptions,
   useContainer,
   useHotkey,
@@ -1394,6 +1395,10 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   const menu = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
   const quality = useQualityOptions();
+  const audioTrack = useAudioTrackOptions();
+  // Tracks that share a label, like two encodings of one language, offer no choice.
+  const hasAudioChoice =
+    new Set(audioTrack?.options.map((option) => option.label)).size > 1;
   const captions = useCaptionsOptions();
   const settingsLabel = useTranslator()("menu.settings", {
     default: "Settings",
@@ -1438,7 +1443,12 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
-        {[playbackRate, quality, captions].map((group) =>
+        {[
+          playbackRate,
+          quality,
+          hasAudioChoice ? audioTrack : null,
+          captions,
+        ].map((group) =>
           group && !group.hidden ? (
             <DropdownMenuSub key={group.label}>
               <DropdownMenuSubTrigger

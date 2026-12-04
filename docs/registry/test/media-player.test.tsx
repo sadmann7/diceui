@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { I18nProvider } from "@videojs/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -742,6 +743,95 @@ describe.each([
         pressKey("m");
 
         expect(setItem).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("audio tracks", () => {
+      function createAudioTrack(language: string, enabled = false) {
+        return {
+          id: language,
+          kind: "main",
+          label: new Intl.DisplayNames(["en"], { type: "language" }).of(
+            language,
+          ),
+          language,
+          enabled,
+        };
+      }
+
+      function stubAudioTracks(languages: string[]) {
+        const tracks = languages.map((language, index) =>
+          createAudioTrack(language, index === 0),
+        );
+        const list = Object.assign(new EventTarget(), {
+          get length() {
+            return tracks.length;
+          },
+          *[Symbol.iterator]() {
+            yield* tracks;
+          },
+        });
+        vi.spyOn(
+          HTMLMediaElement.prototype,
+          "audioTracks",
+          "get",
+        ).mockReturnValue(list as never);
+        return { tracks, list };
+      }
+
+      test("switches the audio track from the settings menu", async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        const { tracks } = stubAudioTracks(["en", "it"]);
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        await user.click(screen.getByRole("button", { name: "Settings" }));
+        await user.click(
+          await screen.findByRole("menuitem", { name: "Audio, English" }),
+        );
+        fireEvent.click(
+          await screen.findByRole("menuitemradio", { name: "Italian" }),
+        );
+
+        await waitFor(() =>
+          expect(tracks.map((track) => track.enabled)).toEqual([false, true]),
+        );
+      });
+
+      test("hides the audio submenu when every track has the same label", async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        const { tracks } = stubAudioTracks(["en", "en"]);
+        tracks[1] = { ...createAudioTrack("en"), id: "en-2" };
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        await user.click(screen.getByRole("button", { name: "Settings" }));
+        await screen.findByRole("menu");
+
+        expect(
+          screen.queryByRole("menuitem", { name: /^Audio/ }),
+        ).not.toBeInTheDocument();
+      });
+
+      test("shows the audio submenu once a second track arrives", async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        const { tracks, list } = stubAudioTracks(["en"]);
+        await renderPlayer({}, <MediaPlayerSettings />);
+
+        await user.click(screen.getByRole("button", { name: "Settings" }));
+        await screen.findByRole("menu");
+
+        expect(
+          screen.queryByRole("menuitem", { name: /^Audio/ }),
+        ).not.toBeInTheDocument();
+
+        const track = createAudioTrack("it");
+        tracks.push(track);
+        act(() => {
+          list.dispatchEvent(Object.assign(new Event("addtrack"), { track }));
+        });
+
+        expect(
+          await screen.findByRole("menuitem", { name: "Audio, English" }),
+        ).toBeInTheDocument();
       });
     });
   },
