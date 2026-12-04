@@ -425,7 +425,10 @@ function MediaPlayerControls(props: DivProps) {
         data-slot="media-player-controls"
         dir={dir}
         render={asChild ? <SlotPrimitive.Slot /> : undefined}
-        className={cn("cn-media-player-controls dark", className)}
+        className={cn(
+          "cn-media-player-controls dark @container/media-player-controls",
+          className,
+        )}
         {...controlsProps}
       />
     </Controls.Root>
@@ -593,6 +596,13 @@ interface MediaPlayerSeekButtonProps extends ButtonProps {
   seconds?: number;
 }
 
+const SEEK_SHORTCUTS: Record<number, string> = {
+  [-SEEK_STEP_SHORT]: "←",
+  [SEEK_STEP_SHORT]: "→",
+  [-SEEK_STEP_LONG]: "J",
+  [SEEK_STEP_LONG]: "L",
+};
+
 function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
   const {
     seconds = SEEK_STEP_SHORT,
@@ -605,7 +615,7 @@ function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerSeekBackward");
 
   return (
-    <MediaPlayerTooltip>
+    <MediaPlayerTooltip shortcut={SEEK_SHORTCUTS[-seconds]}>
       <SeekButton
         data-slot="media-player-seek-backward"
         seconds={-seconds}
@@ -640,7 +650,7 @@ function MediaPlayerSeekForward(props: MediaPlayerSeekButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerSeekForward");
 
   return (
-    <MediaPlayerTooltip>
+    <MediaPlayerTooltip shortcut={SEEK_SHORTCUTS[seconds]}>
       <SeekButton
         data-slot="media-player-seek-forward"
         seconds={seconds}
@@ -920,7 +930,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="center"
-        className={cn("cn-media-player-menu")}
+        className={cn("cn-media-player-menu dark")}
       >
         <DropdownMenuRadioGroup
           value={playbackRate.value}
@@ -939,6 +949,51 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+const SUB_MENU_COLLISION_PADDING = 8;
+
+function MediaPlayerSettingsSubContent({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [sideOffset, setSideOffset] = React.useState<number>();
+
+  // Radix only flips a submenu to the other side, so when neither side fits, it overlaps the parent menu instead.
+  const onContentMount = React.useCallback((content: HTMLDivElement | null) => {
+    const trigger = document.getElementById(
+      content?.getAttribute("aria-labelledby") ?? "",
+    );
+    if (!content || !trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const width = content.offsetWidth;
+    const spaceRight =
+      document.documentElement.clientWidth -
+      SUB_MENU_COLLISION_PADDING -
+      rect.right;
+    const spaceLeft = rect.left - SUB_MENU_COLLISION_PADDING;
+
+    if (width <= spaceRight || width <= spaceLeft) {
+      setSideOffset(undefined);
+      return;
+    }
+
+    const isRtl = getComputedStyle(trigger).direction === "rtl";
+    setSideOffset((isRtl ? spaceLeft : spaceRight) - width);
+  }, []);
+
+  return (
+    <DropdownMenuSubContent
+      ref={onContentMount}
+      sideOffset={sideOffset}
+      collisionPadding={SUB_MENU_COLLISION_PADDING}
+      className={cn("dark")}
+    >
+      {children}
+    </DropdownMenuSubContent>
   );
 }
 
@@ -998,7 +1053,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="end"
-        className={cn("cn-media-player-settings-menu")}
+        className={cn("cn-media-player-settings-menu dark")}
       >
         {[playbackRate, quality, captions].map((group) =>
           group && !group.hidden ? (
@@ -1014,7 +1069,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className={cn("cn-media-player-menu")}>
+              <MediaPlayerSettingsSubContent>
                 <DropdownMenuRadioGroup
                   value={group.value}
                   onValueChange={group.setValue}
@@ -1030,7 +1085,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
+              </MediaPlayerSettingsSubContent>
             </DropdownMenuSub>
           ) : null,
         )}

@@ -51,15 +51,18 @@ export default function MediaPlayerSettingsDemo() {
           <div className="flex w-full items-center gap-2">
             <div className="flex flex-1 items-center gap-2">
               <MediaPlayerPlay />
-              <MediaPlayerSeekBackward />
-              <MediaPlayerSeekForward />
-              <MediaPlayerVolume expandable />
+              <MediaPlayerSeekBackward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerSeekForward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerVolume
+                expandable
+                className="@max-sm/media-player-controls:hidden"
+              />
               <MediaPlayerTime />
             </div>
             <div className="flex items-center gap-2">
-              <MediaPlayerCaptions />
+              <MediaPlayerCaptions className="@max-sm/media-player-controls:hidden" />
               <MediaPlayerSettings />
-              <MediaPlayerPiP />
+              <MediaPlayerPiP className="@max-sm/media-player-controls:hidden" />
               <MediaPlayerFullscreen />
             </div>
           </div>
