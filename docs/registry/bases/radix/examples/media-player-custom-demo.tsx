@@ -15,14 +15,19 @@ import {
   useMediaPlayer,
 } from "@/registry/bases/radix/ui/media-player";
 
-const VIDEO_SRC =
-  "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4";
+const PLAYBACK_ID = "Sc89iWAyNkhJ3P1rQ02nrEdCFTnfT01CZ2KmaEcxXfB008";
+const VIDEO_SRC = `https://stream.mux.com/${PLAYBACK_ID}/medium.mp4`;
+const POSTER_SRC = `https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=390`;
 
 export default function MediaPlayerCustomDemo() {
   return (
     <div className="w-full">
       <MediaPlayer className="rounded-2xl bg-black" autoHide>
-        <MediaPlayerVideo src={VIDEO_SRC} preload="metadata" />
+        <MediaPlayerVideo
+          src={VIDEO_SRC}
+          poster={POSTER_SRC}
+          preload="metadata"
+        />
         <PlayOverlay />
         <MediaPlayerControls className="inset-x-3 bottom-3 gap-2 rounded-full bg-black/60 px-2 py-1 text-white backdrop-blur-md dark:text-white">
           <MediaPlayerPlay className="rounded-full text-white hover:bg-white/15 hover:text-white" />

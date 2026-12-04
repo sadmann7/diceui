@@ -23,7 +23,7 @@ export default function MediaPlayerYouTubeDemo() {
     <div className="w-full">
       <MediaPlayer className="aspect-video" autoHide>
         <MediaPlayerVideo asChild>
-          <YouTubeVideo src="https://www.youtube.com/watch?v=eRsGyueVLvQ" />
+          <YouTubeVideo src="https://www.youtube.com/watch?v=aqz-KE-bpKQ" />
         </MediaPlayerVideo>
         <MediaPlayerLoading />
         <MediaPlayerError />
