@@ -6,10 +6,14 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseMediaPlayer from "@/registry/bases/base/ui/media-player";
 import * as RadixMediaPlayer from "@/registry/bases/radix/ui/media-player";
+import { STYLES } from "@/registry/styles";
+import { getRules } from "@/scripts/sync-styles.mts";
 
 const DURATION = 100;
 const HAVE_ENOUGH_DATA = 4;
@@ -397,3 +401,18 @@ describe.each([
     });
   },
 );
+
+describe.each(STYLES.map((style) => style.name))("style-%s.css", (style) => {
+  const rules = getRules(
+    readFileSync(
+      path.join(import.meta.dirname, `../styles/style-${style}.css`),
+      "utf8",
+    ),
+  );
+
+  test("doesn't shift the seek preview off the pointer", () => {
+    const preview = rules.get("cn-media-player-seek-preview") ?? "";
+
+    expect(preview).not.toMatch(/(^|[\s:])-?translate-(x-)?[^y\s]/);
+  });
+});

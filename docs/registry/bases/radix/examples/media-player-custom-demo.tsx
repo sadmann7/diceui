@@ -20,7 +20,7 @@ const VIDEO_SRC =
 
 export default function MediaPlayerCustomDemo() {
   return (
-    <figure className="flex w-full flex-col gap-2">
+    <div className="w-full">
       <MediaPlayer className="rounded-2xl bg-black" autoHide>
         <MediaPlayerVideo src={VIDEO_SRC} preload="metadata" />
         <PlayOverlay />
@@ -35,24 +35,7 @@ export default function MediaPlayerCustomDemo() {
           <MediaPlayerFullscreen className="rounded-full text-white hover:bg-white/15 hover:text-white" />
         </MediaPlayerControls>
       </MediaPlayer>
-      <figcaption className="text-xs text-muted-foreground">
-        Sintel trailer, © copyright Blender Foundation |{" "}
-        <a
-          href="https://durian.blender.org"
-          className="underline underline-offset-4"
-        >
-          durian.blender.org
-        </a>
-        , licensed under{" "}
-        <a
-          href="https://creativecommons.org/licenses/by/3.0/"
-          className="underline underline-offset-4"
-        >
-          CC BY 3.0
-        </a>
-        .
-      </figcaption>
-    </figure>
+    </div>
   );
 }
 

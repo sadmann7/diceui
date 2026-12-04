@@ -20,7 +20,7 @@ import {
 
 export default function MediaPlayerYouTubeDemo() {
   return (
-    <figure className="flex w-full flex-col gap-2">
+    <div className="w-full">
       <MediaPlayer className="aspect-video" autoHide>
         <MediaPlayerVideo
           render={
@@ -29,42 +29,28 @@ export default function MediaPlayerYouTubeDemo() {
         />
         <MediaPlayerLoading />
         <MediaPlayerError />
-        <MediaPlayerControls className="flex-col items-start gap-2.5">
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
           <MediaPlayerSeek />
           <div className="flex w-full items-center gap-2">
             <div className="flex flex-1 items-center gap-2">
               <MediaPlayerPlay />
-              <MediaPlayerSeekBackward />
-              <MediaPlayerSeekForward />
-              <MediaPlayerVolume expandable />
+              <MediaPlayerSeekBackward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerSeekForward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerVolume
+                expandable
+                className="@max-sm/media-player-controls:hidden"
+              />
               <MediaPlayerTime />
             </div>
             <div className="flex items-center gap-2">
               <MediaPlayerSettings />
-              <MediaPlayerPiP />
+              <MediaPlayerPiP className="@max-sm/media-player-controls:hidden" />
               <MediaPlayerFullscreen />
             </div>
           </div>
         </MediaPlayerControls>
       </MediaPlayer>
-      <figcaption className="text-xs text-muted-foreground">
-        Sintel, © copyright Blender Foundation |{" "}
-        <a
-          href="https://durian.blender.org"
-          className="underline underline-offset-4"
-        >
-          durian.blender.org
-        </a>
-        , licensed under{" "}
-        <a
-          href="https://creativecommons.org/licenses/by/3.0/"
-          className="underline underline-offset-4"
-        >
-          CC BY 3.0
-        </a>
-        .
-      </figcaption>
-    </figure>
+    </div>
   );
 }
