@@ -403,34 +403,41 @@ describe.each([
     });
 
     describe("audio tracks", () => {
-      function stubAudioTracks(languages: string[]) {
-        const tracks = languages.map((language, index) => ({
+      function createAudioTrack(language: string, enabled = false) {
+        return {
           id: language,
           kind: "main",
           label: new Intl.DisplayNames(["en"], { type: "language" }).of(
             language,
           ),
           language,
-          enabled: index === 0,
-        }));
+          enabled,
+        };
+      }
+
+      function stubAudioTracks(languages: string[]) {
+        const tracks = languages.map((language, index) =>
+          createAudioTrack(language, index === 0),
+        );
+        const list = Object.assign(new EventTarget(), {
+          get length() {
+            return tracks.length;
+          },
+          *[Symbol.iterator]() {
+            yield* tracks;
+          },
+        });
         vi.spyOn(
           HTMLMediaElement.prototype,
           "audioTracks",
           "get",
-        ).mockReturnValue(
-          Object.assign(new EventTarget(), {
-            length: tracks.length,
-            *[Symbol.iterator]() {
-              yield* tracks;
-            },
-          }) as never,
-        );
-        return tracks;
+        ).mockReturnValue(list as never);
+        return { tracks, list };
       }
 
       test("switches the audio track from the settings menu", async () => {
         const user = userEvent.setup({ pointerEventsCheck: 0 });
-        const tracks = stubAudioTracks(["en", "it"]);
+        const { tracks } = stubAudioTracks(["en", "it"]);
         await renderPlayer({}, <MediaPlayerSettings />);
 
         await user.click(screen.getByRole("button", { name: "Settings" }));
@@ -446,9 +453,9 @@ describe.each([
         );
       });
 
-      test("hides the audio submenu with a single track", async () => {
-        const user = userEvent.setup();
-        stubAudioTracks(["en"]);
+      test("shows the audio submenu once a second track arrives", async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        const { tracks, list } = stubAudioTracks(["en"]);
         await renderPlayer({}, <MediaPlayerSettings />);
 
         await user.click(screen.getByRole("button", { name: "Settings" }));
@@ -457,6 +464,16 @@ describe.each([
         expect(
           screen.queryByRole("menuitem", { name: /^Audio/ }),
         ).not.toBeInTheDocument();
+
+        const track = createAudioTrack("it");
+        tracks.push(track);
+        act(() => {
+          list.dispatchEvent(Object.assign(new Event("addtrack"), { track }));
+        });
+
+        expect(
+          await screen.findByRole("menuitem", { name: "Audio, English" }),
+        ).toBeInTheDocument();
       });
     });
   },
