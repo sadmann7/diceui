@@ -894,8 +894,9 @@
     @apply flex items-start gap-2;
   }
 
+  /* @role cn-input */
   .cn-key-value-value-input {
-    @apply field-sizing-content min-h-8 resize-none;
+    @apply block content-center field-sizing-content min-h-8 resize-none py-1;
   }
 
   .cn-key-value-error {
