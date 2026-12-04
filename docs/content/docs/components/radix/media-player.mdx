@@ -75,6 +75,7 @@ import {
   MediaPlayerFullscreen,
   MediaPlayerDownload,
   MediaPlayerSettings,
+  MediaPlayerShortcuts,
 } from "@/components/ui/media-player";
 
 return (
@@ -83,6 +84,7 @@ return (
     <MediaPlayerLoading />
     <MediaPlayerError />
     <MediaPlayerVolumeIndicator />
+    <MediaPlayerShortcuts />
     <MediaPlayerControls>
       <MediaPlayerControlsOverlay />
       <MediaPlayerPlay />
@@ -113,7 +115,7 @@ Use `MediaPlayerAudio` instead of `MediaPlayerVideo` for audio. Controls an audi
 
 ### Captions, Chapters and Thumbnails
 
-An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality and subtitles.
+An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality and subtitles, and Ctrl+arrows (Option+arrows on macOS) jump between chapters. Press `?` for the full list of shortcuts.
 
 <ComponentTabs name="media-player-settings-demo" />
 
@@ -269,6 +271,15 @@ It sits above the controls, which stay disabled until it closes. It's a `media-p
 <AutoTypeTable
   path="./types/radix/media-player.ts"
   name="MediaPlayerErrorProps"
+/>
+
+### MediaPlayerShortcuts
+
+A dialog that lists the keyboard shortcuts, opened with `?`. It lists only the shortcuts the player has, so chapter keys show when the media has chapters, and loop and download keys when those buttons are present.
+
+<AutoTypeTable
+  path="./types/radix/media-player.ts"
+  name="MediaPlayerShortcutsProps"
 />
 
 ### MediaPlayerVolumeIndicator
@@ -513,13 +524,36 @@ player.play();
 player.seek(30);
 ```
 
+## Translations
+
+Labels come from Video.js, so `I18nProvider` from `@videojs/react` translates them. Video.js ships its own labels in many languages and loads the one for `locale`, or for the page's `lang` when `locale` is left out. The labels this component adds take the keys below, with English as the fallback.
+
+```tsx
+import { I18nProvider } from "@videojs/react";
+
+<I18nProvider
+  locale="fr"
+  translations={{
+    buttons: { loop: "Boucle", download: "Télécharger" },
+    shortcuts: { title: "Raccourcis clavier", close: "Fermer" },
+  }}
+>
+  <MediaPlayer>{/* ... */}</MediaPlayer>
+</I18nProvider>
+```
+
+- `menu.settings`: the settings button.
+- `buttons.loop` and `buttons.download`: the loop and download buttons.
+- `shortcuts.title` and `shortcuts.close`: the shortcuts dialog's title and close button.
+- `shortcuts.playPause`, `shortcuts.seekShort`, `shortcuts.seekLong`, `shortcuts.frameStep`, `shortcuts.chapter`, `shortcuts.seekPercent`, `shortcuts.seekEnds`, `shortcuts.volume`, `shortcuts.mute`, `shortcuts.speed`, `shortcuts.captions`, `shortcuts.fullscreen`, `shortcuts.pip`, `shortcuts.loop`, `shortcuts.download` and `shortcuts.help`: the rows of the shortcuts dialog.
+
 ## Accessibility
 
 The player is a labelled group. Each control has an accessible name that follows its state, like "Play" and "Pause", and its keyboard shortcut in `aria-keyshortcuts` and its tooltip. A live region announces changes made from the keyboard, like the volume, seek position and captions.
 
 ### Keyboard Interactions
 
-Shortcuts work while focus is inside the player.
+Shortcuts work while focus is inside the player. The chapter keys work when the media has chapters, with Option in place of Ctrl on macOS. Frame steps use the frame length measured with `requestVideoFrameCallback` while the video plays, and a thirtieth of a second until then or where the browser doesn't support it.
 
 <KeyboardShortcutsTable
   data={[
@@ -534,6 +568,16 @@ Shortcuts work while focus is inside the player.
     {
       keys: ["J", "L"],
       description: "Seeks 10 seconds backward or forward.",
+    },
+    {
+      keys: [",", "."],
+      description:
+        "Steps one frame backward or forward while paused.",
+    },
+    {
+      keys: ["Ctrl + ArrowLeft", "Ctrl + ArrowRight"],
+      description:
+        "Seeks to the previous or next chapter.",
     },
     {
       keys: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
@@ -574,6 +618,11 @@ Shortcuts work while focus is inside the player.
     {
       keys: ["D"],
       description: "Downloads the media, when the download button is present.",
+    },
+    {
+      keys: ["?"],
+      description:
+        "Opens and closes the shortcuts dialog, when MediaPlayerShortcuts is present.",
     },
   ]}
 />

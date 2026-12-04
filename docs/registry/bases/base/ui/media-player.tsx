@@ -9,6 +9,7 @@ import {
   Container,
   Controls,
   createPlayer,
+  Dialog,
   ErrorDialog,
   FullscreenButton,
   Gesture,
@@ -28,8 +29,10 @@ import {
   useCaptionsOptions,
   useContainer,
   useHotkey,
+  useHotkeyShortcut,
   usePlaybackRateOptions,
   useQualityOptions,
+  useTranslator,
   VolumeIndicator,
   VolumeSlider,
 } from "@videojs/react";
@@ -57,6 +60,10 @@ const ROOT_NAME = "MediaPlayer";
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const SEEK_STEP_SHORT = 5;
 const SEEK_STEP_LONG = 10;
+const DEFAULT_FRAME_DURATION = 1 / 30;
+const FRAME_SAMPLES = 8;
+const CHAPTER_START_TOLERANCE = 0.1;
+const CHAPTER_RESTART_TIME = 1;
 const FLOATING_MENU_SIDE_OFFSET = 10;
 const TIME_UPDATE_STEPS = 1000;
 
@@ -438,6 +445,9 @@ function isPositiveNumber(value: unknown): value is number {
 }
 
 function MediaPlayerHotkeys({ disabled }: { disabled: boolean }) {
+  useFrameStep(disabled);
+  useChapterJump(disabled);
+
   return (
     <>
       <Hotkey disabled={disabled} keys="Space" action="togglePaused" />
@@ -488,6 +498,185 @@ function MediaPlayerHotkeys({ disabled }: { disabled: boolean }) {
       <Hotkey disabled={disabled} keys=">" action="speedUp" />
       <Hotkey disabled={disabled} keys="<" action="speedDown" />
     </>
+  );
+}
+
+interface FrameClock {
+  frameDuration: number | null;
+  mediaTime: number | null;
+  video: HTMLVideoElement | null;
+}
+
+function useFrameStep(disabled: boolean) {
+  const store = useMediaPlayer();
+  const media = useMedia();
+  const container = useContainer();
+  const clockRef = React.useRef<FrameClock>({
+    frameDuration: null,
+    mediaTime: null,
+    video: null,
+  });
+
+  React.useEffect(() => {
+    const video = media ? (container?.querySelector("video") ?? null) : null;
+    const clock: FrameClock = {
+      frameDuration: null,
+      mediaTime: null,
+      video,
+    };
+    clockRef.current = clock;
+    if (!video || typeof video.requestVideoFrameCallback !== "function") return;
+
+    const controller = new AbortController();
+    let handle: number | null = null;
+    let previous: VideoFrameCallbackMetadata | null = null;
+    let samples = 0;
+
+    function onFrame(_now: number, frame: VideoFrameCallbackMetadata) {
+      handle = null;
+      clock.mediaTime = frame.mediaTime;
+      if (!video || video.paused) return;
+
+      // Above 1x the display drops frames, so presented frames undercount decoded ones.
+      if (
+        video.playbackRate <= 1 &&
+        previous &&
+        frame.presentedFrames > previous.presentedFrames &&
+        frame.mediaTime > previous.mediaTime
+      ) {
+        const frameDuration =
+          (frame.mediaTime - previous.mediaTime) /
+          (frame.presentedFrames - previous.presentedFrames);
+        clock.frameDuration = Math.min(
+          clock.frameDuration ?? frameDuration,
+          frameDuration,
+        );
+        samples++;
+      }
+      previous = frame;
+      if (samples < FRAME_SAMPLES) watch();
+    }
+
+    function watch() {
+      if (video && handle === null) {
+        handle = video.requestVideoFrameCallback(onFrame);
+      }
+    }
+
+    function onSourceChange() {
+      clock.frameDuration = null;
+      clock.mediaTime = null;
+      samples = 0;
+    }
+
+    function onDiscontinuity() {
+      previous = null;
+      watch();
+    }
+
+    watch();
+    const options = { signal: controller.signal };
+    video.addEventListener("loadstart", onSourceChange, options);
+    video.addEventListener("play", onDiscontinuity, options);
+    video.addEventListener("seeking", onDiscontinuity, options);
+
+    return () => {
+      controller.abort();
+      if (handle !== null) video.cancelVideoFrameCallback(handle);
+    };
+  }, [container, media]);
+
+  function onFrameStep(direction: number) {
+    const { paused, duration } = store.state;
+    if (!paused || !store.target) return;
+
+    const clock = clockRef.current;
+    const frameDuration = clock.frameDuration ?? DEFAULT_FRAME_DURATION;
+    const currentTime = clock.video?.currentTime ?? store.state.currentTime;
+    const mediaTime = clock.mediaTime;
+    // Seeking to the middle of a frame keeps float error from landing on the frame before.
+    const time =
+      mediaTime !== null && Math.abs(currentTime - mediaTime) < frameDuration
+        ? mediaTime + frameDuration * (direction > 0 ? 1.5 : -0.5)
+        : currentTime + frameDuration * direction;
+
+    clock.mediaTime = null;
+    void store.seek(Math.min(Math.max(time, 0), duration));
+  }
+
+  useHotkey({
+    keys: ",",
+    action: "frameStep",
+    value: -1,
+    disabled,
+    onActivate: () => onFrameStep(-1),
+  });
+  useHotkey({
+    keys: ".",
+    action: "frameStep",
+    value: 1,
+    disabled,
+    onActivate: () => onFrameStep(1),
+  });
+}
+
+function useChapterJump(disabled: boolean) {
+  const store = useMediaPlayer();
+  const media = useMedia();
+  const hasChapters = useMediaPlayer((state) => state.chaptersCues.length > 1);
+  const modifier = useIsMac() ? "Alt" : "Ctrl";
+
+  function onChapterJump(direction: number) {
+    const { chaptersCues } = store.state;
+    const currentTime =
+      media && "currentTime" in media && typeof media.currentTime === "number"
+        ? media.currentTime
+        : store.state.currentTime;
+    const cues =
+      direction > 0
+        ? chaptersCues.filter(
+            (cue) => cue.startTime > currentTime + CHAPTER_START_TOLERANCE,
+          )
+        : chaptersCues.filter(
+            (cue) => cue.startTime < currentTime - CHAPTER_RESTART_TIME,
+          );
+    const cue = direction > 0 ? cues[0] : cues[cues.length - 1];
+    if (cue) void store.seek(cue.startTime);
+  }
+
+  useHotkey({
+    keys: `${modifier}+ArrowLeft`,
+    action: "seekChapter",
+    value: -1,
+    disabled: disabled || !hasChapters,
+    onActivate: () => onChapterJump(-1),
+  });
+  useHotkey({
+    keys: `${modifier}+ArrowRight`,
+    action: "seekChapter",
+    value: 1,
+    disabled: disabled || !hasChapters,
+    onActivate: () => onChapterJump(1),
+  });
+}
+
+function subscribeToPlatform() {
+  return () => {};
+}
+
+function getIsMac() {
+  return /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+}
+
+function getIsMacOnServer() {
+  return false;
+}
+
+function useIsMac() {
+  return React.useSyncExternalStore(
+    subscribeToPlatform,
+    getIsMac,
+    getIsMacOnServer,
   );
 }
 
@@ -1165,6 +1354,9 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   const playbackRate = usePlaybackRateOptions();
   const quality = useQualityOptions();
   const captions = useCaptionsOptions();
+  const settingsLabel = useTranslator()("menu.settings", {
+    default: "Settings",
+  });
 
   return (
     <DropdownMenu
@@ -1173,14 +1365,14 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
       defaultOpen={defaultOpen}
       onOpenChange={menu.onOpenChange}
     >
-      <MediaPlayerTooltip tooltip="Settings">
+      <MediaPlayerTooltip tooltip={settingsLabel}>
         <DropdownMenuTrigger
           onPointerUp={menu.onPointerUp}
           nativeButton
           render={
             <Button
               type="button"
-              aria-label="Settings"
+              aria-label={settingsLabel}
               data-slot="media-player-settings"
               disabled={disabled || context.disabled}
               {...triggerProps}
@@ -1257,6 +1449,7 @@ function MediaPlayerLoop(props: ButtonProps) {
 
   const context = useMediaPlayerContext("MediaPlayerLoop");
   const media = useMedia();
+  const loopLabel = useTranslator()("buttons.loop", { default: "Loop" });
   const [isLooping, setIsLooping] = React.useState(false);
 
   function onLoopToggle() {
@@ -1266,16 +1459,17 @@ function MediaPlayerLoop(props: ButtonProps) {
 
   useHotkey({
     keys: "r",
+    action: "toggleLoop",
     disabled: context.disabled || !media,
     onActivate: onLoopToggle,
   });
 
   return (
-    <MediaPlayerTooltip tooltip="Loop" shortcut="R">
+    <MediaPlayerTooltip tooltip={loopLabel} shortcut="R">
       <Button
         render={render}
         type="button"
-        aria-label="Loop"
+        aria-label={loopLabel}
         aria-pressed={isLooping}
         aria-keyshortcuts="r"
         data-slot="media-player-loop"
@@ -1426,6 +1620,9 @@ function MediaPlayerDownload(props: ButtonProps) {
   const context = useMediaPlayerContext("MediaPlayerDownload");
   const currentSrc = useMediaPlayer((state) => state.currentSrc);
   const isDisabled = context.disabled || !currentSrc;
+  const downloadLabel = useTranslator()("buttons.download", {
+    default: "Download",
+  });
 
   function onDownload() {
     const link = document.createElement("a");
@@ -1434,14 +1631,19 @@ function MediaPlayerDownload(props: ButtonProps) {
     link.click();
   }
 
-  useHotkey({ keys: "d", disabled: isDisabled, onActivate: onDownload });
+  useHotkey({
+    keys: "d",
+    action: "download",
+    disabled: isDisabled,
+    onActivate: onDownload,
+  });
 
   return (
-    <MediaPlayerTooltip tooltip="Download" shortcut="D">
+    <MediaPlayerTooltip tooltip={downloadLabel} shortcut="D">
       <Button
         render={render}
         type="button"
-        aria-label="Download"
+        aria-label={downloadLabel}
         aria-keyshortcuts="d"
         data-slot="media-player-download"
         disabled={isDisabled}
@@ -1465,6 +1667,251 @@ function MediaPlayerDownload(props: ButtonProps) {
         )}
       </Button>
     </MediaPlayerTooltip>
+  );
+}
+
+interface ShortcutItem {
+  action: string;
+  value?: number;
+  keys: string[];
+  labelKey: string;
+  label: string;
+}
+
+const SHORTCUT_ITEMS: ShortcutItem[] = [
+  {
+    action: "togglePaused",
+    keys: ["Space", "K"],
+    labelKey: "shortcuts.playPause",
+    label: "Play or pause",
+  },
+  {
+    action: "seekStep",
+    value: SEEK_STEP_SHORT,
+    keys: ["←", "→"],
+    labelKey: "shortcuts.seekShort",
+    label: `Seek ${SEEK_STEP_SHORT} seconds`,
+  },
+  {
+    action: "seekStep",
+    value: SEEK_STEP_LONG,
+    keys: ["J", "L"],
+    labelKey: "shortcuts.seekLong",
+    label: `Seek ${SEEK_STEP_LONG} seconds`,
+  },
+  {
+    action: "frameStep",
+    keys: [",", "."],
+    labelKey: "shortcuts.frameStep",
+    label: "Step one frame while paused",
+  },
+  {
+    action: "seekChapter",
+    keys: ["←", "→"],
+    labelKey: "shortcuts.chapter",
+    label: "Previous or next chapter",
+  },
+  {
+    action: "seekToPercent",
+    keys: ["0–9"],
+    labelKey: "shortcuts.seekPercent",
+    label: "Seek to 0% to 90%",
+  },
+  {
+    action: "seekToPercent",
+    value: 0,
+    keys: ["Home", "End"],
+    labelKey: "shortcuts.seekEnds",
+    label: "Seek to the start or end",
+  },
+  {
+    action: "volumeStep",
+    keys: ["↑", "↓"],
+    labelKey: "shortcuts.volume",
+    label: "Volume up or down",
+  },
+  {
+    action: "toggleMuted",
+    keys: ["M"],
+    labelKey: "shortcuts.mute",
+    label: "Mute",
+  },
+  {
+    action: "speedUp",
+    keys: ["<", ">"],
+    labelKey: "shortcuts.speed",
+    label: "Slower or faster",
+  },
+  {
+    action: "toggleSubtitles",
+    keys: ["C"],
+    labelKey: "shortcuts.captions",
+    label: "Captions",
+  },
+  {
+    action: "toggleFullscreen",
+    keys: ["F"],
+    labelKey: "shortcuts.fullscreen",
+    label: "Fullscreen",
+  },
+  {
+    action: "togglePictureInPicture",
+    keys: ["P"],
+    labelKey: "shortcuts.pip",
+    label: "Picture in picture",
+  },
+  {
+    action: "toggleLoop",
+    keys: ["R"],
+    labelKey: "shortcuts.loop",
+    label: "Loop",
+  },
+  {
+    action: "download",
+    keys: ["D"],
+    labelKey: "shortcuts.download",
+    label: "Download",
+  },
+  {
+    action: "toggleShortcuts",
+    keys: ["?"],
+    labelKey: "shortcuts.help",
+    label: "Keyboard shortcuts",
+  },
+];
+
+interface MediaPlayerShortcutsProps extends React.ComponentProps<"div"> {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
+  const {
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    onKeyDown,
+    className,
+    ...shortcutsProps
+  } = props;
+
+  const context = useMediaPlayerContext("MediaPlayerShortcuts");
+  const t = useTranslator();
+  const isMac = useIsMac();
+  const title = t("shortcuts.title", { default: "Keyboard shortcuts" });
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
+  const open = openProp ?? uncontrolledOpen;
+
+  function setOpen(nextOpen: boolean) {
+    if (nextOpen === open) return;
+    onOpenChange?.(nextOpen);
+    if (openProp === undefined) setUncontrolledOpen(nextOpen);
+  }
+
+  useHotkey({
+    keys: "?",
+    action: "toggleShortcuts",
+    disabled: context.disabled,
+    onActivate: () => setOpen(!open),
+  });
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Popup
+        data-slot="media-player-shortcuts"
+        className={cn(
+          "cn-media-player-shortcuts @container/media-player-shortcuts",
+          className,
+        )}
+        {...shortcutsProps}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented) return;
+          if (event.key === "Tab") {
+            event.preventDefault();
+            focusNext(event.currentTarget, event.shiftKey ? -1 : 1);
+          } else if (event.key === "?") {
+            // Player hotkeys are locked while the dialog is open.
+            event.preventDefault();
+            setOpen(false);
+          }
+        }}
+      >
+        <div className={cn("cn-media-player-shortcuts-header")}>
+          <Dialog.Title className={cn("cn-media-player-shortcuts-title")}>
+            {title}
+          </Dialog.Title>
+          <Dialog.Close
+            aria-label={t("shortcuts.close", { default: "Close" })}
+            render={<Button type="button" variant="ghost" size="icon-sm" />}
+          >
+            <IconPlaceholder
+              lucide="XIcon"
+              tabler="IconX"
+              hugeicons="Cancel01Icon"
+              phosphor="XIcon"
+              remixicon="RiCloseLine"
+            />
+          </Dialog.Close>
+        </div>
+        <dl
+          tabIndex={0}
+          aria-label={title}
+          className={cn("cn-media-player-shortcuts-list")}
+        >
+          {SHORTCUT_ITEMS.map((item) => (
+            <MediaPlayerShortcutsItem
+              key={`${item.action}${item.value ?? ""}`}
+              action={item.action}
+              value={item.value}
+              label={t(item.labelKey, { default: item.label })}
+              keys={
+                item.action === "seekChapter"
+                  ? item.keys.map((key) => `${isMac ? "⌥" : "Ctrl"} ${key}`)
+                  : item.keys
+              }
+            />
+          ))}
+        </dl>
+      </Dialog.Popup>
+    </Dialog.Root>
+  );
+}
+
+interface MediaPlayerShortcutsItemProps {
+  action: string;
+  value?: number;
+  label: string;
+  keys: string[];
+}
+
+function focusNext(container: HTMLElement, direction: number) {
+  const items = Array.from(
+    container.querySelectorAll<HTMLElement>("button, [tabindex='0']"),
+  );
+  const index = items.indexOf(document.activeElement as HTMLElement);
+  items.at((index + direction) % items.length)?.focus();
+}
+
+function MediaPlayerShortcutsItem(props: MediaPlayerShortcutsItemProps) {
+  const { action, value, label, keys } = props;
+
+  const shortcut = useHotkeyShortcut(action, value);
+
+  if (!shortcut.aria) return null;
+
+  return (
+    <div className={cn("cn-media-player-shortcuts-item")}>
+      <dt>{label}</dt>
+      <dd className={cn("cn-media-player-shortcuts-keys")}>
+        {keys.map((key) => (
+          <kbd key={key} className={cn("cn-media-player-shortcuts-key")}>
+            {key}
+          </kbd>
+        ))}
+      </dd>
+    </div>
   );
 }
 
@@ -1524,6 +1971,7 @@ export {
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
   MediaPlayerSettings,
+  MediaPlayerShortcuts,
   MediaPlayerTime,
   MediaPlayerTooltip,
   MediaPlayerVideo,
