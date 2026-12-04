@@ -47,14 +47,12 @@ npx shadcn@latest add @diceui/hitbox
 
 ## Layout
 
-Import the component and wrap it around any clickable element.
+Import the component and pass a clickable element to the `render` prop.
 
 ```tsx
 import { Hitbox } from "@/components/hitbox";
 
-<Hitbox>
-  <Button />
-</Hitbox>
+<Hitbox render={<Button />} />
 ```
 
 ## Examples
@@ -107,9 +105,7 @@ The hitbox provides three predefined sizes:
 You can also use custom CSS values for precise control:
 
 ```tsx
-<Hitbox size="18px">
-  <Checkbox />
-</Hitbox>
+<Hitbox size="18px" render={<Checkbox />} />
 ```
 
 ## Accessibility

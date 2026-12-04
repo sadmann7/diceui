@@ -8,7 +8,7 @@ type DynamicSize = Size | (string & {});
 const sizes: DynamicSize[] = ["default", "sm", "lg"];
 
 const hitboxVariants = cva(
-  "relative [--size-default:12px] [--size-lg:16px] [--size-sm:8px] after:absolute after:content-['']",
+  "relative [--size-default:12px] [--size-lg:16px] [--size-sm:8px] after:absolute after:inset-auto after:content-['']",
   {
     variants: {
       size: {
@@ -18,17 +18,15 @@ const hitboxVariants = cva(
         dynamic: "[--size:var(--size)]",
       },
       position: {
-        all: "after:[inset:calc(-1*var(--size))]",
-        top: "after:[top:calc(-1*var(--size))] after:[right:0] after:[left:0] after:[height:var(--size)]",
+        all: "after:inset-[calc(-1*var(--size))]",
+        top: "after:inset-x-0 after:top-[calc(-1*var(--size))] after:h-[var(--size)]",
         bottom:
-          "after:[right:0] after:[bottom:calc(-1*var(--size))] after:[left:0] after:[height:var(--size)]",
-        left: "after:[top:0] after:[bottom:0] after:[left:calc(-1*var(--size))] after:[width:var(--size)]",
+          "after:inset-x-0 after:bottom-[calc(-1*var(--size))] after:h-[var(--size)]",
+        left: "after:inset-y-0 after:left-[calc(-1*var(--size))] after:w-[var(--size)]",
         right:
-          "after:[top:0] after:[right:calc(-1*var(--size))] after:[bottom:0] after:[width:var(--size)]",
-        vertical:
-          "after:[top:calc(-1*var(--size))] after:[right:0] after:[bottom:calc(-1*var(--size))] after:[left:0]",
-        horizontal:
-          "after:[top:0] after:[right:calc(-1*var(--size))] after:[bottom:0] after:[left:calc(-1*var(--size))]",
+          "after:inset-y-0 after:right-[calc(-1*var(--size))] after:w-[var(--size)]",
+        vertical: "after:inset-x-0 after:inset-y-[calc(-1*var(--size))]",
+        horizontal: "after:inset-x-[calc(-1*var(--size))] after:inset-y-0",
       },
       radius: {
         none: "",

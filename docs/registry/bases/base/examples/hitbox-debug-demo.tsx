@@ -5,15 +5,11 @@ export default function HitboxDebugDemo() {
   return (
     <div className="flex items-center gap-8">
       <div className="flex flex-col items-center gap-4">
-        <Hitbox debug={false}>
-          <Checkbox />
-        </Hitbox>
+        <Hitbox debug={false} render={<Checkbox />} />
         <p className="text-sm text-muted-foreground">debug=false</p>
       </div>
       <div className="flex flex-col items-center gap-4">
-        <Hitbox debug>
-          <Checkbox />
-        </Hitbox>
+        <Hitbox debug render={<Checkbox />} />
         <p className="text-sm text-muted-foreground">debug=true</p>
       </div>
     </div>
