@@ -1,5 +1,6 @@
 import type { InferPageType } from "fumadocs-core/source";
 
+import { getInstallCommand } from "@/lib/install-command";
 import { GITHUB_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { source } from "@/lib/source";
 
@@ -117,11 +118,6 @@ function getSlug(page: Page) {
 
 function getMarkdownUrl(page: Page) {
   return `${SITE_URL}${page.url}.md`;
-}
-
-export function getInstallCommand(markdown: string) {
-  const match = markdown.match(/npx shadcn@latest add "?(@diceui\/[\w-]+)"?/);
-  return match ? `npx shadcn@latest add ${match[1]}` : null;
 }
 
 async function getItem(page: Page) {

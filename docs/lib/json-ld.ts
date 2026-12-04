@@ -2,7 +2,7 @@ import type { InferPageType } from "fumadocs-core/source";
 
 import type { source } from "@/lib/source";
 
-import { getInstallCommand } from "@/lib/llms";
+import { getInstallCommand } from "@/lib/install-command";
 import { GITHUB_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const ORGANIZATION_ID = `${SITE_URL}/#organization`;
