@@ -97,7 +97,7 @@ export default function MediaPlayerPlaylistDemo() {
           </div>
         </div>
         <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
-        <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
+        <MediaPlayerControls className="relative flex w-full flex-col gap-1 sm:gap-2.5">
           <MediaPlayerSeek />
           <div className="flex w-full items-center justify-center gap-2">
             <MediaPlayerTooltip tooltip="Previous track" shortcut="B">

@@ -19,7 +19,7 @@ export default function MediaPlayerAudioDemo() {
     <div className="w-full">
       <MediaPlayer label="Carefree by Kevin MacLeod" className="h-20">
         <MediaPlayerAudio src={AUDIO_SRC} className="sr-only" />
-        <MediaPlayerControls className="flex-col items-start gap-2.5">
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerSeek showTime />
           <div className="flex w-full items-center justify-center gap-2">
             <MediaPlayerSeekBackward />
