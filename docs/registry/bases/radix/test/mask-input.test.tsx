@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { MaskInput as BaseMaskInput } from "@/registry/bases/base/ui/mask-input";
@@ -2317,6 +2318,375 @@ describe("MaskInput", () => {
       expect(onChange).toHaveBeenCalledTimes(4);
       expect(onChange).toHaveLastReturnedWith("(123) 4");
       expect(onValueChange).toHaveBeenLastCalledWith("(123) 4", "1234");
+    },
+  );
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])(
+    "Consumer onChange on direct value edits (%s)",
+    (_baseName, MaskInputComponent) => {
+      test("calls onChange on overwrite, backspace, delete, and paste", async () => {
+        const user = userEvent.setup();
+        const events: {
+          type: string;
+          value: string;
+          currentTargetValue: string;
+          defaultPrevented: boolean;
+        }[] = [];
+        const onChange = vi.fn((event: React.ChangeEvent<HTMLInputElement>) => {
+          events.push({
+            type: event.type,
+            value: event.target.value,
+            currentTargetValue: event.currentTarget.value,
+            defaultPrevented: event.defaultPrevented,
+          });
+        });
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(input);
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("9");
+        expect(input).toHaveValue("(923) 456-7890");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(923) 456-7890",
+          currentTargetValue: "(923) 456-7890",
+          defaultPrevented: false,
+        });
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("(923) 456-789");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(923) 456-789",
+          currentTargetValue: "(923) 456-789",
+          defaultPrevented: false,
+        });
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("(234) 567-89");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(234) 567-89",
+          currentTargetValue: "(234) 567-89",
+          defaultPrevented: false,
+        });
+
+        input.setSelectionRange(0, input.value.length);
+        await user.paste("5550001234");
+        expect(input).toHaveValue("(555) 000-1234");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(555) 000-1234",
+          currentTargetValue: "(555) 000-1234",
+          defaultPrevented: false,
+        });
+      });
+
+      test("calls onChange on virtual keyboard overwrite", () => {
+        const onChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        fireEvent.focus(input);
+        input.setSelectionRange(1, 1);
+
+        fireEvent.keyDown(input, { key: "Unidentified" });
+        fireEvent.keyPress(input, { key: "9", charCode: 57, which: 57 });
+
+        expect(input).toHaveValue("(923) 456-7890");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("(923) 456-7890");
+      });
+
+      test("calls onChange when removing a trailing slash with backspace or delete", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+
+        render(
+          <MaskInputComponent
+            mask="date"
+            onChange={onChange}
+            data-testid="date-input"
+          />,
+        );
+
+        const input = screen.getByTestId("date-input") as HTMLInputElement;
+        await user.type(input, "1/");
+        expect(input).toHaveValue("01/");
+
+        onChange.mockClear();
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("01");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("01");
+
+        await user.type(input, "/");
+        expect(input).toHaveValue("01/");
+
+        onChange.mockClear();
+        input.setSelectionRange(2, 2);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("01");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("01");
+      });
+
+      test("calls onChange and persists state when pasting currency or percentage", async () => {
+        const user = userEvent.setup();
+        const onCurrencyChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+        const onCurrencyValueChange = vi.fn();
+        const onPercentChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+        const onPercentValueChange = vi.fn();
+
+        render(
+          <>
+            <MaskInputComponent
+              mask="currency"
+              onChange={onCurrencyChange}
+              onValueChange={onCurrencyValueChange}
+              data-testid="currency-input"
+            />
+            <MaskInputComponent
+              mask="percentage"
+              onChange={onPercentChange}
+              onValueChange={onPercentValueChange}
+              data-testid="percentage-input"
+            />
+          </>,
+        );
+
+        const currencyInput = screen.getByTestId(
+          "currency-input",
+        ) as HTMLInputElement;
+        await user.click(currencyInput);
+        await user.paste("1234.56");
+        expect(currencyInput).toHaveValue("$1,234.56");
+        expect(onCurrencyChange).toHaveBeenCalledTimes(1);
+        expect(onCurrencyChange).toHaveLastReturnedWith("$1,234.56");
+        expect(onCurrencyValueChange).toHaveBeenLastCalledWith(
+          "$1,234.56",
+          "1234.56",
+        );
+
+        await user.tab();
+        expect(currencyInput).toHaveValue("$1,234.56");
+
+        const percentInput = screen.getByTestId(
+          "percentage-input",
+        ) as HTMLInputElement;
+        await user.click(percentInput);
+        await user.paste("25.5");
+        expect(percentInput).toHaveValue("25.5%");
+        expect(onPercentChange).toHaveBeenCalledTimes(1);
+        expect(onPercentChange).toHaveLastReturnedWith("25.5%");
+        expect(onPercentValueChange).toHaveBeenLastCalledWith("25.5%", "25.5");
+
+        await user.tab();
+        expect(percentInput).toHaveValue("25.5%");
+      });
+
+      test("calls onChange when IME composition commits a masked value", () => {
+        const onChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+
+        fireEvent.compositionStart(input);
+        fireEvent.change(input, { target: { value: "1234" } });
+        onChange.mockClear();
+
+        fireEvent.compositionEnd(input);
+        expect(input).toHaveValue("(123) 4");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("(123) 4");
+      });
+
+      test("does not mutate or call onChange on read-only direct edits", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            readOnly
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(input);
+        input.setSelectionRange(5, 5);
+
+        await user.keyboard("{Backspace}{Delete}");
+        await user.paste("9999999999");
+
+        expect(input).toHaveValue("(123) 456-7890");
+        expect(onChange).not.toHaveBeenCalled();
+      });
+
+      test("updates a controlled input wired only through onChange", async () => {
+        const user = userEvent.setup();
+
+        function ControlledViaOnChange() {
+          const [value, setValue] = React.useState("(123) 456-7890");
+          return (
+            <>
+              <MaskInputComponent
+                mask="phone"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                data-testid="mask-input"
+              />
+              <output data-testid="controlled-value">{value}</output>
+            </>
+          );
+        }
+
+        render(<ControlledViaOnChange />);
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        const controlledValue = screen.getByTestId("controlled-value");
+
+        await user.click(input);
+        input.setSelectionRange(1, 1);
+        await user.keyboard("9");
+        expect(input).toHaveValue("(923) 456-7890");
+        expect(controlledValue).toHaveTextContent("(923) 456-7890");
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("(923) 456-789");
+        expect(controlledValue).toHaveTextContent("(923) 456-789");
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("(234) 567-89");
+        expect(controlledValue).toHaveTextContent("(234) 567-89");
+
+        input.setSelectionRange(0, input.value.length);
+        await user.paste("8005550199");
+        expect(input).toHaveValue("(800) 555-0199");
+        expect(controlledValue).toHaveTextContent("(800) 555-0199");
+      });
+
+      test("keeps react-hook-form register in sync across overwrite, backspace, delete, and paste", async () => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn();
+
+        function RegisteredForm() {
+          const { register, handleSubmit, control } = useForm({
+            defaultValues: { phone: "", amount: "" },
+          });
+          const watchedPhone = useWatch({ control, name: "phone" });
+          const watchedAmount = useWatch({ control, name: "amount" });
+
+          return (
+            <form onSubmit={handleSubmit((values) => onSubmit(values))}>
+              <MaskInputComponent
+                mask="phone"
+                data-testid="rhf-phone"
+                {...register("phone")}
+              />
+              <MaskInputComponent
+                mask="currency"
+                data-testid="rhf-amount"
+                {...register("amount")}
+              />
+              <output data-testid="watched-phone">{watchedPhone}</output>
+              <output data-testid="watched-amount">{watchedAmount}</output>
+              <button type="submit">Submit</button>
+            </form>
+          );
+        }
+
+        render(<RegisteredForm />);
+
+        const phoneInput = screen.getByTestId("rhf-phone") as HTMLInputElement;
+        const amountInput = screen.getByTestId(
+          "rhf-amount",
+        ) as HTMLInputElement;
+        const watchedPhone = screen.getByTestId("watched-phone");
+        const watchedAmount = screen.getByTestId("watched-amount");
+
+        await user.type(phoneInput, "1234567890");
+        expect(phoneInput).toHaveValue("(123) 456-7890");
+        expect(watchedPhone).toHaveTextContent("(123) 456-7890");
+
+        phoneInput.setSelectionRange(1, 1);
+        await user.keyboard("98");
+        expect(phoneInput).toHaveValue("(983) 456-7890");
+        expect(watchedPhone).toHaveTextContent("(983) 456-7890");
+
+        phoneInput.setSelectionRange(
+          phoneInput.value.length,
+          phoneInput.value.length,
+        );
+        await user.keyboard("{Backspace}");
+        expect(phoneInput).toHaveValue("(983) 456-789");
+        expect(watchedPhone).toHaveTextContent("(983) 456-789");
+
+        phoneInput.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(phoneInput).toHaveValue("(834) 567-89");
+        expect(watchedPhone).toHaveTextContent("(834) 567-89");
+
+        phoneInput.setSelectionRange(0, phoneInput.value.length);
+        await user.paste("5551234567");
+        expect(phoneInput).toHaveValue("(555) 123-4567");
+        expect(watchedPhone).toHaveTextContent("(555) 123-4567");
+
+        await user.click(amountInput);
+        await user.paste("1234.56");
+        expect(amountInput).toHaveValue("$1,234.56");
+        expect(watchedAmount).toHaveTextContent("$1,234.56");
+
+        await user.click(screen.getByRole("button", { name: "Submit" }));
+        expect(onSubmit).toHaveBeenCalledWith({
+          phone: "(555) 123-4567",
+          amount: "$1,234.56",
+        });
+      });
     },
   );
 });
