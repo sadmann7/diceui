@@ -34,28 +34,29 @@ interface Track {
   cover: string;
 }
 
-const AUDIO_BASE_URL = "https://assets.diceui.com/media-player";
+const AUDIO_BASE_URL =
+  "https://incompetech.com/music/royalty-free/mp3-royaltyfree";
 
 const tracks: Track[] = [
   {
     id: "carefree",
     title: "Carefree",
     artist: "Kevin MacLeod",
-    src: `${AUDIO_BASE_URL}/carefree.mp3`,
+    src: `${AUDIO_BASE_URL}/Carefree.mp3`,
     cover: "from-amber-300 via-orange-400 to-rose-500",
   },
   {
     id: "lobby-time",
     title: "Lobby Time",
     artist: "Kevin MacLeod",
-    src: `${AUDIO_BASE_URL}/lobby-time.mp3`,
+    src: `${AUDIO_BASE_URL}/Lobby%20Time.mp3`,
     cover: "from-emerald-300 via-teal-500 to-cyan-700",
   },
   {
     id: "easy-lemon",
     title: "Easy Lemon",
     artist: "Kevin MacLeod",
-    src: `${AUDIO_BASE_URL}/easy-lemon.mp3`,
+    src: `${AUDIO_BASE_URL}/Easy%20Lemon.mp3`,
     cover: "from-yellow-200 via-lime-300 to-green-500",
   },
 ];
@@ -71,7 +72,7 @@ export default function MediaPlayerPlaylistDemo() {
   }
 
   return (
-    <figure className="flex w-full max-w-2xl flex-col gap-2">
+    <div className="w-full max-w-2xl">
       <MediaPlayer
         label="Playlist player"
         className="w-full overflow-hidden border bg-background shadow-lg"
@@ -96,7 +97,7 @@ export default function MediaPlayerPlaylistDemo() {
           </div>
         </div>
         <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
-        <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
+        <MediaPlayerControls className="relative flex w-full flex-col gap-1 sm:gap-2.5">
           <MediaPlayerSeek />
           <div className="flex w-full items-center justify-center gap-2">
             <MediaPlayerTooltip tooltip="Previous track" shortcut="B">
@@ -123,32 +124,11 @@ export default function MediaPlayerPlaylistDemo() {
               </Button>
             </MediaPlayerTooltip>
             <MediaPlayerTime />
-            <MediaPlayerVolume className="ml-auto" />
+            <MediaPlayerVolume className="@max-sm/media-player-controls:hidden" />
           </div>
         </MediaPlayerControls>
       </MediaPlayer>
-      <figcaption className="text-xs text-muted-foreground">
-        {tracks.map((track) => (
-          <span key={track.id} className="block">
-            &quot;{track.title}&quot; Kevin MacLeod (
-            <a
-              href="https://incompetech.com"
-              className="underline underline-offset-4"
-            >
-              incompetech.com
-            </a>
-            ), licensed under Creative Commons:{" "}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              className="underline underline-offset-4"
-            >
-              By Attribution 4.0
-            </a>
-            .
-          </span>
-        ))}
-      </figcaption>
-    </figure>
+    </div>
   );
 }
 
