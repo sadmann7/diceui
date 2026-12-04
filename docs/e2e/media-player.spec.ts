@@ -117,27 +117,51 @@ async function getDemo(page: Page, heading: string | null) {
   return player;
 }
 
-async function settleMedia(player: Locator) {
-  await player.evaluate(async (element) => {
-    const media = element.querySelector("video, audio");
-    if (!(media instanceof HTMLMediaElement) || media.error) return;
-    media.preload = "auto";
-    const deadline = Date.now() + 10_000;
-    while (
-      Date.now() < deadline &&
-      !media.error &&
-      (media.readyState < 2 || !Number.isFinite(media.duration))
-    ) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
+async function settleMedia(player: Locator, isRequired = true) {
+  await expect(async () => {
+    const isSettled = await player.evaluate(async (element) => {
+      const media = element.querySelector("video, audio");
+      if (!(media instanceof HTMLMediaElement) || media.error) return true;
+      media.preload = "auto";
+      const deadline = Date.now() + 5_000;
+      while (
+        Date.now() < deadline &&
+        !media.error &&
+        (media.readyState < 2 || !Number.isFinite(media.duration))
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      if (media.error) return true;
+      if (!Number.isFinite(media.duration)) return null;
+      media.pause();
+      const slider = element.querySelector(
+        "[data-slot=media-player-seek][aria-valuenow], [data-slot=media-player-seek] [aria-valuenow]",
+      );
+      const getShownTime = () =>
+        slider ? Number(slider.getAttribute("aria-valuenow")) : 1;
+      const seek = async (time: number) => {
+        const seeked = new Promise((resolve) =>
+          media.addEventListener("seeked", resolve, { once: true }),
+        );
+        media.currentTime = time;
+        await seeked;
+      };
+      if (media.currentTime === 1 && getShownTime() !== 1) await seek(0);
+      if (media.currentTime !== 1) await seek(1);
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      return (
+        media.paused &&
+        media.currentTime === 1 &&
+        getShownTime() === 1 &&
+        media.readyState >= 2
+      );
+    });
+    if (isSettled === null) {
+      expect(isRequired).toBe(false);
+      return;
     }
-    media.pause();
-    if (media.error || !Number.isFinite(media.duration)) return;
-    const seeked = new Promise((resolve) =>
-      media.addEventListener("seeked", resolve, { once: true }),
-    );
-    media.currentTime = 1;
-    await seeked;
-  });
+    expect(isSettled).toBe(true);
+  }).toPass({ timeout: 30_000 });
 }
 
 function getFrame(player: Locator) {
@@ -205,7 +229,7 @@ for (const base of ["radix", "base"]) {
 
           for (const demo of DEMOS) {
             const player = await getDemo(page, demo.heading);
-            await settleMedia(player);
+            await settleMedia(player, !UNSTUBBED_DEMOS.includes(demo.name));
             await page.mouse.move(0, 0);
             await page.evaluate(() => {
               if (document.activeElement instanceof HTMLElement)
@@ -228,6 +252,13 @@ for (const base of ["radix", "base"]) {
           await expect(
             page.locator("[data-slot=media-player-tooltip][data-open]"),
           ).toBeVisible();
+          await expect
+            .poll(() =>
+              player.evaluate(
+                (element) => element.querySelector("video")?.currentTime,
+              ),
+            )
+            .toBe(1);
           await expect(getFrame(player)).toHaveScreenshot(
             `${variant}-tooltip.png`,
           );
@@ -264,9 +295,12 @@ for (const base of ["radix", "base"]) {
             seekBox.y + seekBox.height / 2,
           );
           await expect(seek).toHaveAttribute("data-pointing", "");
-          await expect(
-            seek.locator("img").filter({ visible: true }),
-          ).toHaveJSProperty("complete", true);
+          const thumbnail = seek.locator("img").filter({ visible: true });
+          if (width > 500) {
+            await expect(thumbnail).toHaveJSProperty("complete", true);
+          } else {
+            await expect(thumbnail).toHaveCount(0);
+          }
           await expectRegion(
             page,
             [getFrame(settings)],

@@ -18,6 +18,7 @@ export default defineConfig({
       caret: "hide",
       scale: "css",
       maxDiffPixelRatio: 0.001,
+      threshold: 0.1,
     },
   },
   use: {
