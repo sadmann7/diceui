@@ -1103,7 +1103,7 @@
   }
 
   .cn-media-player-seek-thumbnail {
-    @apply max-h-[calc(56.25cqw-8.5rem)] max-w-[min(--spacing(72),50cqw)] overflow-hidden data-hidden:hidden @max-sm/media-player-controls:hidden;
+    @apply max-h-[calc(56.25cqw-8.5rem)] max-w-[min(--spacing(72),50cqw)] overflow-hidden -mb-1 data-hidden:hidden @max-sm/media-player-controls:hidden;
   }
 
   .cn-media-player-seek-thumbnail-image {
@@ -1111,11 +1111,11 @@
   }
 
   .cn-media-player-seek-chapter-title {
-    @apply line-clamp-2 max-w-48 px-2 text-center text-[0.625rem] text-balance empty:hidden;
+    @apply line-clamp-2 max-w-48 px-2 -mb-1 pt-1 text-center text-[0.625rem] text-balance empty:hidden;
   }
 
   .cn-media-player-seek-time {
-    @apply px-2 pb-1 text-center text-[0.625rem] whitespace-nowrap tabular-nums first:pt-1;
+    @apply px-2 pt-1 pb-1 text-center text-[0.625rem] whitespace-nowrap tabular-nums;
   }
 
   .cn-media-player-time {
