@@ -1035,7 +1035,7 @@
   }
 
   .cn-media-player-shortcuts {
-    @apply absolute inset-0 z-50 flex flex-col gap-2 overflow-y-auto bg-black/85 p-4 text-white outline-none backdrop-blur-sm sm:p-4;
+    @apply absolute inset-0 z-60 flex flex-col gap-2 overflow-y-auto bg-black/85 p-4 text-white outline-none backdrop-blur-sm sm:p-4;
   }
 
   .cn-media-player-shortcuts-header {
