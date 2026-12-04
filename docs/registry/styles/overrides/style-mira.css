@@ -1,0 +1,5 @@
+.style-mira {
+  .cn-key-value-value-input {
+    @apply block content-center field-sizing-content min-h-7 resize-none py-0.5 [--key-value-py:--spacing(0.5)];
+  }
+}
