@@ -13,6 +13,7 @@ import {
   Hotkey,
   isMediaSeekCapable,
   type MediaResolution,
+  type MediaTextTrack,
   MuteButton,
   PiPButton,
   PlayButton,
@@ -200,12 +201,14 @@ interface MediaPlayerProps extends React.ComponentProps<typeof Container> {
   showTooltip?: boolean;
   tooltipDelayDuration?: number;
   tooltipSideOffset?: number;
+  storageKey?: string;
 }
 
 function MediaPlayer(props: MediaPlayerProps) {
   const {
     label,
     dir: dirProp,
+    storageKey,
     speeds = SPEEDS,
     autoHide = false,
     disabled = false,
@@ -237,11 +240,196 @@ function MediaPlayer(props: MediaPlayerProps) {
             {children}
           </Tooltip.Provider>
           <MediaPlayerHotkeys disabled={disabled} />
+          {storageKey && <MediaPlayerStorage storageKey={storageKey} />}
           <StatusAnnouncer className="sr-only" />
         </Container>
       </MediaPlayerContext.Provider>
     </Player>
   );
+}
+
+interface StoredCaptions {
+  language: string;
+  label: string;
+}
+
+interface StoredPreferences {
+  volume?: number;
+  muted?: boolean;
+  playbackRate?: number;
+  captions?: StoredCaptions | null;
+  time?: { src: string; value: number };
+}
+
+function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
+  const store = useMediaPlayer();
+  const media = useMedia();
+
+  React.useEffect(() => {
+    const saved = readPreferences(storageKey);
+    let lastWrite = "";
+    let hasRestoredVolume = false;
+    let restoredSrc: string | null = null;
+    let restoredCaptionsSrc: string | null = null;
+
+    function onStateChange() {
+      if (!store.target || !media) return;
+      const state = store.state;
+      const src = getSourceKey(media, state.currentSrc);
+      const subtitles = state.textTrackList.filter(isSubtitlesTrack);
+      const isLive = getIsLive(media);
+
+      if (!hasRestoredVolume) {
+        hasRestoredVolume = true;
+        if (state.autoplay && state.muted) {
+          if (saved.volume !== undefined && "volume" in media) {
+            media.volume = saved.volume;
+          }
+        } else {
+          if (saved.volume !== undefined) store.setVolume(saved.volume);
+          if (saved.muted !== undefined) store.setMuted(saved.muted);
+        }
+      }
+
+      if (restoredSrc !== src && state.duration > 0) {
+        restoredSrc = src;
+        if (saved.playbackRate !== undefined) {
+          store.setPlaybackRate(saved.playbackRate);
+        }
+        const time = saved.time?.src === src ? saved.time.value : 0;
+        if (!isLive && time > 0 && time < state.duration - 1) {
+          void store.seek(time);
+        }
+      }
+
+      if (
+        restoredCaptionsSrc !== src &&
+        state.duration > 0 &&
+        subtitles.length > 0
+      ) {
+        restoredCaptionsSrc = src;
+        if (saved.captions !== undefined) {
+          store.selectSubtitlesTrack(
+            findSubtitlesTrack(subtitles, saved.captions)?.id ?? null,
+          );
+        }
+        return;
+      }
+
+      saved.volume = state.volume;
+      saved.muted = state.muted;
+
+      if (restoredSrc === src) {
+        saved.playbackRate = state.playbackRate;
+        if (state.ended || isLive) {
+          delete saved.time;
+        } else if (!state.seeking) {
+          saved.time = { src, value: Math.floor(state.currentTime) };
+        }
+      }
+
+      if (restoredCaptionsSrc === src) {
+        const showing = subtitles.find((track) => track.mode === "showing");
+        saved.captions = showing
+          ? { language: showing.language, label: showing.label }
+          : null;
+      }
+
+      const value = JSON.stringify(saved);
+      if (value === lastWrite) return;
+      lastWrite = value;
+      writePreferences(storageKey, value);
+    }
+
+    onStateChange();
+    return store.subscribe(onStateChange);
+  }, [store, media, storageKey]);
+
+  return null;
+}
+
+// The store reports a live stream's seekable end as its duration.
+function getIsLive(media: object) {
+  return "duration" in media && media.duration === Number.POSITIVE_INFINITY;
+}
+
+// Streaming engines play from a `blob:` URL that changes on every load.
+function getSourceKey(media: object, currentSrc: string) {
+  const src = "src" in media && typeof media.src === "string" ? media.src : "";
+  return src && !src.startsWith("blob:") ? src : currentSrc;
+}
+
+function isSubtitlesTrack(track: MediaTextTrack) {
+  return track.kind === "captions" || track.kind === "subtitles";
+}
+
+function findSubtitlesTrack(
+  tracks: MediaTextTrack[],
+  captions: StoredCaptions | null,
+) {
+  if (!captions) return undefined;
+  return (
+    tracks.find(
+      (track) =>
+        track.language === captions.language && track.label === captions.label,
+    ) ?? tracks.find((track) => track.language === captions.language)
+  );
+}
+
+function readPreferences(storageKey: string): StoredPreferences {
+  try {
+    const value: unknown = JSON.parse(
+      window.localStorage.getItem(storageKey) ?? "{}",
+    );
+    if (!isRecord(value)) return {};
+
+    const preferences: StoredPreferences = {};
+    if (isFraction(value.volume)) preferences.volume = value.volume;
+    if (typeof value.muted === "boolean") preferences.muted = value.muted;
+    if (isPositiveNumber(value.playbackRate)) {
+      preferences.playbackRate = value.playbackRate;
+    }
+    if (value.captions === null) preferences.captions = null;
+    if (
+      isRecord(value.captions) &&
+      typeof value.captions.language === "string" &&
+      typeof value.captions.label === "string"
+    ) {
+      preferences.captions = {
+        language: value.captions.language,
+        label: value.captions.label,
+      };
+    }
+    if (
+      isRecord(value.time) &&
+      typeof value.time.src === "string" &&
+      isPositiveNumber(value.time.value)
+    ) {
+      preferences.time = { src: value.time.src, value: value.time.value };
+    }
+    return preferences;
+  } catch {
+    return {};
+  }
+}
+
+// Storage throws when it's blocked, full, or disabled by the browser.
+function writePreferences(storageKey: string, value: string) {
+  try {
+    window.localStorage.setItem(storageKey, value);
+  } catch {}
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isFraction(value: unknown): value is number {
+  return typeof value === "number" && value >= 0 && value <= 1;
+}
+
+function isPositiveNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
 function MediaPlayerHotkeys({ disabled }: { disabled: boolean }) {

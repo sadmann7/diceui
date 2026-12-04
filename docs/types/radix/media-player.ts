@@ -37,6 +37,15 @@ export interface MediaPlayerProps extends EmptyProps<"div"> {
   dir?: "ltr" | "rtl";
 
   /**
+   * The `localStorage` key that saves the volume, mute, speed, captions and position for the next visit.
+   *
+   * ```ts
+   * <MediaPlayer storageKey="course-player" />
+   * ```
+   */
+  storageKey?: string;
+
+  /**
    * The playback rates offered by the speed and settings menus, and stepped through with `<` and `>`.
    *
    * ```ts
