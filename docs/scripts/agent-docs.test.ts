@@ -53,7 +53,8 @@ function findStaleReferences(text: string, docDir: string) {
     const exists = bases.some((base) =>
       existsSync(path.join(ROOT, base, span)),
     );
-    if (!exists && !isIgnored(span)) stale.push(`path ${span}`);
+    if (!exists && !bases.some((base) => isIgnored(span, base)))
+      stale.push(`path ${span}`);
   }
   for (const [command, filter, script = ""] of text.matchAll(PNPM_COMMAND)) {
     if (PNPM_BUILTINS.has(script) || filter?.includes("*")) continue;
@@ -70,7 +71,9 @@ function isRepoPath(span: string, base: string) {
   const [first = ""] = span.split("/");
   return (
     span.includes("/") &&
-    (existsSync(path.join(ROOT, base, first)) || FILE_EXTENSION.test(span))
+    (existsSync(path.join(ROOT, base, first)) ||
+      FILE_EXTENSION.test(span) ||
+      span.endsWith("/"))
   );
 }
 
@@ -102,9 +105,11 @@ function readPackage(dir: string): {
   return JSON.parse(readFileSync(path.join(ROOT, dir, "package.json"), "utf8"));
 }
 
-function isIgnored(file: string) {
+function isIgnored(file: string, base: string) {
   try {
-    execFileSync("git", ["check-ignore", "-q", file], { cwd: ROOT });
+    execFileSync("git", ["check-ignore", "-q", file], {
+      cwd: path.join(ROOT, base),
+    });
     return true;
   } catch {
     return false;

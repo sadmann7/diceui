@@ -158,7 +158,8 @@ function getShadcnNames(base: RegistryBase, items: Map<string, RegistryItem>) {
   const names = new Set<string>();
   for (const dir of ["ui", "hooks"]) {
     const files = readdirNames(path.join(ROOT, "registry", "bases", base, dir));
-    for (const name of files) if (!items.has(name)) names.add(name);
+    for (const name of files)
+      if (!items.has(name) && !TABLECN_ITEM.test(name)) names.add(name);
   }
   return names;
 }
