@@ -356,6 +356,7 @@ function EditablePreview(props: EditablePreviewProps) {
     onKeyDown: onKeyDownProp,
     asChild,
     className,
+    children,
     ref,
     ...previewProps
   } = props;
@@ -444,7 +445,13 @@ function EditablePreview(props: EditablePreviewProps) {
       onKeyDown={onKeyDown}
       className={cn("cn-editable-preview", className)}
     >
-      {value || context.placeholder}
+      {asChild ? (
+        <SlotPrimitive.Slottable child={children}>
+          {(content) => content ?? (value || context.placeholder)}
+        </SlotPrimitive.Slottable>
+      ) : (
+        (children ?? (value || context.placeholder))
+      )}
     </PreviewPrimitive>
   );
 }

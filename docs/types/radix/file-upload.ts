@@ -181,7 +181,7 @@ export interface FileUploadProps extends EmptyProps<"div">, CompositionProps {
   dir?: "ltr" | "rtl";
 
   /**
-   * The label for the hidden file input.
+   * The label for the hidden file input. Overridden by `aria-label`.
    *
    * ```ts
    * <FileUpload label="Upload files" />
@@ -190,6 +190,15 @@ export interface FileUploadProps extends EmptyProps<"div">, CompositionProps {
    * @default "File upload"
    */
   label?: string;
+
+  /**
+   * The accessible name for the hidden file input. Takes precedence over `label`.
+   *
+   * ```ts
+   * <FileUpload aria-label="Upload avatar" />
+   * ```
+   */
+  "aria-label"?: string;
 
   /**
    * The name of the file input for form submission.

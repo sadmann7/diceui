@@ -366,6 +366,7 @@ function EditablePreview(props: EditablePreviewProps) {
     onFocus: onFocusProp,
     onKeyDown: onKeyDownProp,
     className,
+    children,
     render,
     ref,
     ...previewProps
@@ -443,7 +444,7 @@ function EditablePreview(props: EditablePreviewProps) {
           role: "button",
           tabIndex: context.disabled || context.readOnly ? undefined : 0,
           className: cn("cn-editable-preview", className),
-          children: value || context.placeholder,
+          children: children ?? (value || context.placeholder),
         },
         previewProps,
       ),
