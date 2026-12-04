@@ -12,19 +12,53 @@ const suffixPathRewriter = rewritePath(
   `${DOCS_CONTENT_ROUTE}{/*path}/content.md`,
 );
 
+const HOME_CONTENT_ROUTE = "/llms.mdx/home";
+const NOT_FOUND_CONTENT_ROUTE = "/llms.mdx/not-found";
+
+const PASSTHROUGH_SEGMENTS = new Set([
+  "_next",
+  "_vercel",
+  "api",
+  "demos",
+  "llms.mdx",
+  "og",
+  "opengraph-image",
+  "pg",
+  "r",
+]);
+
+function withVary(response: NextResponse) {
+  response.headers.append("Vary", "Accept");
+  return response;
+}
+
+function rewrite(request: NextRequest, pathname: string) {
+  return withVary(NextResponse.rewrite(new URL(pathname, request.nextUrl)));
+}
+
+function isUnknownPagePath(pathname: string) {
+  const segments = pathname.split("/");
+  const first = segments[1] ?? "";
+  const last = segments[segments.length - 1] ?? "";
+  return !PASSTHROUGH_SEGMENTS.has(first) && !last.includes(".");
+}
+
 export default function proxy(request: NextRequest) {
-  const suffixPath = suffixPathRewriter.rewrite(request.nextUrl.pathname);
-  if (suffixPath) {
-    return NextResponse.rewrite(new URL(suffixPath, request.nextUrl));
-  }
+  const { pathname } = request.nextUrl;
+
+  const suffixPath = suffixPathRewriter.rewrite(pathname);
+  if (suffixPath) return rewrite(request, suffixPath);
 
   if (isMarkdownPreferred(request)) {
-    const docsPath = docsPathRewriter.rewrite(request.nextUrl.pathname);
+    if (pathname === "/") return rewrite(request, HOME_CONTENT_ROUTE);
 
-    if (docsPath) {
-      return NextResponse.rewrite(new URL(docsPath, request.nextUrl));
+    const docsPath = docsPathRewriter.rewrite(pathname);
+    if (docsPath) return rewrite(request, docsPath);
+
+    if (isUnknownPagePath(pathname)) {
+      return rewrite(request, NOT_FOUND_CONTENT_ROUTE);
     }
   }
 
-  return NextResponse.next();
+  return withVary(NextResponse.next());
 }

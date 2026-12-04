@@ -15,23 +15,28 @@ import {
   useMediaPlayer,
 } from "@/registry/bases/radix/ui/media-player";
 
-const VIDEO_SRC =
-  "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4";
+const PLAYBACK_ID = "Sc89iWAyNkhJ3P1rQ02nrEdCFTnfT01CZ2KmaEcxXfB008";
+const VIDEO_SRC = `https://stream.mux.com/${PLAYBACK_ID}/medium.mp4`;
+const POSTER_SRC = `https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=390`;
 
 export default function MediaPlayerCustomDemo() {
   return (
     <div className="w-full">
       <MediaPlayer className="rounded-2xl bg-black" autoHide>
-        <MediaPlayerVideo src={VIDEO_SRC} preload="metadata" />
+        <MediaPlayerVideo
+          src={VIDEO_SRC}
+          poster={POSTER_SRC}
+          preload="metadata"
+        />
         <PlayOverlay />
         <MediaPlayerControls className="inset-x-3 bottom-3 gap-2 rounded-full bg-black/60 px-2 py-1 text-white backdrop-blur-md dark:text-white">
           <MediaPlayerPlay className="rounded-full text-white hover:bg-white/15 hover:text-white" />
-          <MediaPlayerSeek showTooltip={false} className="flex-1" />
+          <MediaPlayerSeek showTooltip={false} className="min-w-10 flex-1" />
           <MediaPlayerTime
             variant="remaining"
-            className="min-w-12 justify-end text-xs text-white/80"
+            className="min-w-12 justify-end text-xs text-white/80 @max-[14rem]/media-player-controls:hidden"
           />
-          <MediaPlayerVolume className="text-white [&_button]:rounded-full [&_button]:text-white [&_button]:hover:bg-white/15 [&_button]:hover:text-white" />
+          <MediaPlayerVolume className="text-white @max-sm/media-player-controls:hidden [&_button]:rounded-full [&_button]:text-white [&_button]:hover:bg-white/15 [&_button]:hover:text-white" />
           <MediaPlayerFullscreen className="rounded-full text-white hover:bg-white/15 hover:text-white" />
         </MediaPlayerControls>
       </MediaPlayer>

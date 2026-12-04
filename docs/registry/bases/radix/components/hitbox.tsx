@@ -20,17 +20,13 @@ const hitboxVariants = cva(
         dynamic: "[--size:var(--size)]",
       },
       position: {
-        all: "after:[inset:calc(-1*var(--size))]",
-        top: "after:[top:calc(-1*var(--size))] after:[right:0] after:[left:0] after:[height:var(--size)]",
-        bottom:
-          "after:[right:0] after:[bottom:calc(-1*var(--size))] after:[left:0] after:[height:var(--size)]",
-        left: "after:[top:0] after:[bottom:0] after:[left:calc(-1*var(--size))] after:[width:var(--size)]",
-        right:
-          "after:[top:0] after:[right:calc(-1*var(--size))] after:[bottom:0] after:[width:var(--size)]",
-        vertical:
-          "after:[top:calc(-1*var(--size))] after:[right:0] after:[bottom:calc(-1*var(--size))] after:[left:0]",
-        horizontal:
-          "after:[top:0] after:[right:calc(-1*var(--size))] after:[bottom:0] after:[left:calc(-1*var(--size))]",
+        all: "after:inset-[calc(-1*var(--size))]",
+        top: "after:inset-[calc(-1*var(--size))_0_100%]",
+        bottom: "after:inset-[100%_0_calc(-1*var(--size))]",
+        left: "after:inset-[0_100%_0_calc(-1*var(--size))]",
+        right: "after:inset-[0_calc(-1*var(--size))_0_100%]",
+        vertical: "after:inset-[calc(-1*var(--size))_0]",
+        horizontal: "after:inset-[0_calc(-1*var(--size))]",
       },
       radius: {
         none: "",

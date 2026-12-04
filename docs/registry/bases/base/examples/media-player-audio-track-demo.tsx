@@ -25,8 +25,15 @@ const VIDEO_SRC =
 export default function MediaPlayerAudioTrackDemo() {
   return (
     <div className="w-full">
-      <MediaPlayer className="aspect-video" autoHide>
-        <MediaPlayerVideo render={<HlsJsVideo src={VIDEO_SRC} />} />
+      <MediaPlayer className="aspect-[56/25]" autoHide>
+        <MediaPlayerVideo
+          render={
+            <HlsJsVideo
+              src={VIDEO_SRC}
+              poster="/images/tears-of-steel-poster.webp"
+            />
+          }
+        />
         <MediaPlayerLoading />
         <MediaPlayerError />
         <MediaPlayerVolumeIndicator />
