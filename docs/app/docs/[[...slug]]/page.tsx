@@ -11,9 +11,11 @@ import { notFound } from "next/navigation";
 import { BaseSwitcher } from "@/components/base-switcher";
 import { DocActions } from "@/components/doc-actions";
 import { DynamicLink } from "@/components/dynamic-link";
+import { JsonLd } from "@/components/json-ld";
 import { Mdx } from "@/components/mdx-components";
 import { getHasBothBases } from "@/lib/base";
 import { getChangelogToc } from "@/lib/changelog";
+import { getDocJsonLd } from "@/lib/json-ld";
 import { getPageImage, source } from "@/lib/source";
 
 export default async function DocPage(props: PageProps<"/docs/[[...slug]]">) {
@@ -38,6 +40,7 @@ export default async function DocPage(props: PageProps<"/docs/[[...slug]]">) {
       full={page.data.full}
       breadcrumb={{ enabled: false }}
     >
+      <JsonLd data={getDocJsonLd(page)} />
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <DocsTitle className="flex-1">{page.data.title}</DocsTitle>
