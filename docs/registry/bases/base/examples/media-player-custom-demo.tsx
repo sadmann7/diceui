@@ -31,7 +31,7 @@ export default function MediaPlayerCustomDemo() {
             variant="remaining"
             className="min-w-12 justify-end text-xs text-white/80"
           />
-          <MediaPlayerVolume className="text-white [&_button]:rounded-full [&_button]:text-white [&_button]:hover:bg-white/15 [&_button]:hover:text-white" />
+          <MediaPlayerVolume className="text-white @max-sm/media-player-controls:hidden [&_button]:rounded-full [&_button]:text-white [&_button]:hover:bg-white/15 [&_button]:hover:text-white" />
           <MediaPlayerFullscreen className="rounded-full text-white hover:bg-white/15 hover:text-white" />
         </MediaPlayerControls>
       </MediaPlayer>
