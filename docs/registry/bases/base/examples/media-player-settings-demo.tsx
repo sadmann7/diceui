@@ -14,6 +14,7 @@ import {
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
   MediaPlayerSettings,
+  MediaPlayerShortcuts,
   MediaPlayerTime,
   MediaPlayerVideo,
   MediaPlayerVolume,
@@ -32,6 +33,7 @@ export default function MediaPlayerSettingsDemo() {
           render={
             <HlsJsVideo
               src={`https://stream.mux.com/${PLAYBACK_ID}.m3u8`}
+              poster={`https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=75`}
               crossOrigin=""
             >
               <track default kind="chapters" src={CHAPTERS_SRC} />
@@ -47,6 +49,7 @@ export default function MediaPlayerSettingsDemo() {
         <MediaPlayerLoading />
         <MediaPlayerError />
         <MediaPlayerVolumeIndicator />
+        <MediaPlayerShortcuts />
         <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
           <MediaPlayerSeek />

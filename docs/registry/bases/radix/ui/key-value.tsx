@@ -585,7 +585,9 @@ function KeyValueValueInput(props: KeyValueValueInputProps) {
   const isReadOnly = readOnly || context.readOnly;
   const isRequired = required || context.required;
   const isInvalid = errors[itemData.id]?.value !== undefined;
-  const maxHeight = maxRows ? `calc(${maxRows} * 1.5em + 1rem)` : undefined;
+  const maxHeight = maxRows
+    ? `calc(${maxRows} * 1lh + 2 * var(--key-value-py, var(--spacing, 0.25rem)) + 2px)`
+    : undefined;
 
   const onChange = React.useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -659,6 +661,7 @@ function KeyValueValueInput(props: KeyValueValueInputProps) {
       disabled={isDisabled}
       readOnly={isReadOnly}
       required={isRequired}
+      rows={1}
       placeholder={context.valuePlaceholder}
       {...valueInputProps}
       className={cn(

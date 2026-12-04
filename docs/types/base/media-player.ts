@@ -40,6 +40,15 @@ export interface MediaPlayerProps extends EmptyProps<"div"> {
   dir?: "ltr" | "rtl";
 
   /**
+   * The `localStorage` key that saves the volume, mute, speed, captions and position for the next visit.
+   *
+   * ```ts
+   * <MediaPlayer storageKey="course-player" />
+   * ```
+   */
+  storageKey?: string;
+
+  /**
    * The playback rates offered by the speed and settings menus, and stepped through with `<` and `>`.
    *
    * ```ts
@@ -320,6 +329,37 @@ export interface MediaPlayerDownloadProps extends EmptyCompProps<
   ButtonProps,
   "button"
 > {}
+
+export interface MediaPlayerShortcutsProps extends EmptyProps<"div"> {
+  /**
+   * Whether the shortcuts dialog is open.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts open={open} onOpenChange={setOpen} />
+   * ```
+   */
+  open?: boolean;
+
+  /**
+   * Whether the shortcuts dialog is open on the first render.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts defaultOpen />
+   * ```
+   *
+   * @default false
+   */
+  defaultOpen?: boolean;
+
+  /**
+   * Called when the dialog opens or closes, from `?`, Escape or the close button.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts onOpenChange={(open) => console.log({ open })} />
+   * ```
+   */
+  onOpenChange?: (open: boolean) => void;
+}
 
 export interface MediaPlayerTooltipProps {
   /**
