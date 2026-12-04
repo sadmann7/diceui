@@ -20,7 +20,7 @@ import {
 
 export default function MediaPlayerYouTubeDemo() {
   return (
-    <figure className="flex w-full flex-col gap-2">
+    <div className="w-full">
       <MediaPlayer className="aspect-video" autoHide>
         <MediaPlayerVideo asChild>
           <YouTubeVideo src="https://www.youtube.com/watch?v=eRsGyueVLvQ" />
@@ -49,23 +49,6 @@ export default function MediaPlayerYouTubeDemo() {
           </div>
         </MediaPlayerControls>
       </MediaPlayer>
-      <figcaption className="text-xs text-muted-foreground">
-        Sintel, © copyright Blender Foundation |{" "}
-        <a
-          href="https://durian.blender.org"
-          className="underline underline-offset-4"
-        >
-          durian.blender.org
-        </a>
-        , licensed under{" "}
-        <a
-          href="https://creativecommons.org/licenses/by/3.0/"
-          className="underline underline-offset-4"
-        >
-          CC BY 3.0
-        </a>
-        .
-      </figcaption>
-    </figure>
+    </div>
   );
 }
