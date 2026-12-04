@@ -9,6 +9,7 @@ import {
   MediaPlayerSeek,
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
+  MediaPlayerSettings,
   MediaPlayerShortcuts,
   MediaPlayerTime,
   MediaPlayerVideo,
@@ -41,10 +42,11 @@ export default function MediaPlayerDemo() {
                 expandable
                 className="@max-sm/media-player-controls:hidden"
               />
-              <MediaPlayerTime />
+              <MediaPlayerTime className="@max-[14rem]/media-player-controls:hidden" />
             </div>
             <div className="flex items-center gap-2">
               <MediaPlayerPlaybackSpeed className="@max-sm/media-player-controls:hidden" />
+              <MediaPlayerSettings className="@sm/media-player-controls:hidden" />
               <MediaPlayerPiP className="@max-sm/media-player-controls:hidden" />
               <MediaPlayerFullscreen />
             </div>
