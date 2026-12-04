@@ -5,15 +5,21 @@ export default function HitboxDemo() {
   return (
     <div className="flex items-center gap-8">
       <div className="flex flex-col items-center gap-4">
-        <Hitbox debug render={<Checkbox />} />
+        <Hitbox debug>
+          <Checkbox />
+        </Hitbox>
         <p className="text-sm text-muted-foreground">Default Size</p>
       </div>
       <div className="flex flex-col items-center gap-4">
-        <Hitbox radius="full" debug render={<Checkbox />} />
+        <Hitbox radius="full" debug>
+          <Checkbox />
+        </Hitbox>
         <p className="text-sm text-muted-foreground">Full Radius</p>
       </div>
       <div className="flex flex-col items-center gap-4">
-        <Hitbox position="bottom" debug render={<Checkbox />} />
+        <Hitbox position="bottom" debug>
+          <Checkbox />
+        </Hitbox>
         <p className="text-sm text-muted-foreground">Bottom Position</p>
       </div>
     </div>

@@ -54,7 +54,15 @@ describe("Hitbox demos", () => {
 
 describe.each([
   [
-    "base",
+    "base wrapping",
+    (props: React.ComponentProps<typeof BaseHitbox>) => (
+      <BaseHitbox {...props}>
+        <BaseCheckbox />
+      </BaseHitbox>
+    ),
+  ],
+  [
+    "base render",
     (props: React.ComponentProps<typeof BaseHitbox>) => (
       <BaseHitbox {...props} render={<BaseCheckbox />} />
     ),
@@ -68,6 +76,15 @@ describe.each([
     ),
   ],
 ])("Hitbox (%s)", (_base, renderHitboxCheckbox) => {
+  test("merges onto the checkbox and keeps its data-slot", () => {
+    render(renderHitboxCheckbox({ position: "all" }));
+
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toHaveClass("after:absolute", "after:content-['']");
+    expect(checkbox).toHaveAttribute("data-slot", "checkbox");
+    expect(checkbox.parentElement).not.toHaveClass("after:absolute");
+  });
+
   test.each([
     "all",
     "top",
@@ -84,6 +101,7 @@ describe.each([
       const checkbox = screen.getByRole("checkbox");
       expect(checkbox).not.toHaveClass("after:-inset-x-3");
       expect(checkbox).not.toHaveClass("after:-inset-y-2");
+      expect(checkbox.className).toMatch(/after:inset-\[/);
     },
   );
 });

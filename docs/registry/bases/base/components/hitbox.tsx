@@ -10,7 +10,7 @@ type DynamicSize = Size | (string & {});
 const sizes: DynamicSize[] = ["default", "sm", "lg"];
 
 const hitboxVariants = cva(
-  "relative [--size-default:12px] [--size-lg:16px] [--size-sm:8px] after:absolute after:inset-auto after:content-['']",
+  "relative [--size-default:12px] [--size-lg:16px] [--size-sm:8px] after:absolute after:content-['']",
   {
     variants: {
       size: {
@@ -19,9 +19,6 @@ const hitboxVariants = cva(
         lg: "[--size:var(--size-lg)]",
         dynamic: "[--size:var(--size)]",
       },
-      // Inset utilities (not arbitrary properties) so tailwind-merge can
-      // override the slotted child's own after:inset-* classes, e.g. the
-      // checkbox touch target.
       position: {
         all: "after:inset-[calc(-1*var(--size))]",
         top: "after:inset-[calc(-1*var(--size))_0_100%]",
@@ -79,6 +76,7 @@ function Hitbox(props: HitboxProps) {
   // that would intercept its clicks.
   const childAsRender =
     !render && React.isValidElement(children) ? children : undefined;
+  const renderElement = render ?? childAsRender;
 
   return useRender({
     props: {
@@ -98,10 +96,8 @@ function Hitbox(props: HitboxProps) {
         ...style,
       },
     },
-    render: render ?? childAsRender,
-    state: {
-      slot: "hitbox",
-    },
+    render: renderElement,
+    state: renderElement ? {} : { slot: "hitbox" },
   });
 }
 

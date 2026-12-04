@@ -5,19 +5,27 @@ export default function HitboxSizesDemo() {
   return (
     <div className="flex items-center gap-8">
       <div className="flex flex-col items-center gap-4">
-        <Hitbox debug render={<Checkbox />} />
+        <Hitbox debug>
+          <Checkbox />
+        </Hitbox>
         <p className="text-sm text-muted-foreground">default</p>
       </div>
       <div className="flex flex-col items-center gap-4">
-        <Hitbox size="sm" debug render={<Checkbox />} />
+        <Hitbox size="sm" debug>
+          <Checkbox />
+        </Hitbox>
         <p className="text-sm text-muted-foreground">sm</p>
       </div>
       <div className="flex flex-col items-center gap-4">
-        <Hitbox size="lg" debug render={<Checkbox />} />
+        <Hitbox size="lg" debug>
+          <Checkbox />
+        </Hitbox>
         <p className="text-sm text-muted-foreground">lg</p>
       </div>
       <div className="flex flex-col items-center gap-4">
-        <Hitbox size="10px" debug render={<Checkbox />} />
+        <Hitbox size="10px" debug>
+          <Checkbox />
+        </Hitbox>
         <p className="text-sm text-muted-foreground">10px</p>
       </div>
     </div>
