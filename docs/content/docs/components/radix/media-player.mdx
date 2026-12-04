@@ -264,6 +264,8 @@ A spinner that shows when playback waits on data for longer than `delayMs`.
 
 An alert dialog that opens when the media fails. Closing it dismisses the error.
 
+It sits above the controls, which stay disabled until it closes. It's a `media-player-error` container, so custom children can shrink in small players with classes like `@max-sm/media-player-error:text-xs`.
+
 <AutoTypeTable
   path="./types/radix/media-player.ts"
   name="MediaPlayerErrorProps"
@@ -579,10 +581,10 @@ Shortcuts work while focus is inside the player.
 ## Credits
 
 - [Video.js](https://videojs.org/) - For the player state, media components and headless controls.
-- [Sintel](https://durian.blender.org/) - © copyright Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the default, custom skin, YouTube and DRM examples.
-- [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the HLS and Vimeo examples.
-- [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/). Used in the captions and saved preferences examples.
+- [Sintel](https://durian.blender.org/) - © copyright Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the DRM example, with a still from the [trailer](https://durian.blender.org/download/) as its poster.
+- [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the default, HLS, YouTube and Vimeo examples.
+- [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/). Used in the captions, custom skin and saved preferences examples.
 - [Kevin MacLeod](https://incompetech.com/) - "Carefree", "Lobby Time" and "Easy Lemon", licensed under Creative Commons: [By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used in the audio and playlist examples.
-- [Mux](https://www.mux.com/) - For the HLS test stream, and the Elephants Dream stream and storyboard.
+- [Mux](https://www.mux.com/) - For the HLS test stream, the Big Buck Bunny clip, the Elephants Dream stream, MP4 and storyboard, and the poster thumbnails.
 - [Media Chrome](https://www.media-chrome.org/) - For the Elephants Dream chapters, by Owen Edwards under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/).
 - [Shaka Player](https://github.com/shaka-project/shaka-player) - For the Widevine test stream and license server.

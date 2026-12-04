@@ -37,9 +37,13 @@ const source = {
 export default function MediaPlayerDrmDemo() {
   return (
     <div className="w-full">
-      <MediaPlayer className="aspect-video" autoHide>
+      <MediaPlayer className="aspect-[40/17]" autoHide>
         <React.Suspense fallback={null}>
-          <MediaPlayerVideo render={<ShakaVideo source={source} />} />
+          <MediaPlayerVideo
+            render={
+              <ShakaVideo source={source} poster="/images/sintel-poster.webp" />
+            }
+          />
         </React.Suspense>
         <MediaPlayerLoading />
         <MediaPlayerError />

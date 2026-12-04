@@ -16,15 +16,20 @@ import {
   MediaPlayerVolume,
 } from "@/registry/bases/base/ui/media-player";
 
-const VIDEO_SRC =
-  "https://stream.mux.com/Sc89iWAyNkhJ3P1rQ02nrEdCFTnfT01CZ2KmaEcxXfB008.m3u8";
+const PLAYBACK_ID = "Sc89iWAyNkhJ3P1rQ02nrEdCFTnfT01CZ2KmaEcxXfB008";
 
 export default function MediaPlayerStorageDemo() {
   return (
     <div className="w-full">
       <MediaPlayer storageKey="media-player-storage-demo">
         <MediaPlayerVideo
-          render={<HlsJsVideo src={VIDEO_SRC} preload="metadata" />}
+          render={
+            <HlsJsVideo
+              src={`https://stream.mux.com/${PLAYBACK_ID}.m3u8`}
+              poster={`https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=75`}
+              preload="metadata"
+            />
+          }
         />
         <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
