@@ -72,7 +72,7 @@ export default function MediaPlayerPlaylistDemo() {
   }
 
   return (
-    <figure className="flex w-full max-w-2xl flex-col gap-2">
+    <div className="w-full max-w-2xl">
       <MediaPlayer
         label="Playlist player"
         className="w-full overflow-hidden border bg-background shadow-lg"
@@ -97,7 +97,7 @@ export default function MediaPlayerPlaylistDemo() {
           </div>
         </div>
         <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
-        <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
+        <MediaPlayerControls className="relative flex w-full flex-col gap-1 sm:gap-2.5">
           <MediaPlayerSeek />
           <div className="flex w-full items-center justify-center gap-2">
             <MediaPlayerTooltip tooltip="Previous track" shortcut="B">
@@ -128,28 +128,7 @@ export default function MediaPlayerPlaylistDemo() {
           </div>
         </MediaPlayerControls>
       </MediaPlayer>
-      <figcaption className="text-xs text-muted-foreground">
-        {tracks.map((track) => (
-          <span key={track.id} className="block">
-            &quot;{track.title}&quot; Kevin MacLeod (
-            <a
-              href="https://incompetech.com"
-              className="underline underline-offset-4"
-            >
-              incompetech.com
-            </a>
-            ), licensed under Creative Commons:{" "}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              className="underline underline-offset-4"
-            >
-              By Attribution 4.0
-            </a>
-            .
-          </span>
-        ))}
-      </figcaption>
-    </figure>
+    </div>
   );
 }
 
