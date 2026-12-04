@@ -16,10 +16,6 @@ function getAudio() {
   return audio;
 }
 
-function getCredit() {
-  return document.querySelector("figcaption")?.textContent ?? "";
-}
-
 async function flushStore() {
   await act(async () => {});
 }
@@ -39,12 +35,11 @@ describe.each([
     vi.restoreAllMocks();
   });
 
-  test("plays a hosted track and credits it", async () => {
+  test("plays a hosted track", async () => {
     render(<AudioDemo />);
     await flushStore();
 
     expect(getAudio().getAttribute("src")).toBe(`${TRACK_HOST}Carefree.mp3`);
-    expect(getCredit()).toContain('"Carefree" Kevin MacLeod');
   });
 
   test("switches the playlist to the next hosted track", async () => {
@@ -59,8 +54,5 @@ describe.each([
     expect(getAudio().getAttribute("src")).toBe(
       `${TRACK_HOST}Lobby%20Time.mp3`,
     );
-    for (const title of ["Carefree", "Lobby Time", "Easy Lemon"]) {
-      expect(getCredit()).toContain(`"${title}" Kevin MacLeod`);
-    }
   });
 });

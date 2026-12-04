@@ -358,6 +358,7 @@ function FileUpload(props: FileUploadProps) {
     required = false,
     children,
     className,
+    "aria-label": ariaLabel,
     ...rootProps
   } = props;
 
@@ -622,6 +623,7 @@ function FileUpload(props: FileUploadProps) {
     [dropzoneId, inputId, listId, labelId, dir, disabled, urlCache],
   );
 
+  const hasAriaLabel = Boolean(ariaLabel?.trim());
   const RootPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
@@ -638,7 +640,8 @@ function FileUpload(props: FileUploadProps) {
           <input
             type="file"
             id={inputId}
-            aria-labelledby={labelId}
+            aria-label={hasAriaLabel ? ariaLabel : undefined}
+            aria-labelledby={hasAriaLabel ? undefined : labelId}
             aria-describedby={dropzoneId}
             ref={inputRef}
             tabIndex={-1}
@@ -650,9 +653,11 @@ function FileUpload(props: FileUploadProps) {
             required={required}
             onChange={onInputChange}
           />
-          <div id={labelId} className="cn-file-upload-3">
-            {label ?? "File upload"}
-          </div>
+          {!hasAriaLabel && (
+            <div id={labelId} className="cn-file-upload-3">
+              {label ?? "File upload"}
+            </div>
+          )}
         </RootPrimitive>
       </FileUploadContext.Provider>
     </StoreContext.Provider>

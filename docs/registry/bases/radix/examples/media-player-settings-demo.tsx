@@ -26,7 +26,7 @@ const CHAPTERS_SRC =
 
 export default function MediaPlayerSettingsDemo() {
   return (
-    <figure className="flex w-full flex-col gap-2">
+    <div className="w-full">
       <MediaPlayer className="aspect-video" autoHide>
         <MediaPlayerVideo asChild>
           <HlsJsVideo
@@ -45,7 +45,7 @@ export default function MediaPlayerSettingsDemo() {
         <MediaPlayerLoading />
         <MediaPlayerError />
         <MediaPlayerVolumeIndicator />
-        <MediaPlayerControls className="flex-col items-start gap-2.5">
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
           <MediaPlayerSeek />
           <div className="flex w-full items-center gap-2">
@@ -68,31 +68,6 @@ export default function MediaPlayerSettingsDemo() {
           </div>
         </MediaPlayerControls>
       </MediaPlayer>
-      <figcaption className="text-xs text-muted-foreground">
-        Elephants Dream, (c) copyright 2006, Blender Foundation / Netherlands
-        Media Art Institute /{" "}
-        <a
-          href="https://www.elephantsdream.org"
-          className="underline underline-offset-4"
-        >
-          www.elephantsdream.org
-        </a>
-        , licensed under{" "}
-        <a
-          href="https://creativecommons.org/licenses/by/2.5/"
-          className="underline underline-offset-4"
-        >
-          CC BY 2.5
-        </a>
-        . Stream, subtitles and thumbnails from Mux&apos;s{" "}
-        <a
-          href="https://www.media-chrome.org"
-          className="underline underline-offset-4"
-        >
-          Media Chrome
-        </a>{" "}
-        examples, chapters by Owen Edwards under CC BY 2.5.
-      </figcaption>
-    </figure>
+    </div>
   );
 }
