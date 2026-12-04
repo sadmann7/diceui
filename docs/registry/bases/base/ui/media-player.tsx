@@ -238,7 +238,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           data-slot="media-player"
           dir={dir}
           {...rootProps}
-          className={cn("cn-media-player dark", className)}
+          className={cn("cn-media-player dark @container/media-player", className)}
         >
           <Tooltip.Provider delay={tooltipDelay}>{children}</Tooltip.Provider>
           <MediaPlayerHotkeys disabled={disabled} />
