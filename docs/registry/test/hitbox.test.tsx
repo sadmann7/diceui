@@ -41,6 +41,7 @@ describe("Hitbox demos", () => {
 
       for (const checkbox of checkboxes) {
         expect(checkbox).toHaveClass("after:absolute", "after:content-['']");
+        expect(checkbox).toHaveAttribute("data-slot", "checkbox");
         expect(checkbox.parentElement).not.toHaveAttribute(
           "data-slot",
           "hitbox",

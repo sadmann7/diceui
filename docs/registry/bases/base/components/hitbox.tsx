@@ -88,9 +88,7 @@ function Hitbox(props: HitboxProps) {
       },
     },
     render,
-    state: {
-      slot: "hitbox",
-    },
+    state: render ? {} : { slot: "hitbox" },
   });
 }
 
