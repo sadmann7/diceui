@@ -581,3 +581,176 @@ describe.each([
     expect(screen.getByRole("button")).toHaveTextContent("Controlled Value");
   });
 });
+
+describe.each([
+  {
+    base: "radix" as const,
+    Editable: {
+      Editable,
+      EditableArea,
+      EditableInput,
+      EditablePreview,
+    },
+  },
+  { base: "base" as const, Editable: BaseEditable },
+])("Editable ($base) preview children", ({ base, Editable: Parts }) => {
+  test("renders custom children instead of the value or placeholder", () => {
+    render(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>Custom Preview</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    const preview = screen.getByRole("button");
+    expect(preview).toHaveTextContent("Custom Preview");
+
+    fireEvent.click(preview);
+    expect(screen.getByRole("textbox")).toHaveValue("Initial Value");
+  });
+
+  test("renders element children and enters edit mode on click", () => {
+    render(
+      <Parts.Editable defaultValue="Initial Value">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>
+            <span data-testid="custom-child">Formatted: Initial Value</span>
+          </Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    const child = screen.getByTestId("custom-child");
+    expect(child).toHaveTextContent("Formatted: Initial Value");
+
+    fireEvent.click(child);
+    expect(screen.getByRole("textbox")).toHaveValue("Initial Value");
+  });
+
+  test("renders falsy non-nullish children", () => {
+    const { rerender } = render(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{0}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("0");
+
+    rerender(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{""}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button").textContent).toBe("");
+
+    rerender(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{false}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button").textContent).toBe("");
+  });
+
+  test("falls back to value or placeholder when children is nullish", () => {
+    render(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{undefined}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("Initial Value");
+
+    cleanup();
+
+    render(
+      <Parts.Editable defaultValue="" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{null}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("Placeholder");
+  });
+
+  test("composes the preview element with default and custom children", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const { rerender } = render(
+        <Parts.Editable defaultValue="Initial Value">
+          <Parts.EditableArea>
+            {base === "radix" ? (
+              <EditablePreview asChild>
+                <span data-testid="composed" />
+              </EditablePreview>
+            ) : (
+              <BaseEditable.EditablePreview
+                render={<span data-testid="composed" />}
+              />
+            )}
+            <Parts.EditableInput />
+          </Parts.EditableArea>
+        </Parts.Editable>,
+      );
+
+      const defaultComposed = screen.getByTestId("composed");
+      expect(defaultComposed.tagName).toBe("SPAN");
+      expect(defaultComposed).toHaveAttribute("role", "button");
+      expect(defaultComposed).toHaveTextContent("Initial Value");
+
+      rerender(
+        <Parts.Editable defaultValue="Initial Value">
+          <Parts.EditableArea>
+            {base === "radix" ? (
+              <EditablePreview asChild>
+                <span data-testid="composed">
+                  <b>Bold</b>
+                  <i>Italic</i>
+                </span>
+              </EditablePreview>
+            ) : (
+              <BaseEditable.EditablePreview
+                render={
+                  <span data-testid="composed">
+                    <b>Bold</b>
+                    <i>Italic</i>
+                  </span>
+                }
+              />
+            )}
+            <Parts.EditableInput />
+          </Parts.EditableArea>
+        </Parts.Editable>,
+      );
+
+      const customComposed = screen.getByTestId("composed");
+      expect(customComposed.tagName).toBe("SPAN");
+      expect(customComposed).toHaveTextContent("BoldItalic");
+      expect(errorSpy).not.toHaveBeenCalled();
+
+      fireEvent.click(customComposed);
+      expect(screen.getByRole("textbox")).toHaveValue("Initial Value");
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+});
