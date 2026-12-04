@@ -72,59 +72,63 @@ export default function MediaPlayerPlaylistDemo() {
   }
 
   return (
-    <MediaPlayer
-      label="Playlist player"
-      className="w-full max-w-2xl overflow-hidden border bg-background shadow-lg"
-    >
-      <MediaPlayerAudio
-        src={track.src}
-        autoPlay={isAutoPlaying}
-        onEnded={() => onTrackChange(trackIndex + 1)}
-        className="sr-only"
-      />
-      <MediaPlayerLoading />
-      <div className="relative w-full overflow-hidden border-b">
-        <div className={cn("h-40 w-full bg-linear-to-br", track.cover)} />
-        <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
-        <div className="absolute right-0 bottom-0 left-0 p-4">
-          <h2 className="text-2xl font-semibold tracking-tight text-white drop-shadow-lg">
-            {track.title}
-          </h2>
-          <p className="text-sm text-white/90 drop-shadow-md">{track.artist}</p>
+    <div className="w-full max-w-2xl">
+      <MediaPlayer
+        label="Playlist player"
+        className="w-full overflow-hidden border bg-background shadow-lg"
+      >
+        <MediaPlayerAudio
+          src={track.src}
+          autoPlay={isAutoPlaying}
+          onEnded={() => onTrackChange(trackIndex + 1)}
+          className="sr-only"
+        />
+        <MediaPlayerLoading />
+        <div className="relative w-full overflow-hidden border-b">
+          <div className={cn("h-40 w-full bg-linear-to-br", track.cover)} />
+          <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
+          <div className="absolute right-0 bottom-0 left-0 p-4">
+            <h2 className="text-2xl font-semibold tracking-tight text-white drop-shadow-lg">
+              {track.title}
+            </h2>
+            <p className="text-sm text-white/90 drop-shadow-md">
+              {track.artist}
+            </p>
+          </div>
         </div>
-      </div>
-      <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
-      <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
-        <MediaPlayerSeek />
-        <div className="flex w-full items-center justify-center gap-2">
-          <MediaPlayerTooltip tooltip="Previous track" shortcut="B">
-            <Button
-              aria-label="Previous track"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              onClick={() => onTrackChange(trackIndex - 1)}
-            >
-              <SkipBackIcon />
-            </Button>
-          </MediaPlayerTooltip>
-          <MediaPlayerPlay />
-          <MediaPlayerTooltip tooltip="Next track" shortcut="N">
-            <Button
-              aria-label="Next track"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              onClick={() => onTrackChange(trackIndex + 1)}
-            >
-              <SkipForwardIcon />
-            </Button>
-          </MediaPlayerTooltip>
-          <MediaPlayerTime />
-          <MediaPlayerVolume className="@max-sm/media-player-controls:hidden" />
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+        <Playlist trackIndex={trackIndex} onTrackChange={onTrackChange} />
+        <MediaPlayerControls className="relative flex w-full flex-col gap-2.5">
+          <MediaPlayerSeek />
+          <div className="flex w-full items-center justify-center gap-2">
+            <MediaPlayerTooltip tooltip="Previous track" shortcut="B">
+              <Button
+                aria-label="Previous track"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => onTrackChange(trackIndex - 1)}
+              >
+                <SkipBackIcon />
+              </Button>
+            </MediaPlayerTooltip>
+            <MediaPlayerPlay />
+            <MediaPlayerTooltip tooltip="Next track" shortcut="N">
+              <Button
+                aria-label="Next track"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                onClick={() => onTrackChange(trackIndex + 1)}
+              >
+                <SkipForwardIcon />
+              </Button>
+            </MediaPlayerTooltip>
+            <MediaPlayerTime />
+            <MediaPlayerVolume className="@max-sm/media-player-controls:hidden" />
+          </div>
+        </MediaPlayerControls>
+      </MediaPlayer>
+    </div>
   );
 }
 

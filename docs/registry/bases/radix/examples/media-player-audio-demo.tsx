@@ -16,19 +16,21 @@ const AUDIO_SRC =
 
 export default function MediaPlayerAudioDemo() {
   return (
-    <MediaPlayer label="Carefree by Kevin MacLeod" className="h-20">
-      <MediaPlayerAudio src={AUDIO_SRC} className="sr-only" />
-      <MediaPlayerControls className="flex-col items-start gap-2.5">
-        <MediaPlayerSeek showTime />
-        <div className="flex w-full items-center justify-center gap-2">
-          <MediaPlayerSeekBackward />
-          <MediaPlayerPlay />
-          <MediaPlayerSeekForward />
-          <MediaPlayerVolume className="@max-sm/media-player-controls:hidden" />
-          <MediaPlayerPlaybackSpeed className="@max-sm/media-player-controls:hidden" />
-          <MediaPlayerLoop />
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+    <div className="w-full">
+      <MediaPlayer label="Carefree by Kevin MacLeod" className="h-20">
+        <MediaPlayerAudio src={AUDIO_SRC} className="sr-only" />
+        <MediaPlayerControls className="flex-col items-start gap-2.5">
+          <MediaPlayerSeek showTime />
+          <div className="flex w-full items-center justify-center gap-2">
+            <MediaPlayerSeekBackward />
+            <MediaPlayerPlay />
+            <MediaPlayerSeekForward />
+            <MediaPlayerVolume className="@max-sm/media-player-controls:hidden" />
+            <MediaPlayerPlaybackSpeed className="@max-sm/media-player-controls:hidden" />
+            <MediaPlayerLoop />
+          </div>
+        </MediaPlayerControls>
+      </MediaPlayer>
+    </div>
   );
 }

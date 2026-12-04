@@ -36,32 +36,34 @@ const source = {
 
 export default function MediaPlayerDrmDemo() {
   return (
-    <MediaPlayer className="aspect-video" autoHide>
-      <React.Suspense fallback={null}>
-        <MediaPlayerVideo render={<ShakaVideo source={source} />} />
-      </React.Suspense>
-      <MediaPlayerLoading />
-      <MediaPlayerError />
-      <MediaPlayerControls className="flex-col items-start gap-2.5">
-        <MediaPlayerControlsOverlay />
-        <MediaPlayerSeek />
-        <div className="flex w-full items-center gap-2">
-          <div className="flex flex-1 items-center gap-2">
-            <MediaPlayerPlay />
-            <MediaPlayerSeekBackward className="@max-md/media-player-controls:hidden" />
-            <MediaPlayerSeekForward className="@max-md/media-player-controls:hidden" />
-            <MediaPlayerVolume
-              expandable
-              className="@max-sm/media-player-controls:hidden"
-            />
-            <MediaPlayerTime />
+    <div className="w-full">
+      <MediaPlayer className="aspect-video" autoHide>
+        <React.Suspense fallback={null}>
+          <MediaPlayerVideo render={<ShakaVideo source={source} />} />
+        </React.Suspense>
+        <MediaPlayerLoading />
+        <MediaPlayerError />
+        <MediaPlayerControls className="flex-col items-start gap-2.5">
+          <MediaPlayerControlsOverlay />
+          <MediaPlayerSeek />
+          <div className="flex w-full items-center gap-2">
+            <div className="flex flex-1 items-center gap-2">
+              <MediaPlayerPlay />
+              <MediaPlayerSeekBackward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerSeekForward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerVolume
+                expandable
+                className="@max-sm/media-player-controls:hidden"
+              />
+              <MediaPlayerTime />
+            </div>
+            <div className="flex items-center gap-2">
+              <MediaPlayerSettings />
+              <MediaPlayerFullscreen />
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <MediaPlayerSettings />
-            <MediaPlayerFullscreen />
-          </div>
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+        </MediaPlayerControls>
+      </MediaPlayer>
+    </div>
   );
 }
