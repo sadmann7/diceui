@@ -22,7 +22,7 @@ export default function MediaPlayerDemo() {
     <div className="w-full">
       <MediaPlayer>
         <MediaPlayerVideo src={VIDEO_SRC} preload="metadata" />
-        <MediaPlayerControls className="flex-col items-start gap-2.5">
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
           <MediaPlayerSeek />
           <div className="flex w-full items-center gap-2">
