@@ -6,6 +6,7 @@ Dice UI ships published `@diceui/*` packages and copy-paste registry components 
 
 - `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`.
 - `pnpm validate:registry` and `pnpm test:registry` when anything under `docs/registry` changes.
+- `pnpm --filter docs test:e2e` when a media player demo, style or the docs layout around it changes. A changed baseline in `docs/e2e/__screenshots__` needs a reason in the PR, since `--update-snapshots` accepts any drift.
 - `pnpm build:registry` when a registry item is added, renamed, or changes its imports or dependencies.
 
 ## What to look for
