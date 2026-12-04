@@ -16,10 +16,10 @@ const AUDIO_SRC =
 
 export default function MediaPlayerAudioDemo() {
   return (
-    <figure className="flex w-full flex-col gap-2">
+    <div className="w-full">
       <MediaPlayer label="Carefree by Kevin MacLeod" className="h-20">
         <MediaPlayerAudio src={AUDIO_SRC} className="sr-only" />
-        <MediaPlayerControls className="flex-col items-start gap-2.5">
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerSeek showTime />
           <div className="flex w-full items-center justify-center gap-2">
             <MediaPlayerSeekBackward />
@@ -31,23 +31,6 @@ export default function MediaPlayerAudioDemo() {
           </div>
         </MediaPlayerControls>
       </MediaPlayer>
-      <figcaption className="text-xs text-muted-foreground">
-        &quot;Carefree&quot; Kevin MacLeod (
-        <a
-          href="https://incompetech.com"
-          className="underline underline-offset-4"
-        >
-          incompetech.com
-        </a>
-        ), licensed under Creative Commons:{" "}
-        <a
-          href="https://creativecommons.org/licenses/by/4.0/"
-          className="underline underline-offset-4"
-        >
-          By Attribution 4.0
-        </a>
-        .
-      </figcaption>
-    </figure>
+    </div>
   );
 }
