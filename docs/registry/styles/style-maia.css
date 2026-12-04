@@ -894,8 +894,9 @@
     @apply flex items-start gap-2;
   }
 
+  /* @role cn-input */
   .cn-key-value-value-input {
-    @apply field-sizing-content min-h-9 resize-none;
+    @apply block content-center field-sizing-content min-h-9 resize-none py-1;
   }
 
   .cn-key-value-error {
@@ -1019,19 +1020,19 @@
   }
 
   .cn-media-player-error {
-    @apply absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/80 px-4 py-8 text-center text-white backdrop-blur-sm;
+    @apply absolute inset-0 z-60 flex flex-col items-center justify-center-safe gap-1.5 overflow-y-auto overscroll-contain bg-black/80 px-4 py-3 text-center text-white backdrop-blur-sm;
   }
 
   .cn-media-player-error-icon {
-    @apply size-12 text-destructive;
+    @apply mb-1.5 size-12 shrink-0 text-destructive @max-md/media-player-error:mb-0 @max-md/media-player-error:size-8 @max-sm/media-player-error:hidden;
   }
 
   .cn-media-player-error-title {
-    @apply text-xl font-medium tracking-tight;
+    @apply mb-1.5 text-xl font-medium tracking-tight @max-md/media-player-error:mb-0 @max-md/media-player-error:text-base @max-sm/media-player-error:text-sm;
   }
 
   .cn-media-player-error-description {
-    @apply max-w-md text-sm leading-relaxed text-balance wrap-anywhere text-muted-foreground;
+    @apply mb-1.5 max-w-md text-sm leading-relaxed text-balance wrap-anywhere text-muted-foreground @max-md/media-player-error:mb-0 @max-sm/media-player-error:text-xs @max-sm/media-player-error:leading-snug;
   }
 
   .cn-media-player-shortcuts {

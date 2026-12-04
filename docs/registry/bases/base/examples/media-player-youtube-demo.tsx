@@ -24,7 +24,7 @@ export default function MediaPlayerYouTubeDemo() {
       <MediaPlayer className="aspect-video" autoHide>
         <MediaPlayerVideo
           render={
-            <YouTubeVideo src="https://www.youtube.com/watch?v=eRsGyueVLvQ" />
+            <YouTubeVideo src="https://www.youtube.com/watch?v=aqz-KE-bpKQ" />
           }
         />
         <MediaPlayerLoading />
