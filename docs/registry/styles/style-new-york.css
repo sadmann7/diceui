@@ -1019,19 +1019,19 @@
   }
 
   .cn-media-player-error {
-    @apply absolute inset-0 z-60 flex flex-col items-center justify-center-safe gap-3 overflow-y-auto overscroll-contain bg-black/80 px-6 py-8 text-center text-white backdrop-blur-sm @max-md/media-player:gap-1.5 @max-md/media-player:py-3;
+    @apply absolute inset-0 z-60 flex flex-col items-center justify-center-safe gap-1.5 overflow-y-auto overscroll-contain bg-black/80 px-6 py-3 text-center text-white backdrop-blur-sm;
   }
 
   .cn-media-player-error-icon {
-    @apply size-12 shrink-0 text-destructive @max-md/media-player:size-8 @max-sm/media-player:hidden;
+    @apply mb-1.5 size-12 shrink-0 text-destructive @max-md/media-player-error:size-8 @max-sm/media-player-error:hidden;
   }
 
   .cn-media-player-error-title {
-    @apply text-xl font-semibold tracking-tight @max-md/media-player:text-base @max-sm/media-player:text-sm;
+    @apply text-xl font-semibold tracking-tight @max-md/media-player-error:text-base @max-sm/media-player-error:text-sm;
   }
 
   .cn-media-player-error-description {
-    @apply max-w-md text-sm leading-relaxed text-balance wrap-anywhere text-muted-foreground @max-sm/media-player:text-xs @max-sm/media-player:leading-snug;
+    @apply mb-1.5 max-w-md text-sm leading-relaxed text-balance wrap-anywhere text-muted-foreground @max-sm/media-player-error:mb-0 @max-sm/media-player-error:text-xs @max-sm/media-player-error:leading-snug;
   }
 
   .cn-media-player-volume-indicator {

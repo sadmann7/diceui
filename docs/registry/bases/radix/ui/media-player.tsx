@@ -231,7 +231,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           data-slot="media-player"
           dir={dir}
           {...rootProps}
-          className={cn("cn-media-player dark @container/media-player", className)}
+          className={cn("cn-media-player dark", className)}
         >
           <Tooltip.Provider delay={tooltipDelayDuration}>
             {children}
@@ -495,7 +495,10 @@ function MediaPlayerError(props: MediaPlayerErrorProps) {
     <ErrorDialog.Root>
       <ErrorDialog.Popup
         data-slot="media-player-error"
-        className={cn("cn-media-player-error", className)}
+        className={cn(
+          "cn-media-player-error @container/media-player-error",
+          className,
+        )}
         {...errorProps}
       >
         {children ?? (
