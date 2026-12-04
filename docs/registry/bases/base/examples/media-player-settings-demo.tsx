@@ -32,6 +32,7 @@ export default function MediaPlayerSettingsDemo() {
           render={
             <HlsJsVideo
               src={`https://stream.mux.com/${PLAYBACK_ID}.m3u8`}
+              poster={`https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=75`}
               crossOrigin=""
             >
               <track default kind="chapters" src={CHAPTERS_SRC} />
