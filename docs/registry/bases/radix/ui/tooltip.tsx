@@ -32,14 +32,11 @@ function TooltipTrigger({
 function TooltipContent({
   className,
   sideOffset = 0,
-  container,
   children,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content> & {
-  container?: TooltipPrimitive.TooltipPortalProps["container"];
-}) {
+}: React.ComponentProps<typeof TooltipPrimitive.Content>) {
   return (
-    <TooltipPrimitive.Portal container={container}>
+    <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}

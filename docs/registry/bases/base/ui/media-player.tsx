@@ -52,7 +52,6 @@ import { Button } from "@/registry/bases/base/ui/button";
 import { useDirection } from "@/registry/bases/base/ui/direction";
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
@@ -1525,8 +1524,46 @@ interface MediaPlayerMenuProps
       React.ComponentProps<typeof DropdownMenu>,
       "open" | "defaultOpen" | "onOpenChange" | "modal"
     >,
-    Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
+    Pick<MenuPrimitive.Positioner.Props, "sideOffset">,
     Omit<ButtonProps, "render"> {}
+
+function MediaPlayerMenuContent({
+  container,
+  align = "start",
+  alignOffset = 0,
+  side = "bottom",
+  sideOffset = 4,
+  className,
+  ...props
+}: MenuPrimitive.Popup.Props &
+  Pick<
+    MenuPrimitive.Positioner.Props,
+    "align" | "alignOffset" | "side" | "sideOffset"
+  > & {
+    container?: MenuPrimitive.Portal.Props["container"];
+  }) {
+  return (
+    <MenuPrimitive.Portal container={container}>
+      <MenuPrimitive.Positioner
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
+        sideOffset={sideOffset}
+        collisionPadding={MENU_COLLISION_PADDING}
+        className="isolate z-50 outline-none"
+      >
+        <MenuPrimitive.Popup
+          data-slot="dropdown-menu-content"
+          className={cn(
+            "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none data-closed:overflow-hidden",
+            className,
+          )}
+          {...props}
+        />
+      </MenuPrimitive.Positioner>
+    </MenuPrimitive.Portal>
+  );
+}
 
 function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   const {
@@ -1573,7 +1610,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
           }
         />
       </MediaPlayerTooltip>
-      <DropdownMenuContent
+      <MediaPlayerMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
@@ -1595,46 +1632,8 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
+      </MediaPlayerMenuContent>
     </DropdownMenu>
-  );
-}
-
-function MediaPlayerSettingsContent({
-  container,
-  align = "start",
-  alignOffset = 0,
-  side = "bottom",
-  sideOffset = 4,
-  className,
-  ...props
-}: MenuPrimitive.Popup.Props &
-  Pick<
-    MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  > & {
-    container?: MenuPrimitive.Portal.Props["container"];
-  }) {
-  return (
-    <MenuPrimitive.Portal container={container}>
-      <MenuPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        collisionPadding={MENU_COLLISION_PADDING}
-        className="isolate z-50 outline-none"
-      >
-        <MenuPrimitive.Popup
-          data-slot="dropdown-menu-content"
-          className={cn(
-            "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none data-closed:overflow-hidden",
-            className,
-          )}
-          {...props}
-        />
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
   );
 }
 
@@ -1699,7 +1698,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
           }
         />
       </MediaPlayerTooltip>
-      <MediaPlayerSettingsContent
+      <MediaPlayerMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
@@ -1725,7 +1724,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <MediaPlayerSettingsContent
+              <MediaPlayerMenuContent
                 data-slot="dropdown-menu-sub-content"
                 side="right"
                 alignOffset={-3}
@@ -1749,11 +1748,11 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </MediaPlayerSettingsContent>
+              </MediaPlayerMenuContent>
             </DropdownMenuSub>
           ) : null,
         )}
-      </MediaPlayerSettingsContent>
+      </MediaPlayerMenuContent>
     </DropdownMenu>
   );
 }
