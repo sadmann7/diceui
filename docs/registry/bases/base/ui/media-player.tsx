@@ -92,7 +92,8 @@ const {
 type Feature = (typeof videoFeatures)[number];
 
 interface FeatureContext {
-  target: { media: Partial<HTMLMediaElement> };
+  target: { media: Partial<HTMLMediaElement>; container?: Element | null };
+  signal: AbortSignal;
   get: () => Record<string, unknown>;
   set: (patch: Record<string, unknown>) => void;
 }
@@ -112,7 +113,7 @@ function getSteadyFeature(feature: Feature): Feature {
     return {
       ...feature,
       attach: (context: FeatureContext) => {
-        const { media } = context.target;
+        const { media, container } = context.target;
         const eventDrivenMedia = new Proxy(media, {
           get: (target, key) => {
             if (key === "paused") return true;
@@ -120,14 +121,24 @@ function getSteadyFeature(feature: Feature): Feature {
             return typeof value === "function" ? value.bind(target) : value;
           },
         });
+        const visibility = watchVisibility(container, context.signal, () => {
+          const state = context.get();
+          if (state.seeking || media.currentTime === undefined) return;
+          const patch = { currentTime: media.currentTime };
+          if (hasVisibleTimeChange(patch, state, true)) context.set(patch);
+        });
 
         return attach({
           ...context,
           target: { ...context.target, media: eventDrivenMedia },
           set: (patch) => {
             const isPlaying = !media.paused && !media.ended && !media.seeking;
-            if (isPlaying && !hasVisibleTimeChange(patch, context.get()))
+            if (
+              isPlaying &&
+              !hasVisibleTimeChange(patch, context.get(), visibility.isVisible)
+            ) {
               return;
+            }
             context.set(patch);
           },
         });
@@ -157,14 +168,77 @@ function getSteadyFeature(feature: Feature): Feature {
   return feature;
 }
 
+function watchVisibility(
+  container: Element | null | undefined,
+  signal: AbortSignal,
+  onSync: () => void,
+) {
+  const visibility = { isVisible: !document.hidden };
+  let isIntersecting = true;
+
+  function update() {
+    const isVisible = isIntersecting && !document.hidden;
+    if (isVisible === visibility.isVisible) return;
+    visibility.isVisible = isVisible;
+    onSync();
+  }
+
+  document.addEventListener("visibilitychange", update, { signal });
+
+  if (!container || typeof IntersectionObserver === "undefined") {
+    return visibility;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    if (!entry) return;
+    isIntersecting = entry.isIntersecting;
+    update();
+  });
+  observer.observe(container);
+  signal.addEventListener("abort", () => observer.disconnect(), {
+    once: true,
+  });
+
+  // Intersection reports arrive after paint, so a player scrolled into view would show one stale frame without this.
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (visibility.isVisible || document.hidden) return;
+      const rect = container.getBoundingClientRect();
+      if (
+        rect.bottom > 0 &&
+        rect.right > 0 &&
+        rect.top < window.innerHeight &&
+        rect.left < window.innerWidth
+      ) {
+        onSync();
+      }
+    },
+    { capture: true, passive: true, signal },
+  );
+  container.addEventListener(
+    "keydown",
+    () => {
+      if (!visibility.isVisible) onSync();
+    },
+    { capture: true, signal },
+  );
+
+  return visibility;
+}
+
 function hasVisibleTimeChange(
   patch: Record<string, unknown>,
   state: Record<string, unknown>,
+  isVisible: boolean,
 ) {
   for (const key of Object.keys(patch)) {
     if (key !== "currentTime" && !Object.is(patch[key], state[key]))
       return true;
   }
+
+  if (!isVisible) return false;
 
   const nextTime = Number(patch.currentTime);
   const currentTime = Number(state.currentTime);
@@ -342,7 +416,10 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
         if (state.ended || isLive) {
           delete saved.time;
         } else if (!state.seeking) {
-          saved.time = { src, value: Math.floor(state.currentTime) };
+          saved.time = {
+            src,
+            value: Math.floor(getMediaTime(media, state.currentTime)),
+          };
         }
       }
 
@@ -360,7 +437,13 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
     }
 
     onStateChange();
-    return store.subscribe(onStateChange);
+    const mediaEvents: EventTarget | null = media;
+    mediaEvents?.addEventListener("timeupdate", onStateChange);
+    const unsubscribe = store.subscribe(onStateChange);
+    return () => {
+      unsubscribe();
+      mediaEvents?.removeEventListener("timeupdate", onStateChange);
+    };
   }, [store, media, storageKey]);
 
   return null;
