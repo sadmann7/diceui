@@ -172,6 +172,30 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "editor",
+    type: "registry:ui",
+    dependencies: [
+      "@floating-ui/react-dom",
+      "@tiptap/core",
+      "@tiptap/extension-list",
+      "@tiptap/extensions",
+      "@tiptap/markdown",
+      "@tiptap/pm",
+      "@tiptap/react",
+      "@tiptap/starter-kit",
+      "@tiptap/suggestion",
+      "radix-ui",
+      "@base-ui/utils@0.5.0",
+    ],
+    registryDependencies: ["button", "input", "popover", "select", "separator"],
+    files: [
+      {
+        path: "ui/editor.tsx",
+        type: "registry:ui",
+      },
+    ],
+  },
+  {
     name: "editable",
     type: "registry:ui",
     dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
