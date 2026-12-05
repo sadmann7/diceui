@@ -1025,6 +1025,7 @@ function EditorLink({
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const focusEditorOnCloseRef = React.useRef(false);
+  const outsidePressRef = React.useRef(false);
   const [invalid, setInvalid] = React.useState(false);
   const inputId = React.useId();
 
@@ -1059,7 +1060,7 @@ function EditorLink({
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChangeRef.current?.(next);
     },
-    [editor, openProp, onOpenChangeRef],
+    [openProp, onOpenChangeRef],
   );
 
   React.useEffect(() => {
@@ -1109,7 +1110,13 @@ function EditorLink({
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next, details) => {
+        outsidePressRef.current = !next && details.reason === "outside-press";
+        setOpen(next);
+      }}
+    >
       <PopoverTrigger
         ref={triggerRef}
         render={
@@ -1138,9 +1145,10 @@ function EditorLink({
         className="cn-editor-link-content"
         initialFocus={inputRef}
         finalFocus={() => {
-          if (!focusEditorOnCloseRef.current) return true;
+          const focusEditor = focusEditorOnCloseRef.current;
           focusEditorOnCloseRef.current = false;
-          return editor?.view.dom ?? true;
+          if (outsidePressRef.current) return false;
+          return focusEditor ? (editor?.view.dom ?? true) : true;
         }}
       >
         <form

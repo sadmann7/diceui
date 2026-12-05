@@ -1052,7 +1052,7 @@ function EditorLink({
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChangeRef.current?.(next);
     },
-    [editor, openProp, onOpenChangeRef],
+    [openProp, onOpenChangeRef],
   );
 
   React.useEffect(() => {
