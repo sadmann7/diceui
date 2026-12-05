@@ -1062,6 +1062,7 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
     showTime = false,
     showChapter = true,
     showTooltip = true,
+    changeThrottle = 250,
     className,
     ...seekProps
   } = props;
@@ -1072,6 +1073,7 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
     <TimeSlider.Root
       data-slot="media-player-seek"
       disabled={disabled}
+      changeThrottle={changeThrottle}
       className={cn("cn-media-player-seek group/seek", className)}
       {...seekProps}
     >
