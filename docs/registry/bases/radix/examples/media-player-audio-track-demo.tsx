@@ -12,7 +12,9 @@ import {
   MediaPlayerSeek,
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
+  MediaPlayerSeekIndicator,
   MediaPlayerSettings,
+  MediaPlayerStatusIndicator,
   MediaPlayerTime,
   MediaPlayerVideo,
   MediaPlayerVolume,
@@ -35,6 +37,8 @@ export default function MediaPlayerAudioTrackDemo() {
         <MediaPlayerLoading />
         <MediaPlayerError />
         <MediaPlayerVolumeIndicator />
+        <MediaPlayerSeekIndicator />
+        <MediaPlayerStatusIndicator />
         <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
           <MediaPlayerSeek />

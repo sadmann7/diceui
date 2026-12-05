@@ -193,16 +193,21 @@ describe.each([
     _,
     {
       MediaPlayer,
+      MediaPlayerAirPlay,
+      MediaPlayerCast,
       MediaPlayerControls,
       MediaPlayerLoop,
       MediaPlayerPlay,
       MediaPlayerSeek,
       MediaPlayerSeekBackward,
       MediaPlayerSeekForward,
+      MediaPlayerSeekIndicator,
       MediaPlayerSettings,
       MediaPlayerShortcuts,
+      MediaPlayerStatusIndicator,
       MediaPlayerVideo,
       MediaPlayerVolume,
+      MediaPlayerVolumeIndicator,
       useMediaPlayer,
     },
   ) => {
@@ -675,6 +680,238 @@ describe.each([
       });
     });
 
+    describe("indicators", () => {
+      function getIndicator(slot: "seek" | "status" | "volume") {
+        return document.querySelector<HTMLElement>(
+          `[data-slot='media-player-${slot}-indicator']`,
+        );
+      }
+
+      function stubPlayerRect() {
+        vi.spyOn(getPlayer(), "getBoundingClientRect").mockReturnValue(
+          DOMRect.fromRect({ x: 0, y: 0, width: 300, height: 200 }),
+        );
+      }
+
+      function tapVideo(clientX: number) {
+        const options = {
+          pointerType: "touch",
+          button: 0,
+          isPrimary: true,
+          clientX,
+          clientY: 100,
+        };
+        fireEvent.pointerDown(getVideo(), options);
+        fireEvent.pointerUp(getVideo(), options);
+      }
+
+      async function renderIndicators(children: React.ReactNode = null) {
+        await renderPlayer(
+          {},
+          <>
+            <MediaPlayerSeekIndicator />
+            <MediaPlayerStatusIndicator />
+            {children}
+          </>,
+        );
+      }
+
+      test("renders nothing until an input acts on the player", async () => {
+        await renderIndicators();
+
+        expect(getIndicator("seek")).not.toBeInTheDocument();
+        expect(getIndicator("status")).not.toBeInTheDocument();
+      });
+
+      test("adds up repeated seeks in one direction", async () => {
+        await renderIndicators();
+
+        pressKey("l");
+        await waitFor(() => expect(getVideo().currentTime).toBe(10));
+        expect(getIndicator("seek")).toHaveAttribute(
+          "data-direction",
+          "forward",
+        );
+        expect(getIndicator("seek")).toHaveTextContent("10s");
+
+        pressKey("l");
+        await waitFor(() => expect(getVideo().currentTime).toBe(20));
+        expect(getIndicator("seek")).toHaveTextContent("20s");
+
+        pressKey("ArrowLeft");
+        await waitFor(() => expect(getVideo().currentTime).toBe(15));
+        expect(getIndicator("seek")).toHaveAttribute(
+          "data-direction",
+          "backward",
+        );
+        expect(getIndicator("seek")).toHaveTextContent("5s");
+      });
+
+      test("shows the new time after a number key seek", async () => {
+        await renderIndicators();
+
+        pressKey("5");
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(50));
+        await waitFor(() =>
+          expect(getIndicator("seek")).toHaveTextContent("0:50"),
+        );
+      });
+
+      test("hides from screen readers, which hear the status announcer", async () => {
+        await renderIndicators(<MediaPlayerVolumeIndicator />);
+
+        pressKey("ArrowDown");
+        await waitFor(() => expect(getIndicator("volume")).not.toBeNull());
+        expect(getIndicator("volume")).toHaveAttribute("aria-hidden", "true");
+
+        pressKey("l");
+        await waitFor(() => expect(getIndicator("seek")).not.toBeNull());
+        expect(getIndicator("seek")).toHaveAttribute("aria-hidden", "true");
+
+        pressKey(".");
+        await waitFor(() => expect(getIndicator("status")).not.toBeNull());
+        expect(getIndicator("status")).toHaveAttribute("aria-hidden", "true");
+      });
+
+      test("shows pause and play from the keyboard once playback starts", async () => {
+        await renderIndicators();
+
+        pressKey(" ");
+        await screen.findByRole("button", { name: "Pause" });
+        expect(getIndicator("status")).not.toBeInTheDocument();
+        pressKey("k");
+        await screen.findByRole("button", { name: "Play" });
+        act(() => {
+          getVideo().currentTime = 10;
+        });
+        await waitFor(() => expect(getVideo().seeking).toBe(false));
+
+        pressKey(" ");
+        await waitFor(() =>
+          expect(getIndicator("status")).toHaveAttribute("data-status", "play"),
+        );
+
+        pressKey("k");
+        await waitFor(() =>
+          expect(getIndicator("status")).toHaveAttribute(
+            "data-status",
+            "pause",
+          ),
+        );
+      });
+
+      test("labels frame steps while paused", async () => {
+        await renderIndicators();
+
+        pressKey(".");
+        await waitFor(() =>
+          expect(getIndicator("status")).toHaveAttribute(
+            "data-status",
+            "frame-forward",
+          ),
+        );
+        expect(getIndicator("status")).toHaveTextContent("Next frame");
+
+        pressKey(",");
+        await waitFor(() =>
+          expect(getIndicator("status")).toHaveTextContent("Previous frame"),
+        );
+      });
+
+      test("stays closed for a frame step while playing", async () => {
+        await renderIndicators();
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+        await screen.findByRole("button", { name: "Pause" });
+
+        pressKey(".");
+        await flushStore();
+
+        expect(getIndicator("status")).not.toBeInTheDocument();
+      });
+
+      test("names the chapter a chapter key jumps to", async () => {
+        const modifier = /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+          ? { altKey: true }
+          : { ctrlKey: true };
+        await renderIndicators(<Chapters starts={[0, 30, 60]} />);
+
+        act(() => getPlayer().focus());
+        fireEvent.keyDown(getPlayer(), { key: "ArrowRight", ...modifier });
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(30));
+        await waitFor(() =>
+          expect(getIndicator("status")).toHaveAttribute(
+            "data-status",
+            "chapter-forward",
+          ),
+        );
+        expect(getIndicator("status")).toHaveTextContent("Chapter at 30");
+      });
+
+      test("translates the frame step labels", async () => {
+        render(
+          <I18nProvider
+            locale="fr"
+            translations={{ indicators: { nextFrame: "Image suivante" } }}
+          >
+            <MediaPlayer>
+              <MediaPlayerVideo src="video.mp4" />
+              <MediaPlayerStatusIndicator />
+            </MediaPlayer>
+          </I18nProvider>,
+        );
+        await flushStore();
+
+        pressKey(".");
+
+        await waitFor(() =>
+          expect(getIndicator("status")).toHaveTextContent("Image suivante"),
+        );
+      });
+
+      test("seeks 10 seconds on a double tap on either side", async () => {
+        await renderIndicators();
+        stubPlayerRect();
+        act(() => {
+          getVideo().currentTime = 30;
+        });
+        await waitFor(() => expect(getVideo().seeking).toBe(false));
+
+        tapVideo(280);
+        tapVideo(280);
+        await waitFor(() => expect(getVideo().currentTime).toBe(40));
+        expect(getIndicator("seek")).toHaveAttribute(
+          "data-direction",
+          "forward",
+        );
+        expect(getIndicator("seek")).toHaveTextContent("10s");
+
+        tapVideo(20);
+        tapVideo(20);
+        await waitFor(() => expect(getVideo().currentTime).toBe(30));
+        expect(getIndicator("seek")).toHaveAttribute(
+          "data-direction",
+          "backward",
+        );
+      });
+
+      test("keeps a single tap for the controls, not a seek", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        await renderIndicators();
+        stubPlayerRect();
+
+        tapVideo(280);
+        await act(async () => {
+          vi.advanceTimersByTime(300);
+        });
+
+        expect(getVideo().currentTime).toBe(0);
+        expect(getIndicator("seek")).not.toBeInTheDocument();
+        expect(media.play).not.toHaveBeenCalled();
+      });
+    });
+
     describe("storage", () => {
       const STORAGE_KEY = "media-player-test";
 
@@ -858,6 +1095,196 @@ describe.each([
       });
     });
 
+    describe("remote playback", () => {
+      function stubRemote(isAvailable: boolean) {
+        const remote = Object.assign(new EventTarget(), {
+          state: "disconnected" as RemotePlaybackState,
+          watchAvailability: vi.fn(
+            async (callback: (available: boolean) => void) => {
+              callback(isAvailable);
+              return 1;
+            },
+          ),
+          cancelWatchAvailability: vi.fn(async () => {}),
+          prompt: vi.fn(async () => {}),
+        });
+        Object.defineProperty(HTMLMediaElement.prototype, "remote", {
+          configurable: true,
+          get: () => remote,
+        });
+        return remote;
+      }
+
+      function stubAirPlay() {
+        vi.stubGlobal("WebKitPlaybackTargetAvailabilityEvent", Event);
+        Object.defineProperty(
+          HTMLMediaElement.prototype,
+          "webkitCurrentPlaybackTargetIsWireless",
+          { configurable: true, get: () => false },
+        );
+      }
+
+      function setAirPlayAvailability(availability: string) {
+        act(() => {
+          getVideo().dispatchEvent(
+            Object.assign(
+              new Event("webkitplaybacktargetavailabilitychanged"),
+              {
+                availability,
+              },
+            ),
+          );
+        });
+      }
+
+      afterEach(() => {
+        Reflect.deleteProperty(HTMLMediaElement.prototype, "remote");
+        Reflect.deleteProperty(
+          HTMLMediaElement.prototype,
+          "webkitCurrentPlaybackTargetIsWireless",
+        );
+      });
+
+      async function renderRemotePlayer() {
+        await renderPlayer(
+          {},
+          <>
+            <MediaPlayerAirPlay />
+            <MediaPlayerCast />
+          </>,
+        );
+      }
+
+      test("renders neither button without remote playback", async () => {
+        await renderRemotePlayer();
+
+        expect(
+          document.querySelector("[data-slot='media-player-airplay']"),
+        ).not.toBeInTheDocument();
+        expect(
+          document.querySelector("[data-slot='media-player-cast']"),
+        ).not.toBeInTheDocument();
+      });
+
+      test("shows AirPlay once a receiver is available and prompts on click", async () => {
+        const remote = stubRemote(false);
+        stubAirPlay();
+        await renderRemotePlayer();
+
+        expect(
+          screen.queryByRole("button", { name: "Start AirPlay" }),
+        ).not.toBeInTheDocument();
+
+        setAirPlayAvailability("available");
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Start AirPlay" }),
+        );
+
+        await waitFor(() => expect(remote.prompt).toHaveBeenCalledTimes(1));
+        expect(
+          screen.queryByRole("button", { name: "Start casting" }),
+        ).not.toBeInTheDocument();
+
+        setAirPlayAvailability("not-available");
+
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("button", { name: "Start AirPlay" }),
+          ).not.toBeInTheDocument(),
+        );
+      });
+
+      test("hides Cast outside Chromium", async () => {
+        stubRemote(true);
+        await renderRemotePlayer();
+
+        expect(
+          screen.queryByRole("button", { name: "Start casting" }),
+        ).not.toBeInTheDocument();
+      });
+
+      test("hides Cast while no receiver is available", async () => {
+        vi.stubGlobal("chrome", {});
+        stubRemote(false);
+        await renderRemotePlayer();
+
+        expect(
+          screen.queryByRole("button", { name: "Start casting" }),
+        ).not.toBeInTheDocument();
+      });
+
+      test("shows Cast when a receiver is available and prompts on click", async () => {
+        vi.stubGlobal("chrome", {});
+        const remote = stubRemote(true);
+        await renderRemotePlayer();
+
+        const cast = await screen.findByRole("button", {
+          name: "Start casting",
+        });
+        expect(cast).toHaveAttribute("data-cast-state", "disconnected");
+        expect(
+          screen.queryByRole("button", { name: "Start AirPlay" }),
+        ).not.toBeInTheDocument();
+
+        fireEvent.click(cast);
+
+        await waitFor(() => expect(remote.prompt).toHaveBeenCalledTimes(1));
+      });
+
+      test("keeps Cast while connected so casting can stop", async () => {
+        vi.stubGlobal("chrome", {});
+        const remote = stubRemote(true);
+        await renderRemotePlayer();
+        await screen.findByRole("button", { name: "Start casting" });
+
+        act(() => {
+          remote.state = "connected";
+          remote.dispatchEvent(new Event("connect"));
+        });
+
+        const cast = await screen.findByRole("button", {
+          name: "Stop casting",
+        });
+        expect(cast).toHaveAttribute("data-cast-state", "connected");
+      });
+
+      test("translates the Cast label", async () => {
+        vi.stubGlobal("chrome", {});
+        stubRemote(true);
+        render(
+          <I18nProvider
+            locale="fr"
+            translations={{ cast: { start: "Caster" } }}
+          >
+            <MediaPlayer>
+              <MediaPlayerVideo src="video.mp4" />
+              <MediaPlayerControls>
+                <MediaPlayerCast />
+              </MediaPlayerControls>
+            </MediaPlayer>
+          </I18nProvider>,
+        );
+        await flushStore();
+
+        expect(
+          await screen.findByRole("button", { name: "Caster" }),
+        ).toBeInTheDocument();
+      });
+
+      test("doesn't cast while the player is disabled", async () => {
+        vi.stubGlobal("chrome", {});
+        const remote = stubRemote(true);
+        await renderPlayer({ disabled: true }, <MediaPlayerCast />);
+
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Start casting" }),
+        );
+        await flushStore();
+
+        expect(remote.prompt).not.toHaveBeenCalled();
+      });
+    });
+
     describe("audio tracks", () => {
       function createAudioTrack(language: string, enabled = false) {
         return {
@@ -956,6 +1383,23 @@ describe.each(STYLES.map((style) => style.name))("style-%s.css", (style) => {
       "utf8",
     ),
   );
+
+  test("moves the indicators only when motion is allowed", () => {
+    for (const name of [
+      "cn-media-player-seek-indicator",
+      "cn-media-player-status-indicator",
+    ]) {
+      const utilities = (rules.get(name) ?? "").split(/\s+/);
+      const moving = utilities.filter((utility) =>
+        /(starting|ending)-style:.*(scale|translate)/.test(utility),
+      );
+
+      expect(moving.length).toBeGreaterThan(0);
+      for (const utility of moving) {
+        expect(utility).toMatch(/^motion-safe:/);
+      }
+    }
+  });
 
   test("doesn't shift the seek preview off the pointer", () => {
     const preview = rules.get("cn-media-player-seek-preview") ?? "";
