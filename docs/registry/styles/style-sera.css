@@ -1239,6 +1239,14 @@
     @apply hidden group-data-pip/pip:block;
   }
 
+  .cn-media-player-airplay {
+    @apply size-8;
+  }
+
+  .cn-media-player-cast {
+    @apply size-8;
+  }
+
   .cn-media-player-captions {
     @apply size-8;
   }

@@ -45,6 +45,7 @@
     "@uploadthing/react": "^7.3.3",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.39.0",
+    "@videojs/google-cast": "10.7.1",
     "@videojs/hlsjs-video": "10.7.1",
     "@videojs/mux-audio": "10.7.1",
     "@videojs/mux-video": "10.7.1",
