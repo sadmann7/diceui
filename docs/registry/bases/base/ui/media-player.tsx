@@ -4,8 +4,10 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import {
+  AirPlayButton,
   BufferingIndicator,
   CaptionsButton,
+  CastButton,
   Container,
   Controls,
   createPlayer,
@@ -1760,6 +1762,69 @@ function MediaPlayerPiP(props: ButtonProps) {
   );
 }
 
+function MediaPlayerAirPlay(props: ButtonProps) {
+  const { render, className, children, ...airPlayProps } = props;
+
+  const { disabled } = useMediaPlayerContext("MediaPlayerAirPlay");
+
+  return (
+    <MediaPlayerTooltip>
+      <AirPlayButton
+        data-slot="media-player-airplay"
+        disabled={disabled}
+        render={render ?? <Button type="button" variant="ghost" size="icon" />}
+        className={cn("cn-media-player-airplay", className)}
+        {...airPlayProps}
+      >
+        {children ?? (
+          <IconPlaceholder
+            lucide="AirplayIcon"
+            tabler="IconScreenShare"
+            hugeicons="AirplayLineIcon"
+            phosphor="AirplayIcon"
+            remixicon="RiAirplayLine"
+          />
+        )}
+      </AirPlayButton>
+    </MediaPlayerTooltip>
+  );
+}
+
+function MediaPlayerCast(props: ButtonProps) {
+  const { render, className, children, ...castProps } = props;
+
+  const { disabled } = useMediaPlayerContext("MediaPlayerCast");
+  const isCastShown = useMediaPlayer(
+    (state) =>
+      state.remotePlaybackAvailability === "available" ||
+      state.remotePlaybackState !== "disconnected",
+  );
+
+  if (!isCastShown) return null;
+
+  return (
+    <MediaPlayerTooltip>
+      <CastButton
+        data-slot="media-player-cast"
+        disabled={disabled}
+        render={render ?? <Button type="button" variant="ghost" size="icon" />}
+        className={cn("cn-media-player-cast", className)}
+        {...castProps}
+      >
+        {children ?? (
+          <IconPlaceholder
+            lucide="CastIcon"
+            tabler="IconCast"
+            hugeicons="CastIcon"
+            phosphor="ScreencastIcon"
+            remixicon="RiCastLine"
+          />
+        )}
+      </CastButton>
+    </MediaPlayerTooltip>
+  );
+}
+
 function MediaPlayerCaptions(props: ButtonProps) {
   const { render, className, children, ...captionsProps } = props;
 
@@ -2139,8 +2204,10 @@ function MediaPlayerTooltip(props: MediaPlayerTooltipProps) {
 
 export {
   MediaPlayer,
+  MediaPlayerAirPlay,
   MediaPlayerAudio,
   MediaPlayerCaptions,
+  MediaPlayerCast,
   MediaPlayerControls,
   MediaPlayerControlsOverlay,
   MediaPlayerDownload,

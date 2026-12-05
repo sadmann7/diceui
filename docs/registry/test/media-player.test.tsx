@@ -158,6 +158,8 @@ describe.each([
     _,
     {
       MediaPlayer,
+      MediaPlayerAirPlay,
+      MediaPlayerCast,
       MediaPlayerControls,
       MediaPlayerLoop,
       MediaPlayerPlay,
@@ -978,6 +980,196 @@ describe.each([
         pressKey("m");
 
         expect(setItem).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("remote playback", () => {
+      function stubRemote(isAvailable: boolean) {
+        const remote = Object.assign(new EventTarget(), {
+          state: "disconnected" as RemotePlaybackState,
+          watchAvailability: vi.fn(
+            async (callback: (available: boolean) => void) => {
+              callback(isAvailable);
+              return 1;
+            },
+          ),
+          cancelWatchAvailability: vi.fn(async () => {}),
+          prompt: vi.fn(async () => {}),
+        });
+        Object.defineProperty(HTMLMediaElement.prototype, "remote", {
+          configurable: true,
+          get: () => remote,
+        });
+        return remote;
+      }
+
+      function stubAirPlay() {
+        vi.stubGlobal("WebKitPlaybackTargetAvailabilityEvent", Event);
+        Object.defineProperty(
+          HTMLMediaElement.prototype,
+          "webkitCurrentPlaybackTargetIsWireless",
+          { configurable: true, get: () => false },
+        );
+      }
+
+      function setAirPlayAvailability(availability: string) {
+        act(() => {
+          getVideo().dispatchEvent(
+            Object.assign(
+              new Event("webkitplaybacktargetavailabilitychanged"),
+              {
+                availability,
+              },
+            ),
+          );
+        });
+      }
+
+      afterEach(() => {
+        Reflect.deleteProperty(HTMLMediaElement.prototype, "remote");
+        Reflect.deleteProperty(
+          HTMLMediaElement.prototype,
+          "webkitCurrentPlaybackTargetIsWireless",
+        );
+      });
+
+      async function renderRemotePlayer() {
+        await renderPlayer(
+          {},
+          <>
+            <MediaPlayerAirPlay />
+            <MediaPlayerCast />
+          </>,
+        );
+      }
+
+      test("renders neither button without remote playback", async () => {
+        await renderRemotePlayer();
+
+        expect(
+          document.querySelector("[data-slot='media-player-airplay']"),
+        ).not.toBeInTheDocument();
+        expect(
+          document.querySelector("[data-slot='media-player-cast']"),
+        ).not.toBeInTheDocument();
+      });
+
+      test("shows AirPlay once a receiver is available and prompts on click", async () => {
+        const remote = stubRemote(false);
+        stubAirPlay();
+        await renderRemotePlayer();
+
+        expect(
+          screen.queryByRole("button", { name: "Start AirPlay" }),
+        ).not.toBeInTheDocument();
+
+        setAirPlayAvailability("available");
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Start AirPlay" }),
+        );
+
+        await waitFor(() => expect(remote.prompt).toHaveBeenCalledTimes(1));
+        expect(
+          screen.queryByRole("button", { name: "Start casting" }),
+        ).not.toBeInTheDocument();
+
+        setAirPlayAvailability("not-available");
+
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("button", { name: "Start AirPlay" }),
+          ).not.toBeInTheDocument(),
+        );
+      });
+
+      test("hides Cast outside Chromium", async () => {
+        stubRemote(true);
+        await renderRemotePlayer();
+
+        expect(
+          screen.queryByRole("button", { name: "Start casting" }),
+        ).not.toBeInTheDocument();
+      });
+
+      test("hides Cast while no receiver is available", async () => {
+        vi.stubGlobal("chrome", {});
+        stubRemote(false);
+        await renderRemotePlayer();
+
+        expect(
+          screen.queryByRole("button", { name: "Start casting" }),
+        ).not.toBeInTheDocument();
+      });
+
+      test("shows Cast when a receiver is available and prompts on click", async () => {
+        vi.stubGlobal("chrome", {});
+        const remote = stubRemote(true);
+        await renderRemotePlayer();
+
+        const cast = await screen.findByRole("button", {
+          name: "Start casting",
+        });
+        expect(cast).toHaveAttribute("data-cast-state", "disconnected");
+        expect(
+          screen.queryByRole("button", { name: "Start AirPlay" }),
+        ).not.toBeInTheDocument();
+
+        fireEvent.click(cast);
+
+        await waitFor(() => expect(remote.prompt).toHaveBeenCalledTimes(1));
+      });
+
+      test("keeps Cast while connected so casting can stop", async () => {
+        vi.stubGlobal("chrome", {});
+        const remote = stubRemote(true);
+        await renderRemotePlayer();
+        await screen.findByRole("button", { name: "Start casting" });
+
+        act(() => {
+          remote.state = "connected";
+          remote.dispatchEvent(new Event("connect"));
+        });
+
+        const cast = await screen.findByRole("button", {
+          name: "Stop casting",
+        });
+        expect(cast).toHaveAttribute("data-cast-state", "connected");
+      });
+
+      test("translates the Cast label", async () => {
+        vi.stubGlobal("chrome", {});
+        stubRemote(true);
+        render(
+          <I18nProvider
+            locale="fr"
+            translations={{ cast: { start: "Caster" } }}
+          >
+            <MediaPlayer>
+              <MediaPlayerVideo src="video.mp4" />
+              <MediaPlayerControls>
+                <MediaPlayerCast />
+              </MediaPlayerControls>
+            </MediaPlayer>
+          </I18nProvider>,
+        );
+        await flushStore();
+
+        expect(
+          await screen.findByRole("button", { name: "Caster" }),
+        ).toBeInTheDocument();
+      });
+
+      test("doesn't cast while the player is disabled", async () => {
+        vi.stubGlobal("chrome", {});
+        const remote = stubRemote(true);
+        await renderPlayer({ disabled: true }, <MediaPlayerCast />);
+
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Start casting" }),
+        );
+        await flushStore();
+
+        expect(remote.prompt).not.toHaveBeenCalled();
       });
     });
 

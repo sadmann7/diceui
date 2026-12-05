@@ -324,6 +324,16 @@ export interface MediaPlayerPiPProps extends EmptyCompProps<
   "button"
 > {}
 
+export interface MediaPlayerAirPlayProps extends EmptyCompProps<
+  ButtonProps,
+  "button"
+> {}
+
+export interface MediaPlayerCastProps extends EmptyCompProps<
+  ButtonProps,
+  "button"
+> {}
+
 export interface MediaPlayerCaptionsProps extends EmptyCompProps<
   ButtonProps,
   "button"

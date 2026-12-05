@@ -1,5 +1,7 @@
 import {
   MediaPlayer,
+  MediaPlayerAirPlay,
+  MediaPlayerCast,
   MediaPlayerControls,
   MediaPlayerControlsOverlay,
   MediaPlayerFullscreen,
@@ -54,6 +56,8 @@ export default function MediaPlayerDemo() {
               <MediaPlayerPlaybackSpeed className="@max-sm/media-player-controls:hidden" />
               <MediaPlayerSettings className="@sm/media-player-controls:hidden" />
               <MediaPlayerPiP className="@max-sm/media-player-controls:hidden" />
+              <MediaPlayerAirPlay className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerCast className="@max-md/media-player-controls:hidden" />
               <MediaPlayerFullscreen />
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { codeToTokens } from "shiki";
+import { codeToTokens, type ThemedToken } from "shiki";
 
 import { CopyButton } from "@/components/copy-button";
 
@@ -37,8 +37,32 @@ const principles = [
   },
 ];
 
+function toCssText(style: ThemedToken["htmlStyle"]) {
+  return Object.entries(style ?? {})
+    .map(([key, value]) => `${key}:${value}`)
+    .join(";")
+    .toLowerCase();
+}
+
+function mergeSameColorTokens(line: ThemedToken[], fg: string) {
+  const merged: { content: string; style?: ThemedToken["htmlStyle"] }[] = [];
+  for (const token of line) {
+    const style =
+      toCssText(token.htmlStyle) === fg.toLowerCase()
+        ? undefined
+        : token.htmlStyle;
+    const previous = merged.at(-1);
+    if (previous && toCssText(previous.style) === toCssText(style)) {
+      previous.content += token.content;
+    } else {
+      merged.push({ content: token.content, style });
+    }
+  }
+  return merged;
+}
+
 export async function Source() {
-  const { tokens } = await codeToTokens(code, {
+  const { tokens: rawTokens, fg = "" } = await codeToTokens(code, {
     lang: "tsx",
     themes: {
       light: "github-light",
@@ -46,6 +70,7 @@ export async function Source() {
     },
     defaultColor: false,
   });
+  const tokens = rawTokens.map((line) => mergeSameColorTokens(line, fg));
 
   return (
     <section className="border-t">
@@ -93,27 +118,27 @@ export async function Source() {
               <CopyButton value={code} className="-me-1.5 size-6" />
             </figcaption>
             <pre className="overflow-x-auto py-4 pr-4 pl-3 font-mono text-[11px] leading-5">
-              <code className="flex flex-col">
+              <code
+                style={Object.fromEntries(
+                  fg.split(";").map((declaration) => declaration.split(":")),
+                )}
+                className="flex flex-col text-(--shiki-light) *:flex *:gap-3.5 dark:text-(--shiki-dark) [&_[aria-hidden]]:w-[18px] [&_[aria-hidden]]:shrink-0 [&_[aria-hidden]]:text-right [&_[aria-hidden]]:text-[10px] [&_[aria-hidden]]:text-muted-foreground/50 [&_[aria-hidden]]:select-none [&_[style]]:text-(--shiki-light) dark:[&_[style]]:text-(--shiki-dark)"
+              >
                 {tokens.map((line, index) => (
-                  <span key={index} className="flex gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="w-[18px] shrink-0 text-right text-[10px] text-muted-foreground/50 select-none"
-                    >
-                      {index + 1}
-                    </span>
+                  <span key={index}>
+                    <span aria-hidden="true">{index + 1}</span>
                     <span className="whitespace-pre">
                       {line.length === 0
                         ? " "
-                        : line.map((token, tokenIndex) => (
-                            <span
-                              key={tokenIndex}
-                              style={token.htmlStyle}
-                              className="text-(--shiki-light) dark:text-(--shiki-dark)"
-                            >
-                              {token.content}
-                            </span>
-                          ))}
+                        : line.map((token, tokenIndex) =>
+                            token.style ? (
+                              <span key={tokenIndex} style={token.style}>
+                                {token.content}
+                              </span>
+                            ) : (
+                              token.content
+                            ),
+                          )}
                     </span>
                   </span>
                 ))}
