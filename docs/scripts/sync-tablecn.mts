@@ -13,6 +13,9 @@
  *   pnpm tablecn:sync --ref main        pin a new commit, then sync
  *   pnpm tablecn:sync --local ../tablecn  sync from a local checkout
  *   pnpm tablecn:check                  fail if a copy differs from the pin
+ *
+ * Both also check that `lib/tablecn.ts`, the items `next.config.ts` redirects
+ * to tablecn, matches tablecn's data-table and data-grid items.
  */
 import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
@@ -92,7 +95,8 @@ const removed = localFiles.filter((file) => !expected.has(file));
 
 if (isCheck) {
   const isPinStale = !localPath && !getIsSameList(pin.files, upstreamFiles);
-  if (changed.length > 0 || removed.length > 0 || isPinStale) {
+  const isOutOfSync = changed.length > 0 || removed.length > 0 || isPinStale;
+  if (isOutOfSync) {
     for (const file of changed) console.error(`  differs   ${file}`);
     for (const file of removed) console.error(`  extra     ${file}`);
     if (isPinStale) console.error("  differs   registry/tablecn.json");
@@ -100,12 +104,9 @@ if (isCheck) {
     console.error(
       `\n${count} files are out of sync with tablecn@${ref.slice(0, 7)}. Run \`pnpm tablecn:sync\`.`,
     );
-    process.exit(1);
   }
-  if (isRedirectStale) {
-    logRedirectDrift();
-    process.exit(1);
-  }
+  if (isRedirectStale) logRedirectDrift();
+  if (isOutOfSync || isRedirectStale) process.exit(1);
   console.log(`${expected.size} files match tablecn@${ref.slice(0, 7)}`);
 } else {
   for (const file of changed) {
