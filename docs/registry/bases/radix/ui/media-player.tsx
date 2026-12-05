@@ -266,6 +266,7 @@ interface MediaPlayerContextValue {
   autoHide: boolean;
   showTooltip: boolean;
   tooltipSideOffset: number;
+  isHotkeyLocked: boolean;
   lockHotkeys: () => () => void;
 }
 
@@ -312,15 +313,12 @@ function MediaPlayer(props: MediaPlayerProps) {
   const dir = DirectionPrimitive.useDirection(dirProp);
   const [hotkeyLockCount, setHotkeyLockCount] = React.useState(0);
 
-  function lockHotkeys() {
+  const isHotkeyLocked = hotkeyLockCount > 0;
+
+  const lockHotkeys = React.useCallback(() => {
     setHotkeyLockCount((count) => count + 1);
-    let isReleased = false;
-    return () => {
-      if (isReleased) return;
-      isReleased = true;
-      setHotkeyLockCount((count) => count - 1);
-    };
-  }
+    return () => setHotkeyLockCount((count) => count - 1);
+  }, []);
 
   return (
     <Player defaultPlaybackRates={speeds}>
@@ -331,6 +329,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           autoHide,
           showTooltip,
           tooltipSideOffset,
+          isHotkeyLocked,
           lockHotkeys,
         }}
       >
@@ -346,7 +345,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           <Tooltip.Provider delay={tooltipDelayDuration}>
             {children}
           </Tooltip.Provider>
-          <MediaPlayerHotkeys disabled={disabled || hotkeyLockCount > 0} />
+          <MediaPlayerHotkeys disabled={disabled || isHotkeyLocked} />
           {storageKey && <MediaPlayerStorage storageKey={storageKey} />}
           <StatusAnnouncer className="sr-only" />
         </Container>
@@ -1517,26 +1516,14 @@ function MediaPlayerTime(props: MediaPlayerTimeProps) {
 }
 
 function useMenuProps(onOpenChangeProp?: (open: boolean) => void) {
-  const context = useMediaPlayerContext("MediaPlayerMenu");
   const store = useMediaPlayer();
   const container = useContainer();
   const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
   const releaseRef = React.useRef<(() => void) | null>(null);
 
-  React.useEffect(() => () => releaseRef.current?.(), []);
-
   function onOpenChange(open: boolean) {
     releaseRef.current?.();
-    releaseRef.current = null;
-    if (open) {
-      const releaseControls = store.requestControlsLock();
-      // Menus portal into the fullscreen player, where its arrow-key hotkeys would otherwise take the keys first.
-      const releaseHotkeys = context.lockHotkeys();
-      releaseRef.current = () => {
-        releaseControls();
-        releaseHotkeys();
-      };
-    }
+    releaseRef.current = open ? store.requestControlsLock() : null;
     onOpenChangeProp?.(open);
   }
 
@@ -1561,11 +1548,25 @@ interface MediaPlayerMenuProps
     >,
     Omit<ButtonProps, "asChild" | "dir"> {}
 
+// In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
+function MediaPlayerMenuHotkeyLock() {
+  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuContent");
+  const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
+
+  React.useEffect(() => {
+    if (!isFullscreen) return;
+    return lockHotkeys();
+  }, [isFullscreen, lockHotkeys]);
+
+  return null;
+}
+
 function MediaPlayerMenuContent({
   container,
   align = "start",
   sideOffset = 4,
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
   container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
@@ -1582,7 +1583,10 @@ function MediaPlayerMenuContent({
           className,
         )}
         {...props}
-      />
+      >
+        {children}
+        <MediaPlayerMenuHotkeyLock />
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
 }
@@ -1829,7 +1833,7 @@ function MediaPlayerLoop(props: ButtonProps) {
   useHotkey({
     keys: "r",
     action: "toggleLoop",
-    disabled: context.disabled || !media,
+    disabled: context.disabled || context.isHotkeyLocked || !media,
     onActivate: onLoopToggle,
   });
 
@@ -2067,7 +2071,7 @@ function MediaPlayerDownload(props: ButtonProps) {
   useHotkey({
     keys: "d",
     action: "download",
-    disabled: isDisabled,
+    disabled: isDisabled || context.isHotkeyLocked,
     onActivate: onDownload,
   });
 
@@ -2246,7 +2250,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
   useHotkey({
     keys: "?",
     action: "toggleShortcuts",
-    disabled: context.disabled,
+    disabled: context.disabled || context.isHotkeyLocked,
     onActivate: () => setOpen(!open),
   });
 

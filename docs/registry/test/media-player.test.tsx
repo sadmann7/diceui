@@ -1372,6 +1372,38 @@ describe.each([
           await screen.findByRole("menuitem", { name: "Audio, English" }),
         ).toBeInTheDocument();
       });
+
+      test("keeps player hotkeys off while a menu is open in fullscreen", async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        await renderPlayer({}, <MediaPlayerSettings />);
+        Object.defineProperty(document, "fullscreenElement", {
+          configurable: true,
+          get: () => getPlayer(),
+        });
+        act(() => {
+          document.dispatchEvent(new Event("fullscreenchange"));
+        });
+
+        try {
+          await user.click(screen.getByRole("button", { name: "Settings" }));
+          const item = await screen.findByRole("menuitem", {
+            name: /^Playback rate/,
+          });
+          expect(getPlayer()).toContainElement(item);
+
+          fireEvent.keyDown(item, { key: "m" });
+          expect(getVideo().muted).toBe(false);
+
+          await user.keyboard("{Escape}");
+          await waitFor(() =>
+            expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+          );
+          pressKey("m");
+          await waitFor(() => expect(getVideo().muted).toBe(true));
+        } finally {
+          Reflect.deleteProperty(document, "fullscreenElement");
+        }
+      });
     });
   },
 );
