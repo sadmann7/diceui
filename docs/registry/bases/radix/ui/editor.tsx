@@ -196,6 +196,23 @@ const BLOCK_PRIORITY: EditorBlockType[] = [
   "paragraph",
 ];
 
+const BYPASS_LIMIT_META = "editorBypassLimit";
+
+const LimitedCharacterCount = CharacterCount.extend({
+  addProseMirrorPlugins() {
+    return (this.parent?.() ?? []).map(
+      (plugin) =>
+        new Plugin({
+          ...plugin.spec,
+          filterTransaction: (transaction, state) =>
+            !!transaction.getMeta(BYPASS_LIMIT_META) ||
+            (plugin.spec.filterTransaction?.call(plugin, transaction, state) ??
+              true),
+        }),
+    );
+  },
+});
+
 function getCurrentBlock(editor: TiptapEditor) {
   return BLOCK_PRIORITY.find((block) => BLOCK_COMMANDS[block].isActive(editor));
 }
@@ -485,7 +502,7 @@ function Editor<TFormat extends EditorFormat = "html">({
         Placeholder.configure({
           placeholder: () => propsRef.current.placeholder ?? "",
         }),
-        CharacterCount.configure({ limit: initialLimit }),
+        LimitedCharacterCount.configure({ limit: initialLimit }),
         Markdown,
         Extension.create({
           name: "editorLinkShortcut",
@@ -541,10 +558,13 @@ function Editor<TFormat extends EditorFormat = "html">({
     if (!editor || !isControlled || valueProp === undefined) return;
     if (getIsSameValue(valueRef.current, valueProp)) return;
     valueRef.current = valueProp;
-    editor.commands.setContent(valueProp, {
-      emitUpdate: false,
-      contentType: format,
-    });
+    const { from, to } = editor.state.selection;
+    editor
+      .chain()
+      .setMeta(BYPASS_LIMIT_META, true)
+      .setContent(valueProp, { emitUpdate: false, contentType: format })
+      .setTextSelection({ from, to })
+      .run();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- restores the controlled value after an update the parent didn't accept
   }, [editor, isControlled, valueProp, format, revision]);
 
@@ -997,7 +1017,7 @@ function EditorLink({
   const open = openProp ?? uncontrolledOpen;
   const [url, setUrl] = React.useState("");
   const triggerRef = React.useRef<HTMLButtonElement>(null);
-  const appliedRef = React.useRef(false);
+  const focusEditorOnCloseRef = React.useRef(false);
   const [invalid, setInvalid] = React.useState(false);
   const inputId = React.useId();
 
@@ -1013,14 +1033,22 @@ function EditorLink({
   });
   const isDisabled = disabled || !editable || !state?.can;
 
+  const [prevSync, setPrevSync] = React.useState<{
+    open: boolean;
+    editor: TiptapEditor | null;
+  }>({ open: false, editor: null });
+  if (open !== prevSync.open || editor !== prevSync.editor) {
+    setPrevSync({ open, editor });
+    if (open) {
+      setUrl((editor?.getAttributes("link").href as string | undefined) ?? "");
+      setInvalid(false);
+    }
+  }
+
   const onOpenChangeRef = useValueAsRef(onOpenChange);
   const setOpen = React.useCallback(
     (next: boolean) => {
-      if (next && editor) {
-        setUrl((editor.getAttributes("link").href as string | undefined) ?? "");
-        appliedRef.current = false;
-        setInvalid(false);
-      }
+      if (next) focusEditorOnCloseRef.current = false;
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChangeRef.current?.(next);
     },
@@ -1032,6 +1060,7 @@ function EditorLink({
     const opener = () => {
       if (!triggerRef.current?.isConnected) return false;
       setOpen(true);
+      focusEditorOnCloseRef.current = true;
       return true;
     };
     linkOpeners.add(opener);
@@ -1045,7 +1074,10 @@ function EditorLink({
       if (!editor) return;
       const trimmed = href.trim();
       const normalized = normalizeHref(trimmed);
-      if (trimmed && !editor.can().setLink({ href: normalized })) {
+      if (
+        trimmed &&
+        (/\s/.test(trimmed) || !editor.can().setLink({ href: normalized }))
+      ) {
         setInvalid(true);
         return;
       }
@@ -1063,7 +1095,7 @@ function EditorLink({
       } else {
         chain.setLink({ href: normalized }).run();
       }
-      appliedRef.current = true;
+      focusEditorOnCloseRef.current = true;
       setOpen(false);
     },
     [editor, setOpen],
@@ -1095,8 +1127,13 @@ function EditorLink({
         align="start"
         data-slot="editor-link-content"
         className="cn-editor-link-content"
+        collisionPadding={8}
+        onInteractOutside={() => {
+          focusEditorOnCloseRef.current = false;
+        }}
         onCloseAutoFocus={(event) => {
-          if (!appliedRef.current) return;
+          if (!focusEditorOnCloseRef.current) return;
+          focusEditorOnCloseRef.current = false;
           event.preventDefault();
           editor?.commands.focus();
         }}

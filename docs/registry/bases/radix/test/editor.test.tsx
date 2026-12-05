@@ -321,6 +321,12 @@ describe.each([
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(onValueChange).not.toHaveBeenCalled();
 
+    fireEvent.change(input, { target: { value: "not a url" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(onValueChange).not.toHaveBeenCalled();
+
     fireEvent.change(input, { target: { value: "localhost:3000" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
 
@@ -339,6 +345,104 @@ describe.each([
     expect(onValueChange).toHaveBeenLastCalledWith(
       "[tel:5551234](tel:5551234)",
     );
+  });
+
+  test("fills the link input when a parent opens the popover", async () => {
+    function ControlledLink() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <Editor.Editor defaultValue='<p><a href="https://a.com">site</a></p>'>
+          <button type="button" onClick={() => setOpen(true)}>
+            Open
+          </button>
+          <Editor.EditorToolbar>
+            <Editor.EditorLink open={open} onOpenChange={setOpen} />
+          </Editor.EditorToolbar>
+          <Editor.EditorContent />
+        </Editor.Editor>
+      );
+    }
+    render(<ControlledLink />);
+
+    await screen.findByRole("textbox", { name: "Editor" });
+    await waitFor(() => expect(getTiptap().isInitialized).toBe(true));
+    act(() => {
+      getTiptap().commands.setTextSelection(3);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    const input = await screen.findByRole("textbox", { name: "URL" });
+    expect(input).toHaveValue("https://a.com");
+  });
+
+  test("keeps the caret when a controlled value is restored", async () => {
+    render(
+      <Editor.Editor value="<p>Hello world</p>" onValueChange={() => {}}>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    await screen.findByRole("textbox");
+    await waitFor(() => expect(getTiptap().isInitialized).toBe(true));
+    act(() => {
+      getTiptap().chain().setTextSelection(3).insertContent("x").run();
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("textbox")).toHaveTextContent(/^Hello world$/),
+    );
+    expect(getTiptap().state.selection.from).toBe(4);
+  });
+
+  test("returns focus to the text after closing a link opened with the shortcut", async () => {
+    render(
+      <Editor.Editor defaultValue="<p>Text</p>">
+        <Editor.EditorToolbar>
+          <Editor.EditorLink />
+        </Editor.EditorToolbar>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    const link = screen.getByRole("button", { name: "Link" });
+    await waitFor(() => expect(link).toBeEnabled());
+    const textbox = screen.getByRole("textbox", { name: "Editor" });
+    act(() => {
+      getTiptap().commands.focus("end");
+    });
+    fireEvent.keyDown(textbox, { key: "k", ctrlKey: true });
+    const input = await screen.findByRole("textbox", { name: "URL" });
+    fireEvent.keyDown(input, { key: "Escape" });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("textbox", { name: "URL" }),
+      ).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(textbox).toHaveFocus());
+  });
+
+  test("shows a controlled value longer than the limit", async () => {
+    function Controlled() {
+      const [value, setValue] = React.useState("<p>abc</p>");
+      return (
+        <>
+          <button type="button" onClick={() => setValue("<p>abcdefghijkl</p>")}>
+            Reset
+          </button>
+          <Editor.Editor value={value} onValueChange={setValue} limit={5}>
+            <Editor.EditorContent />
+          </Editor.Editor>
+        </>
+      );
+    }
+    render(<Controlled />);
+
+    const textbox = await screen.findByRole("textbox");
+    await waitFor(() => expect(textbox).toHaveTextContent("abc"));
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(textbox).toHaveTextContent("abcdefghijkl"));
+    act(() => {
+      getTiptap().chain().focus("end").insertContent("m").run();
+    });
+    expect(textbox).toHaveTextContent(/^abcdefghijkl$/);
   });
 
   test("keeps the limit it was created with", async () => {
