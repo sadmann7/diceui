@@ -30,6 +30,7 @@ const DEMOS = [
   { name: "youtube", heading: "youtube" },
   { name: "vimeo", heading: "vimeo" },
   { name: "drm", heading: "drm" },
+  { name: "remote-playback", heading: "remote-playback" },
   { name: "storage", heading: "saved-preferences" },
   { name: "error", heading: "with-error-handling" },
   { name: "playlist", heading: "with-playlist" },
@@ -108,6 +109,25 @@ async function routeMedia(context: BrowserContext, baseURL: string) {
   });
 }
 
+async function stubCastReceiver(page: Page) {
+  await page.addInitScript(() => {
+    const remote = Object.assign(new EventTarget(), {
+      state: "disconnected",
+      watchAvailability: async (callback: (available: boolean) => void) => {
+        callback(true);
+        return 1;
+      },
+      cancelWatchAvailability: async () => {},
+      prompt: async () => {},
+    });
+    Object.assign(window, { chrome: {} });
+    Object.defineProperty(HTMLMediaElement.prototype, "remote", {
+      configurable: true,
+      get: () => remote,
+    });
+  });
+}
+
 async function openPage(page: Page, base: string, theme: string) {
   await page.addInitScript((value) => {
     localStorage.setItem("theme", value);
@@ -117,11 +137,9 @@ async function openPage(page: Page, base: string, theme: string) {
 }
 
 async function getDemo(page: Page, heading: string | null) {
-  if (heading)
-    await page.locator(`h3#${heading} ~ div`).first().scrollIntoViewIfNeeded();
-  const player = heading
-    ? page.locator(`h3#${heading} ~ div [data-slot=media-player]`).first()
-    : page.locator("[data-slot=media-player]").first();
+  const demo = heading ? page.locator(`h3#${heading} ~ div`).first() : null;
+  await demo?.scrollIntoViewIfNeeded();
+  const player = (demo ?? page).locator("[data-slot=media-player]").first();
   await expect(async () => {
     await player.scrollIntoViewIfNeeded({ timeout: 2_000 });
     await expect(player).toBeInViewport();
@@ -266,6 +284,35 @@ for (const base of ["radix", "base"]) {
               { mask: getMasks(player, demo.name) },
             );
           }
+        });
+
+        test("cast receiver in range", async ({ page }) => {
+          await stubCastReceiver(page);
+          await openPage(page, base, theme);
+
+          const player = await getDemo(page, null);
+          await settleMedia(player);
+          await page.mouse.move(0, 0);
+          const cast = player.locator("[data-slot=media-player-cast]");
+          if (width > 500) {
+            await expect(cast).toBeVisible();
+            const [castBox, playerBox] = await Promise.all([
+              cast.boundingBox(),
+              player.boundingBox(),
+            ]);
+            if (!castBox || !playerBox) throw new Error("Cast has no box");
+            expect(castBox.x + castBox.width).toBeLessThanOrEqual(
+              playerBox.x + playerBox.width,
+            );
+          } else {
+            await expect(cast).toBeHidden();
+          }
+          await expect(
+            player.locator("[data-slot=media-player-airplay]"),
+          ).toHaveCount(0);
+          await expect(getFrame(player)).toHaveScreenshot(
+            `${variant}-cast.png`,
+          );
         });
 
         test("interaction states", async ({ page }) => {
