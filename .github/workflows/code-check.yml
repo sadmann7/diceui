@@ -84,3 +84,30 @@ jobs:
 
       - name: Typecheck
         run: pnpm typecheck
+
+  visual:
+    runs-on: ubuntu-latest
+    name: Visual
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+      - uses: ./.github/setup
+
+      - name: Build docs
+        run: pnpm build --filter=docs
+
+      - name: Install Chromium
+        run: pnpm --filter=docs exec playwright install --with-deps chromium
+
+      - name: Compare screenshots
+        run: pnpm --filter=docs test:e2e
+
+      - name: Upload diffs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-diffs
+          path: |
+            docs/test-results
+            docs/playwright-report
+          retention-days: 14

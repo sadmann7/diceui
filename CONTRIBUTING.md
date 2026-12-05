@@ -203,6 +203,22 @@ Dice UI supports multiple UI base libraries (Radix UI and Base UI). When adding 
 pnpm test
 ```
 
+1. Screenshot tests in `docs/e2e` compare the media player docs demos with the baselines in `docs/e2e/__screenshots__`. They run in Chromium against a production build, so install the browser and build the docs first:
+
+```bash
+pnpm --filter docs exec playwright install chromium
+pnpm build --filter=docs
+pnpm --filter docs test:e2e
+```
+
+When a change to a demo is intended, update the baselines with `--update-snapshots` and commit them with the change:
+
+```bash
+pnpm --filter docs test:e2e:update
+```
+
+Baselines are named by platform, and CI compares the `-linux` ones. Fonts render differently on macOS, so regenerate `-linux` baselines on Linux or with the baseline workflow rather than on a Mac.
+
 ## Version Control
 
 - Follow semantic versioning

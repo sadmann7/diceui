@@ -20,7 +20,9 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --tsconfig ./tsconfig.scripts.json ./scripts/build-icons.mts && vitest run --config ../vitest.config.ts",
-    "shadcn": "pnpm dlx shadcn@latest"
+    "shadcn": "pnpm dlx shadcn@latest",
+    "test:e2e": "playwright test",
+    "test:e2e:update": "playwright test --update-snapshots"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -83,6 +85,7 @@
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "catalog:",
     "@types/mdx": "^2.0.14",
     "@types/node": "catalog:",
