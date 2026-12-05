@@ -14,6 +14,7 @@ import {
 export default function KeyValueValidationDemo() {
   return (
     <KeyValue
+      className="w-full max-w-md"
       defaultValue={[
         { id: "1", key: "API_KEY", value: "sk-1234567890" },
         { id: "2", key: "invalid key", value: "" },

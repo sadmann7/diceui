@@ -57,3 +57,37 @@ for (const base of BASES) {
     }
   }
 }
+
+for (const base of BASES) {
+  for (const viewport of VIEWPORTS) {
+    test(`${base} keeps the validation demo width while an error shows at ${viewport.width}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(`/docs/components/${base}/key-value`);
+
+      await page.locator("h3#with-validation").scrollIntoViewIfNeeded();
+      const root = page
+        .locator("h3#with-validation ~ div [data-slot=key-value]")
+        .first();
+      await root.scrollIntoViewIfNeeded();
+      const valueInput = root
+        .locator("[data-slot=key-value-value-input]")
+        .first();
+      await expect(async () => {
+        await valueInput.fill("sk_live_xxx");
+        await expect(valueInput).toHaveValue("sk_live_xxx", { timeout: 500 });
+      }).toPass();
+
+      const rootBox = await root.boundingBox();
+
+      await valueInput.fill("sk_live");
+
+      await expect(root.getByRole("alert").first()).toBeVisible();
+      expect(await root.boundingBox()).toMatchObject({
+        x: rootBox?.x,
+        width: rootBox?.width,
+      });
+    });
+  }
+}
