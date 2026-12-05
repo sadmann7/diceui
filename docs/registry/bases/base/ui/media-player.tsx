@@ -87,7 +87,8 @@ const {
 type Feature = (typeof videoFeatures)[number];
 
 interface FeatureContext {
-  target: { media: Partial<HTMLMediaElement> };
+  target: { media: Partial<HTMLMediaElement>; container?: Element | null };
+  signal: AbortSignal;
   get: () => Record<string, unknown>;
   set: (patch: Record<string, unknown>) => void;
 }
@@ -107,7 +108,7 @@ function getSteadyFeature(feature: Feature): Feature {
     return {
       ...feature,
       attach: (context: FeatureContext) => {
-        const { media } = context.target;
+        const { media, container } = context.target;
         const eventDrivenMedia = new Proxy(media, {
           get: (target, key) => {
             if (key === "paused") return true;
@@ -115,14 +116,23 @@ function getSteadyFeature(feature: Feature): Feature {
             return typeof value === "function" ? value.bind(target) : value;
           },
         });
+        const visibility = watchVisibility(container, context.signal, () => {
+          if (!context.get().seeking && media.currentTime !== undefined) {
+            context.set({ currentTime: media.currentTime });
+          }
+        });
 
         return attach({
           ...context,
           target: { ...context.target, media: eventDrivenMedia },
           set: (patch) => {
             const isPlaying = !media.paused && !media.ended && !media.seeking;
-            if (isPlaying && !hasVisibleTimeChange(patch, context.get()))
+            if (
+              isPlaying &&
+              !hasVisibleTimeChange(patch, context.get(), visibility.isVisible)
+            ) {
               return;
+            }
             context.set(patch);
           },
         });
@@ -152,14 +162,59 @@ function getSteadyFeature(feature: Feature): Feature {
   return feature;
 }
 
+// Off-screen or in a hidden tab, playback time stays out of the store until the player shows again.
+function watchVisibility(
+  container: Element | null | undefined,
+  signal: AbortSignal,
+  onChange: () => void,
+) {
+  const visibility = { isVisible: !document.hidden };
+  let isIntersecting = true;
+
+  function update() {
+    const isVisible = isIntersecting && !document.hidden;
+    if (isVisible === visibility.isVisible) return;
+    visibility.isVisible = isVisible;
+    onChange();
+  }
+
+  document.addEventListener("visibilitychange", update, { signal });
+
+  if (container && typeof IntersectionObserver !== "undefined") {
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      isIntersecting = entry.isIntersecting;
+      update();
+    });
+    observer.observe(container);
+    signal.addEventListener("abort", () => observer.disconnect(), {
+      once: true,
+    });
+    // Seek hotkeys step from the store's time, so it has to be current first.
+    container.addEventListener(
+      "keydown",
+      () => {
+        if (!visibility.isVisible) onChange();
+      },
+      { capture: true, signal },
+    );
+  }
+
+  return visibility;
+}
+
 function hasVisibleTimeChange(
   patch: Record<string, unknown>,
   state: Record<string, unknown>,
+  isVisible: boolean,
 ) {
   for (const key of Object.keys(patch)) {
     if (key !== "currentTime" && !Object.is(patch[key], state[key]))
       return true;
   }
+
+  if (!isVisible) return false;
 
   const nextTime = Number(patch.currentTime);
   const currentTime = Number(state.currentTime);

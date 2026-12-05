@@ -121,6 +121,41 @@ function stubFinePointer() {
   );
 }
 
+function stubIntersectionObserver() {
+  const callbacks = new Set<IntersectionObserverCallback>();
+
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(private callback: IntersectionObserverCallback) {}
+      observe() {
+        callbacks.add(this.callback);
+      }
+      disconnect() {
+        callbacks.delete(this.callback);
+      }
+    },
+  );
+
+  return (isIntersecting: boolean) => {
+    act(() => {
+      for (const callback of callbacks)
+        callback(
+          [{ isIntersecting } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+    });
+  };
+}
+
+function advanceMedia(time: number) {
+  const video = getVideo();
+  act(() => {
+    getMediaState(video).currentTime = time;
+    dispatchMediaEvents(video, "timeupdate");
+  });
+}
+
 function getVideo() {
   const video = document.querySelector("video");
   if (!video) throw new Error("No video element rendered");
@@ -573,6 +608,70 @@ describe.each([
 
         fireEvent.keyDown(getPlayer(), { key: "ArrowLeft", ...modifier });
         await waitFor(() => expect(getVideo().currentTime).toBe(30));
+      });
+    });
+
+    describe("off-screen time updates", () => {
+      function Time() {
+        const time = useMediaPlayer((state) => state.currentTime);
+        return <output data-testid="time">{time}</output>;
+      }
+
+      async function expectTime(time: number) {
+        await flushStore();
+        await waitFor(() =>
+          expect(screen.getByTestId("time")).toHaveTextContent(String(time)),
+        );
+      }
+
+      async function renderPlaying() {
+        await renderPlayer({}, <Time />);
+        pressKey(" ");
+        await screen.findByRole("button", { name: "Pause" });
+        advanceMedia(3);
+        await expectTime(3);
+      }
+
+      test("holds time while off screen and resyncs when it shows", async () => {
+        const setIntersecting = stubIntersectionObserver();
+        await renderPlaying();
+
+        setIntersecting(false);
+        advanceMedia(20);
+        await expectTime(3);
+
+        setIntersecting(true);
+        await expectTime(20);
+      });
+
+      test("holds time while the tab is hidden", async () => {
+        await renderPlaying();
+        const hidden = vi
+          .spyOn(document, "hidden", "get")
+          .mockReturnValue(true);
+        act(() => {
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+
+        advanceMedia(20);
+        await expectTime(3);
+
+        hidden.mockReturnValue(false);
+        act(() => {
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await expectTime(20);
+      });
+
+      test("seeks from the media time with a hotkey while off screen", async () => {
+        const setIntersecting = stubIntersectionObserver();
+        await renderPlaying();
+
+        setIntersecting(false);
+        advanceMedia(20);
+        pressKey("ArrowRight");
+
+        await waitFor(() => expect(getVideo().currentTime).toBe(25));
       });
     });
 
