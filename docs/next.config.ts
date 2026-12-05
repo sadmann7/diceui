@@ -3,26 +3,10 @@ import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
 
 import { DEFAULT_STYLE_ID } from "./lib/constants";
+import { TABLECN_ITEMS } from "./lib/tablecn";
 
 const withMDX = createMDX();
 
-const TABLECN_ITEMS = [
-  "data-table",
-  "data-table-select-column",
-  "data-table-actions-column",
-  "data-table-sort-menu",
-  "data-table-filter-menu",
-  "data-table-command-filter-menu",
-  "data-grid",
-  "data-grid-select-column",
-  "data-grid-actions-column",
-  "data-grid-sort-menu",
-  "data-grid-row-height-menu",
-  "data-grid-view-menu",
-  "data-grid-keyboard-shortcuts",
-  "data-grid-filter-menu",
-  "data-grid-skeleton",
-];
 const TABLECN_ITEM = `(?:${TABLECN_ITEMS.join("|")})\\.json`;
 
 const nextConfig: NextConfig = {

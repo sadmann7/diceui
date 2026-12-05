@@ -18,6 +18,8 @@ import { execFileSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { TABLECN_ITEMS } from "../lib/tablecn";
+
 const REPO = "sadmann7/tablecn";
 const DOCS_PATH = path.resolve(import.meta.dirname, "..");
 const PIN_PATH = path.join(DOCS_PATH, "registry/tablecn.json");
@@ -52,9 +54,15 @@ const pin = await readPin();
 const ref = nextRef ? await resolveRef(nextRef) : pin.ref;
 const source = localPath ? getLocalSource(localPath) : getRemoteSource(ref);
 
-const upstreamFiles = getSyncedFiles(
-  await source.readRegistry(),
-  await source.listFiles(),
+const registry = await source.readRegistry();
+const upstreamFiles = getSyncedFiles(registry, await source.listFiles());
+const upstreamItems = registry.items
+  .map((item) => item.name)
+  .filter((name) => ITEM_PATTERN.test(name))
+  .sort();
+const isRedirectStale = !getIsSameList(
+  [...TABLECN_ITEMS].sort(),
+  upstreamItems,
 );
 const expected = new Map<string, string>();
 await Promise.all(
@@ -94,6 +102,10 @@ if (isCheck) {
     );
     process.exit(1);
   }
+  if (isRedirectStale) {
+    logRedirectDrift();
+    process.exit(1);
+  }
   console.log(`${expected.size} files match tablecn@${ref.slice(0, 7)}`);
 } else {
   for (const file of changed) {
@@ -116,11 +128,18 @@ if (isCheck) {
       "Synced from a local checkout, so `pnpm tablecn:check` keeps comparing against the pinned commit until it's bumped with --ref.",
     );
   }
+  if (isRedirectStale) logRedirectDrift();
   if (missing.length > 0) {
     console.error("\nThese imports don't resolve in docs:");
     for (const entry of missing) console.error(`  ${entry}`);
     process.exit(1);
   }
+}
+
+function logRedirectDrift() {
+  console.error(
+    `\nlib/tablecn.ts lists the items next.config.ts redirects to tablecn. Set it to tablecn's items: ${upstreamItems.join(", ")}`,
+  );
 }
 
 function getArg(name: string) {
