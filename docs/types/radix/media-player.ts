@@ -115,7 +115,7 @@ export interface MediaPlayerProps extends EmptyProps<"div"> {
 export interface MediaPlayerVideoProps
   extends EmptyProps<"video">, CompositionProps {
   /**
-   * The highest resolution an HLS adapter such as `HlsJsVideo` picks on its own, or `null` to leave it uncapped.
+   * The highest resolution `HlsJsVideo` picks on its own, or `null` to leave it uncapped.
    *
    * ```ts
    * <MediaPlayerVideo maxAutoResolution="1080p" asChild>
