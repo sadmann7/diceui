@@ -162,7 +162,7 @@ function getSteadyFeature(feature: Feature): Feature {
 function watchVisibility(
   container: Element | null | undefined,
   signal: AbortSignal,
-  onChange: () => void,
+  onSync: () => void,
 ) {
   const visibility = { isVisible: !document.hidden };
   let isIntersecting = true;
@@ -171,31 +171,51 @@ function watchVisibility(
     const isVisible = isIntersecting && !document.hidden;
     if (isVisible === visibility.isVisible) return;
     visibility.isVisible = isVisible;
-    onChange();
+    onSync();
   }
 
   document.addEventListener("visibilitychange", update, { signal });
 
-  if (container && typeof IntersectionObserver !== "undefined") {
-    const observer = new IntersectionObserver((entries) => {
-      const entry = entries[entries.length - 1];
-      if (!entry) return;
-      isIntersecting = entry.isIntersecting;
-      update();
-    });
-    observer.observe(container);
-    signal.addEventListener("abort", () => observer.disconnect(), {
-      once: true,
-    });
-    // Seek hotkeys step from the store's time, so it has to be current first.
-    container.addEventListener(
-      "keydown",
-      () => {
-        if (!visibility.isVisible) onChange();
-      },
-      { capture: true, signal },
-    );
+  if (!container || typeof IntersectionObserver === "undefined") {
+    return visibility;
   }
+
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    if (!entry) return;
+    isIntersecting = entry.isIntersecting;
+    update();
+  });
+  observer.observe(container);
+  signal.addEventListener("abort", () => observer.disconnect(), {
+    once: true,
+  });
+
+  // Intersection reports arrive after paint, so a player scrolled into view would show one stale frame without this.
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (visibility.isVisible || document.hidden) return;
+      const rect = container.getBoundingClientRect();
+      if (
+        rect.bottom > 0 &&
+        rect.right > 0 &&
+        rect.top < window.innerHeight &&
+        rect.left < window.innerWidth
+      ) {
+        onSync();
+      }
+    },
+    { capture: true, passive: true, signal },
+  );
+  // Seek hotkeys step from the store's time, so it has to be current first.
+  container.addEventListener(
+    "keydown",
+    () => {
+      if (!visibility.isVisible) onSync();
+    },
+    { capture: true, signal },
+  );
 
   return visibility;
 }
