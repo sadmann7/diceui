@@ -266,6 +266,7 @@ interface MediaPlayerContextValue {
   autoHide: boolean;
   showTooltip: boolean;
   tooltipSideOffset: number;
+  lockHotkeys: () => () => void;
 }
 
 const MediaPlayerContext = React.createContext<MediaPlayerContextValue | null>(
@@ -309,11 +310,29 @@ function MediaPlayer(props: MediaPlayerProps) {
   } = props;
 
   const dir = DirectionPrimitive.useDirection(dirProp);
+  const [hotkeyLockCount, setHotkeyLockCount] = React.useState(0);
+
+  function lockHotkeys() {
+    setHotkeyLockCount((count) => count + 1);
+    let isReleased = false;
+    return () => {
+      if (isReleased) return;
+      isReleased = true;
+      setHotkeyLockCount((count) => count - 1);
+    };
+  }
 
   return (
     <Player defaultPlaybackRates={speeds}>
       <MediaPlayerContext.Provider
-        value={{ dir, disabled, autoHide, showTooltip, tooltipSideOffset }}
+        value={{
+          dir,
+          disabled,
+          autoHide,
+          showTooltip,
+          tooltipSideOffset,
+          lockHotkeys,
+        }}
       >
         <Container
           aria-label={label}
@@ -327,7 +346,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           <Tooltip.Provider delay={tooltipDelayDuration}>
             {children}
           </Tooltip.Provider>
-          <MediaPlayerHotkeys disabled={disabled} />
+          <MediaPlayerHotkeys disabled={disabled || hotkeyLockCount > 0} />
           {storageKey && <MediaPlayerStorage storageKey={storageKey} />}
           <StatusAnnouncer className="sr-only" />
         </Container>
@@ -1498,14 +1517,26 @@ function MediaPlayerTime(props: MediaPlayerTimeProps) {
 }
 
 function useMenuProps(onOpenChangeProp?: (open: boolean) => void) {
+  const context = useMediaPlayerContext("MediaPlayerMenu");
   const store = useMediaPlayer();
   const container = useContainer();
   const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
   const releaseRef = React.useRef<(() => void) | null>(null);
 
+  React.useEffect(() => () => releaseRef.current?.(), []);
+
   function onOpenChange(open: boolean) {
     releaseRef.current?.();
-    releaseRef.current = open ? store.requestControlsLock() : null;
+    releaseRef.current = null;
+    if (open) {
+      const releaseControls = store.requestControlsLock();
+      // Menus portal into the fullscreen player, where its arrow-key hotkeys would otherwise take the keys first.
+      const releaseHotkeys = context.lockHotkeys();
+      releaseRef.current = () => {
+        releaseControls();
+        releaseHotkeys();
+      };
+    }
     onOpenChangeProp?.(open);
   }
 
