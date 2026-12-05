@@ -165,21 +165,6 @@ export interface EditorLinkProps extends Omit<
 
 interface FloatingProps {
   /**
-   * The preferred side to show the menu on. It flips when there's no room.
-   */
-  side?: Side;
-
-  /**
-   * The distance in pixels from the text.
-   */
-  sideOffset?: number;
-
-  /**
-   * The preferred alignment against the text.
-   */
-  align?: Align;
-
-  /**
    * An offset in pixels from the `align` position.
    *
    * @default 0
@@ -209,10 +194,45 @@ interface FloatingProps {
 }
 
 export interface EditorBubbleMenuProps
-  extends EmptyProps<"div">, RenderProps, FloatingProps {}
+  extends EmptyProps<"div">, RenderProps, FloatingProps {
+  /**
+   * The preferred side to show the menu on. It flips when there's no room.
+   *
+   * @default "top"
+   */
+  side?: Side;
+
+  /**
+   * The distance in pixels from the text.
+   *
+   * @default 8
+   */
+  sideOffset?: number;
+
+  /**
+   * The preferred alignment against the text.
+   *
+   * @default "center"
+   */
+  align?: Align;
+}
 
 export interface EditorSlashMenuProps
-  extends EmptyProps<"div">, RenderProps, Omit<FloatingProps, "side"> {
+  extends EmptyProps<"div">, RenderProps, FloatingProps {
+  /**
+   * The distance in pixels from the text.
+   *
+   * @default 4
+   */
+  sideOffset?: number;
+
+  /**
+   * The preferred alignment against the text.
+   *
+   * @default "start"
+   */
+  align?: Align;
+
   /**
    * The commands to list. Pass a function to change the default commands,
    * like adding descriptions or more commands.
