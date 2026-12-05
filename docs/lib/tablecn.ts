@@ -1,0 +1,17 @@
+export const TABLECN_ITEMS = [
+  "data-table",
+  "data-table-select-column",
+  "data-table-actions-column",
+  "data-table-sort-menu",
+  "data-table-filter-menu",
+  "data-table-command-filter-menu",
+  "data-grid",
+  "data-grid-select-column",
+  "data-grid-actions-column",
+  "data-grid-sort-menu",
+  "data-grid-row-height-menu",
+  "data-grid-view-menu",
+  "data-grid-keyboard-shortcuts",
+  "data-grid-filter-menu",
+  "data-grid-skeleton",
+] as const;

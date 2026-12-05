@@ -252,6 +252,17 @@ export interface MediaPlayerSeekProps extends EmptyProps<"div"> {
   showTooltip?: boolean;
 
   /**
+   * How often, in milliseconds, the slider seeks the media while the thumb is dragged.
+   *
+   * ```ts
+   * <MediaPlayerSeek changeThrottle={100} />
+   * ```
+   *
+   * @default 250
+   */
+  changeThrottle?: number;
+
+  /**
    * The step in seconds for arrow keys on the slider.
    *
    * @default 1

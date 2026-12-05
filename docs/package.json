@@ -87,6 +87,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "1.64.1",
+    "@seriousme/openapi-schema-validator": "^2.12.0",
     "@tailwindcss/postcss": "catalog:",
     "@types/mdx": "^2.0.14",
     "@types/node": "catalog:",
