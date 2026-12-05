@@ -45,6 +45,7 @@ import { Video, videoFeatures } from "@videojs/react/video";
 import { cn } from "cn";
 import {
   Direction as DirectionPrimitive,
+  DropdownMenu as DropdownMenuPrimitive,
   Slot as SlotPrimitive,
 } from "radix-ui";
 import * as React from "react";
@@ -52,7 +53,6 @@ import * as React from "react";
 import { Button } from "@/registry/bases/radix/ui/button";
 import {
   DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
@@ -266,6 +266,8 @@ interface MediaPlayerContextValue {
   autoHide: boolean;
   showTooltip: boolean;
   tooltipSideOffset: number;
+  isHotkeyLocked: boolean;
+  lockHotkeys: () => () => void;
 }
 
 const MediaPlayerContext = React.createContext<MediaPlayerContextValue | null>(
@@ -309,11 +311,27 @@ function MediaPlayer(props: MediaPlayerProps) {
   } = props;
 
   const dir = DirectionPrimitive.useDirection(dirProp);
+  const [hotkeyLockCount, setHotkeyLockCount] = React.useState(0);
+
+  const isHotkeyLocked = hotkeyLockCount > 0;
+
+  const lockHotkeys = React.useCallback(() => {
+    setHotkeyLockCount((count) => count + 1);
+    return () => setHotkeyLockCount((count) => count - 1);
+  }, []);
 
   return (
     <Player defaultPlaybackRates={speeds}>
       <MediaPlayerContext.Provider
-        value={{ dir, disabled, autoHide, showTooltip, tooltipSideOffset }}
+        value={{
+          dir,
+          disabled,
+          autoHide,
+          showTooltip,
+          tooltipSideOffset,
+          isHotkeyLocked,
+          lockHotkeys,
+        }}
       >
         <Container
           aria-label={label}
@@ -327,7 +345,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           <Tooltip.Provider delay={tooltipDelayDuration}>
             {children}
           </Tooltip.Provider>
-          <MediaPlayerHotkeys disabled={disabled} />
+          <MediaPlayerHotkeys disabled={disabled || isHotkeyLocked} />
           {storageKey && <MediaPlayerStorage storageKey={storageKey} />}
           <StatusAnnouncer className="sr-only" />
         </Container>
@@ -1524,8 +1542,54 @@ function stopContainerFocus(event: React.PointerEvent) {
 interface MediaPlayerMenuProps
   extends
     Omit<React.ComponentProps<typeof DropdownMenu>, "dir">,
-    Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
+    Pick<
+      React.ComponentProps<typeof DropdownMenuPrimitive.Content>,
+      "sideOffset"
+    >,
     Omit<ButtonProps, "asChild" | "dir"> {}
+
+// In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
+function MediaPlayerMenuHotkeyLock() {
+  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuContent");
+  const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
+
+  React.useEffect(() => {
+    if (!isFullscreen) return;
+    return lockHotkeys();
+  }, [isFullscreen, lockHotkeys]);
+
+  return null;
+}
+
+function MediaPlayerMenuContent({
+  container,
+  align = "start",
+  sideOffset = 4,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
+}) {
+  return (
+    <DropdownMenuPrimitive.Portal container={container}>
+      <DropdownMenuPrimitive.Content
+        data-slot="dropdown-menu-content"
+        align={align}
+        sideOffset={sideOffset}
+        collisionPadding={MENU_COLLISION_PADDING}
+        className={cn(
+          "cn-dropdown-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+        <MediaPlayerMenuHotkeyLock />
+      </DropdownMenuPrimitive.Content>
+    </DropdownMenuPrimitive.Portal>
+  );
+}
 
 function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   const {
@@ -1569,7 +1633,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
           </Button>
         </DropdownMenuTrigger>
       </MediaPlayerTooltip>
-      <DropdownMenuContent
+      <MediaPlayerMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
@@ -1591,7 +1655,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
+      </MediaPlayerMenuContent>
     </DropdownMenu>
   );
 }
@@ -1697,11 +1761,10 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
           </Button>
         </DropdownMenuTrigger>
       </MediaPlayerTooltip>
-      <DropdownMenuContent
+      <MediaPlayerMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
-        collisionPadding={MENU_COLLISION_PADDING}
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
@@ -1744,7 +1807,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
             </DropdownMenuSub>
           ) : null,
         )}
-      </DropdownMenuContent>
+      </MediaPlayerMenuContent>
     </DropdownMenu>
   );
 }
@@ -1770,7 +1833,7 @@ function MediaPlayerLoop(props: ButtonProps) {
   useHotkey({
     keys: "r",
     action: "toggleLoop",
-    disabled: context.disabled || !media,
+    disabled: context.disabled || context.isHotkeyLocked || !media,
     onActivate: onLoopToggle,
   });
 
@@ -2008,7 +2071,7 @@ function MediaPlayerDownload(props: ButtonProps) {
   useHotkey({
     keys: "d",
     action: "download",
-    disabled: isDisabled,
+    disabled: isDisabled || context.isHotkeyLocked,
     onActivate: onDownload,
   });
 
@@ -2187,7 +2250,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
   useHotkey({
     keys: "?",
     action: "toggleShortcuts",
-    disabled: context.disabled,
+    disabled: context.disabled || context.isHotkeyLocked,
     onActivate: () => setOpen(!open),
   });
 
