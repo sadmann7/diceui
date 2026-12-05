@@ -163,6 +163,23 @@ describe.each([
     await waitFor(() => expect(textbox).toHaveTextContent("Two"));
   });
 
+  test("keeps the controlled value when the parent rejects a change", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Editor.Editor value="<p>Fixed</p>" onValueChange={onValueChange}>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    const textbox = await screen.findByRole("textbox");
+    await waitFor(() => expect(textbox).toHaveTextContent("Fixed"));
+    act(() => {
+      getTiptap().chain().focus("end").insertContent(" text").run();
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith("<p>Fixed text</p>");
+    await waitFor(() => expect(textbox).toHaveTextContent(/^Fixed$/));
+  });
+
   test("toggles a mark from the toolbar", async () => {
     const onValueChange = vi.fn();
     render(

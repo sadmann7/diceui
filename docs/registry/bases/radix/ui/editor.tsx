@@ -455,10 +455,17 @@ function Editor<TFormat extends EditorFormat = "html">({
   const format: EditorFormat = formatProp ?? "html";
   const editable = !disabled && !readOnly;
   const [initialValue] = React.useState(() => valueProp ?? defaultValue);
+  const [isControlled] = React.useState(valueProp !== undefined);
+  const [revision, setRevision] = React.useState(0);
   const valueRef = React.useRef<EditorValue | undefined>(initialValue);
   const linkOpeners = React.useMemo(() => new Set<() => boolean>(), []);
   const [initialLimit] = React.useState(limit);
-  const propsRef = useValueAsRef({ format, onValueChange, placeholder });
+  const propsRef = useValueAsRef({
+    format,
+    onValueChange,
+    placeholder,
+    isControlled,
+  });
 
   const editor = useEditor(
     {
@@ -524,20 +531,22 @@ function Editor<TFormat extends EditorFormat = "html">({
         const value = getValue(editor, propsRef.current.format);
         valueRef.current = value;
         propsRef.current.onValueChange?.(value as EditorValueMap[TFormat]);
+        if (propsRef.current.isControlled) setRevision((prev) => prev + 1);
       },
     },
     [],
   );
 
   React.useEffect(() => {
-    if (!editor || valueProp === undefined) return;
+    if (!editor || !isControlled || valueProp === undefined) return;
     if (getIsSameValue(valueRef.current, valueProp)) return;
     valueRef.current = valueProp;
     editor.commands.setContent(valueProp, {
       emitUpdate: false,
       contentType: format,
     });
-  }, [editor, valueProp, format]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- restores the controlled value after an update the parent didn't accept
+  }, [editor, isControlled, valueProp, format, revision]);
 
   const [createdEditor, setCreatedEditor] = React.useState<TiptapEditor | null>(
     null,
