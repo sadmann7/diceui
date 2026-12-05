@@ -1373,6 +1373,26 @@ describe.each([
         ).toBeInTheDocument();
       });
 
+      test("keeps player hotkeys off while a controlled menu is open in fullscreen", async () => {
+        Object.defineProperty(document, "fullscreenElement", {
+          configurable: true,
+          get: () => document.querySelector("[data-slot='media-player']"),
+        });
+
+        try {
+          await renderPlayer({}, <MediaPlayerSettings open />);
+          const item = await screen.findByRole("menuitem", {
+            name: /^Playback rate/,
+          });
+          expect(getPlayer()).toContainElement(item);
+
+          fireEvent.keyDown(item, { key: "r" });
+          expect(getVideo().loop).toBe(false);
+        } finally {
+          Reflect.deleteProperty(document, "fullscreenElement");
+        }
+      });
+
       test("keeps player hotkeys off while a menu is open in fullscreen", async () => {
         const user = userEvent.setup({ pointerEventsCheck: 0 });
         await renderPlayer({}, <MediaPlayerSettings />);
