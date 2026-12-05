@@ -11,11 +11,14 @@ import {
   MediaPlayerSeek,
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
+  MediaPlayerSeekIndicator,
   MediaPlayerSettings,
   MediaPlayerShortcuts,
+  MediaPlayerStatusIndicator,
   MediaPlayerTime,
   MediaPlayerVideo,
   MediaPlayerVolume,
+  MediaPlayerVolumeIndicator,
 } from "@/registry/bases/radix/ui/media-player";
 
 const PLAYBACK_ID = "VcmKA6aqzIzlg3MayLJDnbF55kX00mds028Z65QxvBYaA";
@@ -31,6 +34,9 @@ export default function MediaPlayerDemo() {
           poster={POSTER_SRC}
           preload="metadata"
         />
+        <MediaPlayerVolumeIndicator />
+        <MediaPlayerSeekIndicator />
+        <MediaPlayerStatusIndicator />
         <MediaPlayerShortcuts />
         <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
