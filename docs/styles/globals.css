@@ -55,7 +55,7 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  --animate-fade-up: fade-up 0.5s ease-out;
+  --animate-fade-up: fade-up 400ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
   --animate-fade-down: fade-down 0.5s ease-out;
   --animate-spin-around: spin-around 0.8s linear infinite;
   --animate-marquee-left: marquee-left var(--marquee-duration) linear

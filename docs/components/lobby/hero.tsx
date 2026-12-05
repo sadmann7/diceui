@@ -4,10 +4,11 @@ import Link from "next/link";
 import { KanbanWindow } from "@/components/lobby/kanban-window";
 import { SITE_DESCRIPTION } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { ClientOnly } from "@/registry/bases/base/components/client-only";
 import { Button } from "@/styles/radix-nova/ui/button";
 
 const FADE_UP_CLASS_NAME =
-  "animate-fade-up opacity-0 [animation-duration:400ms] [animation-fill-mode:forwards] [animation-timing-function:cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none motion-reduce:opacity-100";
+  "animate-fade-up opacity-0 motion-reduce:animate-none motion-reduce:opacity-100";
 
 export function Hero() {
   return (
@@ -65,11 +66,13 @@ export function Hero() {
             </Button>
           </div>
         </div>
-        <div
-          className={cn(FADE_UP_CLASS_NAME, "w-full [animation-delay:240ms]")}
-        >
-          <KanbanWindow />
-        </div>
+        <ClientOnly fallback={<div className="h-[480px] w-full" />}>
+          <div
+            className={cn(FADE_UP_CLASS_NAME, "w-full [animation-delay:240ms]")}
+          >
+            <KanbanWindow />
+          </div>
+        </ClientOnly>
       </div>
     </section>
   );
