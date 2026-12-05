@@ -1,29 +1,17 @@
 import { Demo, DemoItemGroup } from "@/components/demo";
 import { Shell } from "@/components/shell";
-import EditorCharacterCountBaseDemo from "@/registry/bases/base/examples/editor-character-count-demo";
-import EditorBaseDemo from "@/registry/bases/base/examples/editor-demo";
-import EditorMarkdownBaseDemo from "@/registry/bases/base/examples/editor-markdown-demo";
-import EditorMinimalBaseDemo from "@/registry/bases/base/examples/editor-minimal-demo";
-import EditorCharacterCountRadixDemo from "@/registry/bases/radix/examples/editor-character-count-demo";
-import EditorRadixDemo from "@/registry/bases/radix/examples/editor-demo";
-import EditorMarkdownRadixDemo from "@/registry/bases/radix/examples/editor-markdown-demo";
-import EditorMinimalRadixDemo from "@/registry/bases/radix/examples/editor-minimal-demo";
+import QueryBuilderBaseDemo from "@/registry/bases/base/examples/query-builder-demo";
+import QueryBuilderRadixDemo from "@/registry/bases/radix/examples/query-builder-demo";
 
 export default function PlaygroundPage() {
   return (
     <Shell>
       <Demo>
         <DemoItemGroup>
-          <EditorBaseDemo />
-          <EditorMinimalBaseDemo />
-          <EditorMarkdownBaseDemo />
-          <EditorCharacterCountBaseDemo />
+          <QueryBuilderBaseDemo />
         </DemoItemGroup>
         <DemoItemGroup>
-          <EditorRadixDemo />
-          <EditorMinimalRadixDemo />
-          <EditorMarkdownRadixDemo />
-          <EditorCharacterCountRadixDemo />
+          <QueryBuilderRadixDemo />
         </DemoItemGroup>
       </Demo>
     </Shell>
