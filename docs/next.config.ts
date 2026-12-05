@@ -6,6 +6,25 @@ import { DEFAULT_STYLE_ID } from "./lib/constants";
 
 const withMDX = createMDX();
 
+const TABLECN_ITEMS = [
+  "data-table",
+  "data-table-select-column",
+  "data-table-actions-column",
+  "data-table-sort-menu",
+  "data-table-filter-menu",
+  "data-table-command-filter-menu",
+  "data-grid",
+  "data-grid-select-column",
+  "data-grid-actions-column",
+  "data-grid-sort-menu",
+  "data-grid-row-height-menu",
+  "data-grid-view-menu",
+  "data-grid-keyboard-shortcuts",
+  "data-grid-filter-menu",
+  "data-grid-skeleton",
+];
+const TABLECN_ITEM = `(?:${TABLECN_ITEMS.join("|")})\\.json`;
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   turbopack: {
@@ -54,18 +73,17 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/r/:component((?:use-)?data-(?:table|grid).*\\.json)",
+        source: `/r/:component(${TABLECN_ITEM})`,
         destination: "https://tablecn.com/r/:component",
         permanent: true,
       },
       {
-        source:
-          "/r/:style(new-york|new-york-v4|default)/:component((?:use-)?data-(?:table|grid).*\\.json)",
+        source: `/r/:style(new-york|new-york-v4|default)/:component(${TABLECN_ITEM})`,
         destination: "https://tablecn.com/r/radix-vega/:component",
         permanent: true,
       },
       {
-        source: "/r/:style/:component((?:use-)?data-(?:table|grid).*\\.json)",
+        source: `/r/:style/:component(${TABLECN_ITEM})`,
         destination: "https://tablecn.com/r/:style/:component",
         permanent: true,
       },
