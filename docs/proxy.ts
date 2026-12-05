@@ -16,6 +16,7 @@ const HOME_CONTENT_ROUTE = "/llms.mdx/home";
 const NOT_FOUND_CONTENT_ROUTE = "/llms.mdx/not-found";
 
 const PASSTHROUGH_SEGMENTS = new Set([
+  ".well-known",
   "_next",
   "_vercel",
   "api",

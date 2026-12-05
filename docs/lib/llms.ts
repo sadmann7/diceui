@@ -189,6 +189,8 @@ npx shadcn@latest add @diceui/<name>
 
 The CLI installs the version matching the \`style\` in \`components.json\` and follows its \`iconLibrary\` and \`rtl\` settings. Each entry below lists its exact command.
 
+The registry is static JSON over HTTP with no authentication. [openapi.json](${SITE_URL}/openapi.json) describes its endpoints as OpenAPI 3.1.
+
 ## Markdown
 
 Every docs page is available as Markdown by adding \`.md\` to its URL or by requesting it with \`Accept: text/markdown\`. [llms-full.txt](${SITE_URL}/llms-full.txt) has every page in one file.
