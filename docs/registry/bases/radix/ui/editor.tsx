@@ -1,5 +1,8 @@
 "use client";
 
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
+import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
 import {
   autoUpdate,
   flip,
@@ -30,11 +33,9 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { exitSuggestion, Suggestion } from "@tiptap/suggestion";
 import { cn } from "cn";
 import { Slot as SlotPrimitive } from "radix-ui";
-import { useComposedRefs, useLayoutEffect } from "radix-ui/internal";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
 
-import { useValueAsRef } from "@/registry/bases/radix/hooks/use-value-as-ref";
 import { Button } from "@/registry/bases/radix/ui/button";
 import { Input } from "@/registry/bases/radix/ui/input";
 import {
@@ -618,7 +619,7 @@ function EditorContent({
     editable,
   } = useEditorContext(CONTENT_NAME);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!editor) return;
     const dom = editor.view.dom;
     const attributes: Record<string, string | undefined> = {
@@ -681,7 +682,7 @@ function useRovingFocus(
     for (const item of items) item.tabIndex = item === active ? 0 : -1;
   }, [ref]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     const toolbar = ref.current;
     if (!toolbar) return;
     sync();
@@ -756,7 +757,7 @@ function EditorToolbar({
 }: EditorToolbarProps) {
   const { labels } = useEditorContext(TOOLBAR_NAME);
   const toolbarRef = React.useRef<HTMLDivElement>(null);
-  const composedRef = useComposedRefs(ref, toolbarRef);
+  const composedRef = useMergedRefs(ref, toolbarRef);
   const { onFocus, onKeyDown } = useRovingFocus(toolbarRef, orientation);
 
   const ToolbarPrimitive = asChild ? SlotPrimitive.Slot : "div";
@@ -1380,7 +1381,7 @@ function EditorBubbleMenu({
   }, [open, update, state?.from, state?.to]);
 
   const menuRef = React.useRef<HTMLDivElement>(null);
-  const composedRef = useComposedRefs(ref, menuRef);
+  const composedRef = useMergedRefs(ref, menuRef);
   const { onFocus, onKeyDown } = useRovingFocus(menuRef, "horizontal", open);
 
   if (!open || typeof document === "undefined") return null;
@@ -1648,7 +1649,7 @@ function EditorSlashMenu({
     [listboxId],
   );
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!editor || !state.open) return;
     const dom = editor.view.dom;
     dom.setAttribute("aria-controls", listboxId);
@@ -1786,7 +1787,7 @@ function EditorSlashMenuItem({
   const highlighted = highlightedValue === item.value;
   const itemRef = React.useRef<HTMLDivElement>(null);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (highlighted) itemRef.current?.scrollIntoView({ block: "nearest" });
   }, [highlighted]);
 
