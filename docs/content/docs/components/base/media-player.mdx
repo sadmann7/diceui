@@ -60,6 +60,8 @@ import {
   MediaPlayerLoading,
   MediaPlayerError,
   MediaPlayerVolumeIndicator,
+  MediaPlayerSeekIndicator,
+  MediaPlayerStatusIndicator,
   MediaPlayerControls,
   MediaPlayerControlsOverlay,
   MediaPlayerPlay,
@@ -84,6 +86,8 @@ return (
     <MediaPlayerLoading />
     <MediaPlayerError />
     <MediaPlayerVolumeIndicator />
+    <MediaPlayerSeekIndicator />
+    <MediaPlayerStatusIndicator />
     <MediaPlayerShortcuts />
     <MediaPlayerControls>
       <MediaPlayerControlsOverlay />
@@ -295,6 +299,57 @@ Shows the volume for a moment after it changes from the keyboard.
 <AutoTypeTable
   path="./types/base/media-player.ts"
   name="MediaPlayerVolumeIndicatorProps"
+/>
+
+### MediaPlayerSeekIndicator
+
+Shows how far a seek went for a moment, on the side it went: the arrow keys, J and L, and a double tap on either side of the video. Repeated seeks in the same direction add up, like "20s" after two presses of L. The number keys, Home and End show the new time instead.
+
+<AutoTypeTable
+  path="./types/base/media-player.ts"
+  name="MediaPlayerSeekIndicatorProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-open]",
+      value: "Present while the indicator shows.",
+    },
+    {
+      title: "[data-direction]",
+      value: ["backward", "forward"],
+    },
+  ]}
+/>
+
+### MediaPlayerStatusIndicator
+
+Shows a play or pause icon in the middle of the video for a moment when playback is toggled from the keyboard or by clicking the video, and a label for frame steps and chapter jumps, with the chapter's title when it has one.
+
+<AutoTypeTable
+  path="./types/base/media-player.ts"
+  name="MediaPlayerStatusIndicatorProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-open]",
+      value: "Present while the indicator shows.",
+    },
+    {
+      title: "[data-status]",
+      value: [
+        "play",
+        "pause",
+        "frame-backward",
+        "frame-forward",
+        "chapter-backward",
+        "chapter-forward",
+      ],
+    },
+  ]}
 />
 
 ### MediaPlayerPlay
@@ -551,11 +606,12 @@ import { I18nProvider } from "@videojs/react";
 - `menu.settings`: the settings button.
 - `buttons.loop` and `buttons.download`: the loop and download buttons.
 - `shortcuts.title` and `shortcuts.close`: the shortcuts dialog's title and close button.
+- `indicators.previousFrame`, `indicators.nextFrame`, `indicators.previousChapter` and `indicators.nextChapter`: the status indicator's labels for frame steps, and for chapter jumps to a chapter without a title.
 - `shortcuts.playPause`, `shortcuts.seekShort`, `shortcuts.seekLong`, `shortcuts.frameStep`, `shortcuts.chapter`, `shortcuts.seekPercent`, `shortcuts.seekEnds`, `shortcuts.volume`, `shortcuts.mute`, `shortcuts.speed`, `shortcuts.captions`, `shortcuts.fullscreen`, `shortcuts.pip`, `shortcuts.loop`, `shortcuts.download` and `shortcuts.help`: the rows of the shortcuts dialog.
 
 ## Accessibility
 
-The player is a labelled group. Each control has an accessible name that follows its state, like "Play" and "Pause", and its keyboard shortcut in `aria-keyshortcuts` and its tooltip. A live region announces changes made from the keyboard, like the volume, seek position and captions.
+The player is a labelled group. Each control has an accessible name that follows its state, like "Play" and "Pause", and its keyboard shortcut in `aria-keyshortcuts` and its tooltip. A live region announces changes made from the keyboard, like the volume, seek position and captions. The volume, seek and status indicators show the same changes on screen and are hidden from screen readers, so each change is announced once. They fade without scaling or sliding when the user prefers reduced motion.
 
 ### Keyboard Interactions
 
@@ -632,6 +688,15 @@ Shortcuts work while focus is inside the player. The chapter keys work when the 
     },
   ]}
 />
+
+### Pointer Interactions
+
+A single tap waits 200 ms, the double tap window Video.js uses, to tell it apart from a double tap.
+
+- Clicking the video toggles play and pause.
+- Tapping the video on a touch screen shows or hides the controls when the root has `autoHide`.
+- Double tapping the left or right third of the video seeks 10 seconds backward or forward.
+- Double tapping the middle of the video toggles fullscreen.
 
 ## Credits
 

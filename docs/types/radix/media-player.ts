@@ -182,6 +182,10 @@ export interface MediaPlayerErrorProps extends EmptyProps<"div"> {
 
 export interface MediaPlayerVolumeIndicatorProps extends EmptyProps<"div"> {}
 
+export interface MediaPlayerSeekIndicatorProps extends EmptyProps<"div"> {}
+
+export interface MediaPlayerStatusIndicatorProps extends EmptyProps<"div"> {}
+
 export interface MediaPlayerPlayProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
