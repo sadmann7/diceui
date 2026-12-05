@@ -40,6 +40,8 @@ const useWhen: Record<string, string> = {
   "data-table":
     "tabular data needs sorting, filtering and pagination kept in the URL, on the server or the client, without editing cells.",
   editable: "a piece of text is edited in place instead of in a form.",
+  editor:
+    "people write formatted text, such as comments, notes or posts, with a toolbar, a slash menu and HTML, Markdown or JSON output.",
   faceted:
     "people pick one or more values from a searchable popover, shown as badges, such as a table toolbar filter.",
   "file-upload":
