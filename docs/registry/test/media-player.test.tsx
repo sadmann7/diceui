@@ -733,6 +733,19 @@ describe.each([
         await waitFor(() => expect(getVideo().currentTime).toBe(42));
       });
 
+      test("keeps saving the position while the player is off screen", async () => {
+        const setIntersecting = stubIntersectionObserver();
+        await renderPlayer({ storageKey: STORAGE_KEY });
+        pressKey(" ");
+        await screen.findByRole("button", { name: "Pause" });
+
+        setIntersecting(false);
+        advanceMedia(20);
+        await flushStore();
+
+        expect(getStored().time?.value).toBe(20);
+      });
+
       test("keeps a muted autoplay muted while restoring the volume", async () => {
         window.localStorage.setItem(
           STORAGE_KEY,

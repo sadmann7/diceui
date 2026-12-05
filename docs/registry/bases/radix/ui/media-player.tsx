@@ -113,9 +113,10 @@ function getSteadyFeature(feature: Feature): Feature {
           },
         });
         const visibility = watchVisibility(container, context.signal, () => {
-          if (!context.get().seeking && media.currentTime !== undefined) {
-            context.set({ currentTime: media.currentTime });
-          }
+          const state = context.get();
+          if (state.seeking || media.currentTime === undefined) return;
+          const patch = { currentTime: media.currentTime };
+          if (hasVisibleTimeChange(patch, state, true)) context.set(patch);
         });
 
         return attach({
@@ -407,7 +408,7 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
         if (state.ended || isLive) {
           delete saved.time;
         } else if (!state.seeking) {
-          saved.time = { src, value: Math.floor(state.currentTime) };
+          saved.time = { src, value: Math.floor(getMediaTime(media, state)) };
         }
       }
 
@@ -425,10 +426,23 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
     }
 
     onStateChange();
-    return store.subscribe(onStateChange);
+    // Off screen or in a hidden tab the store holds time back, so the position follows the media's own events.
+    const mediaEvents: EventTarget | null = media;
+    mediaEvents?.addEventListener("timeupdate", onStateChange);
+    const unsubscribe = store.subscribe(onStateChange);
+    return () => {
+      unsubscribe();
+      mediaEvents?.removeEventListener("timeupdate", onStateChange);
+    };
   }, [store, media, storageKey]);
 
   return null;
+}
+
+function getMediaTime(media: object, state: { currentTime: number }) {
+  return "currentTime" in media && typeof media.currentTime === "number"
+    ? media.currentTime
+    : state.currentTime;
 }
 
 // The store reports a live stream's seekable end as its duration.
