@@ -109,6 +109,78 @@ interface KeyValueContextValue {
   required: boolean;
 }
 
+function normalizeItems(items: ItemData[], shouldTrim: boolean): ItemData[] {
+  if (!shouldTrim) return items;
+  return items.map((item) => ({
+    ...item,
+    key: item.key.trim(),
+    value: item.value.trim(),
+  }));
+}
+
+function getItemErrors(
+  itemId: string,
+  items: ItemData[],
+  context: Pick<
+    KeyValueContextValue,
+    "allowDuplicateKeys" | "onKeyValidate" | "onValueValidate" | "trim"
+  >,
+): { key?: string; value?: string } {
+  const normalizedItems = normalizeItems(items, context.trim);
+  const item = normalizedItems.find((entry) => entry.id === itemId);
+  if (!item) return {};
+
+  const errors: { key?: string; value?: string } = {};
+
+  if (context.onKeyValidate) {
+    const keyError = context.onKeyValidate(item.key, normalizedItems);
+    if (keyError) errors.key = keyError;
+  }
+
+  if (!context.allowDuplicateKeys) {
+    const duplicateKey = normalizedItems.find(
+      (entry) =>
+        entry.id !== item.id && entry.key === item.key && item.key !== "",
+    );
+    if (duplicateKey) {
+      errors.key = "Duplicate key";
+    }
+  }
+
+  if (context.onValueValidate) {
+    const valueError = context.onValueValidate(
+      item.value,
+      item.key,
+      normalizedItems,
+    );
+    if (valueError) errors.value = valueError;
+  }
+
+  return errors;
+}
+
+function updateItemErrors(
+  itemId: string,
+  items: ItemData[],
+  currentErrors: KeyValueState["errors"],
+  context: Pick<
+    KeyValueContextValue,
+    "allowDuplicateKeys" | "onKeyValidate" | "onValueValidate" | "trim"
+  >,
+  setErrors: StoreContextValue["setErrors"],
+) {
+  const errors = getItemErrors(itemId, items, context);
+  const nextErrors = { ...currentErrors };
+
+  if (Object.keys(errors).length > 0) {
+    nextErrors[itemId] = errors;
+  } else {
+    delete nextErrors[itemId];
+  }
+
+  setErrors(nextErrors);
+}
+
 const KeyValueContext = React.createContext<KeyValueContextValue | null>(null);
 
 function useKeyValueContext(consumerName: string) {
@@ -214,6 +286,10 @@ function KeyValue(props: KeyValueProps) {
   );
 
   const isInvalid = Object.keys(errors).length > 0;
+  const hiddenValue = React.useMemo(
+    () => normalizeItems(value, trim),
+    [trim, value],
+  );
 
   const contextValue = React.useMemo<KeyValueContextValue>(
     () => ({
@@ -276,7 +352,7 @@ function KeyValue(props: KeyValueProps) {
             type="hidden"
             control={formTrigger}
             name={name}
-            value={value}
+            value={hiddenValue}
             disabled={disabled}
             readOnly={readOnly}
             required={required}
@@ -363,6 +439,7 @@ interface KeyValueKeyInputProps extends React.ComponentProps<"input"> {
 
 function KeyValueKeyInput(props: KeyValueKeyInputProps) {
   const {
+    onBlur: onBlurProp,
     onChange: onChangeProp,
     onPaste: onPasteProp,
     asChild,
@@ -378,6 +455,7 @@ function KeyValueKeyInput(props: KeyValueKeyInputProps) {
   const errors = useKeyValueStore((state) => state.errors);
 
   const propsRef = useValueAsRef({
+    onBlur: onBlurProp,
     onChange: onChangeProp,
     onPaste: onPasteProp,
   });
@@ -392,55 +470,49 @@ function KeyValueKeyInput(props: KeyValueKeyInputProps) {
       const state = store.state;
       const newValue = state.value.map((item) => {
         if (item.id !== itemData.id) return item;
-        const updated = { ...item, key: event.target.value };
-        if (context.trim) updated.key = updated.key.trim();
-        return updated;
+        return { ...item, key: event.target.value };
       });
 
       store.setValue(newValue);
-
-      const updatedItemData = newValue.find((item) => item.id === itemData.id);
-      if (updatedItemData) {
-        const errors: { key?: string; value?: string } = {};
-
-        if (context.onKeyValidate) {
-          const keyError = context.onKeyValidate(updatedItemData.key, newValue);
-          if (keyError) errors.key = keyError;
-        }
-
-        if (!context.allowDuplicateKeys) {
-          const duplicateKey = newValue.find(
-            (item) =>
-              item.id !== updatedItemData.id &&
-              item.key === updatedItemData.key &&
-              updatedItemData.key !== "",
-          );
-          if (duplicateKey) {
-            errors.key = "Duplicate key";
-          }
-        }
-
-        if (context.onValueValidate) {
-          const valueError = context.onValueValidate(
-            updatedItemData.value,
-            updatedItemData.key,
-            newValue,
-          );
-          if (valueError) errors.value = valueError;
-        }
-
-        const newErrorsState = { ...state.errors };
-        if (Object.keys(errors).length > 0) {
-          newErrorsState[itemData.id] = errors;
-        } else {
-          delete newErrorsState[itemData.id];
-        }
-        store.setErrors(newErrorsState);
-      }
+      updateItemErrors(
+        itemData.id,
+        newValue,
+        state.errors,
+        context,
+        store.setErrors,
+      );
 
       propsRef.current.onChange?.(event);
     },
     [store, itemData.id, context, propsRef],
+  );
+
+  const onBlur = React.useCallback(
+    (event: React.FocusEvent<KeyInputElement>) => {
+      if (context.trim && !isReadOnly && !isDisabled) {
+        const state = store.state;
+        const currentItem = state.value.find((item) => item.id === itemData.id);
+        if (currentItem) {
+          const trimmedKey = currentItem.key.trim();
+          if (trimmedKey !== currentItem.key) {
+            const newValue = state.value.map((item) =>
+              item.id === itemData.id ? { ...item, key: trimmedKey } : item,
+            );
+            store.setValue(newValue);
+            updateItemErrors(
+              itemData.id,
+              newValue,
+              state.errors,
+              context,
+              store.setErrors,
+            );
+          }
+        }
+      }
+
+      propsRef.current.onBlur?.(event);
+    },
+    [context, isDisabled, isReadOnly, itemData.id, propsRef, store],
   );
 
   const onPaste = React.useCallback(
@@ -545,6 +617,7 @@ function KeyValueKeyInput(props: KeyValueKeyInputProps) {
       placeholder={context.keyPlaceholder}
       {...keyInputProps}
       value={itemData.key}
+      onBlur={onBlur}
       onChange={onChange}
       onPaste={onPaste}
     />
@@ -561,6 +634,7 @@ interface KeyValueValueInputProps extends Omit<
 
 function KeyValueValueInput(props: KeyValueValueInputProps) {
   const {
+    onBlur: onBlurProp,
     onChange: onChangeProp,
     asChild,
     disabled,
@@ -578,6 +652,7 @@ function KeyValueValueInput(props: KeyValueValueInputProps) {
   const errors = useKeyValueStore((state) => state.errors);
 
   const propsRef = useValueAsRef({
+    onBlur: onBlurProp,
     onChange: onChangeProp,
   });
 
@@ -596,53 +671,47 @@ function KeyValueValueInput(props: KeyValueValueInputProps) {
       const state = store.state;
       const newValue = state.value.map((item) => {
         if (item.id !== itemData.id) return item;
-        const updated = { ...item, value: event.target.value };
-        if (context.trim) updated.value = updated.value.trim();
-        return updated;
+        return { ...item, value: event.target.value };
       });
 
       store.setValue(newValue);
-
-      const updatedItemData = newValue.find((item) => item.id === itemData.id);
-      if (updatedItemData) {
-        const errors: { key?: string; value?: string } = {};
-
-        if (context.onKeyValidate) {
-          const keyError = context.onKeyValidate(updatedItemData.key, newValue);
-          if (keyError) errors.key = keyError;
-        }
-
-        if (!context.allowDuplicateKeys) {
-          const duplicateKey = newValue.find(
-            (item) =>
-              item.id !== updatedItemData.id &&
-              item.key === updatedItemData.key &&
-              updatedItemData.key !== "",
-          );
-          if (duplicateKey) {
-            errors.key = "Duplicate key";
-          }
-        }
-
-        if (context.onValueValidate) {
-          const valueError = context.onValueValidate(
-            updatedItemData.value,
-            updatedItemData.key,
-            newValue,
-          );
-          if (valueError) errors.value = valueError;
-        }
-
-        const newErrorsState = { ...state.errors };
-        if (Object.keys(errors).length > 0) {
-          newErrorsState[itemData.id] = errors;
-        } else {
-          delete newErrorsState[itemData.id];
-        }
-        store.setErrors(newErrorsState);
-      }
+      updateItemErrors(
+        itemData.id,
+        newValue,
+        state.errors,
+        context,
+        store.setErrors,
+      );
     },
     [store, itemData.id, context, propsRef],
+  );
+
+  const onBlur = React.useCallback(
+    (event: React.FocusEvent<HTMLTextAreaElement>) => {
+      if (context.trim && !isReadOnly && !isDisabled) {
+        const state = store.state;
+        const currentItem = state.value.find((item) => item.id === itemData.id);
+        if (currentItem) {
+          const trimmedValue = currentItem.value.trim();
+          if (trimmedValue !== currentItem.value) {
+            const newValue = state.value.map((item) =>
+              item.id === itemData.id ? { ...item, value: trimmedValue } : item,
+            );
+            store.setValue(newValue);
+            updateItemErrors(
+              itemData.id,
+              newValue,
+              state.errors,
+              context,
+              store.setErrors,
+            );
+          }
+        }
+      }
+
+      propsRef.current.onBlur?.(event);
+    },
+    [context, isDisabled, isReadOnly, itemData.id, propsRef, store],
   );
 
   const ValueInputPrimitive = asChild ? SlotPrimitive.Slot : Textarea;
@@ -674,6 +743,7 @@ function KeyValueValueInput(props: KeyValueValueInputProps) {
         ...(maxHeight && { maxHeight }),
       }}
       value={itemData.value}
+      onBlur={onBlur}
       onChange={onChange}
     />
   );

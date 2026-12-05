@@ -71,3 +71,7 @@ Thumbs.db
 /docs/registry/styles/__generated__/
 /docs/registry/icons/__generated__/
 /docs/styles/*-nova/
+
+# playwright
+test-results/
+playwright-report/

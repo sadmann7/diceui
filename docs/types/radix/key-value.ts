@@ -184,7 +184,7 @@ export interface KeyValueProps extends EmptyProps<"div">, CompositionProps {
   ) => string | undefined;
 
   /**
-   * Whether to trim whitespace from keys and values.
+   * Whether to trim leading and trailing whitespace from keys and values on blur and during validation.
    *
    * @default true
    */

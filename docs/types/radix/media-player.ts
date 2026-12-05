@@ -182,6 +182,10 @@ export interface MediaPlayerErrorProps extends EmptyProps<"div"> {
 
 export interface MediaPlayerVolumeIndicatorProps extends EmptyProps<"div"> {}
 
+export interface MediaPlayerSeekIndicatorProps extends EmptyProps<"div"> {}
+
+export interface MediaPlayerStatusIndicatorProps extends EmptyProps<"div"> {}
+
 export interface MediaPlayerPlayProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
@@ -248,6 +252,17 @@ export interface MediaPlayerSeekProps extends EmptyProps<"div"> {
   showTooltip?: boolean;
 
   /**
+   * How often, in milliseconds, the slider seeks the media while the thumb is dragged.
+   *
+   * ```ts
+   * <MediaPlayerSeek changeThrottle={100} />
+   * ```
+   *
+   * @default 250
+   */
+  changeThrottle?: number;
+
+  /**
    * The step in seconds for arrow keys on the slider.
    *
    * @default 1
@@ -302,6 +317,12 @@ export interface MediaPlayerFullscreenProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
 export interface MediaPlayerPiPProps
+  extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
+
+export interface MediaPlayerAirPlayProps
+  extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
+
+export interface MediaPlayerCastProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
 export interface MediaPlayerCaptionsProps

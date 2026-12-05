@@ -1,0 +1,48 @@
+name: Visual baselines
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  FORCE_COLOR: 3
+  TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    name: Update baselines
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+      - uses: ./.github/setup
+
+      - name: Build docs
+        run: pnpm build --filter=docs
+
+      - name: Install Chromium
+        run: pnpm --filter=docs exec playwright install --with-deps chromium
+
+      - name: Update screenshots
+        run: pnpm --filter=docs test:e2e:update
+
+      - name: Upload baselines
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-baselines
+          path: docs/e2e/__screenshots__
+
+      - name: Commit baselines
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/e2e/__screenshots__
+          git diff --cached --quiet || git commit -m "test(media-player): regenerate screenshot baselines on ci"
+          git push
