@@ -168,7 +168,6 @@ function getSteadyFeature(feature: Feature): Feature {
   return feature;
 }
 
-// Off-screen or in a hidden tab, playback time stays out of the store until the player shows again.
 function watchVisibility(
   container: Element | null | undefined,
   signal: AbortSignal,
@@ -218,7 +217,6 @@ function watchVisibility(
     },
     { capture: true, passive: true, signal },
   );
-  // Seek hotkeys step from the store's time, so it has to be current first.
   container.addEventListener(
     "keydown",
     () => {
@@ -439,7 +437,6 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
     }
 
     onStateChange();
-    // Off screen or in a hidden tab the store holds time back, so the position follows the media's own events.
     const mediaEvents: EventTarget | null = media;
     mediaEvents?.addEventListener("timeupdate", onStateChange);
     const unsubscribe = store.subscribe(onStateChange);
