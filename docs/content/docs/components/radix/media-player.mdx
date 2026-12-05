@@ -325,7 +325,7 @@ Shows how far a seek went for a moment, on the side it went: the arrow keys, J a
 
 ### MediaPlayerStatusIndicator
 
-Shows a play or pause icon in the middle of the video for a moment when playback is toggled from the keyboard or by clicking the video, and a label for frame steps and chapter jumps, with the chapter's title when it has one.
+Shows a play or pause icon in the middle of the video for a moment when playback is toggled from the keyboard or by clicking the video, once playback has started and left the first frame, and a label for frame steps and chapter jumps, with the chapter's title when it has one.
 
 <AutoTypeTable
   path="./types/radix/media-player.ts"
@@ -340,14 +340,8 @@ Shows a play or pause icon in the middle of the video for a moment when playback
     },
     {
       title: "[data-status]",
-      value: [
-        "play",
-        "pause",
-        "frame-backward",
-        "frame-forward",
-        "chapter-backward",
-        "chapter-forward",
-      ],
+      value:
+        "The status shown: play, pause, frame-backward, frame-forward, chapter-backward or chapter-forward.",
     },
   ]}
 />
