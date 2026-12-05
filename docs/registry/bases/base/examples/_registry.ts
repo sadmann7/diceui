@@ -1451,7 +1451,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-audio-track-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    dependencies: ["@videojs/react"],
     registryDependencies: ["media-player"],
     files: [
       {

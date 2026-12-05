@@ -1,4 +1,4 @@
-import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
+import { HlsVideo } from "@videojs/react/media/hls-video";
 
 import {
   MediaPlayer,
@@ -27,7 +27,7 @@ export default function MediaPlayerAudioTrackDemo() {
     <div className="w-full">
       <MediaPlayer className="aspect-[56/25]" autoHide>
         <MediaPlayerVideo asChild>
-          <HlsJsVideo
+          <HlsVideo
             src={VIDEO_SRC}
             poster="/images/tears-of-steel-poster.webp"
           />

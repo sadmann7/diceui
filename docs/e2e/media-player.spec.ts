@@ -61,13 +61,13 @@ function fulfillFixture(route: Route, file: string) {
   });
 }
 
-function getStreamFixture(url: URL) {
+function getStreamFixture(url: URL, master: string) {
   const name = path.basename(url.pathname);
   try {
     readFileSync(path.join(FIXTURES, name));
     return name;
   } catch {
-    return name.endsWith(".m3u8") ? "master.m3u8" : null;
+    return name.endsWith(".m3u8") ? master : null;
   }
 }
 
@@ -95,12 +95,12 @@ async function routeMedia(context: BrowserContext, baseURL: string) {
     }
     if (url.host === "stream.mux.com" && url.pathname.endsWith(".mp4"))
       return fulfillFixture(route, "video.mp4");
-    if (
-      url.host === "stream.mux.com" ||
-      url.host === "test-streams.mux.dev" ||
-      url.host === "demo.unified-streaming.com"
-    ) {
-      const fixture = getStreamFixture(url);
+    if (url.host === "stream.mux.com" || url.host === "test-streams.mux.dev") {
+      const fixture = getStreamFixture(url, "master.m3u8");
+      if (fixture) return fulfillFixture(route, fixture);
+    }
+    if (url.host === "demo.unified-streaming.com") {
+      const fixture = getStreamFixture(url, "cmaf-master.m3u8");
       if (fixture) return fulfillFixture(route, fixture);
     }
 
@@ -117,7 +117,8 @@ async function openPage(page: Page, base: string, theme: string) {
 }
 
 async function getDemo(page: Page, heading: string | null) {
-  if (heading) await page.locator(`h3#${heading}`).scrollIntoViewIfNeeded();
+  if (heading)
+    await page.locator(`h3#${heading} ~ div`).first().scrollIntoViewIfNeeded();
   const player = heading
     ? page.locator(`h3#${heading} ~ div [data-slot=media-player]`).first()
     : page.locator("[data-slot=media-player]").first();

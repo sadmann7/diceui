@@ -115,7 +115,7 @@ Use `MediaPlayerAudio` instead of `MediaPlayerVideo` for audio. Controls an audi
 
 ### Audio Tracks
 
-`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels, such as a dub or an audio description. This HLS stream has English and Italian audio.
+`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels, such as a dub or an audio description. This HLS stream has English and Italian audio, and plays with `HlsVideo`.
 
 <ComponentTabs name="media-player-audio-track-demo" />
 
@@ -133,9 +133,14 @@ The parts take class names and compose into a different layout. This one floats 
 
 ### HLS Playback
 
-Pass a Video.js media component like `HlsJsVideo` to `MediaPlayerVideo` with `asChild`. Install its package, `@videojs/hlsjs-video` here, next to `@videojs/react`.
+Pass an HLS media component from Video.js to `MediaPlayerVideo` with `asChild`. There are two:
 
-Automatic quality stops at 720p by default, so a small player doesn't start on a 1080p segment. Set `maxAutoResolution` on `MediaPlayerVideo` to move the cap, or to `null` to lift it.
+- `HlsVideo` from `@videojs/react/media/hls-video` comes with `@videojs/react` and adds about 40 KB gzipped. It plays fMP4 (CMAF) streams with quality, subtitles and audio tracks, and picks a quality that fits the player's size. Start with this one.
+- `HlsJsVideo` from `@videojs/hlsjs-video` wraps hls.js and adds about 200 KB gzipped. Use it for streams with MPEG-TS segments, which `HlsVideo` doesn't play, or to set `maxAutoResolution`. Install `@videojs/hlsjs-video` next to `@videojs/react`.
+
+This example, Captions, Chapters and Thumbnails, and Saved Preferences use `HlsJsVideo` because their streams are MPEG-TS. Audio Tracks uses `HlsVideo`.
+
+With `HlsJsVideo`, automatic quality stops at 720p by default, so a small player doesn't start on a 1080p segment. Set `maxAutoResolution` on `MediaPlayerVideo` to move the cap, or to `null` to lift it.
 
 <ComponentTabs name="media-player-hls-demo" />
 
@@ -197,7 +202,7 @@ The root of the player. It provides the player state and the keyboard shortcuts,
 
 ### MediaPlayerVideo
 
-The video element. Use `asChild` to render a Video.js media component like `HlsJsVideo`, `YouTubeVideo` or `VimeoVideo` instead.
+The video element. Use `asChild` to render a Video.js media component like `HlsVideo`, `HlsJsVideo`, `YouTubeVideo` or `VimeoVideo` instead.
 
 <AutoTypeTable
   path="./types/radix/media-player.ts"
