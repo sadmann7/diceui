@@ -1256,6 +1256,18 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "media-player-remote-playback-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/google-cast"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-remote-playback-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "media-player-settings-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/hlsjs-video"],

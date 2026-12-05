@@ -315,6 +315,12 @@ export interface MediaPlayerFullscreenProps
 export interface MediaPlayerPiPProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
+export interface MediaPlayerAirPlayProps
+  extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
+
+export interface MediaPlayerCastProps
+  extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
+
 export interface MediaPlayerCaptionsProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 

@@ -365,6 +365,9 @@ importers:
       '@upstash/redis':
         specifier: ^1.39.0
         version: 1.39.0
+      '@videojs/google-cast':
+        specifier: 10.7.1
+        version: 10.7.1(react@19.3.1)
       '@videojs/hlsjs-video':
         specifier: 10.7.1
         version: 10.7.1
@@ -376,7 +379,7 @@ importers:
         version: 10.7.1
       '@videojs/react':
         specifier: 10.7.1
-        version: 10.7.1(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/shaka-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 10.7.1(@videojs/google-cast@10.7.1(react@19.3.1))(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/shaka-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@videojs/shaka-video':
         specifier: 10.7.1
         version: 10.7.1
@@ -3926,6 +3929,9 @@ packages:
 
   '@videojs/core@10.7.1':
     resolution: {integrity: sha512-zXLqxrPi19pE1pXSl1MlmRFEjivjuphRAqfBSni/7duVpLybU1vD81FepPlnfmWhirnFXgqlzvQ2MsNc3wwQzg==}
+
+  '@videojs/google-cast@10.7.1':
+    resolution: {integrity: sha512-5i3/aQ1istdA8B5xFWpt8ouCBWi0TMPiG+41Ag2cGwy8NTxZ372nsVPhvamOF3Y3Wyt/2zI5HJPlP21CwQfTWQ==}
 
   '@videojs/hlsjs-video@10.7.1':
     resolution: {integrity: sha512-iVOIfp3TfhzsARo0jB7d5lC8K2LHj6pYF09dBTjLOCYDjYroD9/jykGHRA/838Xko3DHnYWeuEylNb9UJ/JwDA==}
@@ -10271,6 +10277,15 @@ snapshots:
       - '@videojs/element'
       - react
 
+  '@videojs/google-cast@10.7.1(react@19.3.1)':
+    dependencies:
+      '@videojs/core': 10.7.1(react@19.3.1)
+      '@videojs/media': 10.7.1
+      '@videojs/utils': 10.7.1
+    transitivePeerDependencies:
+      - '@videojs/element'
+      - react
+
   '@videojs/hlsjs-video@10.7.1':
     dependencies:
       '@videojs/media': 10.7.1
@@ -10302,7 +10317,7 @@ snapshots:
       '@videojs/spf': 10.7.1
       '@videojs/utils': 10.7.1
 
-  '@videojs/react@10.7.1(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/shaka-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@videojs/react@10.7.1(@videojs/google-cast@10.7.1(react@19.3.1))(@videojs/hlsjs-video@10.7.1)(@videojs/mux-audio@10.7.1)(@videojs/mux-video@10.7.1)(@videojs/shaka-video@10.7.1)(@videojs/vimeo-video@10.7.1)(@videojs/youtube-video@10.7.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@videojs/core': 10.7.1(react@19.3.1)
       '@videojs/media': 10.7.1
@@ -10314,6 +10329,7 @@ snapshots:
       react-compiler-runtime: 1.0.0(react@19.3.1)
       react-dom: 19.3.1(react@19.3.1)
     optionalDependencies:
+      '@videojs/google-cast': 10.7.1(react@19.3.1)
       '@videojs/hlsjs-video': 10.7.1
       '@videojs/mux-audio': 10.7.1
       '@videojs/mux-video': 10.7.1

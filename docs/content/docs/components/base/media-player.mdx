@@ -72,6 +72,8 @@ import {
   MediaPlayerLoop,
   MediaPlayerCaptions,
   MediaPlayerPiP,
+  MediaPlayerAirPlay,
+  MediaPlayerCast,
   MediaPlayerFullscreen,
   MediaPlayerDownload,
   MediaPlayerSettings,
@@ -97,6 +99,8 @@ return (
       <MediaPlayerLoop />
       <MediaPlayerCaptions />
       <MediaPlayerPiP />
+      <MediaPlayerAirPlay />
+      <MediaPlayerCast />
       <MediaPlayerFullscreen />
       <MediaPlayerDownload />
       <MediaPlayerSettings />
@@ -156,6 +160,14 @@ Automatic quality stops at 720p by default, so a small player doesn't start on a
 `ShakaVideo` plays protected DASH and HLS from the license servers in `source.drm`, and `HlsJsVideo` takes the same `source.drm`. Install `@videojs/shaka-video`. Shaka adds about 230 KB gzipped, so this example loads it with `React.lazy`. The stream uses Widevine, which Safari doesn't support.
 
 <ComponentTabs name="media-player-drm-demo" />
+
+### Remote Playback
+
+`MediaPlayerAirPlay` sends the video to an Apple TV or another AirPlay receiver from Safari, and `MediaPlayerCast` sends it to a Chromecast from Chrome or Edge. Each button shows only while a receiver is in range, so in other browsers it takes no room.
+
+`MediaPlayerCast` uses the browser's Remote Playback API on its own. For a Cast session that loads the source on the receiver, render `GoogleCast` from `@videojs/react/extensions/google-cast` inside `MediaPlayer` and install `@videojs/google-cast`. It loads Google's Cast SDK from gstatic.com when the player mounts in Chrome or Edge, and nothing in other browsers, so pages that don't render it never load the SDK. Google's default receiver can't play DRM streams; set `receiver` to your own Cast app ID for those.
+
+<ComponentTabs name="media-player-remote-playback-demo" />
 
 ### Saved Preferences
 
@@ -482,6 +494,42 @@ A button that enters or exits picture in picture. It hides when the browser or m
   ]}
 />
 
+### MediaPlayerAirPlay
+
+A button that starts or stops AirPlay. It shows only in Safari while an AirPlay receiver is available.
+
+<AutoTypeTable
+  path="./types/base/media-player.ts"
+  name="MediaPlayerAirPlayProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-airplay-state]",
+      value: "The AirPlay connection: `disconnected` or `connected`.",
+    },
+  ]}
+/>
+
+### MediaPlayerCast
+
+A button that starts or stops casting. It shows only in Chrome or Edge while a Cast receiver is available, or while casting.
+
+<AutoTypeTable
+  path="./types/base/media-player.ts"
+  name="MediaPlayerCastProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-cast-state]",
+      value: "The Cast connection: `disconnected`, `connecting` or `connected`.",
+    },
+  ]}
+/>
+
 ### MediaPlayerCaptions
 
 A button that shows or hides captions. It hides when the media has no caption tracks.
@@ -549,6 +597,7 @@ import { I18nProvider } from "@videojs/react";
 ```
 
 - `menu.settings`: the settings button.
+- `airplay.start`, `airplay.stop`, `cast.start`, `cast.stop` and `cast.connecting`: the AirPlay and Cast buttons. Video.js ships these, so they only need setting for a language it doesn't cover.
 - `buttons.loop` and `buttons.download`: the loop and download buttons.
 - `shortcuts.title` and `shortcuts.close`: the shortcuts dialog's title and close button.
 - `shortcuts.playPause`, `shortcuts.seekShort`, `shortcuts.seekLong`, `shortcuts.frameStep`, `shortcuts.chapter`, `shortcuts.seekPercent`, `shortcuts.seekEnds`, `shortcuts.volume`, `shortcuts.mute`, `shortcuts.speed`, `shortcuts.captions`, `shortcuts.fullscreen`, `shortcuts.pip`, `shortcuts.loop`, `shortcuts.download` and `shortcuts.help`: the rows of the shortcuts dialog.
@@ -637,7 +686,7 @@ Shortcuts work while focus is inside the player. The chapter keys work when the 
 
 - [Video.js](https://videojs.org/) - For the player state, media components and headless controls.
 - [Sintel](https://durian.blender.org/) - © copyright Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the DRM example, with a still from the [trailer](https://durian.blender.org/download/) as its poster.
-- [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the default, HLS, YouTube and Vimeo examples.
+- [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the default, HLS, remote playback, YouTube and Vimeo examples.
 - [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/). Used in the captions, custom skin and saved preferences examples.
 - [Kevin MacLeod](https://incompetech.com/) - "Carefree", "Lobby Time" and "Easy Lemon", licensed under Creative Commons: [By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used in the audio and playlist examples.
 - [Tears of Steel](https://mango.blender.org/) - (CC) Blender Foundation | mango.blender.org, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the audio tracks example, with a still from the stream as its poster.

@@ -896,7 +896,7 @@
 
   /* @role cn-input */
   .cn-key-value-value-input {
-    @apply block content-center field-sizing-content min-h-10 resize-none py-1;
+    @apply block content-center field-sizing-content contain-inline-size min-h-10 resize-none py-1;
   }
 
   .cn-key-value-error {
@@ -1237,6 +1237,14 @@
 
   .cn-media-player-pip-exit-icon {
     @apply hidden group-data-pip/pip:block;
+  }
+
+  .cn-media-player-airplay {
+    @apply size-8;
+  }
+
+  .cn-media-player-cast {
+    @apply size-8;
   }
 
   .cn-media-player-captions {
