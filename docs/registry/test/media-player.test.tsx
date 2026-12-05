@@ -170,6 +170,7 @@ describe.each([
       MediaPlayerStatusIndicator,
       MediaPlayerVideo,
       MediaPlayerVolume,
+      MediaPlayerVolumeIndicator,
       useMediaPlayer,
     },
   ) => {
@@ -579,7 +580,7 @@ describe.each([
     });
 
     describe("indicators", () => {
-      function getIndicator(slot: "seek" | "status") {
+      function getIndicator(slot: "seek" | "status" | "volume") {
         return document.querySelector<HTMLElement>(
           `[data-slot='media-player-${slot}-indicator']`,
         );
@@ -657,7 +658,11 @@ describe.each([
       });
 
       test("hides from screen readers, which hear the status announcer", async () => {
-        await renderIndicators();
+        await renderIndicators(<MediaPlayerVolumeIndicator />);
+
+        pressKey("ArrowDown");
+        await waitFor(() => expect(getIndicator("volume")).not.toBeNull());
+        expect(getIndicator("volume")).toHaveAttribute("aria-hidden", "true");
 
         pressKey("l");
         await waitFor(() => expect(getIndicator("seek")).not.toBeNull());

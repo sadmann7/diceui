@@ -930,6 +930,7 @@ function MediaPlayerVolumeIndicator(props: React.ComponentProps<"div">) {
 
   return (
     <VolumeIndicator.Root
+      aria-hidden="true"
       data-slot="media-player-volume-indicator"
       className={cn("cn-media-player-volume-indicator", className)}
       {...indicatorProps}
