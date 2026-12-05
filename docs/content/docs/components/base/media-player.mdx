@@ -1,69 +1,15 @@
 ---
 base: base
 title: Media Player
-description: A fully featured media player component supporting video and audio playback with custom controls.
+description: A media player for video and audio, built on Video.js, with composable controls for files, HLS, YouTube and Vimeo.
 links:
-  docs: https://www.media-chrome.org/docs/en/get-started
+  docs: https://videojs.org/docs/framework/react
   api: /docs/components/base/media-player#api-reference
 ---
 
 <ComponentTabs name="media-player-demo" />
 
 ## Installation
-
-> **Prerequisites:** Before installing the media player component, you'll need to update your existing shadcn/ui components to support portal containers.
-
-<Steps>
-  <Step>
-    **DropdownMenu**
-    ```diff
-    function DropdownMenuContent({
-      align = "start",
-      alignOffset = 0,
-      side = "bottom",
-      sideOffset = 4,
-      className,
-    + container,
-      ...props
-    }: MenuPrimitive.Popup.Props &
-      Pick<
-        MenuPrimitive.Positioner.Props,
-        "align" | "alignOffset" | "side" | "sideOffset"
-    - >) {
-    + > & {
-    +   container?: MenuPrimitive.Portal.Props["container"];
-    + }) {
-      return (
-    -    <MenuPrimitive.Portal>
-    +    <MenuPrimitive.Portal container={container}>
-    ```
-  </Step>
-  <Step>
-  **Tooltip**
-    ```diff
-    function TooltipContent({
-      className,
-      side = "top",
-      sideOffset = 4,
-      align = "center",
-      alignOffset = 0,
-    + container,
-      children,
-      ...props
-    }: TooltipPrimitive.Popup.Props &
-      Pick<
-        TooltipPrimitive.Positioner.Props,
-        "align" | "alignOffset" | "side" | "sideOffset"
-    - >) {
-    + > & {
-    +   container?: TooltipPrimitive.Portal.Props["container"];
-    + }) {
-      return (
-    -    <TooltipPrimitive.Portal>
-    +    <TooltipPrimitive.Portal container={container}>
-    ```
-  </Step>
-</Steps>
 
 <CodeTabs>
 
@@ -74,15 +20,9 @@ links:
 
 <TabsContent value="cli">
 
-<Steps>
-  <Step>
-    After completing the prerequisite component updates, install the media player:
-
-    ```package-install
-    npx shadcn@latest add @diceui/media-player
-    ```
-  </Step>
-</Steps>
+```package-install
+npx shadcn@latest add "@diceui/media-player"
+```
 
 </TabsContent>
 
@@ -90,10 +30,10 @@ links:
 
 <Steps className="pt-2">
 
-<Step>After completing the prerequisite component updates, install the required dependencies:</Step>
+<Step>Install the following dependencies:</Step>
 
 ```package-install
-@base-ui/react @base-ui/utils media-chrome
+@base-ui/react @videojs/react
 ```
 
 <Step>Copy and paste the following code into your project.</Step>
@@ -131,19 +71,20 @@ import {
   MediaPlayerPlaybackSpeed,
   MediaPlayerLoop,
   MediaPlayerCaptions,
+  MediaPlayerPiP,
   MediaPlayerFullscreen,
   MediaPlayerDownload,
   MediaPlayerSettings,
+  MediaPlayerShortcuts,
 } from "@/components/ui/media-player";
 
 return (
   <MediaPlayer>
-    <MediaPlayerVideo>
-      <source src="..." type="video/mp4" />
-    </MediaPlayerVideo>
+    <MediaPlayerVideo />
     <MediaPlayerLoading />
     <MediaPlayerError />
     <MediaPlayerVolumeIndicator />
+    <MediaPlayerShortcuts />
     <MediaPlayerControls>
       <MediaPlayerControlsOverlay />
       <MediaPlayerPlay />
@@ -155,11 +96,12 @@ return (
       <MediaPlayerPlaybackSpeed />
       <MediaPlayerLoop />
       <MediaPlayerCaptions />
-      <MediaPlayer.PiP />
-      <MediaPlayer.Fullscreen />
-      <MediaPlayer.Download />
-    </MediaPlayer.Controls>
-  </MediaPlayer.Root>
+      <MediaPlayerPiP />
+      <MediaPlayerFullscreen />
+      <MediaPlayerDownload />
+      <MediaPlayerSettings />
+    </MediaPlayerControls>
+  </MediaPlayer>
 )
 ```
 
@@ -167,33 +109,69 @@ return (
 
 ### Audio Player
 
-Use the `Audio` component instead of `Video` for audio playback.
+Use `MediaPlayerAudio` instead of `MediaPlayerVideo` for audio. Controls an audio element can't use, like fullscreen and picture in picture, hide themselves.
 
 <ComponentTabs name="media-player-audio-demo" />
 
-### With Settings Menu
+### Audio Tracks
 
-Media player with a settings menu with playback speed, caption option, and resolution selector.
+`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels, such as a dub or an audio description. This HLS stream has English and Italian audio.
+
+<ComponentTabs name="media-player-audio-track-demo" />
+
+### Captions, Chapters and Thumbnails
+
+An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality, audio and subtitles, and Ctrl+arrows (Option+arrows on macOS) jump between chapters. Press `?` for the full list of shortcuts.
 
 <ComponentTabs name="media-player-settings-demo" />
 
+### Custom Skin
+
+The parts take class names and compose into a different layout. This one floats a compact bar over the video, shows the time remaining, and adds its own play button with `useMediaPlayer`.
+
+<ComponentTabs name="media-player-custom-demo" />
+
 ### HLS Playback
 
-Media player with HLS (HTTP Live Streaming) support for adaptive bitrate streaming.
+Pass a Video.js media component like `HlsJsVideo` to the `render` prop of `MediaPlayerVideo`. Install its package, `@videojs/hlsjs-video` here, next to `@videojs/react`.
 
-This example demonstrates using the [Mux Video React](https://github.com/muxinc/elements/tree/main/packages/mux-video-react) package as the video element to enable HLS playback.
+Automatic quality stops at 720p by default, so a small player doesn't start on a 1080p segment. Set `maxAutoResolution` on `MediaPlayerVideo` to move the cap, or to `null` to lift it.
 
 <ComponentTabs name="media-player-hls-demo" />
 
+### YouTube
+
+`YouTubeVideo` plays a YouTube video behind the same controls. Install `@videojs/youtube-video`.
+
+<ComponentTabs name="media-player-youtube-demo" />
+
+### Vimeo
+
+`VimeoVideo` plays a Vimeo video behind the same controls. Install `@videojs/vimeo-video`.
+
+<ComponentTabs name="media-player-vimeo-demo" />
+
+### DRM
+
+`ShakaVideo` plays protected DASH and HLS from the license servers in `source.drm`, and `HlsJsVideo` takes the same `source.drm`. Install `@videojs/shaka-video`. Shaka adds about 230 KB gzipped, so this example loads it with `React.lazy`. The stream uses Widevine, which Safari doesn't support.
+
+<ComponentTabs name="media-player-drm-demo" />
+
+### Saved Preferences
+
+Set `storageKey` to keep the volume, mute, speed and caption choice in `localStorage`, and to resume where the viewer left off after a reload. The position is kept for the source that was playing, so another video under the same key starts from the beginning. Live HLS, DASH and native streams don't keep a position, and a muted autoplay stays muted. Give each player on a page its own key, since players that share one overwrite each other. Nothing is saved without a key, and the player carries on when storage is blocked or full.
+
+<ComponentTabs name="media-player-storage-demo" />
+
 ### With Error Handling
 
-Media player with custom error handling and retry functionality.
+`MediaPlayerError` opens an alert dialog when the media fails to load or play.
 
 <ComponentTabs name="media-player-error-demo" />
 
 ### With Playlist
 
-A media player example that includes a playlist, similar to music streaming applications.
+A playlist that reads the player's state with `useMediaPlayer` and adds its own keyboard shortcuts with `useHotkey`.
 
 <ComponentTabs name="media-player-playlist-demo" />
 
@@ -201,7 +179,7 @@ A media player example that includes a playlist, similar to music streaming appl
 
 ### MediaPlayer
 
-The main container component for the media player.
+The root of the player. It provides the player state and the keyboard shortcuts, and is the element that goes fullscreen.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -214,20 +192,12 @@ The main container component for the media player.
       title: "[data-controls-visible]",
       value: "Present when the controls are visible.",
     },
-    {
-      title: "[data-disabled]",
-      value: "Present when the media player is disabled.",
-    },
-    {
-      title: "[data-state]",
-      value: ["fullscreen", "windowed"],
-    },
   ]}
 />
 
 ### MediaPlayerVideo
 
-The video element, integrated with the player state.
+The video element. Pass a Video.js media component like `HlsJsVideo`, `YouTubeVideo` or `VimeoVideo` to `render` to play it instead.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -236,7 +206,7 @@ The video element, integrated with the player state.
 
 ### MediaPlayerAudio
 
-The audio element, integrated with the player state.
+The audio element.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -245,7 +215,9 @@ The audio element, integrated with the player state.
 
 ### MediaPlayerControls
 
-A container for the media player controls.
+The bar that holds the controls. It hides after a few seconds of inactivity during playback when the root has `autoHide`.
+
+It's a `media-player-controls` container, so its children can drop out on narrow players with classes like `@max-sm/media-player-controls:hidden`.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -255,23 +227,23 @@ A container for the media player controls.
 <DataAttributesTable
   data={[
     {
-      title: "[data-disabled]",
-      value: "Present when the controls are disabled.",
-    },
-    {
-      title: "[data-state]",
-      value: ["fullscreen", "windowed"],
-    },
-    {
       title: "[data-visible]",
       value: "Present when the controls are visible.",
+    },
+    {
+      title: "[data-user-active]",
+      value: "Present when the user has recently interacted with the player.",
+    },
+    {
+      title: "[data-started]",
+      value: "Present once playback has started.",
     },
   ]}
 />
 
 ### MediaPlayerControlsOverlay
 
-Displays as a subtle backdrop that improves readability for media controls.
+A gradient behind the controls that keeps them readable over the video.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -281,10 +253,6 @@ Displays as a subtle backdrop that improves readability for media controls.
 <DataAttributesTable
   data={[
     {
-      title: "[data-state]",
-      value: ["fullscreen", "windowed"],
-    },
-    {
       title: "[data-visible]",
       value: "Present when the controls are visible.",
     },
@@ -293,7 +261,7 @@ Displays as a subtle backdrop that improves readability for media controls.
 
 ### MediaPlayerLoading
 
-A loading indicator that appears when media is loading, similar to YouTube/Netflix style.
+A spinner that shows when playback waits on data for longer than `delayMs`.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -302,25 +270,27 @@ A loading indicator that appears when media is loading, similar to YouTube/Netfl
 
 ### MediaPlayerError
 
-An error component that displays when media playback encounters an error, with retry and reload options.
+An alert dialog that opens when the media fails. Closing it dismisses the error.
+
+It sits above the controls, which stay disabled until it closes. It's a `media-player-error` container, so custom children can shrink in small players with classes like `@max-sm/media-player-error:text-xs`.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
   name="MediaPlayerErrorProps"
 />
 
-<DataAttributesTable
-  data={[
-    {
-      title: "[data-state]",
-      value: ["fullscreen", "windowed"],
-    },
-  ]}
+### MediaPlayerShortcuts
+
+A dialog that lists the keyboard shortcuts, opened with `?`. It lists only the shortcuts the player has, so chapter keys show when the media has chapters, and loop and download keys when those buttons are present.
+
+<AutoTypeTable
+  path="./types/base/media-player.ts"
+  name="MediaPlayerShortcutsProps"
 />
 
 ### MediaPlayerVolumeIndicator
 
-A volume indicator that appears when the volume is changed with keyboard interactions.
+Shows the volume for a moment after it changes from the keyboard.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -329,7 +299,7 @@ A volume indicator that appears when the volume is changed with keyboard interac
 
 ### MediaPlayerPlay
 
-A button to play or pause the media.
+A button that plays or pauses the media.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -339,55 +309,41 @@ A button to play or pause the media.
 <DataAttributesTable
   data={[
     {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
+      title: "[data-paused]",
+      value: "Present when the media is paused.",
     },
     {
-      title: "[data-state]",
-      value: ["on", "off"],
+      title: "[data-ended]",
+      value: "Present when the media has ended.",
+    },
+    {
+      title: "[data-started]",
+      value: "Present once playback has started.",
     },
   ]}
 />
 
 ### MediaPlayerSeekBackward
 
-A button to seek backward in the media.
+A button that seeks backward.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
   name="MediaPlayerSeekBackwardProps"
 />
 
-<DataAttributesTable
-  data={[
-    {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-  ]}
-/>
-
 ### MediaPlayerSeekForward
 
-A button to seek forward in the media.
+A button that seeks forward.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
   name="MediaPlayerSeekForwardProps"
 />
 
-<DataAttributesTable
-  data={[
-    {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-  ]}
-/>
-
 ### MediaPlayerSeek
 
-A slider component to seek through the media playback.
+A slider that seeks through the media, with buffered progress, chapters and a preview of the thumbnail and time under the pointer.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -397,70 +353,40 @@ A slider component to seek through the media playback.
 <DataAttributesTable
   data={[
     {
+      title: "[data-dragging]",
+      value: "Present while the thumb is dragged.",
+    },
+    {
+      title: "[data-pointing]",
+      value: "Present while the pointer is over the slider.",
+    },
+    {
       title: "[data-disabled]",
       value: "Present when the slider is disabled.",
-    },
-    {
-      title: "[data-hovering]",
-      value: "Present when the seek slider is being actively hovered.",
-    },
-    {
-      title: "[data-slider='']",
-      value: "Present on the seek slider.",
-    },
-    {
-      title: "[data-slot='media-player-seek-container']",
-      value: "The container for the seek slider.",
-    },
-    {
-      title: "[data-slot='media-player-seek']",
-      value: "The root for the seek slider.",
-    },
-    {
-      title: "[data-slot='media-player-seek-buffered']",
-      value: "The buffered progress indicator within the track.",
-    },
-    {
-      title: "[data-slot='media-player-seek-hover-range']",
-      value: "The hover preview range indicator.",
-    },
-    {
-      title: "[data-slot='media-player-seek-chapter-separator']",
-      value: "Chapter separators displayed on the track.",
-    },
-    {
-      title: "[data-slot='media-player-seek-thumbnail']",
-      value: "The thumbnail preview container in the tooltip.",
-    },
-    {
-      title: "[data-slot='media-player-seek-chapter-title']",
-      value: "The chapter title in the tooltip.",
-    },
-    {
-      title: "[data-slot='media-player-seek-time']",
-      value: "The time display in the tooltip.",
     },
   ]}
 />
 
-#### Styling
-
-```tsx
-<MediaPlayer.Seek 
-  className={
-    cn(
-      "**:data-[slot='media-player-seek-buffered']:bg-primary/60",
-      "**:data-[slot='media-player-seek-hover-range']:bg-primary/70",
-      "**:data-[slot='media-player-seek-chapter-separator']:w-1 **:data-[slot='media-player-seek-chapter-separator']:bg-muted",
-      "**:data-[slot='media-player-seek-thumbnail']:border-2 **:data-[slot='media-player-seek-thumbnail']:border-ring"
-    )
-  }
+<CSSVariablesTable
+  data={[
+    {
+      title: "--media-slider-fill",
+      description: "The played progress, as a percentage.",
+    },
+    {
+      title: "--media-slider-buffer",
+      description: "The buffered progress, as a percentage.",
+    },
+    {
+      title: "--media-slider-pointer",
+      description: "The pointer position, as a percentage.",
+    },
+  ]}
 />
-```
 
 ### MediaPlayerVolume
 
-A slider component to control the media volume.
+A mute button with a volume slider.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -470,35 +396,23 @@ A slider component to control the media volume.
 <DataAttributesTable
   data={[
     {
-      title: "[data-disabled]",
-      value: "Present when the volume control is disabled.",
+      title: "[data-muted]",
+      value: "Present on the mute button when the media is muted.",
     },
     {
-      title: "[data-slider='']",
-      value: "Present on the volume slider.",
+      title: "[data-volume-level]",
+      value: ["off", "low", "medium", "high"],
     },
     {
-      title: "[data-slot='media-player-volume-container']",
-      value: "The container for the volume slider.",
-    },
-    {
-      title: "[data-slot='media-player-volume-trigger']",
-      value: "The trigger for the volume slider.",
-    },
-    {
-      title: "[data-slot='media-player-volume']",
-      value: "The root for the volume slider.",
-    },
-    {
-      title: "[data-state]",
-      value: ["on", "off"],
+      title: "[data-expandable]",
+      value: "Present when the slider expands on hover or focus.",
     },
   ]}
 />
 
 ### MediaPlayerTime
 
-Displays the current time, duration, or remaining time of the media.
+Shows the current time, the time left or the duration.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -507,47 +421,34 @@ Displays the current time, duration, or remaining time of the media.
 
 ### MediaPlayerPlaybackSpeed
 
-A select dropdown to control the media playback speed.
+A menu that picks the playback speed from the root's `speeds`.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
   name="MediaPlayerPlaybackSpeedProps"
 />
 
-<DataAttributesTable
-  data={[
-    {
-      title: "[data-disabled]",
-      value: "Present when the select is disabled.",
-    },
-  ]}
+### MediaPlayerSettings
+
+A menu with submenus for playback speed, quality, audio track and captions. A submenu shows only when the media offers its options, so the audio submenu needs at least two audio tracks with different labels.
+
+<AutoTypeTable
+  path="./types/base/media-player.ts"
+  name="MediaPlayerSettingsProps"
 />
 
 ### MediaPlayerLoop
 
-A button to toggle loop mode.
+A toggle button for looping the media.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
   name="MediaPlayerLoopProps"
 />
 
-<DataAttributesTable
-  data={[
-    {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-    {
-      title: "[data-state]",
-      value: ["on", "off"],
-    },   
-  ]}
-/>
-
 ### MediaPlayerFullscreen
 
-A button to toggle fullscreen mode.
+A button that enters or exits fullscreen. It hides when the media can't go fullscreen.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -557,19 +458,15 @@ A button to toggle fullscreen mode.
 <DataAttributesTable
   data={[
     {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-    {
-      title: "[data-state]",
-      value: ["on", "off"],
+      title: "[data-fullscreen]",
+      value: "Present when the player is fullscreen.",
     },
   ]}
 />
 
 ### MediaPlayerPiP
 
-A button to toggle picture in picture mode (video only).
+A button that enters or exits picture in picture. It hides when the browser or media doesn't support it.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -579,19 +476,15 @@ A button to toggle picture in picture mode (video only).
 <DataAttributesTable
   data={[
     {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-    {
-      title: "[data-state]",
-      value: ["on", "off"],
+      title: "[data-pip]",
+      value: "Present when the media is in picture in picture.",
     },
   ]}
 />
 
 ### MediaPlayerCaptions
 
-A button to toggle captions or subtitles (video only).
+A button that shows or hides captions. It hides when the media has no caption tracks.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -601,117 +494,108 @@ A button to toggle captions or subtitles (video only).
 <DataAttributesTable
   data={[
     {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-    {
-      title: "[data-state]",
-      value: ["on", "off"],
+      title: "[data-active]",
+      value: "Present when captions are showing.",
     },
   ]}
 />
 
 ### MediaPlayerDownload
 
-A button to download the media file.
+A button that downloads the current source.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
   name="MediaPlayerDownloadProps"
 />
 
-<DataAttributesTable
-  data={[
-    {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-  ]}
-/>
+### MediaPlayerTooltip
 
-### MediaPlayerSettings
-
-A dropdown menu with playback speed selector, caption selector, and resolution selector.
+The tooltip the controls use, for your own buttons inside the player.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
-  name="MediaPlayerSettingsProps"
+  name="MediaPlayerTooltipProps"
 />
 
-**Features:**
-- Playback speed control with customizable speeds
-- Video quality/resolution selection (when available)
-- Captions/subtitles control
-- Organized in a clean dropdown interface
+### useMediaPlayer
+
+Reads the player state and actions from inside `MediaPlayer`. Pass a selector to re-render only when that value changes.
 
 ```tsx
-<MediaPlayer.Settings 
-  speeds={[0.5, 0.75, 1, 1.25, 1.5, 2]}
-/>
+const player = useMediaPlayer();
+const isPaused = useMediaPlayer((state) => state.paused);
+
+player.play();
+player.seek(30);
 ```
 
-<DataAttributesTable
-  data={[
-    {
-      title: "[data-disabled]",
-      value: "Present when the button is disabled.",
-    },
-  ]}
-/>
+## Translations
+
+Labels come from Video.js, so `I18nProvider` from `@videojs/react` translates them. Video.js ships its own labels in many languages and loads the one for `locale`, or for the page's `lang` when `locale` is left out. The labels this component adds take the keys below, with English as the fallback.
+
+```tsx
+import { I18nProvider } from "@videojs/react";
+
+<I18nProvider
+  locale="fr"
+  translations={{
+    buttons: { loop: "Boucle", download: "Télécharger" },
+    shortcuts: { title: "Raccourcis clavier", close: "Fermer" },
+  }}
+>
+  <MediaPlayer>{/* ... */}</MediaPlayer>
+</I18nProvider>
+```
+
+- `menu.settings`: the settings button.
+- `buttons.loop` and `buttons.download`: the loop and download buttons.
+- `shortcuts.title` and `shortcuts.close`: the shortcuts dialog's title and close button.
+- `shortcuts.playPause`, `shortcuts.seekShort`, `shortcuts.seekLong`, `shortcuts.frameStep`, `shortcuts.chapter`, `shortcuts.seekPercent`, `shortcuts.seekEnds`, `shortcuts.volume`, `shortcuts.mute`, `shortcuts.speed`, `shortcuts.captions`, `shortcuts.fullscreen`, `shortcuts.pip`, `shortcuts.loop`, `shortcuts.download` and `shortcuts.help`: the rows of the shortcuts dialog.
 
 ## Accessibility
 
+The player is a labelled group. Each control has an accessible name that follows its state, like "Play" and "Pause", and its keyboard shortcut in `aria-keyshortcuts` and its tooltip. A live region announces changes made from the keyboard, like the volume, seek position and captions.
+
 ### Keyboard Interactions
+
+Shortcuts work while focus is inside the player. The chapter keys work when the media has chapters, with Option in place of Ctrl on macOS. Frame steps use the frame length measured with `requestVideoFrameCallback` while the video plays, and a thirtieth of a second until then or where the browser doesn't support it.
 
 <KeyboardShortcutsTable
   data={[
     {
       keys: ["Space", "K"],
-      description: "Toggles play/pause.",
+      description: "Toggles play and pause.",
     },
     {
-      keys: ["ArrowRight"],
-      description: "Seeks forward 5 seconds (video only).",
+      keys: ["ArrowLeft", "ArrowRight"],
+      description: "Seeks 5 seconds backward or forward.",
     },
     {
-      keys: ["ArrowLeft"],
-      description: "Seeks backward 5 seconds (video only).",
+      keys: ["J", "L"],
+      description: "Seeks 10 seconds backward or forward.",
     },
     {
-      keys: ["J"],
-      description: "Seeks backward 10 seconds (video only).",
+      keys: [",", "."],
+      description:
+        "Steps one frame backward or forward while paused.",
     },
     {
-      keys: ["L"],
-      description: "Seeks forward 10 seconds (video only).",
-    },
-    {
-      keys: ["Shift + ArrowRight"],
-      description: "Seeks forward 5 seconds (audio only).",
-    },
-    {
-      keys: ["Shift + ArrowLeft"],
-      description: "Seeks backward 5 seconds (audio only).",
+      keys: ["Ctrl + ArrowLeft", "Ctrl + ArrowRight"],
+      description:
+        "Seeks to the previous or next chapter.",
     },
     {
       keys: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
-      description: "Seeks to 0%-90% of duration.",
+      description: "Seeks to 0% to 90% of the duration.",
     },
     {
-      keys: ["Home"],
-      description: "Seeks to beginning.",
+      keys: ["Home", "End"],
+      description: "Seeks to the start or the end.",
     },
     {
-      keys: ["End"],
-      description: "Seeks to end.",
-    },
-    {
-      keys: ["ArrowUp"],
-      description: "Increases volume (video only).",
-    },
-    {
-      keys: ["ArrowDown"],
-      description: "Decreases volume (video only).",
+      keys: ["ArrowUp", "ArrowDown"],
+      description: "Raises or lowers the volume.",
     },
     {
       keys: ["M"],
@@ -719,46 +603,45 @@ A dropdown menu with playback speed selector, caption selector, and resolution s
     },
     {
       keys: ["R"],
-      description: "Toggles repeat mode.",
+      description: "Toggles loop, when the loop button is present.",
     },
     {
       keys: ["F"],
       description: "Toggles fullscreen.",
     },
     {
-      keys: ["Escape"],
-      description: "Exits fullscreen when in fullscreen mode.",
-    },
-    {
-      keys: [">"],
-      description: "Increases playback speed.",
-    },
-    {
-      keys: ["<"],
-      description: "Decreases playback speed.",
+      keys: ["P"],
+      description: "Toggles picture in picture.",
     },
     {
       keys: ["C"],
-      description: "Toggles captions (video only, if available).",
+      description: "Toggles captions.",
     },
     {
-      keys: ["P"],
-      description: "Toggles Picture-in-Picture.",
+      keys: [">", "<"],
+      description: "Speeds up or slows down playback.",
     },
     {
       keys: ["D"],
-      description: "Downloads the media file (if download button is present).",
+      description: "Downloads the media, when the download button is present.",
+    },
+    {
+      keys: ["?"],
+      description:
+        "Opens and closes the shortcuts dialog, when MediaPlayerShortcuts is present.",
     },
   ]}
-/> 
+/>
 
 ## Credits
 
-- [FASSounds](https://pixabay.com/users/fassounds-3433550/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=160166) - For the audio file used in basic examples.
-- [Pika](https://pika.art) - For the video file used in basic examples.
-- [Elephants Dream](https://orange.blender.org/) - Open movie by the Blender Foundation, used in settings demo under Creative Commons Attribution 2.5.
-- [Mux](https://www.mux.com/) - For HLS video streaming and VTT files used in HLS and settings demos.
-- [Media Chrome](https://www.media-chrome.org/) - For VTT chapter and caption files used in examples.
-- [RandomMind](https://opengameart.org/users/randommind) - For "Medieval: Battle" track used in playlist demo, available under CC0 from OpenGameArt.org.
-- [The Lemming Shepherds](https://www.dropbox.com/s/mvvwaw1msplnteq/City%20Lights%20-%20The%20Lemming%20Shepherds.mp3) - For "City Lights" track used in playlist demo.
-- [Picsum](https://picsum.photos/) - For placeholder cover images used in playlist demo.
+- [Video.js](https://videojs.org/) - For the player state, media components and headless controls.
+- [Sintel](https://durian.blender.org/) - © copyright Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the DRM example, with a still from the [trailer](https://durian.blender.org/download/) as its poster.
+- [Big Buck Bunny](https://www.bigbuckbunny.org/) - (c) copyright 2008, Blender Foundation, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the default, HLS, YouTube and Vimeo examples.
+- [Elephants Dream](https://www.elephantsdream.org/) - (c) copyright 2006, Blender Foundation / Netherlands Media Art Institute, under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/). Used in the captions, custom skin and saved preferences examples.
+- [Kevin MacLeod](https://incompetech.com/) - "Carefree", "Lobby Time" and "Easy Lemon", licensed under Creative Commons: [By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Used in the audio and playlist examples.
+- [Tears of Steel](https://mango.blender.org/) - (CC) Blender Foundation | mango.blender.org, under [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Used in the audio tracks example, with a still from the stream as its poster.
+- [Mux](https://www.mux.com/) - For the HLS test stream, the Big Buck Bunny clip, the Elephants Dream stream, MP4 and storyboard, and the poster thumbnails.
+- [Media Chrome](https://www.media-chrome.org/) - For the Elephants Dream chapters, by Owen Edwards under [Creative Commons Attribution 2.5](https://creativecommons.org/licenses/by/2.5/).
+- [Shaka Player](https://github.com/shaka-project/shaka-player) - For the Widevine test stream and license server.
+- [Unified Streaming](https://www.unified-streaming.com/) - For the multi-language Tears of Steel stream.

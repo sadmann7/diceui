@@ -1,13 +1,20 @@
 "use client";
 
+import { NOOP } from "@base-ui/utils/empty";
+import { useIsHydrated } from "@base-ui/utils/hydration";
+import { ownerDocument } from "@base-ui/utils/owner";
+import { activeElement, contains } from "@base-ui/utils/shadowDom";
+import { ReactStore, useStore } from "@base-ui/utils/store";
+import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
+import { type Timeout, useTimeout } from "@base-ui/utils/useTimeout";
+import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { Slot as SlotPrimitive } from "radix-ui";
-import { useComposedRefs, useLayoutEffect } from "radix-ui/internal";
 import * as React from "react";
 
-import { useRefWithInit } from "@/registry/bases/radix/hooks/use-ref-with-init";
-import { useValueAsRef } from "@/registry/bases/radix/hooks/use-value-as-ref";
 import { Button } from "@/registry/bases/radix/ui/button";
 
 const ROOT_NAME = "SpeedDial";
@@ -34,10 +41,10 @@ interface DivProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-type RootElement = React.ComponentRef<typeof SpeedDial>;
-type ContentElement = React.ComponentRef<typeof SpeedDialContent>;
-type TriggerElement = React.ComponentRef<typeof SpeedDialTrigger>;
-type ActionElement = React.ComponentRef<typeof SpeedDialAction>;
+type RootElement = HTMLDivElement;
+type ContentElement = HTMLDivElement;
+type TriggerElement = HTMLButtonElement;
+type ActionElement = HTMLButtonElement;
 
 interface InteractOutsideEvent extends CustomEvent {
   detail: {
@@ -62,18 +69,42 @@ function getTransformOrigin(side: Side): string {
   }
 }
 
-interface StoreState {
+interface SpeedDialState {
   open: boolean;
 }
 
-interface Store {
-  subscribe: (callback: () => void) => () => void;
-  getState: () => StoreState;
-  setState: <K extends keyof StoreState>(key: K, value: StoreState[K]) => void;
-  notify: () => void;
+interface SpeedDialStoreContext {
+  isOpenControlled: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-const StoreContext = React.createContext<Store | null>(null);
+const selectors = {
+  open: (state: SpeedDialState) => state.open,
+};
+
+type SpeedDialStore = ReturnType<typeof createSpeedDialStore>;
+
+function createSpeedDialStore(state: SpeedDialState) {
+  const store = new ReactStore<
+    SpeedDialState,
+    SpeedDialStoreContext,
+    typeof selectors
+  >(state, { isOpenControlled: false, onOpenChange: NOOP }, selectors);
+
+  function setContext(context: Partial<SpeedDialStoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setOpen(open: boolean) {
+    if (store.state.open === open) return;
+    store.context.onOpenChange(open);
+    if (!store.context.isOpenControlled) store.set("open", open);
+  }
+
+  return Object.assign(store, { setContext, setOpen });
+}
+
+const StoreContext = React.createContext<SpeedDialStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -81,26 +112,6 @@ function useStoreContext(consumerName: string) {
     throw new Error(`\`${consumerName}\` must be used within \`${ROOT_NAME}\``);
   }
   return context;
-}
-
-function useStore<T>(
-  selector: (state: StoreState) => T,
-  ogStore?: Store | null,
-): T {
-  const contextStore = React.useContext(StoreContext);
-
-  const store = ogStore ?? contextStore;
-
-  if (!store) {
-    throw new Error(`\`useStore\` must be used within \`${ROOT_NAME}\``);
-  }
-
-  const getSnapshot = React.useCallback(
-    () => selector(store.getState()),
-    [store, selector],
-  );
-
-  return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
 }
 
 interface NodeData {
@@ -117,7 +128,7 @@ interface SpeedDialContextValue {
   rootRef: React.RefObject<RootElement | null>;
   triggerRef: React.RefObject<TriggerElement | null>;
   isPointerInsideReactTreeRef: React.RefObject<boolean>;
-  hoverCloseTimerRef: React.RefObject<number | null>;
+  hoverCloseTimeout: Timeout;
   side: Side;
   activationMode: ActivationMode;
   delay: number;
@@ -165,52 +176,35 @@ function SpeedDial(props: SpeedDialProps) {
   const contentId = React.useId();
 
   const rootRef = React.useRef<RootElement | null>(null);
-  const composedRefs = useComposedRefs(ref, rootRef);
+  const composedRefs = useMergedRefs(ref, rootRef);
 
   const triggerRef = React.useRef<TriggerElement | null>(null);
 
   const nodesRef = React.useRef<Map<string, NodeData>>(new Map());
   const isPointerInsideReactTreeRef = React.useRef(false);
-  const hoverCloseTimerRef = React.useRef<number | null>(null);
+  const hoverCloseTimeout = useTimeout();
 
-  const listenersRef = useRefWithInit(() => new Set<() => void>());
-  const stateRef = useRefWithInit<StoreState>(() => ({
-    open: openProp ?? defaultOpen ?? false,
-  }));
+  const [store] = React.useState(() =>
+    createSpeedDialStore({ open: openProp ?? defaultOpen ?? false }),
+  );
 
-  const propsRef = useValueAsRef({
-    onOpenChange,
-    onPointerDownCapture: onPointerDownCaptureProp,
+  const isOpenControlled = openProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isOpenControlled,
+      onOpenChange: onOpenChange ?? NOOP,
+    });
   });
 
-  const store = React.useMemo<Store>(() => {
-    const store: Store = {
-      subscribe: (cb) => {
-        listenersRef.current.add(cb);
-        return () => listenersRef.current.delete(cb);
-      },
-      getState: () => stateRef.current,
-      setState: (key, value) => {
-        if (Object.is(stateRef.current[key], value)) return;
+  useIsoLayoutEffect(() => {
+    if (openProp === undefined) return;
+    store.set("open", openProp);
+  }, [store, openProp]);
 
-        if (key === "open" && typeof value === "boolean") {
-          stateRef.current.open = value;
-          propsRef.current.onOpenChange?.(value);
-        } else {
-          stateRef.current[key] = value;
-        }
-
-        store.notify();
-      },
-      notify: () => {
-        for (const cb of listenersRef.current) {
-          cb();
-        }
-      },
-    };
-
-    return store;
-  }, [listenersRef, stateRef, propsRef]);
+  const propsRef = useValueAsRef({
+    onPointerDownCapture: onPointerDownCaptureProp,
+  });
 
   const getNodes = React.useCallback(() => {
     return Array.from(nodesRef.current.values())
@@ -238,13 +232,7 @@ function SpeedDial(props: SpeedDialProps) {
     nodesRef.current.delete(id);
   }, []);
 
-  useLayoutEffect(() => {
-    if (openProp !== undefined) {
-      store.setState("open", openProp);
-    }
-  }, [openProp, store]);
-
-  const open = useStore((state) => state.open, store);
+  const open = useStore(store, selectors.open);
 
   const onPointerDownCapture = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
@@ -254,7 +242,7 @@ function SpeedDial(props: SpeedDialProps) {
       const target = event.target as HTMLElement;
       const nodes = getNodes();
       const isInteractiveElement = nodes.some((node) =>
-        node.ref.current?.contains(target),
+        contains(node.ref.current, target),
       );
 
       isPointerInsideReactTreeRef.current = isInteractiveElement;
@@ -271,7 +259,7 @@ function SpeedDial(props: SpeedDialProps) {
       rootRef,
       triggerRef,
       isPointerInsideReactTreeRef,
-      hoverCloseTimerRef,
+      hoverCloseTimeout,
       side,
       activationMode,
       delay,
@@ -282,6 +270,7 @@ function SpeedDial(props: SpeedDialProps) {
       onNodeRegister,
       onNodeUnregister,
       contentId,
+      hoverCloseTimeout,
       side,
       activationMode,
       delay,
@@ -326,23 +315,23 @@ function SpeedDialTrigger(props: React.ComponentProps<typeof Button>) {
     onNodeRegister,
     onNodeUnregister,
     contentId,
-    hoverCloseTimerRef,
+    hoverCloseTimeout,
     triggerRef,
     activationMode,
     delay,
     disabled,
   } = useSpeedDialContext(TRIGGER_NAME);
 
-  const open = useStore((state) => state.open);
+  const open = useStore(store, selectors.open);
   const isDisabled = disabledProp || disabled;
 
   const instanceId = React.useId();
   const triggerId = id ?? instanceId;
 
-  const composedRef = useComposedRefs(ref, triggerRef);
-  const hoverOpenTimerRef = React.useRef<number | null>(null);
+  const composedRef = useMergedRefs(ref, triggerRef);
+  const hoverOpenTimeout = useTimeout();
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     onNodeRegister({
       id: triggerId,
       ref: triggerRef,
@@ -354,34 +343,17 @@ function SpeedDialTrigger(props: React.ComponentProps<typeof Button>) {
     };
   }, [onNodeRegister, onNodeUnregister, triggerId, triggerRef, isDisabled]);
 
-  React.useEffect(() => {
-    return () => {
-      if (hoverOpenTimerRef.current) {
-        window.clearTimeout(hoverOpenTimerRef.current);
-      }
-      if (hoverCloseTimerRef.current) {
-        window.clearTimeout(hoverCloseTimerRef.current);
-      }
-    };
-  }, [hoverCloseTimerRef]);
-
   const onClick = React.useCallback(
     (event: React.MouseEvent<TriggerElement>) => {
       onClickProp?.(event);
       if (event.defaultPrevented) return;
 
-      if (hoverOpenTimerRef.current) {
-        window.clearTimeout(hoverOpenTimerRef.current);
-        hoverOpenTimerRef.current = null;
-      }
-      if (hoverCloseTimerRef.current) {
-        window.clearTimeout(hoverCloseTimerRef.current);
-        hoverCloseTimerRef.current = null;
-      }
+      hoverOpenTimeout.clear();
+      hoverCloseTimeout.clear();
 
-      store.setState("open", !open);
+      store.setOpen(!open);
     },
-    [onClickProp, store, open, hoverCloseTimerRef],
+    [onClickProp, store, open, hoverOpenTimeout, hoverCloseTimeout],
   );
 
   const onMouseEnter = React.useCallback(
@@ -390,18 +362,10 @@ function SpeedDialTrigger(props: React.ComponentProps<typeof Button>) {
       if (event.defaultPrevented || activationMode !== "hover" || isDisabled)
         return;
 
-      if (hoverCloseTimerRef.current) {
-        window.clearTimeout(hoverCloseTimerRef.current);
-        hoverCloseTimerRef.current = null;
-      }
-
-      if (hoverOpenTimerRef.current) {
-        window.clearTimeout(hoverOpenTimerRef.current);
-      }
-
-      hoverOpenTimerRef.current = window.setTimeout(() => {
-        store.setState("open", true);
-      }, delay);
+      hoverCloseTimeout.clear();
+      hoverOpenTimeout.start(delay, () => {
+        store.setOpen(true);
+      });
     },
     [
       onMouseEnterProp,
@@ -409,7 +373,8 @@ function SpeedDialTrigger(props: React.ComponentProps<typeof Button>) {
       isDisabled,
       store,
       delay,
-      hoverCloseTimerRef,
+      hoverOpenTimeout,
+      hoverCloseTimeout,
     ],
   );
 
@@ -419,16 +384,19 @@ function SpeedDialTrigger(props: React.ComponentProps<typeof Button>) {
       if (event.defaultPrevented || activationMode !== "hover" || isDisabled)
         return;
 
-      if (hoverOpenTimerRef.current) {
-        window.clearTimeout(hoverOpenTimerRef.current);
-        hoverOpenTimerRef.current = null;
-      }
-
-      hoverCloseTimerRef.current = window.setTimeout(() => {
-        store.setState("open", false);
-      }, DEFAULT_HOVER_CLOSE_DELAY);
+      hoverOpenTimeout.clear();
+      hoverCloseTimeout.start(DEFAULT_HOVER_CLOSE_DELAY, () => {
+        store.setOpen(false);
+      });
     },
-    [onMouseLeaveProp, activationMode, isDisabled, store, hoverCloseTimerRef],
+    [
+      onMouseLeaveProp,
+      activationMode,
+      isDisabled,
+      store,
+      hoverOpenTimeout,
+      hoverCloseTimeout,
+    ],
   );
 
   return (
@@ -529,7 +497,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
   } = props;
 
   const store = useStoreContext(CONTENT_NAME);
-  const open = useStore((state) => state.open);
+  const open = useStore(store, selectors.open);
 
   const {
     contentId,
@@ -538,12 +506,12 @@ function SpeedDialContent(props: SpeedDialContentProps) {
     rootRef,
     triggerRef,
     isPointerInsideReactTreeRef,
-    hoverCloseTimerRef,
+    hoverCloseTimeout,
     activationMode,
   } = useSpeedDialContext(CONTENT_NAME);
 
   const contentRef = React.useRef<ContentElement | null>(null);
-  const composedRef = useComposedRefs(ref, contentRef);
+  const composedRef = useMergedRefs(ref, contentRef);
 
   const propsRef = useValueAsRef({
     onMouseEnter: onMouseEnterProp,
@@ -557,11 +525,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
 
   const transformOrigin = React.useMemo(() => getTransformOrigin(side), [side]);
 
-  const mounted = React.useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const mounted = useIsHydrated();
 
   const [renderState, setRenderState] = React.useState({
     shouldRender: open,
@@ -576,48 +540,27 @@ function SpeedDialContent(props: SpeedDialContentProps) {
   }
   const [position, setPosition] = React.useState<React.CSSProperties>({});
 
-  const openRafRef = React.useRef<number | null>(null);
-  const unmountTimerRef = React.useRef<number | null>(null);
+  const openFrame = useAnimationFrame();
+  const unmountTimeout = useTimeout();
 
   React.useEffect(() => {
     if (open) {
-      if (unmountTimerRef.current) {
-        clearTimeout(unmountTimerRef.current);
-        unmountTimerRef.current = null;
-      }
-
-      if (openRafRef.current) cancelAnimationFrame(openRafRef.current);
-      openRafRef.current = requestAnimationFrame(() => {
+      unmountTimeout.clear();
+      openFrame.request(() => {
         setRenderState((prev) => ({ ...prev, animating: true }));
-        openRafRef.current = null;
       });
-
-      return () => {
-        if (openRafRef.current) {
-          cancelAnimationFrame(openRafRef.current);
-          openRafRef.current = null;
-        }
-      };
-    } else {
-      if (!forceMount) {
-        const childCount = React.Children.count(children);
-        const animationDuration = DEFAULT_ANIMATION_DURATION;
-        const longestDelay = (childCount - 1) * DEFAULT_ITEM_DELAY;
-        const totalDuration = longestDelay + animationDuration;
-
-        unmountTimerRef.current = window.setTimeout(() => {
-          setRenderState((prev) => ({ ...prev, shouldRender: false }));
-        }, totalDuration);
-
-        return () => {
-          if (unmountTimerRef.current) {
-            clearTimeout(unmountTimerRef.current);
-            unmountTimerRef.current = null;
-          }
-        };
-      }
+      return openFrame.cancel;
     }
-  }, [open, forceMount, children]);
+
+    if (forceMount) return;
+
+    const childCount = React.Children.count(children);
+    const longestDelay = (childCount - 1) * DEFAULT_ITEM_DELAY;
+    unmountTimeout.start(longestDelay + DEFAULT_ANIMATION_DURATION, () => {
+      setRenderState((prev) => ({ ...prev, shouldRender: false }));
+    });
+    return unmountTimeout.clear;
+  }, [open, forceMount, children, openFrame, unmountTimeout]);
 
   const updatePosition = React.useCallback(() => {
     if (!triggerRef.current || !open) return;
@@ -652,7 +595,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
     });
   }, [triggerRef, open, side, offset]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!open) return;
     updatePosition();
   }, [open, updatePosition]);
@@ -660,15 +603,14 @@ function SpeedDialContent(props: SpeedDialContentProps) {
   React.useEffect(() => {
     if (!open) return;
 
-    const ownerDocument =
-      contentRef.current?.ownerDocument ?? globalThis?.document;
+    const doc = ownerDocument(contentRef.current);
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         propsRef.current?.onEscapeKeyDown?.(event);
         if (event.defaultPrevented) return;
 
-        store.setState("open", false);
+        store.setOpen(false);
       }
 
       if (event.key === "Tab") {
@@ -680,38 +622,38 @@ function SpeedDialContent(props: SpeedDialContentProps) {
 
         const firstElement = focusableElements[0];
         const lastElement = focusableElements[focusableElements.length - 1];
-        const activeElement = ownerDocument.activeElement;
+        const focusedElement = activeElement(doc);
 
         if (event.shiftKey) {
-          if (activeElement === firstElement) {
-            store.setState("open", false);
+          if (focusedElement === firstElement) {
+            store.setOpen(false);
           }
         } else {
-          if (activeElement === lastElement) {
-            store.setState("open", false);
+          if (focusedElement === lastElement) {
+            store.setOpen(false);
           }
         }
       }
     };
 
-    ownerDocument.addEventListener("keydown", onKeyDown);
-    return () => ownerDocument.removeEventListener("keydown", onKeyDown);
+    doc.addEventListener("keydown", onKeyDown);
+    return () => doc.removeEventListener("keydown", onKeyDown);
   }, [open, propsRef, store, getNodes]);
 
-  const onClickRef = React.useRef<() => void>(() => {});
+  const onClickRef = React.useRef<() => void>(NOOP);
+  const pointerDownTimeout = useTimeout();
 
   React.useEffect(() => {
     if (!open) return;
 
-    const ownerDocument =
-      contentRef.current?.ownerDocument ?? globalThis?.document;
+    const doc = ownerDocument(contentRef.current);
 
     isPointerInsideReactTreeRef.current = false;
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.target && !isPointerInsideReactTreeRef.current) {
         const target = event.target as HTMLElement;
-        const isOutside = !rootRef.current?.contains(target);
+        const isOutside = !contains(rootRef.current, target);
 
         function onDismiss() {
           if (isOutside) {
@@ -724,46 +666,50 @@ function SpeedDialContent(props: SpeedDialContentProps) {
             if (interactEvent.defaultPrevented) return;
           }
 
-          store.setState("open", false);
+          store.setOpen(false);
         }
 
         if (event.pointerType === "touch") {
-          ownerDocument.removeEventListener("click", onClickRef.current);
+          doc.removeEventListener("click", onClickRef.current);
           onClickRef.current = onDismiss;
-          ownerDocument.addEventListener("click", onClickRef.current, {
+          doc.addEventListener("click", onClickRef.current, {
             once: true,
           });
         } else {
           onDismiss();
         }
       } else {
-        ownerDocument.removeEventListener("click", onClickRef.current);
+        doc.removeEventListener("click", onClickRef.current);
       }
       isPointerInsideReactTreeRef.current = false;
     };
 
-    const timerId = window.setTimeout(() => {
-      ownerDocument.addEventListener("pointerdown", onPointerDown);
-    }, 0);
+    pointerDownTimeout.start(0, () => {
+      doc.addEventListener("pointerdown", onPointerDown);
+    });
 
     return () => {
-      window.clearTimeout(timerId);
-      ownerDocument.removeEventListener("pointerdown", onPointerDown);
-      ownerDocument.removeEventListener("click", onClickRef.current);
+      pointerDownTimeout.clear();
+      doc.removeEventListener("pointerdown", onPointerDown);
+      doc.removeEventListener("click", onClickRef.current);
     };
-  }, [open, rootRef, isPointerInsideReactTreeRef, propsRef, store]);
+  }, [
+    open,
+    rootRef,
+    isPointerInsideReactTreeRef,
+    propsRef,
+    store,
+    pointerDownTimeout,
+  ]);
 
   const onMouseEnter = React.useCallback(
     (event: React.MouseEvent<ContentElement>) => {
       propsRef.current?.onMouseEnter?.(event);
       if (event.defaultPrevented || activationMode !== "hover") return;
 
-      if (hoverCloseTimerRef.current) {
-        window.clearTimeout(hoverCloseTimerRef.current);
-        hoverCloseTimerRef.current = null;
-      }
+      hoverCloseTimeout.clear();
     },
-    [propsRef, hoverCloseTimerRef, activationMode],
+    [propsRef, hoverCloseTimeout, activationMode],
   );
 
   const onMouseLeave = React.useCallback(
@@ -771,11 +717,11 @@ function SpeedDialContent(props: SpeedDialContentProps) {
       propsRef.current?.onMouseLeave?.(event);
       if (event.defaultPrevented || activationMode !== "hover") return;
 
-      hoverCloseTimerRef.current = window.setTimeout(() => {
-        store.setState("open", false);
-      }, DEFAULT_HOVER_CLOSE_DELAY);
+      hoverCloseTimeout.start(DEFAULT_HOVER_CLOSE_DELAY, () => {
+        store.setOpen(false);
+      });
     },
-    [propsRef, hoverCloseTimerRef, store, activationMode],
+    [propsRef, hoverCloseTimeout, store, activationMode],
   );
 
   const contentStyle = React.useMemo<React.CSSProperties>(
@@ -959,9 +905,9 @@ function SpeedDialAction(props: SpeedDialActionProps) {
   const actionId = id ?? itemActionId;
 
   const actionRef = React.useRef<ActionElement | null>(null);
-  const composedRefs = useComposedRefs(ref, actionRef);
+  const composedRefs = useMergedRefs(ref, actionRef);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     onNodeRegister({
       id: actionId,
       ref: actionRef,
@@ -994,7 +940,7 @@ function SpeedDialAction(props: SpeedDialActionProps) {
       action.dispatchEvent(actionSelectEvent);
       if (actionSelectEvent.defaultPrevented) return;
 
-      store.setState("open", false);
+      store.setOpen(false);
     },
     [propsRef, store],
   );

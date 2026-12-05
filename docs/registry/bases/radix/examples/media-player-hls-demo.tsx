@@ -1,8 +1,7 @@
-import MuxVideo from "@mux/mux-video-react";
+import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
 
 import {
   MediaPlayer,
-  MediaPlayerCaptions,
   MediaPlayerControls,
   MediaPlayerControlsOverlay,
   MediaPlayerError,
@@ -22,35 +21,39 @@ import {
 
 export default function MediaPlayerHlsDemo() {
   return (
-    <MediaPlayer
-      className="[&_video]:size-full [&_video]:object-cover"
-      autoHide
-    >
-      <MediaPlayerVideo asChild>
-        <MuxVideo playbackId="A3VXy02VoUinw01pwyomEO3bHnG4P32xzV7u1j1FSzjNg" />
-      </MediaPlayerVideo>
-      <MediaPlayerLoading />
-      <MediaPlayerError />
-      <MediaPlayerVolumeIndicator />
-      <MediaPlayerControls className="flex-col items-start gap-2.5">
-        <MediaPlayerControlsOverlay />
-        <MediaPlayerSeek />
-        <div className="flex w-full items-center gap-2">
-          <div className="flex flex-1 items-center gap-2">
-            <MediaPlayerPlay />
-            <MediaPlayerSeekBackward />
-            <MediaPlayerSeekForward />
-            <MediaPlayerVolume expandable />
-            <MediaPlayerTime />
+    <div className="w-full">
+      <MediaPlayer className="aspect-video" autoHide>
+        <MediaPlayerVideo asChild>
+          <HlsJsVideo
+            src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+            poster="https://image.mux.com/VcmKA6aqzIzlg3MayLJDnbF55kX00mds028Z65QxvBYaA/thumbnail.webp?width=1280&time=24"
+          />
+        </MediaPlayerVideo>
+        <MediaPlayerLoading />
+        <MediaPlayerError />
+        <MediaPlayerVolumeIndicator />
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
+          <MediaPlayerControlsOverlay />
+          <MediaPlayerSeek />
+          <div className="flex w-full items-center gap-2">
+            <div className="flex flex-1 items-center gap-2">
+              <MediaPlayerPlay />
+              <MediaPlayerSeekBackward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerSeekForward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerVolume
+                expandable
+                className="@max-sm/media-player-controls:hidden"
+              />
+              <MediaPlayerTime />
+            </div>
+            <div className="flex items-center gap-2">
+              <MediaPlayerSettings />
+              <MediaPlayerPiP className="@max-sm/media-player-controls:hidden" />
+              <MediaPlayerFullscreen />
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <MediaPlayerCaptions />
-            <MediaPlayerSettings />
-            <MediaPlayerPiP />
-            <MediaPlayerFullscreen />
-          </div>
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+        </MediaPlayerControls>
+      </MediaPlayer>
+    </div>
   );
 }

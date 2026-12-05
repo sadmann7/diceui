@@ -1,3 +1,4 @@
+import { clamp } from "@base-ui/utils/clamp";
 import {
   assignPrototypeAPIs,
   assignTableAPIs,
@@ -667,9 +668,9 @@ function moveColumn(column: DataGridColumnInstance, step: number) {
   );
 }
 
-const DEFAULT_BATCH_UPDATE_DELAY = 500;
+const DEFAULT_BATCH_UPDATE_DELAY_MS = 500;
 const DEFAULT_MAX_HISTORY = 100;
-const HISTORY_MERGE_DELAY = 300;
+const HISTORY_MERGE_DELAY_MS = 300;
 
 interface IndexedRow {
   row: RowData;
@@ -1209,7 +1210,7 @@ function pushHistory(
     !store.isHistorySealed &&
     getIsCellsOnly(last) &&
     getIsCellsOnly(entry) &&
-    (entry.timestamp - last.timestamp < HISTORY_MERGE_DELAY ||
+    (entry.timestamp - last.timestamp < HISTORY_MERGE_DELAY_MS ||
       (entry.editingCellKey !== undefined &&
         entry.editingCellKey === last.editingCellKey)) &&
     entry.changes.every((change) =>
@@ -1555,7 +1556,7 @@ function updateCells(
     }
     store.commitTimer ??= setTimeout(
       () => commitCellUpdates(table, store),
-      table.options.batchUpdateDelay ?? DEFAULT_BATCH_UPDATE_DELAY,
+      table.options.batchUpdateDelay ?? DEFAULT_BATCH_UPDATE_DELAY_MS,
     );
     return;
   }
@@ -1772,9 +1773,8 @@ function getNavigationTarget(
           ? HORIZONTAL_PAGE_SIZE
           : -HORIZONTAL_PAGE_SIZE;
       nextColumnId =
-        dataColumnIds[
-          Math.min(dataColumnIds.length - 1, Math.max(0, columnIndex + step))
-        ] ?? from.columnId;
+        dataColumnIds[clamp(columnIndex + step, 0, dataColumnIds.length - 1)] ??
+        from.columnId;
       break;
     }
     case "tab":
@@ -2072,6 +2072,7 @@ async function pasteCells(
     if (target.rowIndex === -1 || target.columnIndex === -1) return;
 
     const rowCount = table.getRowModel().rows.length;
+    let addedRowCount = 0;
     const rowsNeeded = target.rowIndex + target.values.length - rowCount;
 
     if (rowsNeeded > 0 && createRow) {
@@ -2086,7 +2087,8 @@ async function pasteCells(
           if (row) newRows.push(row);
         }
         runWithReason(table, "paste", () => table.addRows(newRows));
-        await waitForRowCount(table, rowCount + newRows.length);
+        addedRowCount = newRows.length;
+        await waitForRowCount(table, rowCount + addedRowCount);
       }
     }
 
@@ -2108,6 +2110,12 @@ async function pasteCells(
         const columnIndex = target.columnIndex + pasteColumnIndex;
         const columnId = dataColumnIds[columnIndex];
         if (!columnId) break;
+        if (
+          target.filledCellKeys &&
+          !target.filledCellKeys.has(getCellKey(rowId, columnId))
+        ) {
+          continue;
+        }
 
         endRowIndex = Math.max(endRowIndex, rowIndex);
         endColumnIndex = Math.max(endColumnIndex, columnIndex);
@@ -2124,7 +2132,7 @@ async function pasteCells(
         updates.push({ rowId, columnId, value: parsed.value });
         writtenCellKeys.add(getCellKey(rowId, columnId));
 
-        const sourceCell = target.isFill
+        const sourceCell = target.filledCellKeys
           ? cutCellGrid[0]?.[0]
           : cutCellGrid[pasteRowIndex]?.[pasteColumnIndex];
         if (sourceCell) movedSourceCells.push(sourceCell);
@@ -2149,7 +2157,13 @@ async function pasteCells(
       const startColumnId = dataColumnIds[target.columnIndex];
       const endRowId = rows[endRowIndex]?.id;
       const endColumnId = dataColumnIds[endColumnIndex];
-      if (startRowId && startColumnId && endRowId && endColumnId) {
+      if (
+        !target.filledCellKeys &&
+        startRowId &&
+        startColumnId &&
+        endRowId &&
+        endColumnId
+      ) {
         table.selectCellRange({
           anchorRowId: startRowId,
           anchorColumnId: startColumnId,
@@ -2164,6 +2178,7 @@ async function pasteCells(
           skippedCount > 0
             ? `${pluralizeCells(updates.length)} pasted, ${skippedCount} skipped`
             : `${pluralizeCells(updates.length)} pasted`,
+        paste: { cellCount: updates.length, addedRowCount, skippedCount },
       });
     } else if (skippedCount > 0) {
       notify?.({
@@ -2195,7 +2210,7 @@ function getPasteTarget(
     rowIndex: getRowDisplayIndex(table, focusedCell.rowId),
     columnIndex: dataColumnIds.indexOf(focusedCell.columnId),
     values: clipboardRows,
-    isFill: false,
+    filledCellKeys: null as Set<string> | null,
   };
 
   const singleValue = clipboardRows[0]?.[0];
@@ -2207,6 +2222,7 @@ function getPasteTarget(
   }
 
   const rowIndexById = new Map(rows.map((row, index) => [row.id, index]));
+  const filledCellKeys = new Set<string>();
   let minRow = Infinity;
   let maxRow = -Infinity;
   let minColumn = Infinity;
@@ -2215,6 +2231,7 @@ function getPasteTarget(
     const rowIndex = rowIndexById.get(rowId) ?? -1;
     const columnIndex = dataColumnIds.indexOf(columnId);
     if (rowIndex === -1 || columnIndex === -1) continue;
+    filledCellKeys.add(getCellKey(rowId, columnId));
     minRow = Math.min(minRow, rowIndex);
     maxRow = Math.max(maxRow, rowIndex);
     minColumn = Math.min(minColumn, columnIndex);
@@ -2228,7 +2245,7 @@ function getPasteTarget(
     values: Array.from({ length: maxRow - minRow + 1 }, () =>
       Array.from({ length: maxColumn - minColumn + 1 }, () => singleValue),
     ),
-    isFill: true,
+    filledCellKeys,
   };
 }
 

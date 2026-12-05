@@ -23,6 +23,8 @@ import type { ContentElement } from "./mention-content";
 import type { InputElement } from "./mention-input";
 import type { ItemElement } from "./mention-item";
 
+import { syncMentionsForEdit } from "./mention-range";
+
 function getDataState(open: boolean) {
   return open ? "open" : "closed";
 }
@@ -71,7 +73,6 @@ interface MentionContextValue {
   mentions: Mention[];
   onMentionsChange: React.Dispatch<React.SetStateAction<Mention[]>>;
   onMentionAdd: (value: string, triggerIndex: number) => void;
-  onMentionsRemove: (mentionsToRemove: Mention[]) => void;
   isPasting: boolean;
   onIsPastingChange: (isPasting: boolean) => void;
   dir: Direction;
@@ -298,7 +299,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         const afterSearchText = input.value.slice(insertionPoint);
         const newValue = `${beforeTrigger}${mentionText} ${afterSearchText}`;
 
-        const insertionLength = mentionText.length + 1;
+        const delta = newValue.length - input.value.length;
 
         const newMention: Mention = {
           value: payloadValue,
@@ -306,19 +307,12 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
           end: triggerIndex + mentionText.length,
         };
 
-        setMentions((prev) => {
-          const updatedMentions = prev.map((mention) => {
-            if (mention.start >= insertionPoint) {
-              return {
-                ...mention,
-                start: mention.start + insertionLength,
-                end: mention.end + insertionLength,
-              };
-            }
-            return mention;
-          });
-          return [...updatedMentions, newMention];
-        });
+        setMentions(
+          (prev) =>
+            syncMentionsForEdit(prev, triggerIndex, insertionPoint, delta, [
+              newMention,
+            ]).mentions,
+        );
 
         input.value = newValue;
         setInputValue(newValue);
@@ -332,36 +326,6 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         setFilterSearch(filterStore, "");
       },
       [trigger, setInputValue, setValue, setOpen, getEnabledItems, filterStore],
-    );
-
-    const onMentionsRemove = React.useCallback(
-      (mentionsToRemove: Mention[]) => {
-        setMentions((prev) => {
-          const removed = [...mentionsToRemove].sort(
-            (a, b) => a.start - b.start,
-          );
-
-          const newMentions = prev
-            .filter((mention) => {
-              const isRemoved = removed.some((m) => m.value === mention.value);
-              return !isRemoved;
-            })
-            .map((mention) => {
-              const shift = removed
-                .filter((r) => r.start < mention.start)
-                .reduce((acc, r) => acc + (r.end - r.start + 1), 0);
-
-              return {
-                ...mention,
-                start: mention.start - shift,
-                end: mention.end - shift,
-              };
-            });
-
-          return newMentions;
-        });
-      },
-      [],
     );
 
     return (
@@ -388,7 +352,6 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         mentions={mentions}
         onMentionsChange={setMentions}
         onMentionAdd={onMentionAdd}
-        onMentionsRemove={onMentionsRemove}
         isPasting={isPasting}
         onIsPastingChange={setIsPasting}
         dir={dir}

@@ -1206,14 +1206,8 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-demo",
     type: "registry:example",
-    dependencies: ["media-chrome"],
-    registryDependencies: [
-      "button",
-      "media-player",
-      "select",
-      "slider",
-      "tooltip",
-    ],
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["media-player"],
     files: [
       {
         path: "examples/media-player-demo.tsx",
@@ -1222,16 +1216,46 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "media-player-audio-track-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-audio-track-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-custom-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["button", "media-player"],
+    files: [
+      {
+        path: "examples/media-player-custom-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-drm-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/shaka-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-drm-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "media-player-audio-demo",
     type: "registry:example",
-    dependencies: ["media-chrome"],
-    registryDependencies: [
-      "button",
-      "media-player",
-      "select",
-      "slider",
-      "tooltip",
-    ],
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["media-player"],
     files: [
       {
         path: "examples/media-player-audio-demo.tsx",
@@ -1242,8 +1266,8 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-error-demo",
     type: "registry:example",
-    dependencies: ["media-chrome"],
-    registryDependencies: ["button", "media-player", "slider", "tooltip"],
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["media-player"],
     files: [
       {
         path: "examples/media-player-error-demo.tsx",
@@ -1254,14 +1278,8 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-hls-demo",
     type: "registry:example",
-    dependencies: ["media-chrome", "@mux/mux-video-react"],
-    registryDependencies: [
-      "button",
-      "media-player",
-      "select",
-      "slider",
-      "tooltip",
-    ],
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["media-player"],
     files: [
       {
         path: "examples/media-player-hls-demo.tsx",
@@ -1272,7 +1290,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-playlist-demo",
     type: "registry:example",
-    dependencies: ["media-chrome"],
+    dependencies: ["@videojs/react"],
     registryDependencies: ["button", "media-player", "scroll-area"],
     files: [
       {
@@ -1284,19 +1302,47 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-settings-demo",
     type: "registry:example",
-    dependencies: ["media-chrome"],
-    registryDependencies: [
-      "badge",
-      "button",
-      "dropdown-menu",
-      "media-player",
-      "select",
-      "slider",
-      "tooltip",
-    ],
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["media-player"],
     files: [
       {
         path: "examples/media-player-settings-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-storage-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-storage-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-vimeo-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/vimeo-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-vimeo-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-youtube-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/youtube-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-youtube-demo.tsx",
         type: "registry:example",
       },
     ],

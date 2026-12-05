@@ -184,7 +184,7 @@ export interface KeyValueProps extends RenderProps {
   ) => string | undefined;
 
   /**
-   * Whether to trim whitespace from keys and values.
+   * Whether to trim leading and trailing whitespace from keys and values on blur and during validation.
    *
    * @default true
    */
@@ -205,7 +205,7 @@ export interface KeyValueListProps extends RenderProps {
    *
    * @default "vertical"
    */
-  orientation?: "vertical" | "horizontal";
+  orientation?: "horizontal" | "vertical";
 }
 
 export interface KeyValueItemProps extends RenderProps {}

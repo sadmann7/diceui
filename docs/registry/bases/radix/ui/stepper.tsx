@@ -1,15 +1,19 @@
 "use client";
 
+import { NOOP } from "@base-ui/utils/empty";
+import { ownerDocument } from "@base-ui/utils/owner";
+import { activeElement } from "@base-ui/utils/shadowDom";
+import { ReactStore, useStore } from "@base-ui/utils/store";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
+import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
 import { cn } from "cn";
 import {
   Direction as DirectionPrimitive,
   Slot as SlotPrimitive,
 } from "radix-ui";
-import { useComposedRefs, useLayoutEffect } from "radix-ui/internal";
 import * as React from "react";
 
-import { useRefWithInit } from "@/registry/bases/radix/hooks/use-ref-with-init";
-import { useValueAsRef } from "@/registry/bases/radix/hooks/use-value-as-ref";
 import { IconPlaceholder } from "@/registry/icons/icon-placeholder";
 
 const ROOT_NAME = "Stepper";
@@ -41,8 +45,8 @@ interface ButtonProps extends React.ComponentProps<"button"> {
   asChild?: boolean;
 }
 
-type ListElement = React.ComponentRef<typeof StepperList>;
-type TriggerElement = React.ComponentRef<typeof StepperTrigger>;
+type ListElement = HTMLDivElement;
+type TriggerElement = HTMLButtonElement;
 
 function getId(
   id: string,
@@ -91,13 +95,14 @@ function focusFirst(
   candidates: React.RefObject<TriggerElement | null>[],
   preventScroll = false,
 ) {
-  const PREVIOUSLY_FOCUSED_ELEMENT = document.activeElement;
+  const doc = ownerDocument(candidates[0]?.current ?? null);
+  const PREVIOUSLY_FOCUSED_ELEMENT = activeElement(doc);
   for (const candidateRef of candidates) {
     const candidate = candidateRef.current;
     if (!candidate) continue;
     if (candidate === PREVIOUSLY_FOCUSED_ELEMENT) return;
     candidate.focus({ preventScroll });
-    if (document.activeElement !== PREVIOUSLY_FOCUSED_ELEMENT) return;
+    if (activeElement(doc) !== PREVIOUSLY_FOCUSED_ELEMENT) return;
   }
 }
 
@@ -141,24 +146,129 @@ interface StepState {
 interface StoreState {
   steps: Map<string, StepState>;
   value: string;
+  hasValidate: boolean;
 }
 
-interface Store {
-  subscribe: (callback: () => void) => () => void;
-  getState: () => StoreState;
-  setState: <K extends keyof StoreState>(key: K, value: StoreState[K]) => void;
-  setStateWithValidation: (
+interface StepperState {
+  steps: Map<string, StepState>;
+  value: string;
+}
+
+interface StepperStoreContext {
+  isValueControlled: boolean;
+  onValueChange: (value: string) => void;
+  onValueComplete: (value: string, completed: boolean) => void;
+  onValueAdd: (value: string) => void;
+  onValueRemove: (value: string) => void;
+  onValidate?: (
     value: string,
     direction: NavigationDirection,
-  ) => Promise<boolean>;
-  hasValidation: () => boolean;
-  notify: () => void;
-  addStep: (value: string, completed: boolean, disabled: boolean) => void;
-  removeStep: (value: string) => void;
-  setStep: (value: string, completed: boolean, disabled: boolean) => void;
+  ) => boolean | Promise<boolean>;
 }
 
-const StoreContext = React.createContext<Store | null>(null);
+const selectors = {
+  value: (state: StoreState) => state.value,
+  steps: (state: StoreState) => state.steps,
+  step: (state: StoreState, value: string) => state.steps.get(value),
+};
+
+const stepperStateCache = new WeakMap<StoreState, StepperState>();
+
+function getStepperState(state: StoreState) {
+  let stepperState = stepperStateCache.get(state);
+  if (!stepperState) {
+    stepperState = { steps: state.steps, value: state.value };
+    stepperStateCache.set(state, stepperState);
+  }
+  return stepperState;
+}
+
+type StepperStore = ReturnType<typeof createStepperStore>;
+
+function createStepperStore(state: StoreState) {
+  const store = new ReactStore<
+    StoreState,
+    StepperStoreContext,
+    typeof selectors
+  >(
+    state,
+    {
+      isValueControlled: false,
+      onValueChange: NOOP,
+      onValueComplete: NOOP,
+      onValueAdd: NOOP,
+      onValueRemove: NOOP,
+    },
+    selectors,
+  );
+
+  function setContext(context: Partial<StepperStoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setValue(value: string) {
+    if (Object.is(store.state.value, value)) return;
+    store.context.onValueChange(value);
+    if (!store.context.isValueControlled) store.set("value", value);
+  }
+
+  async function setValueWithValidation(
+    value: string,
+    direction: NavigationDirection,
+  ) {
+    if (!store.state.hasValidate) {
+      setValue(value);
+      return true;
+    }
+
+    try {
+      const isValid = await store.context.onValidate?.(value, direction);
+      if (isValid) setValue(value);
+      return isValid;
+    } catch {
+      return false;
+    }
+  }
+
+  function addStep(value: string, completed: boolean, disabled: boolean) {
+    const steps = new Map(store.state.steps);
+    steps.set(value, { value, completed, disabled });
+    store.set("steps", steps);
+    store.context.onValueAdd(value);
+  }
+
+  function removeStep(value: string) {
+    const steps = new Map(store.state.steps);
+    steps.delete(value);
+    store.set("steps", steps);
+    store.context.onValueRemove(value);
+  }
+
+  function setStep(value: string, completed: boolean, disabled: boolean) {
+    const step = store.state.steps.get(value);
+    if (!step) return;
+    if (step.completed === completed && step.disabled === disabled) return;
+
+    const steps = new Map(store.state.steps);
+    steps.set(value, { ...step, completed, disabled });
+    store.set("steps", steps);
+
+    if (completed !== step.completed) {
+      store.context.onValueComplete(value, completed);
+    }
+  }
+
+  return Object.assign(store, {
+    setContext,
+    setValue,
+    setValueWithValidation,
+    addStep,
+    removeStep,
+    setStep,
+  });
+}
+
+const StoreContext = React.createContext<StepperStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -168,15 +278,11 @@ function useStoreContext(consumerName: string) {
   return context;
 }
 
-function useStore<T>(selector: (state: StoreState) => T): T {
-  const store = useStoreContext("useStore");
-
-  const getSnapshot = React.useCallback(
-    () => selector(store.getState()),
-    [store, selector],
+function useStepper<T>(selector: (state: StepperState) => T): T {
+  const store = useStoreContext("useStepper");
+  return useStore(store, (state: StoreState) =>
+    selector(getStepperState(state)),
   );
-
-  return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
 }
 
 interface ItemData {
@@ -247,95 +353,39 @@ function Stepper(props: StepperProps) {
     ...rootProps
   } = props;
 
-  const listenersRef = useRefWithInit(() => new Set<() => void>());
-  const stateRef = useRefWithInit<StoreState>(() => ({
-    steps: new Map(),
-    value: value ?? defaultValue ?? "",
-  }));
-
-  const propsRef = useValueAsRef({
-    onValueChange,
-    onValueComplete,
-    onValueAdd,
-    onValueRemove,
+  const storeContext: StepperStoreContext = {
+    isValueControlled: value !== undefined,
+    onValueChange: onValueChange ?? NOOP,
+    onValueComplete: onValueComplete ?? NOOP,
+    onValueAdd: onValueAdd ?? NOOP,
+    onValueRemove: onValueRemove ?? NOOP,
     onValidate,
+  };
+
+  const [store] = React.useState(() => {
+    const store = createStepperStore({
+      steps: new Map(),
+      value: value ?? defaultValue ?? "",
+      hasValidate: onValidate !== undefined,
+    });
+    store.setContext(storeContext);
+    return store;
   });
 
-  const store = React.useMemo<Store>(() => {
-    const store: Store = {
-      subscribe: (cb) => {
-        listenersRef.current.add(cb);
-        return () => listenersRef.current.delete(cb);
-      },
-      getState: () => stateRef.current,
-      setState: (key, value) => {
-        if (Object.is(stateRef.current[key], value)) return;
+  useIsoLayoutEffect(() => {
+    store.setContext(storeContext);
+  });
 
-        if (key === "value" && typeof value === "string") {
-          stateRef.current.value = value;
-          propsRef.current.onValueChange?.(value);
-        } else {
-          stateRef.current[key] = value;
-        }
+  useIsoLayoutEffect(() => {
+    if (value === undefined) return;
+    store.set("value", value);
+  }, [store, value]);
 
-        store.notify();
-      },
-      setStateWithValidation: async (value, direction) => {
-        if (!propsRef.current.onValidate) {
-          store.setState("value", value);
-          return true;
-        }
+  const hasValidate = onValidate !== undefined;
 
-        try {
-          const isValid = await propsRef.current.onValidate(value, direction);
-          if (isValid) {
-            store.setState("value", value);
-          }
-          return isValid;
-        } catch {
-          return false;
-        }
-      },
-      hasValidation: () => !!propsRef.current.onValidate,
-      addStep: (value, completed, disabled) => {
-        const newStep: StepState = { value, completed, disabled };
-        stateRef.current.steps.set(value, newStep);
-        propsRef.current.onValueAdd?.(value);
-        store.notify();
-      },
-      removeStep: (value) => {
-        stateRef.current.steps.delete(value);
-        propsRef.current.onValueRemove?.(value);
-        store.notify();
-      },
-      setStep: (value, completed, disabled) => {
-        const step = stateRef.current.steps.get(value);
-        if (step) {
-          const updatedStep: StepState = { ...step, completed, disabled };
-          stateRef.current.steps.set(value, updatedStep);
-
-          if (completed !== step.completed) {
-            propsRef.current.onValueComplete?.(value, completed);
-          }
-
-          store.notify();
-        }
-      },
-      notify: () => {
-        for (const cb of listenersRef.current) {
-          cb();
-        }
-      },
-    };
-
-    return store;
-  }, [listenersRef, stateRef, propsRef]);
-
-  useLayoutEffect(() => {
-    if (value !== undefined) {
-      store.setState("value", value);
-    }
-  }, [value, store]);
+  useIsoLayoutEffect(() => {
+    store.update({ hasValidate });
+  }, [store, hasValidate]);
 
   const dir = DirectionPrimitive.useDirection(dirProp);
 
@@ -414,8 +464,9 @@ function StepperList(props: DivProps) {
   } = props;
 
   const context = useStepperContext(LIST_NAME);
+  const store = useStoreContext(LIST_NAME);
   const orientation = context.orientation;
-  const currentValue = useStore((state) => state.value);
+  const currentValue = useStore(store, selectors.value);
 
   const propsRef = useValueAsRef({
     onBlur: onBlurProp,
@@ -429,7 +480,7 @@ function StepperList(props: DivProps) {
   const isClickFocusRef = React.useRef(false);
   const itemsRef = React.useRef<Map<string, ItemData>>(new Map());
   const listRef = React.useRef<ListElement>(null);
-  const composedRef = useComposedRefs(ref, listRef);
+  const composedRef = useMergedRefs(ref, listRef);
 
   const onItemFocus = React.useCallback((tabStopId: string) => {
     setTabStopId(tabStopId);
@@ -624,9 +675,9 @@ function StepperItem(props: StepperItemProps) {
   const context = useStepperContext(ITEM_NAME);
   const store = useStoreContext(ITEM_NAME);
   const orientation = context.orientation;
-  const value = useStore((state) => state.value);
+  const value = useStore(store, selectors.value);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     store.addStep(itemValue, completed, disabled);
 
     return () => {
@@ -634,12 +685,12 @@ function StepperItem(props: StepperItemProps) {
     };
   }, [itemValue, completed, disabled, store]);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     store.setStep(itemValue, completed, disabled);
   }, [itemValue, completed, disabled, store]);
 
-  const stepState = useStore((state) => state.steps.get(itemValue));
-  const steps = useStore((state) => state.steps);
+  const stepState = useStore(store, selectors.step, itemValue);
+  const steps = useStore(store, selectors.steps);
   const dataState = getDataState(value, itemValue, stepState, steps);
 
   const itemContextValue = React.useMemo<StepperItemContextValue>(
@@ -693,9 +744,9 @@ function StepperTrigger(props: ButtonProps) {
 
   const store = useStoreContext(TRIGGER_NAME);
   const focusContext = useFocusContext(TRIGGER_NAME);
-  const value = useStore((state) => state.value);
-  const steps = useStore((state) => state.steps);
-  const stepState = useStore((state) => state.steps.get(itemValue));
+  const value = useStore(store, selectors.value);
+  const steps = useStore(store, selectors.steps);
+  const stepState = useStore(store, selectors.step, itemValue);
 
   const propsRef = useValueAsRef({
     onClick: onClickProp,
@@ -724,7 +775,7 @@ function StepperTrigger(props: ButtonProps) {
   const dataState = getDataState(value, itemValue, stepState, steps);
 
   const triggerRef = React.useRef<TriggerElement>(null);
-  const composedRef = useComposedRefs(ref, triggerRef);
+  const composedRef = useMergedRefs(ref, triggerRef);
   const isArrowKeyPressedRef = React.useRef(false);
   const isMouseClickRef = React.useRef(false);
 
@@ -737,15 +788,17 @@ function StepperTrigger(props: ButtonProps) {
     function onKeyUp() {
       isArrowKeyPressedRef.current = false;
     }
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("keyup", onKeyUp);
+    const doc = ownerDocument(triggerRef.current);
+    doc.addEventListener("keydown", onKeyDown);
+    doc.addEventListener("keyup", onKeyUp);
+
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("keyup", onKeyUp);
+      doc.removeEventListener("keydown", onKeyDown);
+      doc.removeEventListener("keyup", onKeyUp);
     };
   }, []);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     focusContext.onItemRegister({
       id: triggerId,
       ref: triggerRef,
@@ -776,7 +829,7 @@ function StepperTrigger(props: ButtonProps) {
         const targetStepIndex = Array.from(steps.keys()).indexOf(itemValue);
         const direction = targetStepIndex > currentStepIndex ? "next" : "prev";
 
-        await store.setStateWithValidation(itemValue, direction);
+        await store.setValueWithValidation(itemValue, direction);
       }
     },
     [
@@ -810,7 +863,7 @@ function StepperTrigger(props: ButtonProps) {
         const targetStepIndex = Array.from(steps.keys()).indexOf(itemValue);
         const direction = targetStepIndex > currentStepIndex ? "next" : "prev";
 
-        await store.setStateWithValidation(itemValue, direction);
+        await store.setValueWithValidation(itemValue, direction);
       }
 
       isMouseClickRef.current = false;
@@ -881,7 +934,7 @@ function StepperTrigger(props: ButtonProps) {
             : candidateRefs.slice(currentIndex + 1);
         }
 
-        if (store.hasValidation() && candidateRefs.length > 0) {
+        if (store.state.hasValidate && candidateRefs.length > 0) {
           const nextRef = candidateRefs[0];
           const nextElement = nextRef?.current;
           const nextItem = items.find(
@@ -899,13 +952,13 @@ function StepperTrigger(props: ButtonProps) {
               targetStepIndex > currentStepIndex ? "next" : "prev";
 
             if (direction === "next") {
-              const isValid = await store.setStateWithValidation(
+              const isValid = await store.setValueWithValidation(
                 nextItem.value,
                 direction,
               );
               if (!isValid) return;
             } else {
-              store.setState("value", nextItem.value);
+              store.setValue(nextItem.value);
             }
 
             queueMicrotask(() => nextElement?.focus());
@@ -986,11 +1039,12 @@ function StepperIndicator(props: StepperIndicatorProps) {
 
   const context = useStepperContext(INDICATOR_NAME);
   const itemContext = useStepperItemContext(INDICATOR_NAME);
+  const store = useStoreContext(INDICATOR_NAME);
 
-  const value = useStore((state) => state.value);
+  const value = useStore(store, selectors.value);
   const itemValue = itemContext.value;
-  const stepState = useStore((state) => state.steps.get(itemValue));
-  const steps = useStore((state) => state.steps);
+  const stepState = useStore(store, selectors.step, itemValue);
+  const steps = useStore(store, selectors.steps);
 
   const stepPosition = Array.from(steps.keys()).indexOf(itemValue) + 1;
 
@@ -1042,8 +1096,9 @@ function StepperSeparator(props: StepperSeparatorProps) {
 
   const context = useStepperContext(SEPARATOR_NAME);
   const itemContext = useStepperItemContext(SEPARATOR_NAME);
-  const value = useStore((state) => state.value);
-  const steps = useStore((state) => state.steps);
+  const store = useStoreContext(SEPARATOR_NAME);
+  const value = useStore(store, selectors.value);
+  const steps = useStore(store, selectors.steps);
 
   const orientation = context.orientation;
 
@@ -1151,7 +1206,8 @@ function StepperContent(props: StepperContentProps) {
   } = props;
 
   const context = useStepperContext(CONTENT_NAME);
-  const value = useStore((state) => state.value);
+  const store = useStoreContext(CONTENT_NAME);
+  const value = useStore(store, selectors.value);
 
   const contentId = getId(context.rootId, "content", valueProp);
   const triggerId = getId(context.rootId, "trigger", valueProp);
@@ -1178,8 +1234,8 @@ function StepperPrev(props: ButtonProps) {
   const { asChild, onClick: onClickProp, disabled, ...prevProps } = props;
 
   const store = useStoreContext(PREV_NAME);
-  const value = useStore((state) => state.value);
-  const steps = useStore((state) => state.steps);
+  const value = useStore(store, selectors.value);
+  const steps = useStore(store, selectors.steps);
 
   const propsRef = useValueAsRef({
     onClick: onClickProp,
@@ -1198,7 +1254,7 @@ function StepperPrev(props: ButtonProps) {
       const prevStepValue = stepKeys[prevIndex];
 
       if (prevStepValue) {
-        store.setState("value", prevStepValue);
+        store.setValue(prevStepValue);
       }
     },
     [propsRef, isDisabled, currentIndex, stepKeys, store],
@@ -1221,8 +1277,8 @@ function StepperNext(props: ButtonProps) {
   const { asChild, onClick: onClickProp, disabled, ...nextProps } = props;
 
   const store = useStoreContext(NEXT_NAME);
-  const value = useStore((state) => state.value);
-  const steps = useStore((state) => state.steps);
+  const value = useStore(store, selectors.value);
+  const steps = useStore(store, selectors.steps);
 
   const propsRef = useValueAsRef({
     onClick: onClickProp,
@@ -1241,7 +1297,7 @@ function StepperNext(props: ButtonProps) {
       const nextStepValue = stepKeys[nextIndex];
 
       if (nextStepValue) {
-        await store.setStateWithValidation(nextStepValue, "next");
+        await store.setValueWithValidation(nextStepValue, "next");
       }
     },
     [propsRef, isDisabled, currentIndex, stepKeys, store],
@@ -1273,5 +1329,5 @@ export {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-  useStore as useStepper,
+  useStepper,
 };

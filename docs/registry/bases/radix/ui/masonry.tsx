@@ -1,7 +1,10 @@
 "use client";
 
+import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
+import { useTimeout } from "@base-ui/utils/useTimeout";
 import { Slot as SlotPrimitive } from "radix-ui";
-import { useComposedRefs, useLayoutEffect } from "radix-ui/internal";
 import * as React from "react";
 
 const NODE_COLOR = {
@@ -864,19 +867,15 @@ function useDebouncedWindowSize(options: DebouncedWindowSizeOptions) {
   }, [defaultWidth, defaultHeight]);
 
   const [size, setSize] = React.useState(getDocumentSize());
-  const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  const timeout = useTimeout();
 
   const setDebouncedSize = React.useCallback(
     (value: { width: number; height: number }) => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-
-      timeoutRef.current = setTimeout(() => {
+      timeout.start(delayMs, () => {
         setSize(value);
-      }, delayMs);
+      });
     },
-    [delayMs],
+    [delayMs, timeout],
   );
 
   React.useEffect(() => {
@@ -899,9 +898,9 @@ function useDebouncedWindowSize(options: DebouncedWindowSizeOptions) {
       window?.removeEventListener("resize", onResize);
       window?.removeEventListener("orientationchange", onResize);
       window.visualViewport?.removeEventListener("resize", onResize);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      timeout.clear();
     };
-  }, [setDebouncedSize, containerRef, getDocumentSize]);
+  }, [setDebouncedSize, containerRef, getDocumentSize, timeout]);
 
   return size;
 }
@@ -920,7 +919,7 @@ function onRafSchedule<T extends unknown[]>(
   function onCallback(...args: T) {
     lastArgs = args;
 
-    if (frameId)
+    if (frameId === null)
       frameId = requestAnimationFrame(() => {
         frameId = null;
         callback(...lastArgs);
@@ -928,7 +927,7 @@ function onRafSchedule<T extends unknown[]>(
   }
 
   onCallback.cancel = () => {
-    if (!frameId) return;
+    if (frameId === null) return;
     cancelAnimationFrame(frameId);
     frameId = null;
   };
@@ -938,10 +937,10 @@ function onRafSchedule<T extends unknown[]>(
 
 function createItemResizeObserver(
   positioner: Positioner,
+  itemMapRef: React.RefObject<WeakMap<Element, number>>,
   onUpdate: () => void,
 ) {
   const updates: number[] = [];
-  const itemMap = new WeakMap<Element, number>();
 
   const update = onRafSchedule(() => {
     if (updates.length > 0) {
@@ -954,15 +953,15 @@ function createItemResizeObserver(
   function onItemResize(target: ItemElement) {
     const height = target.offsetHeight;
     if (height > 0) {
-      const index = itemMap.get(target);
+      const index = itemMapRef.current.get(target);
       if (index !== void 0) {
         const position = positioner.get(index);
         if (position !== void 0 && height !== position.height) {
           updates.push(index, height);
+          update();
         }
       }
     }
-    update();
   }
 
   const scheduledItemMap = new Map<
@@ -972,7 +971,7 @@ function createItemResizeObserver(
   function onResizeObserver(entries: ResizeObserverEntry[]) {
     for (const entry of entries) {
       if (!entry) continue;
-      const index = itemMap.get(entry.target);
+      const index = itemMapRef.current.get(entry.target);
 
       if (index === void 0) continue;
       let handler = scheduledItemMap.get(index);
@@ -988,6 +987,8 @@ function createItemResizeObserver(
   const disconnect = observer.disconnect.bind(observer);
   observer.disconnect = () => {
     disconnect();
+    update.cancel();
+    updates.length = 0;
     for (const [, scheduleItem] of scheduledItemMap) {
       scheduleItem.cancel();
     }
@@ -996,7 +997,10 @@ function createItemResizeObserver(
   return observer;
 }
 
-function useResizeObserver(positioner: Positioner) {
+function useResizeObserver(
+  positioner: Positioner,
+  itemMapRef: React.RefObject<WeakMap<Element, number>>,
+) {
   const [, setLayoutVersion] = React.useState(0);
 
   const [createResizeObserver] = React.useState(() => {
@@ -1011,7 +1015,7 @@ function useResizeObserver(positioner: Positioner) {
     return onDeepMemo([WeakMap], createItemResizeObserver);
   });
 
-  const resizeObserver = createResizeObserver(positioner, () =>
+  const resizeObserver = createResizeObserver(positioner, itemMapRef, () =>
     setLayoutVersion((prev) => prev + 1),
   );
 
@@ -1097,22 +1101,14 @@ function useThrottle<State>(
 
   const ms = 1000 / fps;
   const prevCountRef = React.useRef(0);
-  const trailingTimeout = React.useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-
-  const clearTrailing = React.useCallback(() => {
-    if (trailingTimeout.current) {
-      clearTimeout(trailingTimeout.current);
-    }
-  }, []);
+  const trailingTimeout = useTimeout();
 
   React.useEffect(() => {
     return () => {
       prevCountRef.current = 0;
-      clearTrailing();
+      trailingTimeout.clear();
     };
-  }, [clearTrailing]);
+  }, [trailingTimeout]);
 
   const throttledSetState = React.useCallback(
     (action: React.SetStateAction<State>) => {
@@ -1121,7 +1117,7 @@ function useThrottle<State>(
       const rightNow = now();
       const call = () => {
         prevCountRef.current = rightNow;
-        clearTrailing();
+        trailingTimeout.clear();
         setState(action);
       };
       const current = prevCountRef.current;
@@ -1137,13 +1133,12 @@ function useThrottle<State>(
         prevCountRef.current = rightNow;
       }
 
-      clearTrailing();
-      trailingTimeout.current = setTimeout(() => {
+      trailingTimeout.start(ms, () => {
         call();
         prevCountRef.current = 0;
-      }, ms);
+      });
     },
-    [leading, ms, clearTrailing],
+    [leading, ms, trailingTimeout],
   );
 
   return [state, throttledSetState];
@@ -1161,8 +1156,8 @@ const MASONRY_ERROR = {
 
 interface DivProps extends React.ComponentProps<"div"> {}
 
-type RootElement = React.ComponentRef<typeof Masonry>;
-type ItemElement = React.ComponentRef<typeof MasonryItem>;
+type RootElement = HTMLDivElement;
+type ItemElement = HTMLDivElement;
 
 interface MasonryContextValue {
   positioner: Positioner;
@@ -1227,7 +1222,7 @@ function Masonry(props: MasonryProps) {
   const rowGap = gapValue.row;
 
   const containerRef = React.useRef<RootElement | null>(null);
-  const composedRef = useComposedRefs(ref, containerRef);
+  const composedRef = useMergedRefs(ref, containerRef);
 
   const size = useDebouncedWindowSize({
     containerRef,
@@ -1241,7 +1236,7 @@ function Masonry(props: MasonryProps) {
     width: number;
   }>({ offset: 0, width: 0 });
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!containerRef.current) return;
 
     let offset = 0;
@@ -1272,19 +1267,18 @@ function Masonry(props: MasonryProps) {
     maxColumnCount,
     linear,
   });
-  const resizeObserver = useResizeObserver(positioner);
+  const itemMapRef = React.useRef(new WeakMap<Element, number>());
+  const resizeObserver = useResizeObserver(positioner, itemMapRef);
   const { scrollTop, isScrolling } = useScroller({
     offset: containerPosition.offset,
     fps: scrollFps,
   });
 
-  const itemMap = React.useRef(new WeakMap<ItemElement, number>()).current;
-
   const onItemRegister = React.useCallback(
     (index: number) => (node: ItemElement | null) => {
       if (!node) return;
 
-      itemMap.set(node, index);
+      itemMapRef.current.set(node, index);
       if (resizeObserver) {
         resizeObserver.observe(node);
       }
@@ -1292,7 +1286,7 @@ function Masonry(props: MasonryProps) {
         positioner.set(index, node.offsetHeight);
       }
     },
-    [itemMap, positioner, resizeObserver],
+    [positioner, resizeObserver],
   );
 
   const contextValue = React.useMemo<MasonryContextValue>(
@@ -1350,10 +1344,10 @@ function MasonryViewport(props: DivProps) {
   const { children, style, ref, ...viewportProps } = props;
   const context = useMasonryContext(VIEWPORT_NAME);
   const [layoutVersion, setLayoutVersion] = React.useState(0);
-  const rafId = React.useRef<number | null>(null);
+  const layoutFrame = useAnimationFrame();
   const [mounted, setMounted] = React.useState(false);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     setMounted(true);
   }, []);
 
@@ -1462,34 +1456,25 @@ function MasonryViewport(props: DivProps) {
 
   React.useEffect(() => {
     if (layoutOutdated && mounted) {
-      if (rafId.current) {
-        cancelAnimationFrame(rafId.current);
-      }
-      rafId.current = requestAnimationFrame(() => {
+      layoutFrame.request(() => {
         setLayoutVersion((v) => v + 1);
       });
     }
-    return () => {
-      if (rafId.current) {
-        cancelAnimationFrame(rafId.current);
-      }
-    };
-  }, [layoutOutdated, mounted]);
+    return layoutFrame.cancel;
+  }, [layoutOutdated, mounted, layoutFrame]);
 
-  const estimatedHeight = React.useMemo(() => {
-    const measuredHeight = context.positioner.estimateHeight(
-      measuredCount,
-      context.itemHeight,
-    );
-    if (measuredCount === itemCount) {
-      return measuredHeight;
-    }
-    const remainingItems = itemCount - measuredCount;
-    const estimatedRemainingHeight = Math.ceil(
-      (remainingItems / context.positioner.columnCount) * context.itemHeight,
-    );
-    return measuredHeight + estimatedRemainingHeight;
-  }, [context.positioner, context.itemHeight, measuredCount, itemCount]);
+  const measuredHeight = context.positioner.estimateHeight(
+    measuredCount,
+    context.itemHeight,
+  );
+  const estimatedHeight =
+    measuredCount === itemCount
+      ? measuredHeight
+      : measuredHeight +
+        Math.ceil(
+          ((itemCount - measuredCount) / context.positioner.columnCount) *
+            context.itemHeight,
+        );
 
   const containerStyle = React.useMemo(
     () => ({

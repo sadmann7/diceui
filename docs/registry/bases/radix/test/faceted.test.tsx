@@ -5,6 +5,8 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import * as React from "react";
 import { beforeAll, describe, expect, test } from "vitest";
 
@@ -246,4 +248,13 @@ describe.each([
     });
     expect(status?.textContent).toBe("Inactive not selected");
   });
+});
+
+test("keeps asChild on cmdk's item in a form the shadcn CLI won't turn into render", () => {
+  const source = readFileSync(
+    path.resolve(import.meta.dirname, "../../base/ui/faceted.tsx"),
+    "utf8",
+  );
+
+  expect(source).not.toMatch(/^\s*asChild(=\{true\})?$/m);
 });

@@ -1,12 +1,13 @@
 "use client";
 
+import { EMPTY_ARRAY, NOOP } from "@base-ui/utils/empty";
+import { ownerDocument } from "@base-ui/utils/owner";
+import { activeElement, closest, contains } from "@base-ui/utils/shadowDom";
+import { ReactStore, useStore } from "@base-ui/utils/store";
+import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
-import {
-  composeEventHandlers,
-  useComposedRefs,
-  useLayoutEffect,
-} from "radix-ui/internal";
 import * as React from "react";
 
 import {
@@ -31,14 +32,13 @@ type CommandStackValue = Record<string, string[]>;
 type CommandStackSelectionMode = "single" | "multiple";
 
 const EMPTY_VALUE: CommandStackValue = {};
-const NO_SELECTION: string[] = [];
 
 interface CommandStackPageData {
   label?: React.ReactNode;
   placeholder?: string;
 }
 
-interface CommandStackStoreState {
+interface CommandStackState {
   pages: string[];
   value: CommandStackValue;
   pageData: Map<string, CommandStackPageData>;
@@ -46,40 +46,19 @@ interface CommandStackStoreState {
   label: string | undefined;
 }
 
-interface CommandStackController {
+interface CommandStackContext {
   isPagesControlled: boolean;
   isValueControlled: boolean;
-  onPagesChange?: (pages: string[]) => void;
-  onValueChange?: (value: CommandStackValue) => void;
+  onPagesChange: (pages: string[]) => void;
+  onValueChange: (value: CommandStackValue) => void;
   setSearch: (search: string) => void;
-}
-
-interface CommandStackStore {
-  controller: CommandStackController;
-  subscribe: (callback: () => void) => () => void;
-  getState: () => CommandStackStoreState;
-  notify: () => void;
-  setController: (controller: CommandStackController) => void;
-  sync: (changes: Partial<CommandStackStoreState>) => void;
-  setPages: (pages: string[]) => void;
-  pushPage: (page: string) => void;
-  popPage: () => void;
-  setSearch: (search: string) => void;
-  setValue: (value: CommandStackValue) => void;
-  setLabel: (label: string | undefined) => void;
-  selectItem: (
-    page: string,
-    itemValue: string,
-    selectionMode: CommandStackSelectionMode,
-  ) => void;
-  registerPage: (page: string, data: CommandStackPageData) => () => void;
-  registerLoading: () => () => void;
 }
 
 function scrollWhenFocused(node: HTMLElement | null) {
   if (!node) return;
   node.scrollIntoView = (options) => {
-    if (node.closest("[cmdk-root]")?.contains(document.activeElement)) {
+    const root = closest(node, "[cmdk-root]");
+    if (contains(root, activeElement(ownerDocument(node)))) {
       HTMLElement.prototype.scrollIntoView.call(node, options);
     }
   };
@@ -95,133 +74,125 @@ function getActivePage(pages: string[]) {
   return pages[pages.length - 1] ?? DEFAULT_ROOT_PAGE;
 }
 
-function createCommandStackStore(
-  state: CommandStackStoreState,
-): CommandStackStore {
-  const listeners = new Set<() => void>();
+const commandStackSelectors = {
+  pages: (state: CommandStackState) => state.pages,
+  activePage: (state: CommandStackState) => getActivePage(state.pages),
+  value: (state: CommandStackState) => state.value,
+  pageData: (state: CommandStackState) => state.pageData,
+  label: (state: CommandStackState) => state.label,
+  isNested: (state: CommandStackState) => state.pages.length > 1,
+  isLoading: (state: CommandStackState) => state.loadingCount > 0,
+  isPageActive: (state: CommandStackState, page: string) =>
+    getActivePage(state.pages) === page,
+  isItemChecked: (state: CommandStackState, page: string, itemValue: string) =>
+    (state.value[page] ?? EMPTY_ARRAY).includes(itemValue),
+  pagePlaceholder: (state: CommandStackState) =>
+    state.pageData.get(getActivePage(state.pages))?.placeholder,
+  announcement: (state: CommandStackState) =>
+    state.pages.length > 1
+      ? (state.pageData.get(getActivePage(state.pages))?.label ??
+        getActivePage(state.pages))
+      : null,
+};
 
-  const store: CommandStackStore = {
-    controller: {
+type CommandStackStore = ReturnType<typeof createCommandStackStore>;
+
+function createCommandStackStore(state: CommandStackState) {
+  const store = new ReactStore<
+    CommandStackState,
+    CommandStackContext,
+    typeof commandStackSelectors
+  >(
+    state,
+    {
       isPagesControlled: false,
       isValueControlled: false,
-      setSearch: () => {},
+      onPagesChange: NOOP,
+      onValueChange: NOOP,
+      setSearch: NOOP,
     },
-    subscribe: (callback) => {
-      listeners.add(callback);
-      return () => listeners.delete(callback);
-    },
-    getState: () => state,
-    notify: () => {
-      for (const callback of listeners) {
-        callback();
-      }
-    },
-    setController: (controller) => {
-      store.controller = controller;
-    },
-    sync: (changes) => {
-      let hasChanged = false;
-      for (const key of Object.keys(
-        changes,
-      ) as (keyof CommandStackStoreState)[]) {
-        const nextValue = changes[key];
-        if (nextValue === undefined || Object.is(state[key], nextValue))
-          continue;
-        Object.assign(state, { [key]: nextValue });
-        hasChanged = true;
-      }
-      if (hasChanged) store.notify();
-    },
-    setPages: (pages) => {
-      if (pages.length === 0) return;
-      store.controller.onPagesChange?.(pages);
-      if (!store.controller.isPagesControlled) {
-        state.pages = pages;
-        store.notify();
-      }
-      store.setSearch("");
-    },
-    pushPage: (page) => {
-      if (page === getActivePage(state.pages)) return;
-      store.setPages([...state.pages, page]);
-    },
-    popPage: () => {
-      if (state.pages.length <= 1) return;
-      store.setPages(state.pages.slice(0, -1));
-    },
-    setSearch: (search) => store.controller.setSearch(search),
-    setValue: (value) => {
-      store.controller.onValueChange?.(value);
-      if (!store.controller.isValueControlled) {
-        state.value = value;
-        store.notify();
-      }
-    },
-    setLabel: (label) => {
-      if (Object.is(state.label, label)) return;
-      state.label = label;
-      store.notify();
-    },
-    selectItem: (page, itemValue, selectionMode) => {
-      const selected = state.value[page] ?? NO_SELECTION;
-      const isSelected = selected.includes(itemValue);
-      let nextSelected: string[];
-      if (selectionMode === "multiple") {
-        nextSelected = isSelected
-          ? selected.filter((item) => item !== itemValue)
-          : [...selected, itemValue];
-      } else {
-        nextSelected = isSelected ? [] : [itemValue];
-      }
-      store.setValue({ ...state.value, [page]: nextSelected });
-    },
-    registerPage: (page, data) => {
-      state.pageData = new Map(state.pageData).set(page, data);
-      store.notify();
-      return () => {
-        const pageData = new Map(state.pageData);
-        pageData.delete(page);
-        state.pageData = pageData;
-        store.notify();
-      };
-    },
-    registerLoading: () => {
-      state.loadingCount += 1;
-      store.notify();
-      return () => {
-        state.loadingCount -= 1;
-        store.notify();
-      };
-    },
-  };
+    commandStackSelectors,
+  );
 
-  return store;
+  function setContext(context: Partial<CommandStackContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function setPages(pages: string[]) {
+    if (pages.length === 0) return;
+    store.context.onPagesChange(pages);
+    if (!store.context.isPagesControlled) store.set("pages", pages);
+    store.context.setSearch("");
+  }
+
+  function pushPage(page: string) {
+    const { pages } = store.state;
+    if (page === getActivePage(pages)) return;
+    setPages([...pages, page]);
+  }
+
+  function popPage() {
+    const { pages } = store.state;
+    if (pages.length <= 1) return;
+    setPages(pages.slice(0, -1));
+  }
+
+  function setValue(value: CommandStackValue) {
+    store.context.onValueChange(value);
+    if (!store.context.isValueControlled) store.set("value", value);
+  }
+
+  function selectItem(
+    page: string,
+    itemValue: string,
+    selectionMode: CommandStackSelectionMode,
+  ) {
+    const { value } = store.state;
+    const selected = value[page] ?? EMPTY_ARRAY;
+    const isSelected = selected.includes(itemValue);
+    let nextSelected: string[];
+    if (selectionMode === "multiple") {
+      nextSelected = isSelected
+        ? selected.filter((item) => item !== itemValue)
+        : [...selected, itemValue];
+    } else {
+      nextSelected = isSelected ? [] : [itemValue];
+    }
+    setValue({ ...value, [page]: nextSelected });
+  }
+
+  function registerPage(page: string, data: CommandStackPageData) {
+    store.set("pageData", new Map(store.state.pageData).set(page, data));
+    return () => {
+      const pageData = new Map(store.state.pageData);
+      pageData.delete(page);
+      store.set("pageData", pageData);
+    };
+  }
+
+  function registerLoading() {
+    store.set("loadingCount", store.state.loadingCount + 1);
+    return () => store.set("loadingCount", store.state.loadingCount - 1);
+  }
+
+  return Object.assign(store, {
+    setContext,
+    setPages,
+    pushPage,
+    popPage,
+    setValue,
+    selectItem,
+    registerPage,
+    registerLoading,
+  });
 }
 
-function useCommandStackSelector<T>(
-  store: CommandStackStore,
-  selector: (state: CommandStackStoreState) => T,
-): T {
-  const getSnapshot = () => selector(store.getState());
-  return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
-}
-
-function selectPages(state: CommandStackStoreState) {
-  return state.pages;
-}
-
-function selectActivePage(state: CommandStackStoreState) {
-  return getActivePage(state.pages);
-}
-
-function selectValue(state: CommandStackStoreState) {
-  return state.value;
-}
-
-const CommandStackContext = React.createContext<CommandStackStore | null>(null);
+const CommandStackStoreContext = React.createContext<CommandStackStore | null>(
+  null,
+);
 
 function useCommandStackStore(consumerName: string) {
-  const store = React.useContext(CommandStackContext);
+  const store = React.useContext(CommandStackStoreContext);
   if (!store) {
     throw new Error(`\`${consumerName}\` must be used within \`CommandStack\``);
   }
@@ -240,8 +211,8 @@ const CommandStackPageContext =
 
 function useCommandStack() {
   const store = useCommandStackStore("useCommandStack");
-  const pages = useCommandStackSelector(store, selectPages);
-  const value = useCommandStackSelector(store, selectValue);
+  const pages = useStore(store, commandStackSelectors.pages);
+  const value = useStore(store, commandStackSelectors.value);
   const search = React.useContext(CommandStackSearchContext);
 
   return {
@@ -300,13 +271,16 @@ function CommandStack({
     }),
   );
 
-  useLayoutEffect(() => {
-    store.setController({
-      isPagesControlled: pages !== undefined,
-      isValueControlled: valueProp !== undefined,
-      onPagesChange,
-      onValueChange,
-      setSearch: (nextSearch) => {
+  const isPagesControlled = pages !== undefined;
+  const isValueControlled = valueProp !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isPagesControlled,
+      isValueControlled,
+      onPagesChange: onPagesChange ?? NOOP,
+      onValueChange: onValueChange ?? NOOP,
+      setSearch(nextSearch) {
         if (Object.is(nextSearch, search)) return;
         onSearchChange?.(nextSearch);
         if (searchProp === undefined) setInternalSearch(nextSearch);
@@ -314,18 +288,19 @@ function CommandStack({
     });
   });
 
-  useLayoutEffect(() => {
-    store.sync({ pages, value: valueProp });
-  }, [store, pages, valueProp]);
+  useIsoLayoutEffect(() => {
+    if (pages === undefined) return;
+    store.set("pages", pages);
+  }, [store, pages]);
 
-  const activePage = useCommandStackSelector(store, selectActivePage);
-  const label = useCommandStackSelector(store, (state) => state.label);
-  const announcement = useCommandStackSelector(store, (state) =>
-    state.pages.length > 1
-      ? (state.pageData.get(getActivePage(state.pages))?.label ??
-        getActivePage(state.pages))
-      : null,
-  );
+  useIsoLayoutEffect(() => {
+    if (valueProp === undefined) return;
+    store.set("value", valueProp);
+  }, [store, valueProp]);
+
+  const activePage = useStore(store, commandStackSelectors.activePage);
+  const label = useStore(store, commandStackSelectors.label);
+  const announcement = useStore(store, commandStackSelectors.announcement);
 
   const [highlightedValue, setHighlightedValue] = React.useState("");
   const [prevActivePage, setPrevActivePage] = React.useState(activePage);
@@ -343,7 +318,7 @@ function CommandStack({
       if (
         event.key === "Backspace" &&
         search.length === 0 &&
-        store.getState().pages.length > 1
+        store.state.pages.length > 1
       ) {
         event.preventDefault();
         store.popPage();
@@ -353,7 +328,7 @@ function CommandStack({
   );
 
   return (
-    <CommandStackContext.Provider value={store}>
+    <CommandStackStoreContext.Provider value={store}>
       <CommandStackSearchContext.Provider value={search}>
         <Command
           data-slot="command-stack"
@@ -370,7 +345,7 @@ function CommandStack({
           </span>
         </Command>
       </CommandStackSearchContext.Provider>
-    </CommandStackContext.Provider>
+    </CommandStackStoreContext.Provider>
   );
 }
 
@@ -379,8 +354,8 @@ function CommandStackBreadcrumb({
   ...props
 }: React.ComponentProps<"nav">) {
   const store = useCommandStackStore("CommandStackBreadcrumb");
-  const pages = useCommandStackSelector(store, selectPages);
-  const pageData = useCommandStackSelector(store, (state) => state.pageData);
+  const pages = useStore(store, commandStackSelectors.pages);
+  const pageData = useStore(store, commandStackSelectors.pageData);
 
   return (
     <nav
@@ -426,17 +401,14 @@ function CommandStackInput({
 }: CommandStackInputProps) {
   const store = useCommandStackStore("CommandStackInput");
   const search = React.useContext(CommandStackSearchContext);
-  const isNested = useCommandStackSelector(
+  const isNested = useStore(store, commandStackSelectors.isNested);
+  const pagePlaceholder = useStore(
     store,
-    (state) => state.pages.length > 1,
-  );
-  const pagePlaceholder = useCommandStackSelector(
-    store,
-    (state) => state.pageData.get(getActivePage(state.pages))?.placeholder,
+    commandStackSelectors.pagePlaceholder,
   );
   const label = props["aria-label"] ?? pagePlaceholder ?? placeholder;
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const composedRef = useComposedRefs(ref, inputRef);
+  const composedRef = useMergedRefs(ref, inputRef);
 
   React.useEffect(() => {
     const input = inputRef.current;
@@ -465,9 +437,9 @@ function CommandStackInput({
     return () => observer.disconnect();
   }, []);
 
-  useLayoutEffect(() => {
-    store.setLabel(label);
-    return () => store.setLabel(undefined);
+  useIsoLayoutEffect(() => {
+    store.set("label", label);
+    return () => store.set("label", undefined);
   }, [store, label]);
 
   const inputProps: React.ComponentProps<typeof CommandPrimitive.Input> = {
@@ -475,7 +447,7 @@ function CommandStackInput({
     placeholder: pagePlaceholder ?? placeholder,
     value: search,
     onValueChange: (nextSearch: string) => {
-      store.setSearch(nextSearch);
+      store.context.setSearch(nextSearch);
       onValueChange?.(nextSearch);
     },
   };
@@ -533,7 +505,7 @@ function CommandStackInput({
               data-slot="command-stack-back"
               className="cn-command-stack-back"
               onPointerDown={(event) => event.preventDefault()}
-              onClick={store.popPage}
+              onClick={() => store.popPage()}
             >
               <IconPlaceholder
                 lucide="ChevronLeftIcon"
@@ -570,7 +542,7 @@ function CommandStackBack({ className }: { className?: string }) {
       data-slot="command-stack-back"
       className={cn("cn-command-stack-back-2", className)}
       onPointerDown={(event) => event.preventDefault()}
-      onClick={store.popPage}
+      onClick={() => store.popPage()}
     >
       <IconPlaceholder
         lucide="ChevronLeftIcon"
@@ -591,12 +563,12 @@ function CommandStackList({
   ...props
 }: React.ComponentProps<typeof CommandList>) {
   const store = useCommandStackStore("CommandStackList");
-  const activePage = useCommandStackSelector(store, selectActivePage);
-  const label = useCommandStackSelector(store, (state) => state.label);
+  const activePage = useStore(store, commandStackSelectors.activePage);
+  const label = useStore(store, commandStackSelectors.label);
   const listRef = React.useRef<HTMLDivElement>(null);
-  const composedRef = useComposedRefs(ref, listRef);
+  const composedRef = useMergedRefs(ref, listRef);
 
-  useLayoutEffect(() => {
+  useIsoLayoutEffect(() => {
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [activePage]);
 
@@ -616,10 +588,7 @@ function CommandStackEmpty({
   ...props
 }: React.ComponentProps<typeof CommandEmpty>) {
   const store = useCommandStackStore("CommandStackEmpty");
-  const isLoading = useCommandStackSelector(
-    store,
-    (state) => state.loadingCount > 0,
-  );
+  const isLoading = useStore(store, commandStackSelectors.isLoading);
 
   if (isLoading) return null;
 
@@ -665,10 +634,7 @@ function CommandStackPage({
   children,
 }: CommandStackPageProps) {
   const store = useCommandStackStore("CommandStackPage");
-  const isActive = useCommandStackSelector(
-    store,
-    (state) => getActivePage(state.pages) === value,
-  );
+  const isActive = useStore(store, commandStackSelectors.isPageActive, value);
 
   React.useEffect(() => {
     if (label === undefined && placeholder === undefined) return;
@@ -693,7 +659,7 @@ function CommandStackGroup({
   ref,
   ...props
 }: React.ComponentProps<typeof CommandGroup>) {
-  const composedRef = useComposedRefs(ref, scrollHeadingWhenFocused);
+  const composedRef = useMergedRefs(ref, scrollHeadingWhenFocused);
 
   return (
     <CommandGroup
@@ -722,14 +688,19 @@ function CommandStackItem({
   ...props
 }: CommandStackItemProps) {
   const store = useCommandStackStore("CommandStackItem");
-  const composedRef = useComposedRefs(ref, scrollWhenFocused);
+  const composedRef = useMergedRefs(ref, scrollWhenFocused);
   const pageContext = React.useContext(CommandStackPageContext);
   const selectionMode = page ? undefined : pageContext?.selectionMode;
-  const checked = useCommandStackSelector(store, (state) =>
-    selectionMode && pageContext && value !== undefined
-      ? (state.value[pageContext.value] ?? NO_SELECTION).includes(value)
-      : undefined,
+  const isItemChecked = useStore(
+    store,
+    commandStackSelectors.isItemChecked,
+    pageContext?.value ?? "",
+    value ?? "",
   );
+  const checked =
+    selectionMode && pageContext && value !== undefined
+      ? isItemChecked
+      : undefined;
 
   return (
     <CommandItem
@@ -742,22 +713,23 @@ function CommandStackItem({
         className,
       )}
       value={value}
-      onPointerDownCapture={composeEventHandlers(
-        onPointerDownCapture,
-        (event) => {
-          // A focusable item steals the input on pointerdown.
-          event.preventDefault();
-          if (event.pointerType === "touch") return;
-          event.currentTarget
-            .closest("[cmdk-root]")
-            ?.querySelector<HTMLInputElement>("[cmdk-input]")
-            ?.focus();
-        },
-      )}
-      onMouseDown={composeEventHandlers(onMouseDown, (event) => {
+      onPointerDownCapture={(event) => {
+        onPointerDownCapture?.(event);
+        if (event.defaultPrevented) return;
+        // A focusable item steals the input on pointerdown.
+        event.preventDefault();
+        if (event.pointerType === "touch") return;
+        event.currentTarget
+          .closest("[cmdk-root]")
+          ?.querySelector<HTMLInputElement>("[cmdk-input]")
+          ?.focus();
+      }}
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        if (event.defaultPrevented) return;
         // iOS Safari can emit a synthetic mousedown without a pointerdown.
         event.preventDefault();
-      })}
+      }}
       onSelect={(itemValue) => {
         onSelect?.(itemValue);
         if (page) {

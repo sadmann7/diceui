@@ -7,6 +7,8 @@ import type {
   Table,
 } from "@tanstack/react-table";
 
+import { clamp } from "@base-ui/utils/clamp";
+
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import type {
   ColumnFilterItem,
@@ -453,7 +455,7 @@ export function getRangeFilterBounds(
     const number = Number(value);
     return value.trim() === "" || Number.isNaN(number)
       ? undefined
-      : Math.min(Math.max(number, min), max);
+      : clamp(number, min, max);
   });
 
   return start !== undefined && end !== undefined && start > end
@@ -491,6 +493,30 @@ export function getVisibleSelectedRows<TData extends RowData>(
   table: Table<DataTableFeatures, TData>,
 ) {
   return table.getRowModel().rows.filter((row) => row.getIsSelected());
+}
+
+export function getResultStatusText<TData extends RowData>(
+  table: Table<DataTableFeatures, TData>,
+  pageIndex: number,
+) {
+  const pageCount = table.getPageCount();
+  const pageNumber = formatCount(pageIndex + 1);
+  const rowCount =
+    table.options.rowCount ??
+    (!table.options.manualPagination || (pageCount >= 0 && pageCount <= 1)
+      ? table.getRowCount()
+      : null);
+  if (rowCount === 0 || pageCount === 0) return "No results";
+  if (pageCount < 0) {
+    if (rowCount !== null) {
+      return `${pluralize(rowCount, "result")}, page ${pageNumber}`;
+    }
+    return table.getRowCount() === 0 ? "No results" : `Page ${pageNumber}`;
+  }
+  const page = `${pageNumber} of ${formatCount(pageCount)}`;
+  if (rowCount === null) return `Page ${page}`;
+  if (pageCount <= 1) return pluralize(rowCount, "result");
+  return `${pluralize(rowCount, "result")}, page ${page}`;
 }
 
 export function getColumnPinningStyle<TData extends RowData>(
@@ -609,4 +635,12 @@ function getFilterValueStringifier(variant: FilterVariant) {
 function stringifyFilterDate(value: unknown) {
   const date = parseFilterDate(value);
   return date ? formatFilterDate(date) : "";
+}
+
+function pluralize(count: number, noun: string) {
+  return `${formatCount(count)} ${noun}${count === 1 ? "" : "s"}`;
+}
+
+function formatCount(count: number) {
+  return count.toLocaleString("en-US");
 }

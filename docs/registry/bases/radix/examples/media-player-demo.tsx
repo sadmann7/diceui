@@ -9,35 +9,50 @@ import {
   MediaPlayerSeek,
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
+  MediaPlayerSettings,
+  MediaPlayerShortcuts,
   MediaPlayerTime,
   MediaPlayerVideo,
   MediaPlayerVolume,
 } from "@/registry/bases/radix/ui/media-player";
 
+const PLAYBACK_ID = "VcmKA6aqzIzlg3MayLJDnbF55kX00mds028Z65QxvBYaA";
+const VIDEO_SRC = `https://stream.mux.com/${PLAYBACK_ID}/high.mp4`;
+const POSTER_SRC = `https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=54`;
+
 export default function MediaPlayerDemo() {
   return (
-    <MediaPlayer>
-      <MediaPlayerVideo>
-        <source src="/assets/cloud.mp4" type="video/mp4" />
-      </MediaPlayerVideo>
-      <MediaPlayerControls className="flex-col items-start gap-2.5">
-        <MediaPlayerControlsOverlay />
-        <MediaPlayerSeek />
-        <div className="flex w-full items-center gap-2">
-          <div className="flex flex-1 items-center gap-2">
-            <MediaPlayerPlay />
-            <MediaPlayerSeekBackward />
-            <MediaPlayerSeekForward />
-            <MediaPlayerVolume expandable />
-            <MediaPlayerTime />
+    <div className="w-full">
+      <MediaPlayer>
+        <MediaPlayerVideo
+          src={VIDEO_SRC}
+          poster={POSTER_SRC}
+          preload="metadata"
+        />
+        <MediaPlayerShortcuts />
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
+          <MediaPlayerControlsOverlay />
+          <MediaPlayerSeek />
+          <div className="flex w-full items-center gap-2">
+            <div className="flex flex-1 items-center gap-2">
+              <MediaPlayerPlay />
+              <MediaPlayerSeekBackward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerSeekForward className="@max-md/media-player-controls:hidden" />
+              <MediaPlayerVolume
+                expandable
+                className="@max-sm/media-player-controls:hidden"
+              />
+              <MediaPlayerTime className="@max-[14rem]/media-player-controls:hidden" />
+            </div>
+            <div className="flex items-center gap-2">
+              <MediaPlayerPlaybackSpeed className="@max-sm/media-player-controls:hidden" />
+              <MediaPlayerSettings className="@sm/media-player-controls:hidden" />
+              <MediaPlayerPiP className="@max-sm/media-player-controls:hidden" />
+              <MediaPlayerFullscreen />
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <MediaPlayerPlaybackSpeed />
-            <MediaPlayerPiP />
-            <MediaPlayerFullscreen />
-          </div>
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+        </MediaPlayerControls>
+      </MediaPlayer>
+    </div>
   );
 }

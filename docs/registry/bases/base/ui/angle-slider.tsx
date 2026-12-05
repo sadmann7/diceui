@@ -2,10 +2,11 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { clamp } from "@base-ui/utils/clamp";
+import { NOOP } from "@base-ui/utils/empty";
+import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
-import { useRefWithInit } from "@base-ui/utils/useRefWithInit";
-import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -13,19 +14,18 @@ import { VisuallyHiddenInput } from "@/registry/bases/base/components/visually-h
 import { useDirection } from "@/registry/bases/base/ui/direction";
 
 const ROOT_NAME = "AngleSlider";
+const TRACK_NAME = "AngleSliderTrack";
+const RANGE_NAME = "AngleSliderRange";
 const THUMB_NAME = "AngleSliderThumb";
+const VALUE_NAME = "AngleSliderValue";
 
 const PAGE_KEYS = ["PageUp", "PageDown"];
 const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
 type Direction = "ltr" | "rtl";
 
-type RootElement = React.ComponentRef<typeof AngleSlider>;
-type ThumbElement = React.ComponentRef<typeof AngleSliderThumb>;
-
-function clamp(value: number, [min, max]: [number, number]) {
-  return Math.min(max, Math.max(min, value));
-}
+type RootElement = HTMLDivElement;
+type ThumbElement = HTMLDivElement;
 
 function getNextSortedValues(
   prevValues: number[] = [],
@@ -80,7 +80,7 @@ interface ThumbData {
   value: number;
 }
 
-interface StoreState {
+interface AngleSliderState {
   values: number[];
   thumbs: Map<number, ThumbData>;
   valueIndexToChange: number;
@@ -96,28 +96,136 @@ interface StoreState {
   inverted: boolean;
 }
 
-interface Store {
-  subscribe: (callback: () => void) => () => void;
-  getState: () => StoreState;
-  setState: <K extends keyof StoreState>(key: K, value: StoreState[K]) => void;
-  notify: () => void;
-  addThumb: (index: number, thumbData: ThumbData) => void;
-  removeThumb: (index: number) => void;
-  updateValue: (
-    value: number,
-    atIndex: number,
-    options?: { commit?: boolean },
-  ) => void;
-  getValueFromPointer: (
-    clientX: number,
-    clientY: number,
-    rect: DOMRect,
-  ) => number;
-  getAngleFromValue: (value: number) => number;
-  getPositionFromAngle: (angle: number) => { x: number; y: number };
+interface AngleSliderStoreContext {
+  isValueControlled: boolean;
+  onValueChange: (value: number[]) => void;
+  onValueCommit: (value: number[]) => void;
 }
 
-const StoreContext = React.createContext<Store | null>(null);
+function getValueFromPointer(
+  state: AngleSliderState,
+  clientX: number,
+  clientY: number,
+  rect: DOMRect,
+) {
+  const { min, max, inverted, startAngle, endAngle } = state;
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  const deltaX = clientX - centerX;
+  const deltaY = clientY - centerY;
+  let angle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI;
+
+  if (angle < 0) angle += 360;
+
+  angle = (angle - startAngle + 360) % 360;
+
+  const totalAngle = (endAngle - startAngle + 360) % 360 || 360;
+
+  let percent = angle / totalAngle;
+  if (inverted) percent = 1 - percent;
+
+  return min + percent * (max - min);
+}
+
+function getAngleFromValue(state: AngleSliderState, value: number) {
+  const { min, max, inverted, startAngle, endAngle } = state;
+  let percent = (value - min) / (max - min);
+  if (inverted) percent = 1 - percent;
+
+  const totalAngle = (endAngle - startAngle + 360) % 360 || 360;
+  const angle = startAngle + percent * totalAngle;
+
+  return angle;
+}
+
+function getPositionFromAngle(angle: number, size: number) {
+  const radians = (angle * Math.PI) / 180;
+
+  return {
+    x: size * Math.cos(radians),
+    y: size * Math.sin(radians),
+  };
+}
+
+const selectors = {
+  values: (state: AngleSliderState) => state.values,
+  min: (state: AngleSliderState) => state.min,
+  max: (state: AngleSliderState) => state.max,
+  step: (state: AngleSliderState) => state.step,
+  size: (state: AngleSliderState) => state.size,
+  thickness: (state: AngleSliderState) => state.thickness,
+  startAngle: (state: AngleSliderState) => state.startAngle,
+  endAngle: (state: AngleSliderState) => state.endAngle,
+  disabled: (state: AngleSliderState) => state.disabled,
+  inverted: (state: AngleSliderState) => state.inverted,
+  angle: (state: AngleSliderState, value: number | undefined) =>
+    value === undefined ? undefined : getAngleFromValue(state, value),
+};
+
+type AngleSliderStore = ReturnType<typeof createAngleSliderStore>;
+
+function createAngleSliderStore(state: AngleSliderState) {
+  const store = new ReactStore<
+    AngleSliderState,
+    AngleSliderStoreContext,
+    typeof selectors
+  >(
+    state,
+    { isValueControlled: false, onValueChange: NOOP, onValueCommit: NOOP },
+    selectors,
+  );
+
+  function setContext(context: Partial<AngleSliderStoreContext>) {
+    Object.assign(store.context, context);
+  }
+
+  function addThumb(index: number, thumbData: ThumbData) {
+    store.set("thumbs", new Map(store.state.thumbs).set(index, thumbData));
+  }
+
+  function removeThumb(index: number) {
+    const thumbs = new Map(store.state.thumbs);
+    thumbs.delete(index);
+    store.set("thumbs", thumbs);
+  }
+
+  function updateValue(
+    value: number,
+    atIndex: number,
+    { commit = false }: { commit?: boolean } = {},
+  ) {
+    const { min, max, step, minStepsBetweenThumbs, values } = store.state;
+    const decimalCount = getDecimalCount(step);
+    const snapToStep = roundValue(
+      Math.round((value - min) / step) * step + min,
+      decimalCount,
+    );
+    const nextValue = clamp(snapToStep, min, max);
+
+    const nextValues = getNextSortedValues(values, nextValue, atIndex);
+
+    if (!hasMinStepsBetweenValues(nextValues, minStepsBetweenThumbs * step)) {
+      return;
+    }
+
+    store.set("valueIndexToChange", nextValues.indexOf(nextValue));
+    if (String(nextValues) === String(values)) return;
+
+    store.context.onValueChange(nextValues);
+    if (commit) store.context.onValueCommit(nextValues);
+    if (!store.context.isValueControlled) store.set("values", nextValues);
+  }
+
+  return Object.assign(store, {
+    setContext,
+    addThumb,
+    removeThumb,
+    updateValue,
+  });
+}
+
+const StoreContext = React.createContext<AngleSliderStore | null>(null);
 
 function useStoreContext(consumerName: string) {
   const context = React.useContext(StoreContext);
@@ -127,15 +235,9 @@ function useStoreContext(consumerName: string) {
   return context;
 }
 
-function useStore<T>(selector: (state: StoreState) => T): T {
-  const store = useStoreContext("useStore");
-
-  const getSnapshot = React.useCallback(
-    () => selector(store.getState()),
-    [store, selector],
-  );
-
-  return React.useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+function useAngleSlider<T>(selector: (state: AngleSliderState) => T): T {
+  const store = useStoreContext("useAngleSlider");
+  return useStore(store, selector);
 }
 
 interface SliderContextValue {
@@ -206,180 +308,52 @@ function AngleSlider(props: AngleSliderProps) {
     ...rootProps
   } = props;
 
-  const listenersRef = useRefWithInit(() => new Set<() => void>());
-  const stateRef = useRefWithInit<StoreState>(() => ({
-    values: value ?? defaultValue,
-    thumbs: new Map(),
-    valueIndexToChange: 0,
-    min,
-    max,
-    step,
-    minStepsBetweenThumbs,
-    disabled,
-    inverted,
-    size,
-    thickness,
-    startAngle,
-    endAngle,
-  }));
+  const [store] = React.useState(() =>
+    createAngleSliderStore({
+      values: value ?? defaultValue,
+      thumbs: new Map(),
+      valueIndexToChange: 0,
+      min,
+      max,
+      step,
+      minStepsBetweenThumbs,
+      disabled,
+      inverted,
+      size,
+      thickness,
+      startAngle,
+      endAngle,
+    }),
+  );
 
-  const propsRef = useValueAsRef({
-    onValueChange,
-    onValueCommit,
-    onPointerMove: onPointerMoveProp,
-    onPointerUp: onPointerUpProp,
-    onPointerDown: onPointerDownProp,
-    onKeyDown: onKeyDownProp,
+  const isValueControlled = value !== undefined;
+
+  useIsoLayoutEffect(() => {
+    store.setContext({
+      isValueControlled,
+      onValueChange: onValueChange ?? NOOP,
+      onValueCommit: onValueCommit ?? NOOP,
+    });
   });
 
-  const store = React.useMemo<Store>(() => {
-    const store: Store = {
-      subscribe: (cb) => {
-        listenersRef.current.add(cb);
-        return () => listenersRef.current.delete(cb);
-      },
-      getState: () => stateRef.current,
-      setState: (key, value) => {
-        if (Object.is(stateRef.current[key], value)) return;
-
-        if (key === "values" && Array.isArray(value)) {
-          const hasChanged = String(stateRef.current.values) !== String(value);
-          stateRef.current.values = value;
-          if (hasChanged) {
-            propsRef.current.onValueChange?.(value);
-          }
-        } else {
-          stateRef.current[key] = value;
-        }
-
-        store.notify();
-      },
-      addThumb: (index, thumbData) => {
-        stateRef.current.thumbs.set(index, thumbData);
-        store.notify();
-      },
-      removeThumb: (index) => {
-        stateRef.current.thumbs.delete(index);
-        store.notify();
-      },
-      updateValue: (value, atIndex, { commit = false } = {}) => {
-        const { min, max, step, minStepsBetweenThumbs } = stateRef.current;
-        const decimalCount = getDecimalCount(step);
-        const snapToStep = roundValue(
-          Math.round((value - min) / step) * step + min,
-          decimalCount,
-        );
-        const nextValue = clamp(snapToStep, [min, max]);
-
-        const nextValues = getNextSortedValues(
-          stateRef.current.values,
-          nextValue,
-          atIndex,
-        );
-
-        if (
-          hasMinStepsBetweenValues(nextValues, minStepsBetweenThumbs * step)
-        ) {
-          stateRef.current.valueIndexToChange = nextValues.indexOf(nextValue);
-          const hasChanged =
-            String(nextValues) !== String(stateRef.current.values);
-
-          if (hasChanged) {
-            stateRef.current.values = nextValues;
-            propsRef.current.onValueChange?.(nextValues);
-            if (commit) propsRef.current.onValueCommit?.(nextValues);
-            store.notify();
-          }
-        }
-      },
-      getValueFromPointer: (clientX, clientY, rect) => {
-        const { min, max, inverted, startAngle, endAngle } = stateRef.current;
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-
-        const deltaX = clientX - centerX;
-        const deltaY = clientY - centerY;
-        let angle = (Math.atan2(deltaY, deltaX) * 180) / Math.PI;
-
-        if (angle < 0) angle += 360;
-
-        angle = (angle - startAngle + 360) % 360;
-
-        const totalAngle = (endAngle - startAngle + 360) % 360 || 360;
-
-        let percent = angle / totalAngle;
-        if (inverted) percent = 1 - percent;
-
-        return min + percent * (max - min);
-      },
-      getAngleFromValue: (value) => {
-        const { min, max, inverted, startAngle, endAngle } = stateRef.current;
-        let percent = (value - min) / (max - min);
-        if (inverted) percent = 1 - percent;
-
-        const totalAngle = (endAngle - startAngle + 360) % 360 || 360;
-        const angle = startAngle + percent * totalAngle;
-
-        return angle;
-      },
-      getPositionFromAngle: (angle) => {
-        const { size } = stateRef.current;
-        const radians = (angle * Math.PI) / 180;
-
-        return {
-          x: size * Math.cos(radians),
-          y: size * Math.sin(radians),
-        };
-      },
-      notify: () => {
-        for (const cb of listenersRef.current) {
-          cb();
-        }
-      },
-    };
-
-    return store;
-  }, [listenersRef, stateRef, propsRef]);
+  useIsoLayoutEffect(() => {
+    if (value === undefined) return;
+    store.set("values", value);
+  }, [store, value]);
 
   useIsoLayoutEffect(() => {
-    if (value !== undefined) {
-      store.setState("values", value);
-    }
-  }, [value, store]);
-
-  useIsoLayoutEffect(() => {
-    const currentState = store.getState();
-
-    if (currentState.min !== min) {
-      store.setState("min", min);
-    }
-    if (currentState.max !== max) {
-      store.setState("max", max);
-    }
-    if (currentState.step !== step) {
-      store.setState("step", step);
-    }
-    if (currentState.minStepsBetweenThumbs !== minStepsBetweenThumbs) {
-      store.setState("minStepsBetweenThumbs", minStepsBetweenThumbs);
-    }
-    if (currentState.size !== size) {
-      store.setState("size", size);
-    }
-    if (currentState.thickness !== thickness) {
-      store.setState("thickness", thickness);
-    }
-    if (currentState.startAngle !== startAngle) {
-      store.setState("startAngle", startAngle);
-    }
-    if (currentState.endAngle !== endAngle) {
-      store.setState("endAngle", endAngle);
-    }
-    if (currentState.disabled !== disabled) {
-      store.setState("disabled", disabled);
-    }
-    if (currentState.inverted !== inverted) {
-      store.setState("inverted", inverted);
-    }
+    store.update({
+      min,
+      max,
+      step,
+      minStepsBetweenThumbs,
+      size,
+      thickness,
+      startAngle,
+      endAngle,
+      disabled,
+      inverted,
+    });
   }, [
     store,
     min,
@@ -416,9 +390,9 @@ function AngleSlider(props: AngleSliderProps) {
     (pointerValue: number) => {
       if (disabled) return;
 
-      const values = store.getState().values;
+      const values = store.state.values;
       const closestIndex = getClosestValueIndex(values, pointerValue);
-      store.setState("valueIndexToChange", closestIndex);
+      store.set("valueIndexToChange", closestIndex);
       store.updateValue(pointerValue, closestIndex);
     },
     [store, disabled],
@@ -428,7 +402,7 @@ function AngleSlider(props: AngleSliderProps) {
     (pointerValue: number) => {
       if (disabled) return;
 
-      const valueIndexToChange = store.getState().valueIndexToChange;
+      const valueIndexToChange = store.state.valueIndexToChange;
       store.updateValue(pointerValue, valueIndexToChange);
     },
     [store, disabled],
@@ -437,24 +411,22 @@ function AngleSlider(props: AngleSliderProps) {
   const onSliderEnd = React.useCallback(() => {
     if (disabled) return;
 
-    const state = store.getState();
-    const prevValue =
-      valuesBeforeSlideStartRef.current[state.valueIndexToChange];
-    const nextValue = state.values[state.valueIndexToChange];
+    const { valueIndexToChange, values } = store.state;
+    const prevValue = valuesBeforeSlideStartRef.current[valueIndexToChange];
+    const nextValue = values[valueIndexToChange];
     const hasChanged = nextValue !== prevValue;
 
     if (hasChanged) {
-      onValueCommit?.(state.values);
+      store.context.onValueCommit(values);
     }
-  }, [store, disabled, onValueCommit]);
+  }, [store, disabled]);
 
   const onKeyDown = React.useCallback(
     (event: React.KeyboardEvent<RootElement>) => {
-      propsRef.current.onKeyDown?.(event);
+      onKeyDownProp?.(event);
       if (event.defaultPrevented || disabled) return;
 
-      const state = store.getState();
-      const { values, valueIndexToChange, min, max, step } = state;
+      const { valueIndexToChange, min, max, step, values } = store.state;
       const currentValue = values[valueIndexToChange] ?? min;
 
       if (event.key === "Home") {
@@ -484,12 +456,12 @@ function AngleSlider(props: AngleSliderProps) {
         });
       }
     },
-    [store, propsRef, disabled, inverted],
+    [store, onKeyDownProp, disabled, inverted],
   );
 
   const onPointerDown = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
-      propsRef.current.onPointerDown?.(event);
+      onPointerDownProp?.(event);
       if (event.defaultPrevented || disabled) return;
 
       const target = event.target as HTMLElement;
@@ -497,19 +469,20 @@ function AngleSlider(props: AngleSliderProps) {
       event.preventDefault();
 
       if (!disabled) {
-        valuesBeforeSlideStartRef.current = store.getState().values;
+        valuesBeforeSlideStartRef.current = store.state.values;
 
-        const thumbs = Array.from(store.getState().thumbs.values());
+        const thumbs = Array.from(store.state.thumbs.values());
         const clickedThumb = thumbs.find((thumb) =>
           thumb.element.contains(target),
         );
 
         if (clickedThumb) {
           clickedThumb.element.focus();
-          store.setState("valueIndexToChange", clickedThumb.index);
+          store.set("valueIndexToChange", clickedThumb.index);
         } else if (sliderElement) {
           const rect = sliderElement.getBoundingClientRect();
-          const pointerValue = store.getValueFromPointer(
+          const pointerValue = getValueFromPointer(
+            store.state,
             event.clientX,
             event.clientY,
             rect,
@@ -518,18 +491,19 @@ function AngleSlider(props: AngleSliderProps) {
         }
       }
     },
-    [store, propsRef, disabled, sliderElement, onSliderStart],
+    [store, onPointerDownProp, disabled, sliderElement, onSliderStart],
   );
 
   const onPointerMove = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
-      propsRef.current.onPointerMove?.(event);
+      onPointerMoveProp?.(event);
       if (event.defaultPrevented || disabled) return;
 
       const target = event.target as HTMLElement;
       if (target.hasPointerCapture(event.pointerId) && sliderElement) {
         const rect = sliderElement.getBoundingClientRect();
-        const pointerValue = store.getValueFromPointer(
+        const pointerValue = getValueFromPointer(
+          store.state,
           event.clientX,
           event.clientY,
           rect,
@@ -537,12 +511,12 @@ function AngleSlider(props: AngleSliderProps) {
         onSliderMove(pointerValue);
       }
     },
-    [store, propsRef, disabled, sliderElement, onSliderMove],
+    [store, onPointerMoveProp, disabled, sliderElement, onSliderMove],
   );
 
   const onPointerUp = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
-      propsRef.current.onPointerUp?.(event);
+      onPointerUpProp?.(event);
       if (event.defaultPrevented) return;
 
       const target = event.target as RootElement;
@@ -551,7 +525,7 @@ function AngleSlider(props: AngleSliderProps) {
         onSliderEnd();
       }
     },
-    [propsRef, onSliderEnd],
+    [onPointerUpProp, onSliderEnd],
   );
 
   const element = useRender({
@@ -577,7 +551,7 @@ function AngleSlider(props: AngleSliderProps) {
     render,
     state: {
       slot: "angle-slider",
-      disabled: disabled ? "" : undefined,
+      disabled: disabled,
     },
   });
 
@@ -593,11 +567,12 @@ function AngleSlider(props: AngleSliderProps) {
 function AngleSliderTrack(props: React.ComponentProps<"svg">) {
   const { className, children, ...trackProps } = props;
 
-  const disabled = useStore((state) => state.disabled);
-  const size = useStore((state) => state.size);
-  const thickness = useStore((state) => state.thickness);
-  const startAngle = useStore((state) => state.startAngle);
-  const endAngle = useStore((state) => state.endAngle);
+  const store = useStoreContext(TRACK_NAME);
+  const disabled = useStore(store, selectors.disabled);
+  const size = useStore(store, selectors.size);
+  const thickness = useStore(store, selectors.thickness);
+  const startAngle = useStore(store, selectors.startAngle);
+  const endAngle = useStore(store, selectors.endAngle);
 
   const center = size + 20;
   const trackRadius = size;
@@ -659,14 +634,16 @@ function AngleSliderTrack(props: React.ComponentProps<"svg">) {
 function AngleSliderRange(props: React.ComponentProps<"path">) {
   const { className, ...rangeProps } = props;
 
-  const values = useStore((state) => state.values);
-  const min = useStore((state) => state.min);
-  const max = useStore((state) => state.max);
-  const disabled = useStore((state) => state.disabled);
-  const size = useStore((state) => state.size);
-  const thickness = useStore((state) => state.thickness);
-  const startAngle = useStore((state) => state.startAngle);
-  const endAngle = useStore((state) => state.endAngle);
+  const store = useStoreContext(RANGE_NAME);
+  const values = useStore(store, selectors.values);
+  const min = useStore(store, selectors.min);
+  const max = useStore(store, selectors.max);
+  const disabled = useStore(store, selectors.disabled);
+  const inverted = useStore(store, selectors.inverted);
+  const size = useStore(store, selectors.size);
+  const thickness = useStore(store, selectors.thickness);
+  const startAngle = useStore(store, selectors.startAngle);
+  const endAngle = useStore(store, selectors.endAngle);
 
   const center = size + 20;
   const trackRadius = size;
@@ -679,31 +656,46 @@ function AngleSliderRange(props: React.ComponentProps<"path">) {
       ? (sortedValues[0] ?? min)
       : (sortedValues[sortedValues.length - 1] ?? max);
 
-  const rangeStartPercent = (rangeStart - min) / (max - min);
-  const rangeEndPercent = (rangeEnd - min) / (max - min);
+  if (rangeStart === rangeEnd || max <= min) return null;
+
+  const valueStartPercent = clamp((rangeStart - min) / (max - min), 0, 1);
+  const valueEndPercent = clamp((rangeEnd - min) / (max - min), 0, 1);
+
+  if (valueStartPercent === valueEndPercent) return null;
+
+  const rangeStartPercent = inverted ? 1 - valueEndPercent : valueStartPercent;
+  const rangeEndPercent = inverted ? 1 - valueStartPercent : valueEndPercent;
 
   const totalAngle = (endAngle - startAngle + 360) % 360 || 360;
   const rangeStartAngle = startAngle + rangeStartPercent * totalAngle;
   const rangeEndAngle = startAngle + rangeEndPercent * totalAngle;
+  const rangeAngle = rangeEndAngle - rangeStartAngle;
 
   const rangeStartRadians = (rangeStartAngle * Math.PI) / 180;
-  const rangeEndRadians = (rangeEndAngle * Math.PI) / 180;
-
   const startX = center + trackRadius * Math.cos(rangeStartRadians);
   const startY = center + trackRadius * Math.sin(rangeStartRadians);
-  const endX = center + trackRadius * Math.cos(rangeEndRadians);
-  const endY = center + trackRadius * Math.sin(rangeEndRadians);
 
-  const rangeAngle = (rangeEndAngle - rangeStartAngle + 360) % 360;
-  const largeArcFlag = rangeAngle > 180 ? 1 : 0;
+  const isFullCircle = rangeAngle >= 360 - 1e-4;
 
-  if (rangeStart === rangeEnd) return null;
+  let pathData: string;
+  if (isFullCircle) {
+    // An SVG arc whose endpoints coincide is omitted, so draw two semicircles.
+    const midX = 2 * center - startX;
+    const midY = 2 * center - startY;
+    pathData = `M ${startX} ${startY} A ${trackRadius} ${trackRadius} 0 1 1 ${midX} ${midY} A ${trackRadius} ${trackRadius} 0 1 1 ${startX} ${startY} Z`;
+  } else {
+    const rangeEndRadians = (rangeEndAngle * Math.PI) / 180;
+    const endX = center + trackRadius * Math.cos(rangeEndRadians);
+    const endY = center + trackRadius * Math.sin(rangeEndRadians);
+    const largeArcFlag = rangeAngle > 180 ? 1 : 0;
+    pathData = `M ${startX} ${startY} A ${trackRadius} ${trackRadius} 0 ${largeArcFlag} 1 ${endX} ${endY}`;
+  }
 
   return (
     <path
       data-disabled={disabled ? "" : undefined}
       data-slot="angle-slider-range"
-      d={`M ${startX} ${startY} A ${trackRadius} ${trackRadius} 0 ${largeArcFlag} 1 ${endX} ${endY}`}
+      d={pathData}
       fill="none"
       stroke="currentColor"
       strokeWidth={thickness}
@@ -732,12 +724,12 @@ function AngleSliderThumb(props: AngleSliderThumbProps) {
 
   const context = useSliderContext(THUMB_NAME);
   const store = useStoreContext(THUMB_NAME);
-  const values = useStore((state) => state.values);
-  const min = useStore((state) => state.min);
-  const max = useStore((state) => state.max);
-  const step = useStore((state) => state.step);
-  const disabled = useStore((state) => state.disabled);
-  const size = useStore((state) => state.size);
+  const values = useStore(store, selectors.values);
+  const min = useStore(store, selectors.min);
+  const max = useStore(store, selectors.max);
+  const step = useStore(store, selectors.step);
+  const disabled = useStore(store, selectors.disabled);
+  const size = useStore(store, selectors.size);
 
   const thumbId = React.useId();
   const [thumbElement, setThumbElement] = React.useState<ThumbElement | null>(
@@ -751,6 +743,7 @@ function AngleSliderThumb(props: AngleSliderThumbProps) {
 
   const index = indexProp ?? 0;
   const value = values[index];
+  const angle = useStore(store, selectors.angle, value);
 
   React.useEffect(() => {
     if (thumbElement && value !== undefined) {
@@ -770,8 +763,7 @@ function AngleSliderThumb(props: AngleSliderThumbProps) {
   const thumbStyle = React.useMemo<React.CSSProperties>(() => {
     if (value === undefined) return {};
 
-    const angle = store.getAngleFromValue(value);
-    const position = store.getPositionFromAngle(angle);
+    const position = getPositionFromAngle(angle ?? 0, size);
     const center = size + 20;
 
     return {
@@ -780,14 +772,14 @@ function AngleSliderThumb(props: AngleSliderThumbProps) {
       top: `${center + position.y}px`,
       transform: "translate(-50%, -50%)",
     };
-  }, [value, store, size]);
+  }, [value, angle, size]);
 
   const onFocus = React.useCallback(
     (event: React.FocusEvent<ThumbElement>) => {
       onFocusProp?.(event);
       if (event.defaultPrevented) return;
 
-      store.setState("valueIndexToChange", index);
+      store.set("valueIndexToChange", index);
     },
     [onFocusProp, store, index],
   );
@@ -812,7 +804,7 @@ function AngleSliderThumb(props: AngleSliderThumbProps) {
     render,
     state: {
       slot: "angle-slider-thumb",
-      disabled: disabled ? "" : undefined,
+      disabled: disabled,
     },
   });
 
@@ -860,9 +852,10 @@ function AngleSliderValue(props: AngleSliderValueProps) {
     ...valueProps
   } = props;
 
-  const values = useStore((state) => state.values);
-  const size = useStore((state) => state.size);
-  const disabled = useStore((state) => state.disabled);
+  const store = useStoreContext(VALUE_NAME);
+  const values = useStore(store, selectors.values);
+  const size = useStore(store, selectors.size);
+  const disabled = useStore(store, selectors.disabled);
 
   const center = size + 20;
 
@@ -905,7 +898,7 @@ function AngleSliderValue(props: AngleSliderValueProps) {
     render,
     state: {
       slot: "angle-slider-value",
-      disabled: disabled ? "" : undefined,
+      disabled: disabled,
     },
   });
 }
@@ -917,5 +910,5 @@ export {
   AngleSliderThumb,
   AngleSliderTrack,
   AngleSliderValue,
-  useStore as useAngleSlider,
+  useAngleSlider,
 };

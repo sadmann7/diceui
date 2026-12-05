@@ -239,6 +239,7 @@ export const ui: Registry["items"] = [
   {
     name: "fps",
     type: "registry:ui",
+    dependencies: ["@base-ui/utils@0.5.0"],
     files: [
       {
         path: "ui/fps.tsx",
@@ -411,14 +412,8 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    registryDependencies: [
-      "badge",
-      "button",
-      "dropdown-menu",
-      "tooltip",
-      "direction",
-    ],
-    dependencies: ["@base-ui/react", "@base-ui/utils", "media-chrome"],
+    registryDependencies: ["button", "dropdown-menu", "direction"],
+    dependencies: ["@base-ui/react", "@videojs/react", "@base-ui/utils@0.5.0"],
   },
   {
     name: "mention",
@@ -474,7 +469,7 @@ export const ui: Registry["items"] = [
   {
     name: "query-builder",
     type: "registry:ui",
-    dependencies: ["@base-ui/react"],
+    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
     registryDependencies: ["button", "input", "select", "@diceui/faceted"],
     files: [
       {
@@ -513,7 +508,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["hover-card"],
-    dependencies: ["@base-ui/react"],
+    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
   },
   {
     name: "responsive-dialog",
@@ -571,7 +566,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "direction"],
     dependencies: [
       "@base-ui/react",
       "@base-ui/utils",

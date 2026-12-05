@@ -6,8 +6,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import * as React from "react";
 import { describe, expect, test, vi } from "vitest";
 
+import * as BaseEditable from "@/registry/bases/base/ui/editable";
 import {
   Editable,
   EditableArea,
@@ -153,8 +155,9 @@ describe("Editable", () => {
 
     const input = screen.getByRole("textbox");
 
+    fireEvent.change(input, { target: { value: "New Value" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(onSubmit).toHaveBeenCalledWith("Initial Value");
+    expect(onSubmit).toHaveBeenCalledWith("New Value");
 
     await waitFor(() => {
       const previewAfterSubmit = screen.getByRole("button");
@@ -411,5 +414,343 @@ describe("Editable", () => {
 
     expect(onEscapeKeyDown).toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  {
+    base: "radix",
+    Editable: {
+      Editable,
+      EditableArea,
+      EditableInput,
+      EditablePreview,
+      EditableSubmit,
+      EditableToolbar,
+    },
+  },
+  { base: "base", Editable: BaseEditable },
+])("Editable ($base) submit", ({ Editable: Parts }) => {
+  type ExitMethod = "blur" | "enter" | "submit";
+
+  function renderEditable(
+    props: Partial<React.ComponentProps<typeof Parts.Editable>> = {},
+  ) {
+    return render(
+      <Parts.Editable defaultValue="Initial Value" {...props}>
+        <Parts.EditableArea>
+          <Parts.EditablePreview />
+          <Parts.EditableInput />
+          <Parts.EditableToolbar>
+            <Parts.EditableSubmit data-testid="submit">
+              Save
+            </Parts.EditableSubmit>
+          </Parts.EditableToolbar>
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+  }
+
+  function exit(method: ExitMethod) {
+    const input = screen.getByRole("textbox");
+    if (method === "blur") fireEvent.blur(input);
+    if (method === "enter") fireEvent.keyDown(input, { key: "Enter" });
+    if (method === "submit") fireEvent.click(screen.getByTestId("submit"));
+  }
+
+  const methods: ExitMethod[] = ["blur", "enter", "submit"];
+
+  test.each(methods)(
+    "skips submit on %s when the value is unchanged",
+    (method) => {
+      const onSubmit = vi.fn();
+      const onEditingChange = vi.fn();
+      renderEditable({ onSubmit, onEditingChange });
+
+      fireEvent.click(screen.getByRole("button"));
+      exit(method);
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(onEditingChange).toHaveBeenLastCalledWith(false);
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.getByRole("button")).toHaveTextContent("Initial Value");
+    },
+  );
+
+  test.each(methods)("submits on %s when the value changed", (method) => {
+    const onSubmit = vi.fn();
+    renderEditable({ onSubmit });
+
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "New Value" },
+    });
+    exit(method);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith("New Value");
+    expect(screen.getByRole("button")).toHaveTextContent("New Value");
+  });
+
+  test.each(methods)(
+    "skips submit on %s after restoring the original value",
+    (method) => {
+      const onSubmit = vi.fn();
+      renderEditable({ onSubmit });
+
+      fireEvent.click(screen.getByRole("button"));
+      const input = screen.getByRole("textbox");
+      fireEvent.change(input, { target: { value: "Changed" } });
+      fireEvent.change(input, { target: { value: "Initial Value" } });
+      exit(method);
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    },
+  );
+
+  test("compares against the value when each edit starts", () => {
+    const onSubmit = vi.fn();
+    renderEditable({ onSubmit });
+
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "New Value" },
+    });
+    exit("enter");
+
+    fireEvent.click(screen.getByRole("button"));
+    exit("enter");
+
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Initial Value" },
+    });
+    exit("enter");
+
+    expect(onSubmit.mock.calls).toEqual([["New Value"], ["Initial Value"]]);
+  });
+
+  function ControlledEditable({
+    onSubmit,
+    defaultEditing,
+  }: {
+    onSubmit: (value: string) => void;
+    defaultEditing?: boolean;
+  }) {
+    const [value, setValue] = React.useState("Controlled Value");
+    return (
+      <Parts.Editable
+        value={value}
+        onValueChange={setValue}
+        onSubmit={onSubmit}
+        defaultEditing={defaultEditing}
+      >
+        <Parts.EditableArea>
+          <Parts.EditablePreview />
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>
+    );
+  }
+
+  test("skips submit for an unchanged controlled value", () => {
+    const onSubmit = vi.fn();
+    render(<ControlledEditable onSubmit={onSubmit} />);
+
+    fireEvent.click(screen.getByRole("button"));
+    exit("enter");
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Edited" },
+    });
+    exit("enter");
+    expect(onSubmit).toHaveBeenCalledWith("Edited");
+    expect(screen.getByRole("button")).toHaveTextContent("Edited");
+  });
+
+  test("skips submit for a controlled value that starts in edit mode", () => {
+    const onSubmit = vi.fn();
+    render(<ControlledEditable onSubmit={onSubmit} defaultEditing />);
+
+    exit("blur");
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole("button")).toHaveTextContent("Controlled Value");
+  });
+});
+
+describe.each([
+  {
+    base: "radix" as const,
+    Editable: {
+      Editable,
+      EditableArea,
+      EditableInput,
+      EditablePreview,
+    },
+  },
+  { base: "base" as const, Editable: BaseEditable },
+])("Editable ($base) preview children", ({ base, Editable: Parts }) => {
+  test("renders custom children instead of the value or placeholder", () => {
+    render(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>Custom Preview</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    const preview = screen.getByRole("button");
+    expect(preview).toHaveTextContent("Custom Preview");
+
+    fireEvent.click(preview);
+    expect(screen.getByRole("textbox")).toHaveValue("Initial Value");
+  });
+
+  test("renders element children and enters edit mode on click", () => {
+    render(
+      <Parts.Editable defaultValue="Initial Value">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>
+            <span data-testid="custom-child">Formatted: Initial Value</span>
+          </Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    const child = screen.getByTestId("custom-child");
+    expect(child).toHaveTextContent("Formatted: Initial Value");
+
+    fireEvent.click(child);
+    expect(screen.getByRole("textbox")).toHaveValue("Initial Value");
+  });
+
+  test("renders falsy non-nullish children", () => {
+    const { rerender } = render(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{0}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("0");
+
+    rerender(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{""}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button").textContent).toBe("");
+
+    rerender(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{false}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button").textContent).toBe("");
+  });
+
+  test("falls back to value or placeholder when children is nullish", () => {
+    render(
+      <Parts.Editable defaultValue="Initial Value" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{undefined}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("Initial Value");
+
+    cleanup();
+
+    render(
+      <Parts.Editable defaultValue="" placeholder="Placeholder">
+        <Parts.EditableArea>
+          <Parts.EditablePreview>{null}</Parts.EditablePreview>
+          <Parts.EditableInput />
+        </Parts.EditableArea>
+      </Parts.Editable>,
+    );
+
+    expect(screen.getByRole("button")).toHaveTextContent("Placeholder");
+  });
+
+  test("composes the preview element with default and custom children", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const { rerender } = render(
+        <Parts.Editable defaultValue="Initial Value">
+          <Parts.EditableArea>
+            {base === "radix" ? (
+              <EditablePreview asChild>
+                <span data-testid="composed" />
+              </EditablePreview>
+            ) : (
+              <BaseEditable.EditablePreview
+                render={<span data-testid="composed" />}
+              />
+            )}
+            <Parts.EditableInput />
+          </Parts.EditableArea>
+        </Parts.Editable>,
+      );
+
+      const defaultComposed = screen.getByTestId("composed");
+      expect(defaultComposed.tagName).toBe("SPAN");
+      expect(defaultComposed).toHaveAttribute("role", "button");
+      expect(defaultComposed).toHaveTextContent("Initial Value");
+
+      rerender(
+        <Parts.Editable defaultValue="Initial Value">
+          <Parts.EditableArea>
+            {base === "radix" ? (
+              <EditablePreview asChild>
+                <span data-testid="composed">
+                  <b>Bold</b>
+                  <i>Italic</i>
+                </span>
+              </EditablePreview>
+            ) : (
+              <BaseEditable.EditablePreview
+                render={
+                  <span data-testid="composed">
+                    <b>Bold</b>
+                    <i>Italic</i>
+                  </span>
+                }
+              />
+            )}
+            <Parts.EditableInput />
+          </Parts.EditableArea>
+        </Parts.Editable>,
+      );
+
+      const customComposed = screen.getByTestId("composed");
+      expect(customComposed.tagName).toBe("SPAN");
+      expect(customComposed).toHaveTextContent("BoldItalic");
+      expect(errorSpy).not.toHaveBeenCalled();
+
+      fireEvent.click(customComposed);
+      expect(screen.getByRole("textbox")).toHaveValue("Initial Value");
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

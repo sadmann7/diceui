@@ -32,7 +32,7 @@ const REGEX_CACHE = {
   nonDigits: /\D/g,
   nonAlphaNumeric: /[^A-Z0-9]/gi,
   nonNumericDot: /[^0-9.]/g,
-  nonCurrencyChars: /[^\d.,]/g,
+  canonicalCurrencyDecimal: /^(?:\d+\.\d{0,2}|\.\d{1,2})$/,
   hashPattern: /#/g,
   currencyAtEnd: /\d\s*[^\d\s]+$/,
   percentageChars: /[^\d.]/g,
@@ -167,6 +167,227 @@ function isCurrencyMask(opts: {
     mask === "currency" ||
     Boolean(pattern && (pattern.includes("$") || pattern.includes("€")))
   );
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function countChar(value: string, char: string): number {
+  let count = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === char) count++;
+  }
+  return count;
+}
+
+function getAltDecimalSeparator(decimalSeparator: string): string | null {
+  if (decimalSeparator === ",") return ".";
+  if (decimalSeparator === ".") return ",";
+  return null;
+}
+
+function stripCurrencySymbol(value: string, currencySymbol: string): string {
+  return currencySymbol && value.includes(currencySymbol)
+    ? value.split(currencySymbol).join("")
+    : value;
+}
+
+function normalizeCurrencyPaste(opts: {
+  pastedData: string;
+  beforeSelection: string;
+  afterSelection: string;
+  transformOpts: TransformOptions;
+}): string {
+  const { pastedData, beforeSelection, afterSelection, transformOpts } = opts;
+  const { currency: currencySymbol, decimal: decimalSeparator } =
+    getCachedCurrencySymbols(transformOpts);
+  const strippedPaste = stripCurrencySymbol(pastedData, currencySymbol).replace(
+    /(?<=[^\d\s.,])[.,]/g,
+    "",
+  );
+  const cleanedPaste = strippedPaste.replace(/[^\d.,]/g, "");
+
+  const lastDot = cleanedPaste.lastIndexOf(".");
+  const lastComma = cleanedPaste.lastIndexOf(",");
+  const lastSepIndex = Math.max(lastDot, lastComma);
+
+  if (lastSepIndex === -1) {
+    return beforeSelection + cleanedPaste + afterSelection;
+  }
+
+  const lastSep = cleanedPaste[lastSepIndex] ?? "";
+  const beforeLast = cleanedPaste.slice(0, lastSepIndex);
+  const afterLast = cleanedPaste.slice(lastSepIndex + 1);
+  const hasExistingDecimal =
+    stripCurrencySymbol(beforeSelection, currencySymbol).includes(
+      decimalSeparator,
+    ) ||
+    stripCurrencySymbol(afterSelection, currencySymbol).includes(
+      decimalSeparator,
+    );
+  const afterCombinedDigits = (afterLast + afterSelection).replace(
+    REGEX_CACHE.nonDigits,
+    "",
+  );
+
+  if (
+    !hasExistingDecimal &&
+    countChar(cleanedPaste, lastSep) === 1 &&
+    afterLast.length <= 2 &&
+    afterCombinedDigits.length <= 2
+  ) {
+    const integerDigits = beforeLast.replace(REGEX_CACHE.nonDigits, "");
+    return (
+      beforeSelection +
+      `${integerDigits}${decimalSeparator}${afterLast}` +
+      afterSelection
+    );
+  }
+
+  return (
+    beforeSelection +
+    cleanedPaste.replace(REGEX_CACHE.nonDigits, "") +
+    afterSelection
+  );
+}
+
+function getCurrencyContentBounds(
+  value: string,
+  transformOpts: TransformOptions,
+): { start: number; end: number } {
+  if (!value) return { start: 0, end: 0 };
+
+  const { currency: currencySymbol } = getCachedCurrencySymbols(transformOpts);
+  const escapedCurrency = escapeRegExp(currencySymbol);
+
+  let start = 0;
+  let end = value.length;
+
+  const trailingMatch = value.match(new RegExp(`\\s*${escapedCurrency}$`));
+  if (trailingMatch && trailingMatch.index !== undefined) {
+    end = trailingMatch.index;
+  }
+
+  const leadingMatch = value.match(new RegExp(`^${escapedCurrency}\\s*`));
+  if (leadingMatch) {
+    start = Math.min(leadingMatch[0].length, end);
+  }
+
+  return { start, end };
+}
+
+function unmaskCurrencyValue(
+  value: string,
+  opts: TransformOptions = {},
+  allowCanonicalDecimal = true,
+): string {
+  const { currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = opts;
+  const { currency: currencySymbol, decimal: decimalSeparator } =
+    getCachedCurrencySymbols({ locale, currency });
+
+  const hasCurrencySymbol = Boolean(
+    currencySymbol && value.includes(currencySymbol),
+  );
+  const stripped = hasCurrencySymbol
+    ? value.split(currencySymbol).join("")
+    : value;
+
+  const decimalIndex = stripped.indexOf(decimalSeparator);
+  if (decimalIndex !== -1) {
+    const beforeDecimal = stripped
+      .slice(0, decimalIndex)
+      .replace(REGEX_CACHE.nonDigits, "");
+    const afterDecimal = stripped
+      .slice(decimalIndex + 1)
+      .replace(REGEX_CACHE.nonDigits, "");
+
+    if (afterDecimal === "") {
+      return beforeDecimal ? `${beforeDecimal}.` : "";
+    }
+
+    return `${beforeDecimal}.${afterDecimal.slice(0, 2)}`;
+  }
+
+  if (
+    allowCanonicalDecimal &&
+    !hasCurrencySymbol &&
+    decimalSeparator !== "." &&
+    REGEX_CACHE.canonicalCurrencyDecimal.test(value)
+  ) {
+    return value;
+  }
+
+  return stripped.replace(REGEX_CACHE.nonDigits, "");
+}
+
+function isSlashDateMask(
+  mask: MaskPatternKey | MaskPattern | undefined,
+): mask is "date" | "creditCardExpiry" {
+  return mask === "date" || mask === "creditCardExpiry";
+}
+
+function isSlashBoundaryLength(
+  length: number,
+  mask: "date" | "creditCardExpiry",
+): boolean {
+  return length === 2 || (mask === "date" && length === 4);
+}
+
+function countSlashes(value: string): number {
+  let count = 0;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === "/") count++;
+  }
+  return count;
+}
+
+function normalizeSlashDateInput(opts: {
+  value: string;
+  mask: "date" | "creditCardExpiry";
+  padSingleDigit: boolean;
+}): {
+  unmasked: string;
+  hasTrailingSlash: boolean;
+} {
+  const { value, mask, padSingleDigit } = opts;
+  const segments = value.split("/");
+  let unmasked = "";
+
+  for (let i = 0; i < segments.length; i++) {
+    const digits = (segments[i] ?? "").replace(REGEX_CACHE.nonDigits, "");
+    if (!digits) continue;
+
+    const isFollowedBySlash = i < segments.length - 1;
+    const isPadPosition =
+      unmasked.length === 0 || (mask === "date" && unmasked.length === 2);
+
+    if (
+      padSingleDigit &&
+      isFollowedBySlash &&
+      isPadPosition &&
+      digits.length === 1 &&
+      digits !== "0"
+    ) {
+      unmasked += `0${digits}`;
+    } else {
+      unmasked += digits;
+    }
+  }
+
+  const lastSegmentDigits = (segments[segments.length - 1] ?? "").replace(
+    REGEX_CACHE.nonDigits,
+    "",
+  );
+  const hasTrailingSlash =
+    segments.length > 1 &&
+    lastSegmentDigits === "" &&
+    isSlashBoundaryLength(unmasked.length, mask);
+
+  return {
+    unmasked,
+    hasTrailingSlash,
+  };
 }
 
 interface TransformOptions {
@@ -331,105 +552,7 @@ const MASK_PATTERNS: Record<MaskPatternKey, MaskPattern> = {
   },
   currency: {
     pattern: "$###,###.##",
-    transform: (
-      value,
-      { currency = DEFAULT_CURRENCY, locale = DEFAULT_LOCALE } = {},
-    ) => {
-      let localeDecimalSeparator = ".";
-
-      try {
-        const formatter = getCachedFormatter(locale, {
-          currency,
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 2,
-        });
-        const parts = formatter.formatToParts(1234.5);
-        const decimalPart = parts.find((part) => part.type === "decimal");
-
-        if (decimalPart) localeDecimalSeparator = decimalPart.value;
-      } catch {
-        // Keep defaults.
-      }
-
-      const cleaned = value.replace(REGEX_CACHE.nonCurrencyChars, "");
-
-      const dotIndex = cleaned.indexOf(".");
-      const commaIndex = cleaned.indexOf(",");
-
-      let hasDecimalSeparator = false;
-      let decimalIndex = -1;
-
-      if (localeDecimalSeparator === ",") {
-        const lastCommaIndex = cleaned.lastIndexOf(",");
-        if (lastCommaIndex !== -1) {
-          const afterComma = cleaned.substring(lastCommaIndex + 1);
-          if (afterComma.length <= 2 && /^\d*$/.test(afterComma)) {
-            hasDecimalSeparator = true;
-            decimalIndex = lastCommaIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && dotIndex !== -1) {
-          const afterDot = cleaned.substring(dotIndex + 1);
-          if (afterDot.length <= 2 && /^\d*$/.test(afterDot)) {
-            hasDecimalSeparator = true;
-            decimalIndex = dotIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && cleaned.length >= 4) {
-          const match = cleaned.match(/^(\d+)\.(\d{3})(\d{1,2})$/);
-          if (match) {
-            const [, beforeDot, thousandsPart, decimalPart] = match;
-            const integerPart = (beforeDot ?? "") + (thousandsPart ?? "");
-            const result = `${integerPart}.${decimalPart}`;
-            return result;
-          }
-        }
-      } else {
-        const lastDotIndex = cleaned.lastIndexOf(".");
-        if (lastDotIndex !== -1) {
-          const afterDot = cleaned.substring(lastDotIndex + 1);
-          if (afterDot.length <= 2 && /^\d*$/.test(afterDot)) {
-            hasDecimalSeparator = true;
-            decimalIndex = lastDotIndex;
-          }
-        }
-
-        if (!hasDecimalSeparator && commaIndex !== -1) {
-          const afterComma = cleaned.substring(commaIndex + 1);
-          const looksLikeThousands = commaIndex <= 3 && afterComma.length >= 3;
-          if (
-            !looksLikeThousands &&
-            afterComma.length <= 2 &&
-            /^\d*$/.test(afterComma)
-          ) {
-            hasDecimalSeparator = true;
-            decimalIndex = commaIndex;
-          }
-        }
-      }
-
-      if (hasDecimalSeparator && decimalIndex !== -1) {
-        const beforeDecimal = cleaned
-          .substring(0, decimalIndex)
-          .replace(/[.,]/g, "");
-        const afterDecimal = cleaned
-          .substring(decimalIndex + 1)
-          .replace(/[.,]/g, "");
-
-        if (afterDecimal === "") {
-          const result = `${beforeDecimal}.`;
-          return result;
-        }
-
-        const result = `${beforeDecimal}.${afterDecimal.substring(0, 2)}`;
-        return result;
-      }
-
-      const digitsOnly = cleaned.replace(/[.,]/g, "");
-      return digitsOnly;
-    },
+    transform: (value, opts) => unmaskCurrencyValue(value, opts, true),
     validate: (value) => {
       if (!REGEX_CACHE.currencyValidation.test(value)) return false;
       const num = parseFloat(value);
@@ -720,21 +843,44 @@ function getCurrencyCaretPosition(opts: {
     previousUnmasked,
   } = opts;
 
+  if (!newValue) return 0;
+
+  const isCurrency = isCurrencyMask({
+    mask,
+    pattern: typeof mask === "object" ? mask.pattern : undefined,
+  });
+  const bounds = isCurrency
+    ? getCurrencyContentBounds(newValue, transformOpts)
+    : { start: 0, end: newValue.length };
+  const { decimal: decimalSeparator } = getCachedCurrencySymbols(transformOpts);
+
   if (
     oldCursorPosition !== undefined &&
     oldValue &&
     previousUnmasked !== undefined
   ) {
     if (oldCursorPosition < oldValue.length) {
-      const digitsBeforeCursor = oldValue
-        .substring(0, oldCursorPosition)
-        .replace(/\D/g, "").length;
+      const beforeCursor = oldValue.substring(0, oldCursorPosition);
+      const digitsBeforeCursor = beforeCursor.replace(/\D/g, "").length;
+      const endsWithDecimal =
+        isCurrency && beforeCursor.endsWith(decimalSeparator);
+
+      if (digitsBeforeCursor === 0) {
+        if (endsWithDecimal) {
+          const decimalIndex = newValue.indexOf(decimalSeparator);
+          if (decimalIndex !== -1) return decimalIndex + 1;
+        }
+        return bounds.start;
+      }
 
       let digitCount = 0;
       for (let i = 0; i < newValue.length; i++) {
         if (/\d/.test(newValue[i] ?? "")) {
           digitCount++;
           if (digitCount === digitsBeforeCursor) {
+            if (endsWithDecimal && newValue[i + 1] === decimalSeparator) {
+              return i + 2;
+            }
             return i + 1;
           }
         }
@@ -742,21 +888,11 @@ function getCurrencyCaretPosition(opts: {
     }
   }
 
-  if (mask === "currency") {
-    const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-    if (currencyAtEnd) {
-      const match = newValue.match(/(\d)\s*([^\d\s]+)$/);
-      if (match?.[1]) {
-        return newValue.lastIndexOf(match[1]) + 1;
-      } else {
-        return newValue.length;
-      }
-    } else {
-      return newValue.length;
-    }
-  } else {
-    return newValue.length;
+  if (isCurrency) {
+    return bounds.end;
   }
+
+  return newValue.length;
 }
 
 function getPatternCaretPosition(opts: {
@@ -826,6 +962,42 @@ function getPatternCaretPosition(opts: {
 
 type InputElement = React.ComponentRef<"input">;
 
+function createSyntheticChangeEvent(
+  target: InputElement,
+  sourceEvent: React.SyntheticEvent<InputElement>,
+): React.ChangeEvent<InputElement> {
+  let defaultPrevented = false;
+  let propagationStopped = false;
+
+  return {
+    nativeEvent: sourceEvent.nativeEvent,
+    currentTarget: target,
+    target,
+    bubbles: true,
+    cancelable: false,
+    get defaultPrevented() {
+      return defaultPrevented;
+    },
+    eventPhase: sourceEvent.eventPhase,
+    isTrusted: sourceEvent.isTrusted,
+    preventDefault() {
+      defaultPrevented = true;
+    },
+    isDefaultPrevented() {
+      return defaultPrevented;
+    },
+    stopPropagation() {
+      propagationStopped = true;
+    },
+    isPropagationStopped() {
+      return propagationStopped;
+    },
+    persist() {},
+    timeStamp: sourceEvent.timeStamp,
+    type: "change",
+  };
+}
+
 interface MaskInputProps
   extends React.ComponentProps<"input">, useRender.ComponentProps<"input"> {
   value?: string;
@@ -850,6 +1022,8 @@ function MaskInput(props: MaskInputProps) {
     onBlur: onBlurProp,
     onFocus: onFocusProp,
     onKeyDown: onKeyDownProp,
+    onBeforeInput: onBeforeInputProp,
+    onChange: onChangeProp,
     onPaste: onPasteProp,
     onCompositionStart: onCompositionStartProp,
     onCompositionEnd: onCompositionEndProp,
@@ -877,6 +1051,9 @@ function MaskInput(props: MaskInputProps) {
   const [focused, setFocused] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
+  const [trailingSlashUnmasked, setTrailingSlashUnmasked] = React.useState<
+    string | null
+  >(null);
 
   const isControlled = valueProp !== undefined;
   const value = isControlled ? valueProp : internalValue;
@@ -910,20 +1087,47 @@ function MaskInput(props: MaskInputProps) {
     return placeholder;
   }, [placeholder, maskPlaceholder, focused, withoutMask]);
 
-  const displayValue = React.useMemo(() => {
-    if (withoutMask || !maskPattern || !value) return value ?? "";
-    const unmasked = getUnmaskedValue({
+  const unmaskedDisplayValue = React.useMemo(() => {
+    if (withoutMask || !maskPattern || !value) return "";
+    return getUnmaskedValue({
       value,
       transform: maskPattern.transform,
       ...transformOpts,
     });
-    return applyMask({
-      value: unmasked,
+  }, [value, maskPattern, withoutMask, transformOpts]);
+
+  if (
+    trailingSlashUnmasked !== null &&
+    (!isSlashDateMask(mask) || unmaskedDisplayValue !== trailingSlashUnmasked)
+  ) {
+    setTrailingSlashUnmasked(null);
+  }
+
+  const displayValue = React.useMemo(() => {
+    if (withoutMask || !maskPattern || !value) return value ?? "";
+    const masked = applyMask({
+      value: unmaskedDisplayValue,
       pattern: maskPattern.pattern,
       ...transformOpts,
       mask,
     });
-  }, [value, maskPattern, withoutMask, transformOpts, mask]);
+    if (
+      isSlashDateMask(mask) &&
+      isSlashBoundaryLength(unmaskedDisplayValue.length, mask) &&
+      (value.endsWith("/") || trailingSlashUnmasked === unmaskedDisplayValue)
+    ) {
+      return `${masked}/`;
+    }
+    return masked;
+  }, [
+    value,
+    unmaskedDisplayValue,
+    maskPattern,
+    withoutMask,
+    transformOpts,
+    mask,
+    trailingSlashUnmasked,
+  ]);
 
   const tokenCount = React.useMemo(() => {
     if (!maskPattern || CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern))
@@ -1008,17 +1212,90 @@ function MaskInput(props: MaskInputProps) {
       }
 
       if (maskPattern) {
-        unmaskedValue = getUnmaskedValue({
-          value: inputValue,
-          transform: maskPattern.transform,
-          ...transformOpts,
-        });
-        newValue = applyMask({
+        let hasTrailingSlash = false;
+        let caretSourceValue = inputValue;
+
+        if (isSlashDateMask(mask)) {
+          const nativeEvent = event.nativeEvent;
+          const insertedText =
+            "data" in nativeEvent && typeof nativeEvent.data === "string"
+              ? nativeEvent.data
+              : undefined;
+          const isSlashInserted =
+            Boolean(insertedText?.includes("/")) ||
+            countSlashes(inputValue) > countSlashes(displayValue);
+          const cursorPosition =
+            event.currentTarget instanceof HTMLInputElement
+              ? (event.currentTarget.selectionStart ?? inputValue.length)
+              : inputValue.length;
+          const isAtEnd = cursorPosition === inputValue.length;
+          const normalized = normalizeSlashDateInput({
+            value: inputValue,
+            mask,
+            padSingleDigit: isSlashInserted && isAtEnd,
+          });
+          unmaskedValue = normalized.unmasked;
+          hasTrailingSlash = normalized.hasTrailingSlash;
+        } else if (maskPattern === MASK_PATTERNS.currency && displayValue) {
+          const { currency: currencySymbol, decimal: decimalSeparator } =
+            getCachedCurrencySymbols(transformOpts);
+          const altDecimal = getAltDecimalSeparator(decimalSeparator);
+          const cursorPosition =
+            event.currentTarget instanceof HTMLInputElement
+              ? (event.currentTarget.selectionStart ?? inputValue.length)
+              : inputValue.length;
+
+          if (
+            altDecimal &&
+            !stripCurrencySymbol(inputValue, currencySymbol).includes(
+              decimalSeparator,
+            ) &&
+            cursorPosition > 0 &&
+            inputValue[cursorPosition - 1] === altDecimal
+          ) {
+            const nativeEvent = event.nativeEvent;
+            const insertedText =
+              "data" in nativeEvent && typeof nativeEvent.data === "string"
+                ? nativeEvent.data
+                : undefined;
+            const isAltDecimalInserted =
+              insertedText === altDecimal ||
+              countChar(inputValue, altDecimal) >
+                countChar(displayValue, altDecimal);
+
+            if (isAltDecimalInserted) {
+              const afterAltDigits = inputValue
+                .slice(cursorPosition)
+                .replace(REGEX_CACHE.nonDigits, "");
+              if (afterAltDigits.length <= 2) {
+                caretSourceValue =
+                  inputValue.slice(0, cursorPosition - 1) +
+                  decimalSeparator +
+                  inputValue.slice(cursorPosition);
+              }
+            }
+          }
+
+          unmaskedValue = unmaskCurrencyValue(
+            caretSourceValue,
+            transformOpts,
+            false,
+          );
+        } else {
+          unmaskedValue = getUnmaskedValue({
+            value: inputValue,
+            transform: maskPattern.transform,
+            ...transformOpts,
+          });
+        }
+
+        const masked = applyMask({
           value: unmaskedValue,
           pattern: maskPattern.pattern,
           ...transformOpts,
           mask,
         });
+        newValue = hasTrailingSlash ? `${masked}/` : masked;
 
         if (newValue !== inputValue) {
           const inputElement = event.currentTarget;
@@ -1048,7 +1325,7 @@ function MaskInput(props: MaskInputProps) {
               mask,
               transformOpts,
               oldCursorPosition,
-              oldValue: inputValue,
+              oldValue: caretSourceValue,
               previousUnmasked,
             });
           } else {
@@ -1060,17 +1337,21 @@ function MaskInput(props: MaskInputProps) {
               oldValue: inputValue,
               previousUnmasked,
             });
+
+            if (hasTrailingSlash && oldCursorPosition >= inputValue.length) {
+              newCursorPosition = newValue.length;
+            }
           }
 
           if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
-            if (mask === "currency") {
-              const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-              if (!currencyAtEnd) {
-                newCursorPosition = Math.max(1, newCursorPosition);
-              }
-            } else {
-              newCursorPosition = Math.max(1, newCursorPosition);
-            }
+            const { start, end } = getCurrencyContentBounds(
+              newValue,
+              transformOpts,
+            );
+            newCursorPosition = Math.max(
+              start,
+              Math.min(end, newCursorPosition),
+            );
           } else if (maskPattern.pattern.includes("%")) {
             newCursorPosition = Math.min(
               newValue.length - 1,
@@ -1082,6 +1363,8 @@ function MaskInput(props: MaskInputProps) {
 
           inputElement.setSelectionRange(newCursorPosition, newCursorPosition);
         }
+
+        setTrailingSlashUnmasked(hasTrailingSlash ? unmaskedValue : null);
       }
 
       if (!isControlled) {
@@ -1106,7 +1389,24 @@ function MaskInput(props: MaskInputProps) {
       transformOpts,
       mask,
       value,
+      displayValue,
     ],
+  );
+
+  const onSyntheticChange = React.useCallback(
+    (target: InputElement, sourceEvent: React.SyntheticEvent<InputElement>) => {
+      if (!onChangeProp) return;
+      onChangeProp(createSyntheticChangeEvent(target, sourceEvent));
+    },
+    [onChangeProp],
+  );
+
+  const onChange = React.useCallback(
+    (event: React.ChangeEvent<InputElement>) => {
+      onValueChange(event);
+      onChangeProp?.(event);
+    },
+    [onValueChange, onChangeProp],
   );
 
   const onFocus = React.useCallback(
@@ -1180,21 +1480,45 @@ function MaskInput(props: MaskInputProps) {
         return;
       }
 
-      const unmasked = getUnmaskedValue({
-        value: inputValue,
-        transform: maskPattern.transform,
-        ...transformOpts,
-      });
-      const masked = applyMask({
+      let unmasked: string;
+      let hasTrailingSlash = false;
+
+      if (isSlashDateMask(mask)) {
+        const isAtEnd =
+          (inputElement.selectionStart ?? inputValue.length) ===
+          inputValue.length;
+        const normalized = normalizeSlashDateInput({
+          value: inputValue,
+          mask,
+          padSingleDigit: isAtEnd && event.data.includes("/"),
+        });
+        unmasked = normalized.unmasked;
+        hasTrailingSlash = normalized.hasTrailingSlash;
+      } else {
+        unmasked = getUnmaskedValue({
+          value: inputValue,
+          transform: maskPattern.transform,
+          ...transformOpts,
+        });
+      }
+
+      const maskedValue = applyMask({
         value: unmasked,
         pattern: maskPattern.pattern,
         ...transformOpts,
         mask,
       });
+      const masked = hasTrailingSlash ? `${maskedValue}/` : maskedValue;
 
+      if (masked !== inputValue) {
+        inputElement.value = masked;
+      }
+
+      setTrailingSlashUnmasked(hasTrailingSlash ? unmasked : null);
       if (!isControlled) setInternalValue(masked);
       if (shouldValidate("change")) onInputValidate(unmasked);
       onValueChangeProp?.(masked, unmasked);
+      onSyntheticChange(inputElement, event);
     },
     [
       onCompositionEndProp,
@@ -1204,6 +1528,7 @@ function MaskInput(props: MaskInputProps) {
       shouldValidate,
       onValidate,
       onValueChangeProp,
+      onSyntheticChange,
       transformOpts,
       mask,
       onInputValidate,
@@ -1218,6 +1543,8 @@ function MaskInput(props: MaskInputProps) {
       if (withoutMask || !maskPattern) return;
 
       if (mask === "ipv4") return;
+
+      if (readOnly || disabled) return;
 
       const target = event.target as InputElement;
       if (!(target instanceof HTMLInputElement)) return;
@@ -1235,77 +1562,191 @@ function MaskInput(props: MaskInputProps) {
       const afterSelection = currentValue.slice(selectionEnd);
       const newInputValue = beforeSelection + pastedData + afterSelection;
 
-      const unmasked = getUnmaskedValue({
-        value: newInputValue,
-        transform: maskPattern.transform,
-        ...transformOpts,
-      });
-      const newMaskedValue = applyMask({
+      let unmasked: string;
+      let hasTrailingSlash = false;
+
+      if (isSlashDateMask(mask)) {
+        const normalized = normalizeSlashDateInput({
+          value: newInputValue,
+          mask,
+          padSingleDigit: afterSelection === "" && pastedData.includes("/"),
+        });
+        unmasked = normalized.unmasked;
+        hasTrailingSlash = normalized.hasTrailingSlash;
+      } else if (maskPattern === MASK_PATTERNS.currency) {
+        const currencyInput = normalizeCurrencyPaste({
+          pastedData,
+          beforeSelection,
+          afterSelection,
+          transformOpts,
+        });
+        unmasked = unmaskCurrencyValue(currencyInput, transformOpts, false);
+      } else {
+        unmasked = getUnmaskedValue({
+          value: newInputValue,
+          transform: maskPattern.transform,
+          ...transformOpts,
+        });
+      }
+
+      const masked = applyMask({
         value: unmasked,
         pattern: maskPattern.pattern,
         ...transformOpts,
         mask,
       });
+      const newMaskedValue = hasTrailingSlash ? `${masked}/` : masked;
 
       target.value = newMaskedValue;
 
       if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
         const currencyAtEnd = isCurrencyAtEnd(transformOpts);
-        const caret = currencyAtEnd
+        const trailingIndex = currencyAtEnd
           ? newMaskedValue.search(/\s*[^\d\s]+$/)
-          : newMaskedValue.length;
+          : -1;
+        const caret =
+          trailingIndex >= 0 ? trailingIndex : newMaskedValue.length;
         target.setSelectionRange(caret, caret);
-        return;
-      }
+      } else if (maskPattern.pattern.includes("%")) {
+        const caret = Math.max(0, newMaskedValue.length - 1);
+        target.setSelectionRange(caret, caret);
+      } else {
+        let newCursorPosition = newMaskedValue.length;
+        if (!hasTrailingSlash) {
+          try {
+            const unmaskedCount = unmasked.length;
+            let position = 0;
+            let count = 0;
 
-      if (maskPattern.pattern.includes("%")) {
-        target.setSelectionRange(
-          newMaskedValue.length - 1,
-          newMaskedValue.length - 1,
-        );
-        return;
-      }
-
-      let newCursorPosition = newMaskedValue.length;
-      try {
-        const unmaskedCount = unmasked.length;
-        let position = 0;
-        let count = 0;
-
-        for (
-          let i = 0;
-          i < maskPattern.pattern.length && i < newMaskedValue.length;
-          i++
-        ) {
-          if (maskPattern.pattern[i] === "#") {
-            count++;
-            if (count <= unmaskedCount) {
-              position = i + 1;
+            for (
+              let i = 0;
+              i < maskPattern.pattern.length && i < newMaskedValue.length;
+              i++
+            ) {
+              if (maskPattern.pattern[i] === "#") {
+                count++;
+                if (count <= unmaskedCount) {
+                  position = i + 1;
+                }
+              }
             }
+            newCursorPosition = position;
+          } catch {
+            // fallback to end.
           }
         }
-        newCursorPosition = position;
-      } catch {
-        // fallback to end.
+
+        target.setSelectionRange(newCursorPosition, newCursorPosition);
       }
 
-      target.setSelectionRange(newCursorPosition, newCursorPosition);
-
+      setTrailingSlashUnmasked(hasTrailingSlash ? unmasked : null);
       if (!isControlled) setInternalValue(newMaskedValue);
       if (shouldValidate("change")) onInputValidate(unmasked);
       onValueChangeProp?.(newMaskedValue, unmasked);
+      onSyntheticChange(target, event);
     },
     [
       onPasteProp,
       withoutMask,
       maskPattern,
       mask,
+      readOnly,
+      disabled,
       transformOpts,
       isControlled,
       shouldValidate,
       onInputValidate,
       onValueChangeProp,
+      onSyntheticChange,
     ],
+  );
+
+  const onOverwrite = React.useCallback(
+    (
+      target: HTMLInputElement,
+      char: string,
+      sourceEvent: React.SyntheticEvent<InputElement>,
+    ) => {
+      if (withoutMask || !maskPattern || !tokenCount || mask === "ipv4") {
+        return false;
+      }
+      if (readOnly || disabled || composing || char.length !== 1) return false;
+
+      const caret = target.selectionStart ?? 0;
+      if (caret !== target.selectionEnd) return false;
+
+      const currentUnmasked = getUnmaskedValue({
+        value: target.value,
+        transform: maskPattern.transform,
+        ...transformOpts,
+      });
+      const unmaskedIndex = toUnmaskedIndex({
+        masked: target.value,
+        pattern: maskPattern.pattern,
+        caret,
+      });
+      if (currentUnmasked.length < tokenCount || unmaskedIndex >= tokenCount) {
+        return false;
+      }
+
+      const nextUnmasked = getUnmaskedValue({
+        value:
+          currentUnmasked.slice(0, unmaskedIndex) +
+          char +
+          currentUnmasked.slice(unmaskedIndex + 1),
+        transform: maskPattern.transform,
+        ...transformOpts,
+      });
+      if (nextUnmasked.length < tokenCount) return false;
+
+      const nextMasked = applyMask({
+        value: nextUnmasked,
+        pattern: maskPattern.pattern,
+        ...transformOpts,
+        mask,
+      });
+      const nextCaret = fromUnmaskedIndex({
+        masked: nextMasked,
+        pattern: maskPattern.pattern,
+        unmaskedIndex: unmaskedIndex + 1,
+      });
+
+      target.value = nextMasked;
+      target.setSelectionRange(nextCaret, nextCaret);
+
+      if (!isControlled) setInternalValue(nextMasked);
+      if (shouldValidate("change")) onInputValidate(nextUnmasked);
+      onValueChangeProp?.(nextMasked, nextUnmasked);
+      onSyntheticChange(target, sourceEvent);
+      return true;
+    },
+    [
+      withoutMask,
+      maskPattern,
+      tokenCount,
+      mask,
+      readOnly,
+      disabled,
+      composing,
+      transformOpts,
+      isControlled,
+      shouldValidate,
+      onInputValidate,
+      onValueChangeProp,
+      onSyntheticChange,
+    ],
+  );
+
+  const onBeforeInput = React.useCallback(
+    (event: React.InputEvent<InputElement>) => {
+      onBeforeInputProp?.(event);
+      if (event.defaultPrevented) return;
+
+      if (onOverwrite(event.currentTarget, event.data, event)) {
+        event.preventDefault();
+      }
+    },
+    [onBeforeInputProp, onOverwrite],
   );
 
   const onKeyDown = React.useCallback(
@@ -1317,6 +1758,16 @@ function MaskInput(props: MaskInputProps) {
 
       if (mask === "ipv4") return;
 
+      if (
+        event.key.length === 1 &&
+        !(event.ctrlKey || event.metaKey || event.altKey)
+      ) {
+        if (onOverwrite(event.currentTarget, event.key, event)) {
+          event.preventDefault();
+        }
+        return;
+      }
+
       if (event.key === "Backspace") {
         const target = event.target as InputElement;
         if (!(target instanceof HTMLInputElement)) return;
@@ -1324,13 +1775,50 @@ function MaskInput(props: MaskInputProps) {
         const selectionEnd = target.selectionEnd ?? 0;
         const currentValue = target.value;
 
-        if (
-          mask === "currency" ||
-          mask === "percentage" ||
-          maskPattern.pattern.includes("$") ||
-          maskPattern.pattern.includes("€") ||
-          maskPattern.pattern.includes("%")
-        ) {
+        if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
+          if (
+            readOnly ||
+            disabled ||
+            composing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            cursorPosition !== selectionEnd ||
+            !currentValue
+          ) {
+            return;
+          }
+
+          const { group: groupSeparator } =
+            getCachedCurrencySymbols(transformOpts);
+          const { start: contentStart, end: contentEnd } =
+            getCurrencyContentBounds(currentValue, transformOpts);
+
+          let nextPos =
+            cursorPosition > contentEnd ? contentEnd : cursorPosition;
+          while (
+            nextPos > contentStart &&
+            currentValue[nextPos - 1] === groupSeparator
+          ) {
+            nextPos--;
+          }
+
+          if (nextPos <= contentStart) {
+            event.preventDefault();
+            return;
+          }
+
+          if (nextPos !== cursorPosition) {
+            target.setSelectionRange(nextPos, nextPos);
+          }
+          return;
+        }
+
+        if (mask === "percentage" || maskPattern.pattern.includes("%")) {
+          return;
+        }
+
+        if (readOnly || disabled || composing) {
           return;
         }
 
@@ -1343,6 +1831,27 @@ function MaskInput(props: MaskInputProps) {
 
           if (charBeforeCursor) {
             event.preventDefault();
+
+            if (
+              isSlashDateMask(mask) &&
+              charBeforeCursor === "/" &&
+              cursorPosition === currentValue.length
+            ) {
+              const nextMasked = currentValue.slice(0, -1);
+              const currentUnmasked = getUnmaskedValue({
+                value: nextMasked,
+                transform: maskPattern.transform,
+                ...transformOpts,
+              });
+              target.value = nextMasked;
+              target.setSelectionRange(cursorPosition - 1, cursorPosition - 1);
+
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
+              onValueChangeProp?.(nextMasked, currentUnmasked);
+              onSyntheticChange(target, event);
+              return;
+            }
 
             const unmaskedIndex = toUnmaskedIndex({
               masked: currentValue,
@@ -1375,7 +1884,10 @@ function MaskInput(props: MaskInputProps) {
 
               target.setSelectionRange(nextCaret, nextCaret);
 
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, nextUnmasked);
+              onSyntheticChange(target, event);
             }
             return;
           }
@@ -1389,13 +1901,50 @@ function MaskInput(props: MaskInputProps) {
         const selectionEnd = target.selectionEnd ?? 0;
         const currentValue = target.value;
 
-        if (
-          mask === "currency" ||
-          mask === "percentage" ||
-          maskPattern.pattern.includes("$") ||
-          maskPattern.pattern.includes("€") ||
-          maskPattern.pattern.includes("%")
-        ) {
+        if (isCurrencyMask({ mask, pattern: maskPattern.pattern })) {
+          if (
+            readOnly ||
+            disabled ||
+            composing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            cursorPosition !== selectionEnd ||
+            !currentValue
+          ) {
+            return;
+          }
+
+          const { group: groupSeparator } =
+            getCachedCurrencySymbols(transformOpts);
+          const { start: contentStart, end: contentEnd } =
+            getCurrencyContentBounds(currentValue, transformOpts);
+
+          let nextPos =
+            cursorPosition < contentStart ? contentStart : cursorPosition;
+          while (
+            nextPos < contentEnd &&
+            currentValue[nextPos] === groupSeparator
+          ) {
+            nextPos++;
+          }
+
+          if (nextPos >= contentEnd) {
+            event.preventDefault();
+            return;
+          }
+
+          if (nextPos !== cursorPosition) {
+            target.setSelectionRange(nextPos, nextPos);
+          }
+          return;
+        }
+
+        if (mask === "percentage" || maskPattern.pattern.includes("%")) {
+          return;
+        }
+
+        if (readOnly || disabled || composing) {
           return;
         }
 
@@ -1441,7 +1990,23 @@ function MaskInput(props: MaskInputProps) {
 
               target.setSelectionRange(nextCaret, nextCaret);
 
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
               onValueChangeProp?.(nextMasked, nextUnmasked);
+              onSyntheticChange(target, event);
+            } else if (
+              isSlashDateMask(mask) &&
+              charAtCursor === "/" &&
+              cursorPosition === currentValue.length - 1
+            ) {
+              const nextMasked = currentValue.slice(0, -1);
+              target.value = nextMasked;
+              target.setSelectionRange(cursorPosition, cursorPosition);
+
+              setTrailingSlashUnmasked(null);
+              if (!isControlled) setInternalValue(nextMasked);
+              onValueChangeProp?.(nextMasked, currentUnmasked);
+              onSyntheticChange(target, event);
             }
             return;
           }
@@ -1450,11 +2015,17 @@ function MaskInput(props: MaskInputProps) {
     },
     [
       maskPattern,
+      isControlled,
       onKeyDownProp,
+      onOverwrite,
       onValueChangeProp,
+      onSyntheticChange,
       transformOpts,
       mask,
       withoutMask,
+      readOnly,
+      disabled,
+      composing,
     ],
   );
 
@@ -1476,8 +2047,9 @@ function MaskInput(props: MaskInputProps) {
         onFocus,
         onBlur,
         onKeyDown,
+        onBeforeInput,
         onPaste,
-        onChange: onValueChange,
+        onChange,
         onCompositionStart,
         onCompositionEnd,
       },
@@ -1486,10 +2058,10 @@ function MaskInput(props: MaskInputProps) {
     render,
     state: {
       slot: "mask-input",
-      disabled: disabled ? "" : undefined,
-      invalid: invalid ? "" : undefined,
-      readonly: readOnly ? "" : undefined,
-      required: required ? "" : undefined,
+      disabled: disabled,
+      invalid: invalid,
+      readonly: readOnly,
+      required: required,
     },
   });
 }

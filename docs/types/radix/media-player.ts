@@ -1,14 +1,7 @@
-import type { Slider } from "radix-ui";
-
-import type { Button } from "@/registry/bases/radix/ui/button";
 import type {
   DropdownMenu,
-  DropdownMenuTrigger,
+  DropdownMenuContent,
 } from "@/registry/bases/radix/ui/dropdown-menu";
-import type {
-  Tooltip,
-  TooltipContent,
-} from "@/registry/bases/radix/ui/tooltip";
 import type {
   ButtonProps,
   CompositionProps,
@@ -16,140 +9,18 @@ import type {
   EmptyProps,
 } from "@/types";
 
-interface MediaPlayerDropdownMenuProps
+interface MediaPlayerMenuProps
   extends
     Omit<React.ComponentProps<typeof DropdownMenu>, "dir">,
-    React.ComponentProps<typeof DropdownMenuTrigger>,
-    React.ComponentProps<typeof Button> {}
+    Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
+    EmptyCompProps<ButtonProps, "button"> {}
 
-export interface MediaPlayerProps extends EmptyProps<"div">, CompositionProps {
+export interface MediaPlayerProps extends EmptyProps<"div"> {
   /**
-   * Callback function triggered when the media starts playing.
+   * The accessible label of the player.
    *
    * ```ts
-   * const onPlay = () => {
-   *   console.log("Media started playing")
-   * }
-   *
-   * <MediaPlayer onPlay={onPlay} />
-   * ```
-   */
-  onPlay?: () => void;
-
-  /**
-   * Callback function triggered when the media is paused.
-   *
-   * ```ts
-   * const onPause = () => {
-   *   console.log("Media paused")
-   * }
-   *
-   * <MediaPlayer onPause={onPause} />
-   * ```
-   */
-  onPause?: () => void;
-
-  /**
-   * Callback function triggered when the media playback ends.
-   *
-   * ```ts
-   * const onEnded = () => {
-   *   console.log("Media finished playing")
-   * }
-   *
-   * <MediaPlayer onEnded={onEnded} />
-   * ```
-   */
-  onEnded?: () => void;
-
-  /**
-   * Callback function triggered when the current playback time updates.
-   *
-   * ```ts
-   * const onTimeUpdate = (time: number) => {
-   *   console.log({ currentTime: time })
-   * }
-   *
-   * <MediaPlayer onTimeUpdate={onTimeUpdate} />
-   * ```
-   */
-  onTimeUpdate?: (time: number) => void;
-
-  /**
-   * Callback function triggered when the volume changes.
-   *
-   * ```ts
-   * const onVolumeChange = (volume: number) => {
-   *   console.log({ volume })
-   * }
-   *
-   * <MediaPlayer onVolumeChange={onVolumeChange} />
-   * ```
-   */
-  onVolumeChange?: (volume: number) => void;
-
-  /**
-   * Callback function triggered when the muted state changes.
-   *
-   * ```ts
-   * const onMuted = (muted: boolean) => {
-   *   console.log({ muted })
-   * }
-   *
-   * <MediaPlayer onMuted={onMuted} />
-   * ```
-   */
-  onMuted?: (muted: boolean) => void;
-
-  /**
-   * Callback function triggered when a media error occurs.
-   *
-   * ```ts
-   * const onMediaError = (error: MediaError | null) => {
-   *   console.log({ error })
-   * }
-   *
-   * <MediaPlayer onMediaError={onMediaError} />
-   * ```
-   */
-  onMediaError?: (error: MediaError | null) => void;
-
-  /**
-   * Event handler called when entering or exiting picture-in-picture fails.
-   * Receives the error and the state it failed on:
-   * - `enter`: The error occurred when entering PIP.
-   * - `exit`: The error occurred when exiting PIP.
-   */
-  onPipError?: (error: unknown, state: "enter" | "exit") => void;
-
-  /**
-   * Callback function triggered when the fullscreen state changes.
-   *
-   * ```ts
-   * const onFullscreenChange = (fullscreen: boolean) => {
-   *   console.log({ fullscreen })
-   * }
-   *
-   * <MediaPlayer onFullscreenChange={onFullscreenChange} />
-   * ```
-   */
-  onFullscreenChange?: (fullscreen: boolean) => void;
-
-  /**
-   * The text direction of the component.
-   *
-   * ```ts
-   * // For RTL languages
-   * <MediaPlayer dir="rtl" />
-   * ```
-   */
-  dir?: "ltr" | "rtl";
-
-  /**
-   * A label for the media player, used for accessibility.
-   *
-   * ```ts
-   * <MediaPlayer label="My custom video player" />
+   * <MediaPlayer label="Product tour" />
    * ```
    *
    * @default "Media player"
@@ -157,43 +28,47 @@ export interface MediaPlayerProps extends EmptyProps<"div">, CompositionProps {
   label?: string;
 
   /**
-   * The distance in pixels from the trigger to position the tooltip.
+   * The text direction of the player.
    *
    * ```ts
-   * <MediaPlayer tooltipSideOffset={15} />
+   * <MediaPlayer dir="rtl" />
    * ```
-   *
-   * @default 10
    */
-  tooltipSideOffset?: number;
+  dir?: "ltr" | "rtl";
 
   /**
-   * The delay in milliseconds before showing tooltips for control buttons and triggers.
-   * This does not affect the seek bar preview tooltip, which shows immediately on hover.
+   * The `localStorage` key that saves the volume, mute, speed, captions and position for the next visit.
    *
    * ```ts
-   * <MediaPlayer tooltipDelayDuration={300} />
+   * <MediaPlayer storageKey="course-player" />
    * ```
-   *
-   * @default 600
    */
-  tooltipDelayDuration?: number;
+  storageKey?: string;
 
   /**
-   * Whether controls and overlays auto-hide after 3 seconds of inactivity during playback.
-   * They show again on pause or interaction, and hide on mouse leave.
+   * The playback rates offered by the speed and settings menus, and stepped through with `<` and `>`.
+   *
+   * ```ts
+   * <MediaPlayer speeds={[0.5, 1, 1.5, 2]} />
+   * ```
+   *
+   * @default [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+   */
+  speeds?: number[];
+
+  /**
+   * Whether the controls hide after a few seconds of inactivity during playback.
    *
    * ```ts
    * <MediaPlayer autoHide />
    * ```
    *
    * @default false
-   *
    */
   autoHide?: boolean;
 
   /**
-   * Whether the media player controls are disabled.
+   * Whether the controls and keyboard shortcuts are disabled.
    *
    * ```ts
    * <MediaPlayer disabled={isLoading} />
@@ -204,105 +79,108 @@ export interface MediaPlayerProps extends EmptyProps<"div">, CompositionProps {
   disabled?: boolean;
 
   /**
-   * Whether to disable tooltips throughout the media player.
+   * Whether to show the tooltips on the controls.
    *
    * ```ts
-   * <MediaPlayer withoutTooltip />
+   * <MediaPlayer showTooltip={false} />
    * ```
    *
-   * @default false
+   * @default true
    */
-  withoutTooltip?: boolean;
+  showTooltip?: boolean;
+
+  /**
+   * The delay in milliseconds before a control's tooltip opens.
+   *
+   * ```ts
+   * <MediaPlayer tooltipDelayDuration={300} />
+   * ```
+   *
+   * @default 600
+   */
+  tooltipDelayDuration?: number;
+
+  /**
+   * The distance in pixels between a control and its tooltip.
+   *
+   * ```ts
+   * <MediaPlayer tooltipSideOffset={15} />
+   * ```
+   *
+   * @default 10
+   */
+  tooltipSideOffset?: number;
 }
 
 export interface MediaPlayerVideoProps
-  extends EmptyProps<"video">, CompositionProps {}
+  extends EmptyProps<"video">, CompositionProps {
+  /**
+   * The highest resolution an HLS adapter such as `HlsJsVideo` picks on its own, or `null` to leave it uncapped.
+   *
+   * ```ts
+   * <MediaPlayerVideo maxAutoResolution="1080p" asChild>
+   *   <HlsJsVideo src="https://example.com/stream.m3u8" />
+   * </MediaPlayerVideo>
+   * ```
+   *
+   * @default "720p"
+   */
+  maxAutoResolution?:
+    | "270p"
+    | "360p"
+    | "480p"
+    | "540p"
+    | "720p"
+    | "1080p"
+    | "1440p"
+    | "2160p"
+    | null;
+}
 
 export interface MediaPlayerAudioProps
   extends EmptyProps<"audio">, CompositionProps {}
 
-export interface MediaPlayerControlsProps
-  extends EmptyProps<"div">, CompositionProps {}
+export interface MediaPlayerControlsProps extends EmptyProps<"div"> {}
 
-export interface MediaPlayerControlsOverlayProps
-  extends EmptyProps<"div">, CompositionProps {}
+export interface MediaPlayerControlsOverlayProps extends EmptyProps<"div"> {}
 
 export interface MediaPlayerLoadingProps
   extends EmptyProps<"div">, CompositionProps {
   /**
-   * The delay in milliseconds before showing the loading indicator.
+   * The delay in milliseconds before the loading indicator shows.
    *
    * ```ts
-   * <MediaPlayer.Loading delay={250} />
+   * <MediaPlayerLoading delayMs={250} />
    * ```
    *
    * @default 500
    */
-  delay?: number;
+  delayMs?: number;
 }
 
-export interface MediaPlayerErrorProps
-  extends EmptyProps<"div">, CompositionProps {
+export interface MediaPlayerErrorProps extends EmptyProps<"div"> {
   /**
-   * The media error object. If not provided, will use the error from media state.
+   * The title of the error dialog.
    *
    * ```ts
-   * <MediaPlayer.Error error={customError} />
+   * <MediaPlayerError label="Playback failed" />
    * ```
+   *
+   * @default "Something went wrong."
    */
-  error?: MediaError | null;
+  label?: React.ReactNode;
 
   /**
-   * Label for the error. If not provided, will be determined from the error type.
+   * The description of the error dialog. Falls back to the media error's message.
    *
    * ```ts
-   * <MediaPlayer.Error label="Custom Error Title" />
+   * <MediaPlayerError description="Check your connection and try again." />
    * ```
    */
-  label?: string;
-
-  /**
-   * Description for the error. If not provided, will be determined from the error type.
-   *
-   * ```ts
-   * <MediaPlayer.Error description="Something went wrong with playback" />
-   * ```
-   */
-  description?: string;
-
-  /**
-   * Callback function triggered when the retry button is clicked.
-   * If not provided, the default behavior will reload the media.
-   *
-   * ```ts
-   * const onRetry = () => {
-   *   // Custom retry logic
-   *   console.log("Retrying media load")
-   * }
-   *
-   * <MediaPlayer.Error onRetry={onRetry} />
-   * ```
-   */
-  onRetry?: () => void;
-
-  /**
-   * Callback function triggered when the reload button is clicked.
-   * If not provided, the default behavior will reload the page.
-   *
-   * ```ts
-   * const onReload = () => {
-   *   // Custom reload logic
-   *   window.location.reload()
-   * }
-   *
-   * <MediaPlayer.Error onReload={onReload} />
-   * ```
-   */
-  onReload?: () => void;
+  description?: React.ReactNode;
 }
 
-export interface MediaPlayerVolumeIndicatorProps
-  extends EmptyProps<"div">, CompositionProps {}
+export interface MediaPlayerVolumeIndicatorProps extends EmptyProps<"div"> {}
 
 export interface MediaPlayerPlayProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
@@ -313,7 +191,7 @@ export interface MediaPlayerSeekBackwardProps
    * The number of seconds to seek backward.
    *
    * ```ts
-   * <MediaPlayer.SeekBackward seconds={10} />
+   * <MediaPlayerSeekBackward seconds={10} />
    * ```
    *
    * @default 5
@@ -327,7 +205,7 @@ export interface MediaPlayerSeekForwardProps
    * The number of seconds to seek forward.
    *
    * ```ts
-   * <MediaPlayer.SeekForward seconds={15} />
+   * <MediaPlayerSeekForward seconds={15} />
    * ```
    *
    * @default 10
@@ -335,132 +213,61 @@ export interface MediaPlayerSeekForwardProps
   seconds?: number;
 }
 
-export interface MediaPlayerSeekProps
-  extends
-    EmptyCompProps<React.ComponentProps<typeof Slider.Root>, "div">,
-    CompositionProps {
+export interface MediaPlayerSeekProps extends EmptyProps<"div"> {
   /**
-   * Whether to display the current time and remaining time alongside the seek bar.
+   * Whether to show the current time and duration next to the slider.
    *
    * ```ts
-   * <MediaPlayer.Seek withTime />
+   * <MediaPlayerSeek showTime />
    * ```
    *
    * @default false
    */
-  withTime?: boolean;
+  showTime?: boolean;
 
   /**
-   * Whether to show chapter markers on the seek bar.
+   * Whether to show the chapter separators and chapter title.
    *
    * ```ts
-   * <MediaPlayer.Seek withoutChapter />
+   * <MediaPlayerSeek showChapter={false} />
    * ```
    *
    * @default true
    */
-  withoutChapter?: boolean;
+  showChapter?: boolean;
 
   /**
-   * Whether to disable the seek tooltip entirely.
-   * This overrides the global `withoutTooltip` prop for this component.
+   * Whether to show the preview with the thumbnail, chapter title and time.
    *
    * ```ts
-   * <MediaPlayer.Seek withoutTooltip />
+   * <MediaPlayerSeek showTooltip={false} />
    * ```
    *
-   * @default false
+   * @default true
    */
-  withoutTooltip?: boolean;
+  showTooltip?: boolean;
 
   /**
-   * Custom thumbnail source for the seek preview, or a function that returns one for a time.
+   * The step in seconds for arrow keys on the slider.
    *
-   * ```ts
-   * // Static thumbnail
-   * <MediaPlayer.Seek tooltipThumbnailSrc="/thumbnail.jpg" />
-   * ```
-   *
-   * ```ts
-   * // Dynamic thumbnails
-   * <MediaPlayer.Seek
-   *   tooltipThumbnailSrc={(time) => `/thumbnails/${Math.floor(time)}.jpg`}
-   * />
-   * ```
+   * @default 1
    */
-  tooltipThumbnailSrc?: string | ((time: number) => string);
+  step?: number;
 
   /**
-   * The variant of the tooltip time display.
-   * - `current`: Shows only the current time (e.g., "1:23")
-   * - `progress`: Shows the current time and duration (e.g., "1:23 / 5:00")
-   *
-   * ```ts
-   * <MediaPlayer.Seek tooltipTimeVariant="progress" />
-   * ```
-   *
-   * @default "current"
-   */
-  tooltipTimeVariant?: "current" | "progress";
-
-  /**
-   * The distance in pixels from the seek bar to position the tooltip.
-   *
-   * ```ts
-   * <MediaPlayer.Seek tooltipSideOffset={15} />
-   * ```
+   * The step in seconds for Page Up and Page Down on the slider.
    *
    * @default 10
    */
-  tooltipSideOffset?: number;
-
-  /**
-   * Element(s) to use as collision boundaries for tooltip positioning.
-   * Defaults to the media player root element.
-   *
-   * ```ts
-   * // Single collision boundary
-   * <MediaPlayer.Seek tooltipCollisionBoundary={element} />
-   * ```
-   *
-   * ```ts
-   * // Multiple collision boundaries
-   * <MediaPlayer.Seek tooltipCollisionBoundary={[element1, element2]} />
-   * ```
-   */
-  tooltipCollisionBoundary?: Element | Element[];
-
-  /**
-   * The padding in pixels from the collision boundary for tooltip positioning.
-   *
-   * ```ts
-   * // Uniform padding
-   * <MediaPlayer.Seek tooltipCollisionPadding={20} />
-   * ```
-   *
-   * ```ts
-   * // Per-side padding
-   * <MediaPlayer.Seek
-   *   tooltipCollisionPadding={{ top: 10, right: 15, bottom: 10, left: 15 }}
-   * />
-   * ```
-   *
-   * @default 10
-   */
-  tooltipCollisionPadding?:
-    | number
-    | Partial<Record<"top" | "right" | "bottom" | "left", number>>;
+  largeStep?: number;
 }
 
-export interface MediaPlayerVolumeProps
-  extends
-    EmptyCompProps<React.ComponentProps<typeof Slider.Root>, "div">,
-    CompositionProps {
+export interface MediaPlayerVolumeProps extends EmptyProps<"div"> {
   /**
-   * Whether the volume slider should expand on hover.
+   * Whether the slider stays collapsed until the volume control is hovered or focused.
    *
    * ```ts
-   * <MediaPlayer.Volume expandable />
+   * <MediaPlayerVolume expandable />
    * ```
    *
    * @default false
@@ -468,16 +275,15 @@ export interface MediaPlayerVolumeProps
   expandable?: boolean;
 }
 
-export interface MediaPlayerTimeProps
-  extends EmptyProps<"div">, CompositionProps {
+export interface MediaPlayerTimeProps extends EmptyProps<"span"> {
   /**
-   * The format variant for displaying time.
-   * - `progress`: Shows "currentTime / duration" (e.g., "1:23 / 5:00").
-   * - `remaining`: Shows the remaining time (e.g., "3:37").
-   * - `duration`: Shows the total duration (e.g., "5:00").
+   * What the time shows.
+   * - `progress`: The current time and the duration.
+   * - `remaining`: The time left.
+   * - `duration`: The duration.
    *
    * ```ts
-   * <MediaPlayer.Time variant="remaining" />
+   * <MediaPlayerTime variant="remaining" />
    * ```
    *
    * @default "progress"
@@ -485,79 +291,17 @@ export interface MediaPlayerTimeProps
   variant?: "progress" | "remaining" | "duration";
 }
 
-export interface MediaPlayerPlaybackSpeedProps
-  extends
-    EmptyCompProps<MediaPlayerDropdownMenuProps, "button">,
-    CompositionProps {
-  /**
-   * Whether the dropdown menu is open by default.
-   * @default false
-   */
-  defaultOpen?: boolean;
+export interface MediaPlayerPlaybackSpeedProps extends MediaPlayerMenuProps {}
 
-  /**
-   * Whether the dropdown menu is open.
-   * @default false
-   */
-  open?: boolean;
-
-  /** Callback function triggered when the dropdown menu is opened or closed. */
-  onOpenChange?: (open: boolean) => void;
-
-  /**
-   * Whether the dropdown menu is modal.
-   * @default false
-   */
-  modal?: boolean;
-
-  /**
-   * The distance in pixels from the trigger to position the dropdown.
-   * @default 10
-   */
-  sideOffset?: number;
-
-  /**
-   * An array of playback speed options.
-   * @default [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
-   */
-  speeds?: number[];
-}
+export interface MediaPlayerSettingsProps extends MediaPlayerMenuProps {}
 
 export interface MediaPlayerLoopProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
-export interface MediaPlayerPiPProps
-  extends
-    EmptyCompProps<ButtonProps, "button">,
-    CompositionProps,
-    Pick<MediaPlayerProps, "onPipError"> {
-  /**
-   * The content to render inside the picture-in-picture button, or a function that receives the current PiP state.
-   *
-   * ```tsx
-   * // Static content
-   * <MediaPlayer.PiP>
-   *   <CustomPiPIcon />
-   * </MediaPlayer.PiP>
-   * ```
-   *
-   * ```tsx
-   * // Dynamic content based on PiP state
-   * <MediaPlayer.PiP>
-   *   {(isPictureInPicture) => (
-   *     isPictureInPicture ? <ExitPiPIcon /> : <EnterPiPIcon />
-   *   )}
-   * </MediaPlayer.PiP>
-   * ```
-   *
-   * @default PictureInPictureIcon when not in PiP, PictureInPicture2Icon when in PiP
-   */
-  children?:
-    | React.ReactNode
-    | ((isPictureInPicture: boolean) => React.ReactNode);
-}
-
 export interface MediaPlayerFullscreenProps
+  extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
+
+export interface MediaPlayerPiPProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
 export interface MediaPlayerCaptionsProps
@@ -566,69 +310,67 @@ export interface MediaPlayerCaptionsProps
 export interface MediaPlayerDownloadProps
   extends EmptyCompProps<ButtonProps, "button">, CompositionProps {}
 
-export interface MediaPlayerSettingsProps
-  extends
-    EmptyCompProps<MediaPlayerPlaybackSpeedProps, "button">,
-    CompositionProps {
+export interface MediaPlayerShortcutsProps extends EmptyProps<"div"> {
   /**
-   * A settings menu for playback speed, video quality, and captions, organized in
-   * submenus. It only shows the options the current media supports:
-   * - Playback speed, from the `speeds` prop
-   * - Video quality, when multiple HLS or DASH renditions are available
-   * - Captions and subtitles, when the media has text tracks
+   * Whether the shortcuts dialog is open.
    *
-   * ```tsx
-   * // Basic usage with default speeds
-   * <MediaPlayer.Settings />
-   * ```
-   *
-   * ```tsx
-   * // Custom playback speeds
-   * <MediaPlayer.Settings speeds={[0.25, 0.5, 1, 1.5, 2]} />
+   * ```ts
+   * <MediaPlayerShortcuts open={open} onOpenChange={setOpen} />
    * ```
    */
+  open?: boolean;
+
+  /**
+   * Whether the shortcuts dialog is open on the first render.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts defaultOpen />
+   * ```
+   *
+   * @default false
+   */
+  defaultOpen?: boolean;
+
+  /**
+   * Called when the dialog opens or closes, from `?`, Escape or the close button.
+   *
+   * ```ts
+   * <MediaPlayerShortcuts onOpenChange={(open) => console.log({ open })} />
+   * ```
+   */
+  onOpenChange?: (open: boolean) => void;
 }
 
-export interface MediaPlayerPortalProps {
+export interface MediaPlayerTooltipProps {
   /**
-   * The content to render in the portal, which follows the media player into fullscreen.
-   */
-  children: React.ReactNode;
-}
-
-export interface MediaPlayerTooltipProps
-  extends
-    Omit<React.ComponentProps<typeof Tooltip>, "children">,
-    Pick<React.ComponentProps<typeof TooltipContent>, "sideOffset"> {
-  children?: React.ReactNode;
-
-  /**
-   * The tooltip text to display.
+   * The tooltip's label. Falls back to the trigger's accessible label.
    *
-   * ```tsx
-   * <MediaPlayer.Tooltip tooltip="Play video">
-   *   <button>▶</button>
-   * </MediaPlayer.Tooltip>
+   * ```ts
+   * <MediaPlayerTooltip tooltip="Share">
+   *   <Button>Share</Button>
+   * </MediaPlayerTooltip>
    * ```
    */
-  tooltip?: string;
+  tooltip?: React.ReactNode;
 
   /**
-   * Keyboard shortcut(s) to display in the tooltip.
+   * The keyboard shortcut shown next to the label. Falls back to the trigger's `aria-keyshortcuts`.
    *
-   * ```tsx
-   * // Single shortcut
-   * <MediaPlayer.Tooltip tooltip="Play" shortcut="Space">
-   *   <button>▶</button>
-   * </MediaPlayer.Tooltip>
-   * ```
-   *
-   * ```tsx
-   * // Multiple shortcuts
-   * <MediaPlayer.Tooltip tooltip="Seek" shortcut={["←", "→"]}>
-   *   <button>Seek</button>
-   * </MediaPlayer.Tooltip>
+   * ```ts
+   * <MediaPlayerTooltip tooltip="Share" shortcut="S">
+   *   <Button>Share</Button>
+   * </MediaPlayerTooltip>
    * ```
    */
   shortcut?: string | string[];
+
+  /**
+   * The side of the trigger the tooltip opens on.
+   *
+   * @default "top"
+   */
+  side?: "top" | "right" | "bottom" | "left";
+
+  /** The trigger element. */
+  children: React.ReactElement;
 }

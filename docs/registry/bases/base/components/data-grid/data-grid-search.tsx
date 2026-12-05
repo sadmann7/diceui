@@ -95,6 +95,7 @@ function DataGridSearchContentImpl<TData extends RowData>({
     }
 
     document.addEventListener("keydown", onEscape);
+
     return () => document.removeEventListener("keydown", onEscape);
   }, [searchOpen, table]);
 
@@ -227,9 +228,7 @@ function DataGridSearchContentImpl<TData extends RowData>({
         className="flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground"
       >
         {matchCount > 0 ? (
-          <span>
-            {matchIndex + 1} of {matchCount}
-          </span>
+          <span>{`${matchIndex + 1} of ${matchCount}`}</span>
         ) : hasQuery ? (
           <span>No results</span>
         ) : (

@@ -27,6 +27,19 @@
       "dependsOn": ["^build"],
       "outputs": []
     },
+    "docs#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/*.md",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/lint/**",
+        "$TURBO_ROOT$/vitest.config.ts",
+        "$TURBO_ROOT$/.gitignore",
+        "$TURBO_ROOT$/packages/*/package.json"
+      ],
+      "outputs": []
+    },
     "typecheck": {
       "dependsOn": ["^build"],
       "outputs": []

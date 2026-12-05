@@ -1483,6 +1483,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-demo",
     type: "registry:example",
+    dependencies: ["@videojs/react"],
     registryDependencies: ["media-player"],
     files: [
       {
@@ -1492,8 +1493,45 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "media-player-audio-track-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-audio-track-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-custom-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["button", "media-player"],
+    files: [
+      {
+        path: "examples/media-player-custom-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-drm-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/shaka-video"],
+    registryDependencies: ["media-player"],
+    files: [
+      {
+        path: "examples/media-player-drm-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "media-player-audio-demo",
     type: "registry:example",
+    dependencies: ["@videojs/react"],
     registryDependencies: ["media-player"],
     files: [
       {
@@ -1505,6 +1543,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-error-demo",
     type: "registry:example",
+    dependencies: ["@videojs/react"],
     registryDependencies: ["media-player"],
     files: [
       {
@@ -1516,7 +1555,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-hls-demo",
     type: "registry:example",
-    dependencies: ["hls.js"],
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
     registryDependencies: ["media-player"],
     files: [
       {
@@ -1528,7 +1567,8 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-playlist-demo",
     type: "registry:example",
-    registryDependencies: ["media-player", "button", "scroll-area"],
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["button", "media-player", "scroll-area"],
     files: [
       {
         path: "examples/media-player-playlist-demo.tsx",
@@ -1539,7 +1579,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-settings-demo",
     type: "registry:example",
-    dependencies: ["hls.js"],
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
     registryDependencies: ["media-player"],
     files: [
       {
@@ -1549,631 +1589,37 @@ export const examples: Registry["items"] = [
     ],
   },
   {
-    name: "masonry-demo",
+    name: "media-player-storage-demo",
     type: "registry:example",
-    registryDependencies: ["masonry", "skeleton"],
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["media-player"],
     files: [
       {
-        path: "examples/masonry-demo.tsx",
+        path: "examples/media-player-storage-demo.tsx",
         type: "registry:example",
       },
     ],
   },
   {
-    name: "masonry-linear-demo",
+    name: "media-player-vimeo-demo",
     type: "registry:example",
-    registryDependencies: ["masonry", "skeleton"],
+    dependencies: ["@videojs/react", "@videojs/vimeo-video"],
+    registryDependencies: ["media-player"],
     files: [
       {
-        path: "examples/masonry-linear-demo.tsx",
+        path: "examples/media-player-vimeo-demo.tsx",
         type: "registry:example",
       },
     ],
   },
   {
-    name: "masonry-ssr-demo",
+    name: "media-player-youtube-demo",
     type: "registry:example",
-    registryDependencies: ["masonry", "skeleton"],
+    dependencies: ["@videojs/react", "@videojs/youtube-video"],
+    registryDependencies: ["media-player"],
     files: [
       {
-        path: "examples/masonry-ssr-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "pending-demo",
-    type: "registry:example",
-    registryDependencies: ["pending", "button"],
-    files: [
-      {
-        path: "examples/pending-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "pending-form-demo",
-    type: "registry:example",
-    registryDependencies: ["pending", "button", "input", "label"],
-    files: [
-      {
-        path: "examples/pending-form-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "pending-link-demo",
-    type: "registry:example",
-    registryDependencies: ["pending"],
-    files: [
-      {
-        path: "examples/pending-link-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "pending-switch-demo",
-    type: "registry:example",
-    registryDependencies: ["pending", "switch", "label"],
-    files: [
-      {
-        path: "examples/pending-switch-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "pending-wrapper-demo",
-    type: "registry:example",
-    registryDependencies: ["pending", "button"],
-    files: [
-      {
-        path: "examples/pending-wrapper-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "phone-input-demo",
-    type: "registry:example",
-    registryDependencies: ["phone-input"],
-    files: [
-      {
-        path: "examples/phone-input-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "phone-input-form-demo",
-    type: "registry:example",
-    dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
-    registryDependencies: ["phone-input", "button", "form"],
-    files: [
-      {
-        path: "examples/phone-input-form-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "phone-input-custom-countries-demo",
-    type: "registry:example",
-    registryDependencies: ["phone-input"],
-    files: [
-      {
-        path: "examples/phone-input-custom-countries-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "presentation-demo",
-    type: "registry:example",
-    dependencies: ["@diceui/pptx"],
-    registryDependencies: ["presentation", "input"],
-    files: [
-      {
-        path: "examples/presentation-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "presentation-editing-demo",
-    type: "registry:example",
-    dependencies: [
-      "@diceui/pptx",
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-      "sonner",
-    ],
-    registryDependencies: [
-      "presentation",
-      "presentation-zoom-select",
-      "button",
-      "dropdown-menu",
-      "input",
-      "separator",
-      "tooltip",
-    ],
-    files: [
-      {
-        path: "examples/presentation-editing-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "marquee-demo",
-    type: "registry:example",
-    registryDependencies: ["marquee"],
-    files: [
-      {
-        path: "examples/marquee-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "marquee-logo-demo",
-    type: "registry:example",
-    registryDependencies: ["marquee"],
-    files: [
-      {
-        path: "examples/marquee-logo-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "marquee-rtl-demo",
-    type: "registry:example",
-    registryDependencies: ["marquee"],
-    files: [
-      {
-        path: "examples/marquee-rtl-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "marquee-vertical-demo",
-    type: "registry:example",
-    registryDependencies: ["marquee"],
-    files: [
-      {
-        path: "examples/marquee-vertical-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "timeline-demo",
-    type: "registry:example",
-    registryDependencies: ["timeline"],
-    files: [
-      {
-        path: "examples/timeline-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "timeline-alternate-demo",
-    type: "registry:example",
-    registryDependencies: ["timeline"],
-    files: [
-      {
-        path: "examples/timeline-alternate-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "timeline-custom-dot-demo",
-    type: "registry:example",
-    registryDependencies: ["timeline"],
-    files: [
-      {
-        path: "examples/timeline-custom-dot-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "timeline-horizontal-demo",
-    type: "registry:example",
-    registryDependencies: ["timeline"],
-    files: [
-      {
-        path: "examples/timeline-horizontal-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "timeline-horizontal-alternate-demo",
-    type: "registry:example",
-    registryDependencies: ["timeline"],
-    files: [
-      {
-        path: "examples/timeline-horizontal-alternate-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "timeline-rtl-demo",
-    type: "registry:example",
-    registryDependencies: ["timeline"],
-    files: [
-      {
-        path: "examples/timeline-rtl-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-demo",
-    type: "registry:example",
-    registryDependencies: ["time-picker", "label"],
-    files: [
-      {
-        path: "examples/time-picker-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-controlled-demo",
-    type: "registry:example",
-    dependencies: ["react"],
-    registryDependencies: ["time-picker", "label"],
-    files: [
-      {
-        path: "examples/time-picker-controlled-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-form-demo",
-    type: "registry:example",
-    dependencies: ["zod", "react-hook-form", "@hookform/resolvers"],
-    registryDependencies: ["time-picker", "button", "form"],
-    files: [
-      {
-        path: "examples/time-picker-form-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-input-group-click-action-demo",
-    type: "registry:example",
-    registryDependencies: ["time-picker", "label"],
-    files: [
-      {
-        path: "examples/time-picker-input-group-click-action-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-open-on-focus-demo",
-    type: "registry:example",
-    registryDependencies: ["time-picker", "label"],
-    files: [
-      {
-        path: "examples/time-picker-open-on-focus-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-placeholder-demo",
-    type: "registry:example",
-    registryDependencies: ["time-picker", "label"],
-    files: [
-      {
-        path: "examples/time-picker-placeholder-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-seconds-demo",
-    type: "registry:example",
-    registryDependencies: ["time-picker", "label"],
-    files: [
-      {
-        path: "examples/time-picker-seconds-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "time-picker-step-demo",
-    type: "registry:example",
-    registryDependencies: ["time-picker", "label"],
-    files: [
-      {
-        path: "examples/time-picker-step-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "selection-toolbar-demo",
-    type: "registry:example",
-    registryDependencies: ["selection-toolbar"],
-    files: [
-      {
-        path: "examples/selection-toolbar-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "selection-toolbar-info-demo",
-    type: "registry:example",
-    registryDependencies: ["selection-toolbar"],
-    files: [
-      {
-        path: "examples/selection-toolbar-info-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "speed-dial-demo",
-    type: "registry:example",
-    registryDependencies: ["speed-dial"],
-    files: [
-      {
-        path: "examples/speed-dial-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "speed-dial-controlled-demo",
-    type: "registry:example",
-    registryDependencies: ["speed-dial"],
-    files: [
-      {
-        path: "examples/speed-dial-controlled-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "speed-dial-hover-demo",
-    type: "registry:example",
-    registryDependencies: ["speed-dial"],
-    files: [
-      {
-        path: "examples/speed-dial-hover-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "speed-dial-labels-demo",
-    type: "registry:example",
-    registryDependencies: ["speed-dial"],
-    files: [
-      {
-        path: "examples/speed-dial-labels-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "speed-dial-side-demo",
-    type: "registry:example",
-    registryDependencies: ["speed-dial"],
-    files: [
-      {
-        path: "examples/speed-dial-side-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "tour-demo",
-    type: "registry:example",
-    registryDependencies: ["tour"],
-    files: [
-      {
-        path: "examples/tour-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "tour-controlled-demo",
-    type: "registry:example",
-    registryDependencies: ["tour"],
-    files: [
-      {
-        path: "examples/tour-controlled-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "checkbox-group-demo",
-    type: "registry:example",
-    registryDependencies: ["checkbox-group"],
-    files: [
-      {
-        path: "examples/checkbox-group-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "checkbox-group-animated-demo",
-    type: "registry:example",
-    dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
-    files: [
-      {
-        path: "examples/checkbox-group-animated-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "checkbox-group-horizontal-demo",
-    type: "registry:example",
-    dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
-    files: [
-      {
-        path: "examples/checkbox-group-horizontal-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "checkbox-group-multi-selection-demo",
-    type: "registry:example",
-    dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
-    files: [
-      {
-        path: "examples/checkbox-group-multi-selection-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "checkbox-group-validation-demo",
-    type: "registry:example",
-    dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
-    files: [
-      {
-        path: "examples/checkbox-group-validation-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "combobox-demo",
-    type: "registry:example",
-    registryDependencies: ["combobox"],
-    files: [
-      {
-        path: "examples/combobox-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "combobox-custom-filter-demo",
-    type: "registry:example",
-    registryDependencies: ["combobox"],
-    files: [
-      {
-        path: "examples/combobox-custom-filter-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "combobox-debounced-demo",
-    type: "registry:example",
-    registryDependencies: ["combobox"],
-    files: [
-      {
-        path: "examples/combobox-debounced-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "combobox-groups-demo",
-    type: "registry:example",
-    registryDependencies: ["combobox"],
-    files: [
-      {
-        path: "examples/combobox-groups-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "combobox-multiple-demo",
-    type: "registry:example",
-    registryDependencies: ["combobox"],
-    files: [
-      {
-        path: "examples/combobox-multiple-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "combobox-tags-demo",
-    type: "registry:example",
-    registryDependencies: ["combobox", "tags-input"],
-    files: [
-      {
-        path: "examples/combobox-tags-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "combobox-virtualized-demo",
-    type: "registry:example",
-    dependencies: ["@tanstack/react-virtual"],
-    registryDependencies: ["combobox"],
-    files: [
-      {
-        path: "examples/combobox-virtualized-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "listbox-grid-demo",
-    type: "registry:example",
-    registryDependencies: ["listbox"],
-    files: [
-      {
-        path: "examples/listbox-grid-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "listbox-group-demo",
-    type: "registry:example",
-    registryDependencies: ["listbox"],
-    files: [
-      {
-        path: "examples/listbox-group-demo.tsx",
-        type: "registry:example",
-      },
-    ],
-  },
-  {
-    name: "listbox-horizontal-demo",
-    type: "registry:example",
-    registryDependencies: ["listbox"],
-    files: [
-      {
-        path: "examples/listbox-horizontal-demo.tsx",
+        path: "examples/media-player-youtube-demo.tsx",
         type: "registry:example",
       },
     ],

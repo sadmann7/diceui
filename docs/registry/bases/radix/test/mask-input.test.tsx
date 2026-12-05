@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { MaskInput as BaseMaskInput } from "@/registry/bases/base/ui/mask-input";
 import {
   applyCurrencyMask,
   applyMask,
@@ -1331,20 +1333,19 @@ describe("MaskInput", () => {
       const input = screen.getByTestId("mask-input") as HTMLInputElement;
 
       await user.type(input, "123456");
-      expect(input.value).toContain("1");
-      expect(input.value).toContain("234");
-      expect(input.value).toContain("56");
+      expect(input).toHaveValue("123.456\u00A0€");
 
       const endPosition = input.selectionStart ?? 0;
 
-      const middlePosition = input.value.indexOf("234");
+      const middlePosition = input.value.indexOf("456");
       input.setSelectionRange(middlePosition, middlePosition);
 
       await user.keyboard("{Backspace}");
 
+      expect(input).toHaveValue("12.456\u00A0€");
       const newPosition = input.selectionStart ?? 0;
+      expect(newPosition).toBe(2);
       expect(newPosition).toBeLessThan(endPosition - 2);
-      expect(newPosition).toBeGreaterThan(0);
     });
 
     test("maintains cursor position when editing USD currency in the middle", async () => {
@@ -1370,4 +1371,1322 @@ describe("MaskInput", () => {
       expect(input.selectionStart).toBe(2);
     });
   });
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])("Slash auto-padding (%s)", (_baseName, MaskInputComponent) => {
+    test("pads single-digit month and day when typing slash in date mask", async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="date"
+          onValueChange={onValueChange}
+          data-testid="date-input"
+        />,
+      );
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/", "01");
+
+      await user.type(input, "5/");
+      expect(input).toHaveValue("01/05/");
+      expect(input.selectionStart).toBe(6);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/05/", "0105");
+
+      await user.type(input, "2025");
+      expect(input).toHaveValue("01/05/2025");
+      expect(input.selectionStart).toBe(10);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/05/2025", "01052025");
+    });
+
+    test("pads single-digit month when typing slash in creditCardExpiry mask", async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="creditCardExpiry"
+          onValueChange={onValueChange}
+          data-testid="expiry-input"
+        />,
+      );
+
+      const input = screen.getByTestId("expiry-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/", "01");
+
+      await user.type(input, "28");
+      expect(input).toHaveValue("01/28");
+      expect(input.selectionStart).toBe(5);
+      expect(onValueChange).toHaveBeenLastCalledWith("01/28", "0128");
+    });
+
+    test("pads single digits 2 through 9 when followed by slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "9/7/2026");
+      expect(input).toHaveValue("09/07/2026");
+    });
+
+    test("does not pad 0 or year digits on slash", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <>
+          <MaskInputComponent mask="date" data-testid="date-input" />
+          <MaskInputComponent
+            mask="creditCardExpiry"
+            data-testid="expiry-input"
+          />
+        </>,
+      );
+
+      const dateInput = screen.getByTestId("date-input") as HTMLInputElement;
+      const expiryInput = screen.getByTestId(
+        "expiry-input",
+      ) as HTMLInputElement;
+
+      await user.type(dateInput, "0/");
+      expect(dateInput).toHaveValue("0");
+
+      await user.type(dateInput, "1/0/");
+      expect(dateInput).toHaveValue("01/0");
+
+      await user.type(dateInput, "5/2/");
+      expect(dateInput).toHaveValue("01/05/2");
+
+      await user.type(expiryInput, "0/");
+      expect(expiryInput).toHaveValue("0");
+
+      await user.type(expiryInput, "1/2/");
+      expect(expiryInput).toHaveValue("01/2");
+    });
+
+    test("handles empty slash, duplicate slash, and ignored characters after trailing slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "/");
+      expect(input).toHaveValue("");
+
+      await user.type(input, "1//");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+
+      await user.type(input, "a");
+      expect(input).toHaveValue("01/");
+      expect(input.selectionStart).toBe(3);
+
+      await user.type(input, "2");
+      expect(input).toHaveValue("01/2");
+    });
+
+    test("keeps trailing slash in controlled masked and unmasked modes", async () => {
+      const user = userEvent.setup();
+
+      const ControlledPair = () => {
+        const [masked, setMasked] = React.useState("");
+        const [unmasked, setUnmasked] = React.useState("");
+
+        return (
+          <>
+            <MaskInputComponent
+              mask="date"
+              value={masked}
+              onValueChange={(nextMasked) => setMasked(nextMasked)}
+              data-testid="controlled-masked"
+            />
+            <MaskInputComponent
+              mask="date"
+              value={unmasked}
+              onValueChange={(_nextMasked, nextUnmasked) =>
+                setUnmasked(nextUnmasked)
+              }
+              data-testid="controlled-unmasked"
+            />
+          </>
+        );
+      };
+
+      render(<ControlledPair />);
+
+      const maskedInput = screen.getByTestId(
+        "controlled-masked",
+      ) as HTMLInputElement;
+      const unmaskedInput = screen.getByTestId(
+        "controlled-unmasked",
+      ) as HTMLInputElement;
+
+      await user.type(maskedInput, "1/");
+      expect(maskedInput).toHaveValue("01/");
+      expect(maskedInput.selectionStart).toBe(3);
+
+      await user.type(maskedInput, "5/2025");
+      expect(maskedInput).toHaveValue("01/05/2025");
+
+      await user.type(unmaskedInput, "1/");
+      expect(unmaskedInput).toHaveValue("01/");
+      expect(unmaskedInput.selectionStart).toBe(3);
+
+      await user.type(unmaskedInput, "5/");
+      expect(unmaskedInput).toHaveValue("01/05/");
+      expect(unmaskedInput.selectionStart).toBe(6);
+
+      await user.type(unmaskedInput, "2025");
+      expect(unmaskedInput).toHaveValue("01/05/2025");
+    });
+
+    test("handles backspace and delete around padded trailing slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+
+      await user.keyboard("{Backspace}");
+      expect(input).toHaveValue("01");
+      expect(input.selectionStart).toBe(2);
+
+      await user.tab();
+      expect(input).toHaveValue("01");
+
+      await user.click(input);
+      input.setSelectionRange(2, 2);
+      await user.keyboard("{Backspace}");
+      expect(input).toHaveValue("0");
+      expect(input.selectionStart).toBe(1);
+
+      await user.clear(input);
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+
+      input.setSelectionRange(2, 2);
+      await user.keyboard("{Delete}");
+      expect(input).toHaveValue("01");
+      expect(input.selectionStart).toBe(2);
+    });
+
+    test("clears trailing slash after external reset in controlled unmasked mode", async () => {
+      const user = userEvent.setup();
+
+      const ControlledWithReset = () => {
+        const [unmasked, setUnmasked] = React.useState("");
+
+        return (
+          <>
+            <MaskInputComponent
+              mask="date"
+              value={unmasked}
+              onValueChange={(_masked, nextUnmasked) =>
+                setUnmasked(nextUnmasked)
+              }
+              data-testid="date-input"
+            />
+            <button type="button" onClick={() => setUnmasked("")}>
+              Reset
+            </button>
+            <button type="button" onClick={() => setUnmasked("01")}>
+              Load
+            </button>
+          </>
+        );
+      };
+
+      render(<ControlledWithReset />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("01/");
+
+      await user.click(screen.getByRole("button", { name: "Reset" }));
+      expect(input).toHaveValue("");
+
+      await user.click(screen.getByRole("button", { name: "Load" }));
+      expect(input).toHaveValue("01");
+    });
+
+    test("does not pad when replacing selected month digits without typing slash", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "12252025");
+      expect(input).toHaveValue("12/25/2025");
+
+      input.setSelectionRange(0, 2);
+      await user.keyboard("10");
+      expect(input).toHaveValue("10/25/2025");
+    });
+
+    test("pads single-digit segments when pasting slash-delimited values", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <>
+          <MaskInputComponent mask="date" data-testid="date-input" />
+          <MaskInputComponent
+            mask="creditCardExpiry"
+            data-testid="expiry-input"
+          />
+        </>,
+      );
+
+      const dateInput = screen.getByTestId("date-input") as HTMLInputElement;
+      const expiryInput = screen.getByTestId(
+        "expiry-input",
+      ) as HTMLInputElement;
+
+      await user.click(dateInput);
+      await user.paste("1/5/2025");
+      expect(dateInput).toHaveValue("01/05/2025");
+      expect(dateInput.selectionStart).toBe(10);
+
+      await user.click(expiryInput);
+      await user.paste("1/28");
+      expect(expiryInput).toHaveValue("01/28");
+      expect(expiryInput.selectionStart).toBe(5);
+
+      await user.clear(expiryInput);
+      await user.paste("1/");
+      expect(expiryInput).toHaveValue("01/");
+      expect(expiryInput.selectionStart).toBe(3);
+    });
+
+    test("does not rewrite partial date when typing or pasting slash in the middle", async () => {
+      const user = userEvent.setup();
+
+      render(<MaskInputComponent mask="date" data-testid="date-input" />);
+
+      const input = screen.getByTestId("date-input") as HTMLInputElement;
+
+      await user.type(input, "122520");
+      expect(input).toHaveValue("12/25/20");
+
+      input.setSelectionRange(1, 1);
+      await user.keyboard("/");
+      expect(input).toHaveValue("12/25/20");
+
+      input.setSelectionRange(1, 1);
+      await user.paste("/");
+      expect(input).toHaveValue("12/25/20");
+    });
+
+    test("does not alter custom slash masks", async () => {
+      const user = userEvent.setup();
+      const customMask: MaskPattern = {
+        pattern: "##/##",
+      };
+
+      render(
+        <MaskInputComponent mask={customMask} data-testid="custom-input" />,
+      );
+
+      const input = screen.getByTestId("custom-input") as HTMLInputElement;
+
+      await user.type(input, "1/");
+      expect(input).toHaveValue("1");
+    });
+  });
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])("Overwrite in a filled mask (%s)", (_baseName, MaskInputComponent) => {
+    test("replaces existing characters in a phone mask", async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          onValueChange={onValueChange}
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(1, 1);
+
+      await user.keyboard("987");
+      expect(input).toHaveValue("(987) 456-7890");
+      expect(input.selectionStart).toBe(4);
+      expect(onValueChange).toHaveBeenLastCalledWith(
+        "(987) 456-7890",
+        "9874567890",
+      );
+    });
+
+    test("types across literals in a date mask", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <MaskInputComponent
+          mask="date"
+          defaultValue="12252023"
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(0, 0);
+
+      await user.keyboard("04151999");
+      expect(input).toHaveValue("04/15/1999");
+      expect(input.selectionStart).toBe(10);
+    });
+
+    test("ignores an invalid character", async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          onValueChange={onValueChange}
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(1, 1);
+
+      await user.keyboard("a");
+      expect(input).toHaveValue("(123) 456-7890");
+      expect(input.selectionStart).toBe(1);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("replaces characters in a controlled input", async () => {
+      const user = userEvent.setup();
+
+      function ControlledInput() {
+        const [value, setValue] = React.useState("(123) 456-7890");
+        return (
+          <MaskInputComponent
+            mask="phone"
+            value={value}
+            onValueChange={setValue}
+            data-testid="mask-input"
+          />
+        );
+      }
+
+      render(<ControlledInput />);
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(10, 10);
+
+      await user.keyboard("0000");
+      expect(input).toHaveValue("(123) 456-0000");
+      expect(input.selectionStart).toBe(14);
+    });
+
+    test("replaces characters from a virtual keyboard", () => {
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      input.focus();
+      input.setSelectionRange(1, 1);
+
+      fireEvent.keyDown(input, { key: "Unidentified" });
+      fireEvent.keyPress(input, { key: "9", charCode: 57, which: 57 });
+      expect(input).toHaveValue("(923) 456-7890");
+      expect(input.selectionStart).toBe(2);
+    });
+
+    test("does not change a read-only input", async () => {
+      const user = userEvent.setup();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          defaultValue="1234567890"
+          readOnly
+          data-testid="mask-input"
+        />,
+      );
+
+      const input = screen.getByTestId("mask-input") as HTMLInputElement;
+      await user.click(input);
+      input.setSelectionRange(1, 1);
+
+      await user.keyboard("9");
+      expect(input).toHaveValue("(123) 456-7890");
+    });
+  });
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])(
+    "Currency backspace and separators (%s)",
+    (_baseName, MaskInputComponent) => {
+      test("clears German decimal and thousands separators when backspacing to empty", async () => {
+        const user = userEvent.setup();
+        const onValueChange = vi.fn();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            onValueChange={onValueChange}
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+        expect(input.selectionStart).toBe(8);
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234,5\u00A0€");
+        expect(input.selectionStart).toBe(7);
+        expect(onValueChange).toHaveBeenLastCalledWith(
+          "1.234,5\u00A0€",
+          "1234.5",
+        );
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234,\u00A0€");
+        expect(input.selectionStart).toBe(6);
+        expect(onValueChange).toHaveBeenLastCalledWith(
+          "1.234,\u00A0€",
+          "1234.",
+        );
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234\u00A0€");
+        expect(input.selectionStart).toBe(5);
+        expect(onValueChange).toHaveBeenLastCalledWith("1.234\u00A0€", "1234");
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123\u00A0€");
+        expect(input.selectionStart).toBe(3);
+        expect(onValueChange).toHaveBeenLastCalledWith("123\u00A0€", "123");
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("12\u00A0€");
+        expect(input.selectionStart).toBe(2);
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1\u00A0€");
+        expect(input.selectionStart).toBe(1);
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("");
+        expect(input.selectionStart).toBe(0);
+        expect(onValueChange).toHaveBeenLastCalledWith("", "");
+      });
+
+      test("clears German decimal separator directly with backspace and delete", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+
+        input.setSelectionRange(6, 6);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123.456\u00A0€");
+        expect(input.selectionStart).toBe(5);
+
+        await user.clear(input);
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+
+        input.setSelectionRange(5, 5);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("123.456\u00A0€");
+        expect(input.selectionStart).toBe(5);
+      });
+
+      test("clears German thousands separator directly with backspace and delete", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,56");
+        expect(input).toHaveValue("1.234,56\u00A0€");
+
+        input.setSelectionRange(2, 2);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("234,56\u00A0€");
+        expect(input.selectionStart).toBe(0);
+
+        await user.clear(input);
+        await user.type(input, "1234");
+        expect(input).toHaveValue("1.234\u00A0€");
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("134\u00A0€");
+        expect(input.selectionStart).toBe(1);
+      });
+
+      test("backspaces from after the trailing German currency symbol", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234,5");
+        expect(input).toHaveValue("1.234,5\u00A0€");
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234,\u00A0€");
+        expect(input.selectionStart).toBe(6);
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("1.234\u00A0€");
+        expect(input.selectionStart).toBe(5);
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123\u00A0€");
+        expect(input.selectionStart).toBe(3);
+      });
+
+      test("does not convert German thousands separator to decimal when selection includes currency symbol", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="EUR"
+            locale="de-DE"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234");
+        expect(input).toHaveValue("1.234\u00A0€");
+
+        input.setSelectionRange(4, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("123\u00A0€");
+      });
+
+      test("supports controlled masked and unmasked German currency values", async () => {
+        const user = userEvent.setup();
+
+        function ControlledCurrencyPair() {
+          const [masked, setMasked] = React.useState("");
+          const [unmasked, setUnmasked] = React.useState("1.23");
+
+          return (
+            <>
+              <MaskInputComponent
+                mask="currency"
+                currency="EUR"
+                locale="de-DE"
+                value={masked}
+                onValueChange={(nextMasked) => setMasked(nextMasked)}
+                data-testid="controlled-masked"
+              />
+              <MaskInputComponent
+                mask="currency"
+                currency="EUR"
+                locale="de-DE"
+                value={unmasked}
+                onValueChange={(_nextMasked, nextUnmasked) =>
+                  setUnmasked(nextUnmasked)
+                }
+                data-testid="controlled-unmasked"
+              />
+            </>
+          );
+        }
+
+        render(<ControlledCurrencyPair />);
+
+        const maskedInput = screen.getByTestId(
+          "controlled-masked",
+        ) as HTMLInputElement;
+        const unmaskedInput = screen.getByTestId(
+          "controlled-unmasked",
+        ) as HTMLInputElement;
+
+        expect(unmaskedInput).toHaveValue("1,23\u00A0€");
+
+        await user.type(maskedInput, "12345");
+        expect(maskedInput).toHaveValue("12.345\u00A0€");
+
+        await user.keyboard("{Backspace}{Backspace}");
+        expect(maskedInput).toHaveValue("123\u00A0€");
+
+        await user.click(unmaskedInput);
+        unmaskedInput.setSelectionRange(4, 4);
+        await user.keyboard("{Backspace}{Backspace}{Backspace}");
+        expect(unmaskedInput).toHaveValue("1\u00A0€");
+
+        await user.type(unmaskedInput, "234,5");
+        expect(unmaskedInput).toHaveValue("1.234,5\u00A0€");
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}");
+        expect(unmaskedInput).toHaveValue("123\u00A0€");
+      });
+
+      test("allows typing the alternate decimal separator without breaking backspace", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <>
+            <MaskInputComponent
+              mask="currency"
+              currency="EUR"
+              locale="de-DE"
+              data-testid="de-input"
+            />
+            <MaskInputComponent
+              mask="currency"
+              currency="USD"
+              locale="en-US"
+              data-testid="us-input"
+            />
+          </>,
+        );
+
+        const deInput = screen.getByTestId("de-input") as HTMLInputElement;
+        const usInput = screen.getByTestId("us-input") as HTMLInputElement;
+
+        await user.type(deInput, "12.56");
+        expect(deInput).toHaveValue("12,56\u00A0€");
+        expect(deInput.selectionStart).toBe(5);
+
+        await user.clear(deInput);
+        await user.type(deInput, "1234.56");
+        expect(deInput).toHaveValue("1.234,56\u00A0€");
+        expect(deInput.selectionStart).toBe(8);
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+        expect(deInput).toHaveValue("123\u00A0€");
+
+        await user.clear(deInput);
+        await user.type(deInput, "1234");
+        deInput.setSelectionRange(2, 5);
+        await user.keyboard("{Backspace}");
+        expect(deInput).toHaveValue("1\u00A0€");
+
+        await user.type(usInput, "12,56");
+        expect(usInput).toHaveValue("$12.56");
+        expect(usInput.selectionStart).toBe(6);
+
+        await user.clear(usInput);
+        await user.type(usInput, "1234,56");
+        expect(usInput).toHaveValue("$1,234.56");
+        expect(usInput.selectionStart).toBe(9);
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+        expect(usInput).toHaveValue("$123");
+      });
+
+      test("handles pasting formatted and canonical decimals across locales", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <>
+            <MaskInputComponent
+              mask="currency"
+              currency="EUR"
+              locale="de-DE"
+              data-testid="de-eur-input"
+            />
+            <MaskInputComponent
+              mask="currency"
+              currency="USD"
+              locale="de-DE"
+              data-testid="de-usd-input"
+            />
+            <MaskInputComponent
+              mask="currency"
+              currency="USD"
+              locale="en-US"
+              data-testid="us-usd-input"
+            />
+          </>,
+        );
+
+        const deEurInput = screen.getByTestId(
+          "de-eur-input",
+        ) as HTMLInputElement;
+        const deUsdInput = screen.getByTestId(
+          "de-usd-input",
+        ) as HTMLInputElement;
+        const usUsdInput = screen.getByTestId(
+          "us-usd-input",
+        ) as HTMLInputElement;
+
+        await user.click(deEurInput);
+        await user.paste("1.23");
+        expect(deEurInput).toHaveValue("1,23\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.paste("12.50 €");
+        expect(deEurInput).toHaveValue("12,50\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.paste("€12.50");
+        expect(deEurInput).toHaveValue("12,50\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.paste("1,234.56");
+        expect(deEurInput).toHaveValue("1.234,56\u00A0€");
+
+        await user.clear(deEurInput);
+        await user.type(deEurInput, "5");
+        expect(deEurInput).toHaveValue("5\u00A0€");
+
+        await user.paste(".25");
+        expect(deEurInput).toHaveValue("5,25\u00A0€");
+
+        await user.click(deUsdInput);
+        await user.paste("$12.50");
+        expect(deUsdInput).toHaveValue("12,50\u00A0$");
+
+        await user.click(usUsdInput);
+        await user.paste("1.234,56");
+        expect(usUsdInput).toHaveValue("$1,234.56");
+
+        await user.clear(usUsdInput);
+        await user.paste("12,50 €");
+        expect(usUsdInput).toHaveValue("$12.50");
+
+        await user.clear(usUsdInput);
+        await user.paste("12.50 Rs.");
+        expect(usUsdInput).toHaveValue("$12.50");
+
+        await user.clear(deEurInput);
+        await user.paste("12.50 Rs.");
+        expect(deEurInput).toHaveValue("12,50\u00A0€");
+      });
+
+      test("preserves decimal paste when the locale currency symbol contains a period", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="XCG"
+            locale="en-US"
+            data-testid="xcg-input"
+          />,
+        );
+
+        const input = screen.getByTestId("xcg-input") as HTMLInputElement;
+
+        await user.type(input, "1");
+        expect(input.value).toContain("1");
+
+        await user.paste(".5");
+        const expected = new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "XCG",
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 2,
+        }).format(1.5);
+        expect(input).toHaveValue(expected);
+      });
+
+      test("clears US thousands and decimal separators consistently on backspace", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="currency"
+            currency="USD"
+            locale="en-US"
+            data-testid="currency-input"
+          />,
+        );
+
+        const input = screen.getByTestId("currency-input") as HTMLInputElement;
+
+        await user.type(input, "1234.56");
+        expect(input).toHaveValue("$1,234.56");
+
+        await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+        expect(input).toHaveValue("$123");
+        expect(input.selectionStart).toBe(4);
+
+        await user.clear(input);
+        await user.type(input, "1234.56");
+        input.setSelectionRange(3, 3);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("$234.56");
+        expect(input.selectionStart).toBe(1);
+
+        await user.clear(input);
+        await user.type(input, "1234.56");
+        input.setSelectionRange(7, 7);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("$123,456");
+        expect(input.selectionStart).toBe(6);
+      });
+    },
+  );
+
+  test.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])(
+    "calls the consumer onChange (%s)",
+    async (_baseName, MaskInputComponent) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn(
+        (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+      );
+      const onValueChange = vi.fn();
+
+      render(
+        <MaskInputComponent
+          mask="phone"
+          onChange={onChange}
+          onValueChange={onValueChange}
+          data-testid="mask-input"
+        />,
+      );
+
+      await user.type(screen.getByTestId("mask-input"), "1234");
+      expect(onChange).toHaveBeenCalledTimes(4);
+      expect(onChange).toHaveLastReturnedWith("(123) 4");
+      expect(onValueChange).toHaveBeenLastCalledWith("(123) 4", "1234");
+    },
+  );
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])(
+    "Consumer onChange on direct value edits (%s)",
+    (_baseName, MaskInputComponent) => {
+      test("calls onChange on overwrite, backspace, delete, and paste", async () => {
+        const user = userEvent.setup();
+        const events: {
+          type: string;
+          value: string;
+          currentTargetValue: string;
+          defaultPrevented: boolean;
+        }[] = [];
+        const onChange = vi.fn((event: React.ChangeEvent<HTMLInputElement>) => {
+          events.push({
+            type: event.type,
+            value: event.target.value,
+            currentTargetValue: event.currentTarget.value,
+            defaultPrevented: event.defaultPrevented,
+          });
+        });
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(input);
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("9");
+        expect(input).toHaveValue("(923) 456-7890");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(923) 456-7890",
+          currentTargetValue: "(923) 456-7890",
+          defaultPrevented: false,
+        });
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("(923) 456-789");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(923) 456-789",
+          currentTargetValue: "(923) 456-789",
+          defaultPrevented: false,
+        });
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("(234) 567-89");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(234) 567-89",
+          currentTargetValue: "(234) 567-89",
+          defaultPrevented: false,
+        });
+
+        input.setSelectionRange(0, input.value.length);
+        await user.paste("5550001234");
+        expect(input).toHaveValue("(555) 000-1234");
+        expect(events.at(-1)).toEqual({
+          type: "change",
+          value: "(555) 000-1234",
+          currentTargetValue: "(555) 000-1234",
+          defaultPrevented: false,
+        });
+      });
+
+      test("calls onChange on virtual keyboard overwrite", () => {
+        const onChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        fireEvent.focus(input);
+        input.setSelectionRange(1, 1);
+
+        fireEvent.keyDown(input, { key: "Unidentified" });
+        fireEvent.keyPress(input, { key: "9", charCode: 57, which: 57 });
+
+        expect(input).toHaveValue("(923) 456-7890");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("(923) 456-7890");
+      });
+
+      test("calls onChange when removing a trailing slash with backspace or delete", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+
+        render(
+          <MaskInputComponent
+            mask="date"
+            onChange={onChange}
+            data-testid="date-input"
+          />,
+        );
+
+        const input = screen.getByTestId("date-input") as HTMLInputElement;
+        await user.type(input, "1/");
+        expect(input).toHaveValue("01/");
+
+        onChange.mockClear();
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("01");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("01");
+
+        await user.type(input, "/");
+        expect(input).toHaveValue("01/");
+
+        onChange.mockClear();
+        input.setSelectionRange(2, 2);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("01");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("01");
+      });
+
+      test("calls onChange and persists state when pasting currency or percentage", async () => {
+        const user = userEvent.setup();
+        const onCurrencyChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+        const onCurrencyValueChange = vi.fn();
+        const onPercentChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+        const onPercentValueChange = vi.fn();
+
+        render(
+          <>
+            <MaskInputComponent
+              mask="currency"
+              onChange={onCurrencyChange}
+              onValueChange={onCurrencyValueChange}
+              data-testid="currency-input"
+            />
+            <MaskInputComponent
+              mask="percentage"
+              onChange={onPercentChange}
+              onValueChange={onPercentValueChange}
+              data-testid="percentage-input"
+            />
+          </>,
+        );
+
+        const currencyInput = screen.getByTestId(
+          "currency-input",
+        ) as HTMLInputElement;
+        await user.click(currencyInput);
+        await user.paste("1234.56");
+        expect(currencyInput).toHaveValue("$1,234.56");
+        expect(onCurrencyChange).toHaveBeenCalledTimes(1);
+        expect(onCurrencyChange).toHaveLastReturnedWith("$1,234.56");
+        expect(onCurrencyValueChange).toHaveBeenLastCalledWith(
+          "$1,234.56",
+          "1234.56",
+        );
+
+        await user.tab();
+        expect(currencyInput).toHaveValue("$1,234.56");
+
+        const percentInput = screen.getByTestId(
+          "percentage-input",
+        ) as HTMLInputElement;
+        await user.click(percentInput);
+        await user.paste("25.5");
+        expect(percentInput).toHaveValue("25.5%");
+        expect(onPercentChange).toHaveBeenCalledTimes(1);
+        expect(onPercentChange).toHaveLastReturnedWith("25.5%");
+        expect(onPercentValueChange).toHaveBeenLastCalledWith("25.5%", "25.5");
+
+        await user.tab();
+        expect(percentInput).toHaveValue("25.5%");
+      });
+
+      test("calls onChange when IME composition commits a masked value", () => {
+        const onChange = vi.fn(
+          (event: React.ChangeEvent<HTMLInputElement>) => event.target.value,
+        );
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+
+        fireEvent.compositionStart(input);
+        fireEvent.change(input, { target: { value: "1234" } });
+        onChange.mockClear();
+
+        fireEvent.compositionEnd(input);
+        expect(input).toHaveValue("(123) 4");
+        expect(onChange).toHaveBeenCalledTimes(1);
+        expect(onChange).toHaveLastReturnedWith("(123) 4");
+      });
+
+      test("does not mutate or call onChange on read-only direct edits", async () => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+
+        render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            readOnly
+            onChange={onChange}
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(input);
+        input.setSelectionRange(5, 5);
+
+        await user.keyboard("{Backspace}{Delete}");
+        await user.paste("9999999999");
+
+        expect(input).toHaveValue("(123) 456-7890");
+        expect(onChange).not.toHaveBeenCalled();
+      });
+
+      test("updates a controlled input wired only through onChange", async () => {
+        const user = userEvent.setup();
+
+        function ControlledViaOnChange() {
+          const [value, setValue] = React.useState("(123) 456-7890");
+          return (
+            <>
+              <MaskInputComponent
+                mask="phone"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                data-testid="mask-input"
+              />
+              <output data-testid="controlled-value">{value}</output>
+            </>
+          );
+        }
+
+        render(<ControlledViaOnChange />);
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        const controlledValue = screen.getByTestId("controlled-value");
+
+        await user.click(input);
+        input.setSelectionRange(1, 1);
+        await user.keyboard("9");
+        expect(input).toHaveValue("(923) 456-7890");
+        expect(controlledValue).toHaveTextContent("(923) 456-7890");
+
+        input.setSelectionRange(input.value.length, input.value.length);
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("(923) 456-789");
+        expect(controlledValue).toHaveTextContent("(923) 456-789");
+
+        input.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("(234) 567-89");
+        expect(controlledValue).toHaveTextContent("(234) 567-89");
+
+        input.setSelectionRange(0, input.value.length);
+        await user.paste("8005550199");
+        expect(input).toHaveValue("(800) 555-0199");
+        expect(controlledValue).toHaveTextContent("(800) 555-0199");
+      });
+
+      test("keeps react-hook-form register in sync across overwrite, backspace, delete, and paste", async () => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn();
+
+        function RegisteredForm() {
+          const { register, handleSubmit, control } = useForm({
+            defaultValues: { phone: "", amount: "" },
+          });
+          const watchedPhone = useWatch({ control, name: "phone" });
+          const watchedAmount = useWatch({ control, name: "amount" });
+
+          return (
+            <form onSubmit={handleSubmit((values) => onSubmit(values))}>
+              <MaskInputComponent
+                mask="phone"
+                data-testid="rhf-phone"
+                {...register("phone")}
+              />
+              <MaskInputComponent
+                mask="currency"
+                data-testid="rhf-amount"
+                {...register("amount")}
+              />
+              <output data-testid="watched-phone">{watchedPhone}</output>
+              <output data-testid="watched-amount">{watchedAmount}</output>
+              <button type="submit">Submit</button>
+            </form>
+          );
+        }
+
+        render(<RegisteredForm />);
+
+        const phoneInput = screen.getByTestId("rhf-phone") as HTMLInputElement;
+        const amountInput = screen.getByTestId(
+          "rhf-amount",
+        ) as HTMLInputElement;
+        const watchedPhone = screen.getByTestId("watched-phone");
+        const watchedAmount = screen.getByTestId("watched-amount");
+
+        await user.type(phoneInput, "1234567890");
+        expect(phoneInput).toHaveValue("(123) 456-7890");
+        expect(watchedPhone).toHaveTextContent("(123) 456-7890");
+
+        phoneInput.setSelectionRange(1, 1);
+        await user.keyboard("98");
+        expect(phoneInput).toHaveValue("(983) 456-7890");
+        expect(watchedPhone).toHaveTextContent("(983) 456-7890");
+
+        phoneInput.setSelectionRange(
+          phoneInput.value.length,
+          phoneInput.value.length,
+        );
+        await user.keyboard("{Backspace}");
+        expect(phoneInput).toHaveValue("(983) 456-789");
+        expect(watchedPhone).toHaveTextContent("(983) 456-789");
+
+        phoneInput.setSelectionRange(1, 1);
+        await user.keyboard("{Delete}");
+        expect(phoneInput).toHaveValue("(834) 567-89");
+        expect(watchedPhone).toHaveTextContent("(834) 567-89");
+
+        phoneInput.setSelectionRange(0, phoneInput.value.length);
+        await user.paste("5551234567");
+        expect(phoneInput).toHaveValue("(555) 123-4567");
+        expect(watchedPhone).toHaveTextContent("(555) 123-4567");
+
+        await user.click(amountInput);
+        await user.paste("1234.56");
+        expect(amountInput).toHaveValue("$1,234.56");
+        expect(watchedAmount).toHaveTextContent("$1,234.56");
+
+        await user.click(screen.getByRole("button", { name: "Submit" }));
+        expect(onSubmit).toHaveBeenCalledWith({
+          phone: "(555) 123-4567",
+          amount: "$1,234.56",
+        });
+      });
+    },
+  );
 });

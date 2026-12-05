@@ -11,23 +11,26 @@ import {
   MediaPlayerVolume,
 } from "@/registry/bases/radix/ui/media-player";
 
+const AUDIO_SRC =
+  "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3";
+
 export default function MediaPlayerAudioDemo() {
   return (
-    <MediaPlayer className="h-20">
-      <MediaPlayerAudio className="sr-only">
-        <source src="/assets/lofi.mp3" type="audio/mp3" />
-      </MediaPlayerAudio>
-      <MediaPlayerControls className="flex-col items-start gap-2.5">
-        <MediaPlayerSeek withTime />
-        <div className="flex w-full items-center justify-center gap-2">
-          <MediaPlayerSeekBackward />
-          <MediaPlayerPlay />
-          <MediaPlayerSeekForward />
-          <MediaPlayerVolume />
-          <MediaPlayerPlaybackSpeed />
-          <MediaPlayerLoop />
-        </div>
-      </MediaPlayerControls>
-    </MediaPlayer>
+    <div className="w-full">
+      <MediaPlayer label="Carefree by Kevin MacLeod" className="h-20">
+        <MediaPlayerAudio src={AUDIO_SRC} className="sr-only" />
+        <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
+          <MediaPlayerSeek showTime />
+          <div className="flex w-full items-center justify-center gap-2">
+            <MediaPlayerSeekBackward />
+            <MediaPlayerPlay />
+            <MediaPlayerSeekForward />
+            <MediaPlayerVolume className="@max-sm/media-player-controls:hidden" />
+            <MediaPlayerPlaybackSpeed className="@max-sm/media-player-controls:hidden" />
+            <MediaPlayerLoop />
+          </div>
+        </MediaPlayerControls>
+      </MediaPlayer>
+    </div>
   );
 }

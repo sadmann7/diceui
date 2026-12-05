@@ -32,13 +32,8 @@ npx shadcn@latest add @diceui/selection-toolbar
 <Step>Install the following dependencies:</Step>
 
 ```package-install
-@floating-ui/react-dom radix-ui
+@floating-ui/react-dom radix-ui @base-ui/utils
 ```
-
-<Step>Copy and paste the following hooks into your `hooks` directory.</Step>
-
-<ComponentSource name="use-value-as-ref" />
-<ComponentSource name="use-ref-with-init" />
 
 <Step>Copy and paste the following code into your project.</Step>
 
@@ -146,11 +141,43 @@ A visual separator between toolbar items.
 
 ### Keyboard Interactions
 
+The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/) for keyboard navigation.
+
 <KeyboardShortcutsTable
   data={[
     {
+      keys: ["Tab"],
+      description:
+        "Moves focus out of the toolbar. By default the toolbar renders at the end of the `<body>`, so Tab from the selected text reaches it only after every other focusable element.",
+    },
+    {
+      keys: ["Shift", "Tab"],
+      description: "Moves focus to the previous focusable element.",
+    },
+    {
+      keys: ["ArrowRight"],
+      description: "Moves focus to the next toolbar item (or previous in RTL).",
+    },
+    {
+      keys: ["ArrowLeft"],
+      description: "Moves focus to the previous toolbar item (or next in RTL).",
+    },
+    {
+      keys: ["Home"],
+      description: "Moves focus to the first toolbar item.",
+    },
+    {
+      keys: ["End"],
+      description: "Moves focus to the last toolbar item.",
+    },
+    {
+      keys: ["Enter", "Space"],
+      description: "Activates the focused toolbar item.",
+    },
+    {
       keys: ["Escape"],
-      description: "Closes the toolbar and clears the text selection.",
+      description:
+        "Closes the toolbar and clears the text selection. When focus is in the toolbar, it returns to where it was before entering the toolbar, or to the `container`.",
     },
   ]}
 />

@@ -86,6 +86,7 @@ jobs:
     needs: pack
     runs-on: ubuntu-latest
     name: Publish
+    environment: npm
     permissions:
       contents: write
       id-token: write
