@@ -72,9 +72,6 @@ Thumbs.db
 /docs/registry/icons/__generated__/
 /docs/styles/*-nova/
 
-# agent plans, kept out of harness-specific folders
-/plans/
-
 # playwright
 test-results/
 playwright-report/
