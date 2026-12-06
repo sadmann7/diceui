@@ -106,6 +106,7 @@ function Marquee(props: MarqueeProps) {
     pauseOnHover = false,
     pauseOnKeyboard = false,
     reverse = false,
+    onKeyDown: onKeyDownProp,
     className,
     style: styleProp,
     ref,
@@ -124,13 +125,15 @@ function Marquee(props: MarqueeProps) {
   const [paused, setPaused] = React.useState(false);
 
   const onKeyDown = React.useCallback(
-    (event: React.KeyboardEvent) => {
+    (event: React.KeyboardEvent<RootElement>) => {
+      onKeyDownProp?.(event);
+      if (event.defaultPrevented) return;
       if (pauseOnKeyboard && event.key === " ") {
         event.preventDefault();
         setPaused((prev) => !prev);
       }
     },
-    [pauseOnKeyboard],
+    [onKeyDownProp, pauseOnKeyboard],
   );
 
   const [sizes, setSizes] = React.useState<MarqueeSizes | null>(null);
@@ -232,7 +235,7 @@ function Marquee(props: MarqueeProps) {
             className,
           )}
           style={style}
-          onKeyDown={pauseOnKeyboard ? onKeyDown : undefined}
+          onKeyDown={onKeyDown}
         />
       </div>
     </MarqueeContext.Provider>

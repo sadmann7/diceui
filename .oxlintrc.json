@@ -90,7 +90,8 @@
     "unicorn/no-array-sort": "off",
     "unicorn/catch-error-name": ["warn", { "name": "error" }],
     "diceui/comment-style": "error",
-    "diceui/no-low-value-comments": "error"
+    "diceui/no-low-value-comments": "error",
+    "diceui/no-shadowed-event-handler": "error"
   },
   "overrides": [
     {
@@ -105,7 +106,8 @@
       ],
       "rules": {
         "diceui/comment-style": "off",
-        "diceui/no-low-value-comments": "off"
+        "diceui/no-low-value-comments": "off",
+        "diceui/no-shadowed-event-handler": "off"
       }
     },
     {
@@ -116,7 +118,8 @@
       "rules": {
         "unicorn/consistent-function-scoping": "off",
         "react/refs": "off",
-        "react/immutability": "off"
+        "react/immutability": "off",
+        "diceui/no-shadowed-event-handler": "off"
       }
     },
     {
