@@ -1,5 +1,12 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as React from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import * as Mention from "../src/index";
@@ -573,6 +580,208 @@ describe("Mention", () => {
           "kickflip",
         ]);
       });
+    });
+  });
+
+  describe("controlled input value", () => {
+    function renderControlled(initialInputValue = "", inForm = false) {
+      const onValueChange = vi.fn();
+      const setters: {
+        setInputValue: (value: string) => void;
+        setValue: (value: string[]) => void;
+      } = { setInputValue: () => {}, setValue: () => {} };
+
+      function Controlled() {
+        const [inputValue, setInputValue] = React.useState(initialInputValue);
+        const [value, setValue] = React.useState<string[]>([]);
+        setters.setInputValue = setInputValue;
+        setters.setValue = setValue;
+
+        return (
+          <Mention.Root
+            inputValue={inputValue}
+            onInputValueChange={setInputValue}
+            value={value}
+            onValueChange={(nextValue) => {
+              onValueChange(nextValue);
+              setValue(nextValue);
+            }}
+          >
+            <Mention.Input placeholder={placeholder} />
+            <Mention.Portal>
+              <Mention.Content>
+                <Mention.Item value="kickflip">Kickflip</Mention.Item>
+              </Mention.Content>
+            </Mention.Portal>
+          </Mention.Root>
+        );
+      }
+
+      const { container } = render(
+        inForm ? (
+          <form>
+            <Controlled />
+          </form>
+        ) : (
+          <Controlled />
+        ),
+      );
+      const input = screen.getByPlaceholderText(placeholder);
+
+      if (!(input instanceof HTMLInputElement)) {
+        throw new Error("Input element not found");
+      }
+
+      async function addMention() {
+        await userEvent.type(input, "@kick");
+        await waitFor(() => {
+          fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+        });
+        onValueChange.mockClear();
+      }
+
+      function getTags() {
+        return Array.from(container.querySelectorAll("[data-tag]")).map(
+          (node) => node.textContent,
+        );
+      }
+
+      return { input, setters, onValueChange, addMention, getTags };
+    }
+
+    test("shows the initial input value", () => {
+      const { input } = renderControlled("hello");
+
+      expect(input.value).toBe("hello");
+    });
+
+    test("shows an input value set by the parent", () => {
+      const { input, setters } = renderControlled();
+
+      act(() => setters.setInputValue("hello"));
+
+      expect(input.value).toBe("hello");
+    });
+
+    test("drops mentions when the parent clears the input and value", async () => {
+      const { input, setters, onValueChange, addMention, getTags } =
+        renderControlled();
+      await addMention();
+      expect(getTags()).toEqual(["@kickflip"]);
+
+      act(() => {
+        setters.setInputValue("");
+        setters.setValue([]);
+      });
+
+      expect(input.value).toBe("");
+      expect(getTags()).toEqual([]);
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("removes the value of a mention the parent clears from the text", async () => {
+      const { setters, onValueChange, addMention, getTags } =
+        renderControlled();
+      await addMention();
+
+      act(() => setters.setInputValue(""));
+
+      expect(getTags()).toEqual([]);
+      expect(onValueChange).toHaveBeenCalledWith([]);
+    });
+
+    test("keeps a default value on the input", () => {
+      render(
+        <Mention.Root>
+          <Mention.Input placeholder={placeholder} defaultValue="hello" />
+        </Mention.Root>,
+      );
+
+      expect(screen.getByPlaceholderText(placeholder)).toHaveValue("hello");
+    });
+
+    test("clears the input on form reset", async () => {
+      render(
+        <form data-testid="form">
+          <Mention.Root>
+            <Mention.Input placeholder={placeholder} />
+          </Mention.Root>
+        </form>,
+      );
+      const input = screen.getByPlaceholderText(placeholder);
+      await userEvent.type(input, "hello");
+
+      act(() => {
+        const form = screen.getByTestId("form");
+        if (form instanceof HTMLFormElement) form.reset();
+      });
+
+      expect(input).toHaveValue("");
+    });
+
+    test("drops mentions the parent clears after a form reset", async () => {
+      const { input, setters, onValueChange, addMention, getTags } =
+        renderControlled("hi ", true);
+      await addMention();
+      expect(input.value).toBe("hi @kickflip ");
+
+      act(() => {
+        input.form?.reset();
+      });
+      expect(input.value).toBe("hi ");
+
+      act(() => setters.setInputValue(""));
+
+      expect(getTags()).toEqual([]);
+      expect(onValueChange).toHaveBeenCalledWith([]);
+    });
+
+    test("keeps text cleared through the input ref", async () => {
+      const inputRef = React.createRef<HTMLInputElement>();
+
+      function Uncontrolled() {
+        const [value, setValue] = React.useState<string[]>([]);
+
+        return (
+          <Mention.Root value={value} onValueChange={setValue}>
+            <Mention.Input ref={inputRef} placeholder={placeholder} />
+            <Mention.Portal>
+              <Mention.Content>
+                <Mention.Item value="kickflip">Kickflip</Mention.Item>
+              </Mention.Content>
+            </Mention.Portal>
+            <button type="button" onClick={() => setValue([])}>
+              Reset
+            </button>
+          </Mention.Root>
+        );
+      }
+
+      render(<Uncontrolled />);
+      const input = screen.getByPlaceholderText(placeholder);
+      await userEvent.type(input, "@kick");
+      await waitFor(() => {
+        fireEvent.click(screen.getByRole("option", { name: "Kickflip" }));
+      });
+
+      act(() => {
+        if (inputRef.current) inputRef.current.value = "";
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+
+      expect(input).toHaveValue("");
+    });
+
+    test("keeps mentions the parent leaves in the text", async () => {
+      const { input, setters, onValueChange, addMention, getTags } =
+        renderControlled();
+      await addMention();
+
+      act(() => setters.setInputValue("@kickflip done"));
+
+      expect(input.value).toBe("@kickflip done");
+      expect(getTags()).toEqual(["@kickflip"]);
+      expect(onValueChange).not.toHaveBeenCalled();
     });
   });
 });

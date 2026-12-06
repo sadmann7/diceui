@@ -1,4 +1,4 @@
-import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
+import { HlsVideo } from "@videojs/react/media/hls-video";
 
 import {
   MediaPlayer,
@@ -12,7 +12,9 @@ import {
   MediaPlayerSeek,
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
+  MediaPlayerSeekIndicator,
   MediaPlayerSettings,
+  MediaPlayerStatusIndicator,
   MediaPlayerTime,
   MediaPlayerVideo,
   MediaPlayerVolume,
@@ -28,7 +30,7 @@ export default function MediaPlayerAudioTrackDemo() {
       <MediaPlayer className="aspect-[56/25]" autoHide>
         <MediaPlayerVideo
           render={
-            <HlsJsVideo
+            <HlsVideo
               src={VIDEO_SRC}
               poster="/images/tears-of-steel-poster.webp"
             />
@@ -37,6 +39,8 @@ export default function MediaPlayerAudioTrackDemo() {
         <MediaPlayerLoading />
         <MediaPlayerError />
         <MediaPlayerVolumeIndicator />
+        <MediaPlayerSeekIndicator />
+        <MediaPlayerStatusIndicator />
         <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">
           <MediaPlayerControlsOverlay />
           <MediaPlayerSeek />

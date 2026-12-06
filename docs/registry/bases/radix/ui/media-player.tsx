@@ -9,6 +9,7 @@ import {
   Container,
   Controls,
   createPlayer,
+  type DeriveCustomStatus,
   Dialog,
   ErrorDialog,
   FullscreenButton,
@@ -21,8 +22,10 @@ import {
   PiPButton,
   PlayButton,
   SeekButton,
+  SeekIndicator,
   Slider,
   StatusAnnouncer,
+  StatusIndicator,
   Time,
   TimeSlider,
   Tooltip,
@@ -69,6 +72,7 @@ const FRAME_SAMPLES = 8;
 const CHAPTER_START_TOLERANCE = 0.1;
 const CHAPTER_RESTART_TIME = 1;
 const FLOATING_MENU_SIDE_OFFSET = 10;
+const MENU_COLLISION_PADDING = 8;
 const TIME_UPDATE_STEPS = 1000;
 
 const playbackRatesCache = new Map<string, number[]>();
@@ -85,7 +89,8 @@ const {
 type Feature = (typeof videoFeatures)[number];
 
 interface FeatureContext {
-  target: { media: Partial<HTMLMediaElement> };
+  target: { media: Partial<HTMLMediaElement>; container?: Element | null };
+  signal: AbortSignal;
   get: () => Record<string, unknown>;
   set: (patch: Record<string, unknown>) => void;
 }
@@ -105,7 +110,7 @@ function getSteadyFeature(feature: Feature): Feature {
     return {
       ...feature,
       attach: (context: FeatureContext) => {
-        const { media } = context.target;
+        const { media, container } = context.target;
         const eventDrivenMedia = new Proxy(media, {
           get: (target, key) => {
             if (key === "paused") return true;
@@ -113,14 +118,24 @@ function getSteadyFeature(feature: Feature): Feature {
             return typeof value === "function" ? value.bind(target) : value;
           },
         });
+        const visibility = watchVisibility(container, context.signal, () => {
+          const state = context.get();
+          if (state.seeking || media.currentTime === undefined) return;
+          const patch = { currentTime: media.currentTime };
+          if (hasVisibleTimeChange(patch, state, true)) context.set(patch);
+        });
 
         return attach({
           ...context,
           target: { ...context.target, media: eventDrivenMedia },
           set: (patch) => {
             const isPlaying = !media.paused && !media.ended && !media.seeking;
-            if (isPlaying && !hasVisibleTimeChange(patch, context.get()))
+            if (
+              isPlaying &&
+              !hasVisibleTimeChange(patch, context.get(), visibility.isVisible)
+            ) {
               return;
+            }
             context.set(patch);
           },
         });
@@ -150,14 +165,77 @@ function getSteadyFeature(feature: Feature): Feature {
   return feature;
 }
 
+function watchVisibility(
+  container: Element | null | undefined,
+  signal: AbortSignal,
+  onSync: () => void,
+) {
+  const visibility = { isVisible: !document.hidden };
+  let isIntersecting = true;
+
+  function update() {
+    const isVisible = isIntersecting && !document.hidden;
+    if (isVisible === visibility.isVisible) return;
+    visibility.isVisible = isVisible;
+    onSync();
+  }
+
+  document.addEventListener("visibilitychange", update, { signal });
+
+  if (!container || typeof IntersectionObserver === "undefined") {
+    return visibility;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[entries.length - 1];
+    if (!entry) return;
+    isIntersecting = entry.isIntersecting;
+    update();
+  });
+  observer.observe(container);
+  signal.addEventListener("abort", () => observer.disconnect(), {
+    once: true,
+  });
+
+  // Intersection reports arrive after paint, so a player scrolled into view would show one stale frame without this.
+  document.addEventListener(
+    "scroll",
+    () => {
+      if (visibility.isVisible || document.hidden) return;
+      const rect = container.getBoundingClientRect();
+      if (
+        rect.bottom > 0 &&
+        rect.right > 0 &&
+        rect.top < window.innerHeight &&
+        rect.left < window.innerWidth
+      ) {
+        onSync();
+      }
+    },
+    { capture: true, passive: true, signal },
+  );
+  container.addEventListener(
+    "keydown",
+    () => {
+      if (!visibility.isVisible) onSync();
+    },
+    { capture: true, signal },
+  );
+
+  return visibility;
+}
+
 function hasVisibleTimeChange(
   patch: Record<string, unknown>,
   state: Record<string, unknown>,
+  isVisible: boolean,
 ) {
   for (const key of Object.keys(patch)) {
     if (key !== "currentTime" && !Object.is(patch[key], state[key]))
       return true;
   }
+
+  if (!isVisible) return false;
 
   const nextTime = Number(patch.currentTime);
   const currentTime = Number(state.currentTime);
@@ -188,6 +266,8 @@ interface MediaPlayerContextValue {
   autoHide: boolean;
   showTooltip: boolean;
   tooltipSideOffset: number;
+  isHotkeyLocked: boolean;
+  lockHotkeys: () => () => void;
 }
 
 const MediaPlayerContext = React.createContext<MediaPlayerContextValue | null>(
@@ -231,11 +311,27 @@ function MediaPlayer(props: MediaPlayerProps) {
   } = props;
 
   const dir = DirectionPrimitive.useDirection(dirProp);
+  const [hotkeyLockCount, setHotkeyLockCount] = React.useState(0);
+
+  const isHotkeyLocked = hotkeyLockCount > 0;
+
+  const lockHotkeys = React.useCallback(() => {
+    setHotkeyLockCount((count) => count + 1);
+    return () => setHotkeyLockCount((count) => count - 1);
+  }, []);
 
   return (
     <Player defaultPlaybackRates={speeds}>
       <MediaPlayerContext.Provider
-        value={{ dir, disabled, autoHide, showTooltip, tooltipSideOffset }}
+        value={{
+          dir,
+          disabled,
+          autoHide,
+          showTooltip,
+          tooltipSideOffset,
+          isHotkeyLocked,
+          lockHotkeys,
+        }}
       >
         <Container
           aria-label={label}
@@ -249,7 +345,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           <Tooltip.Provider delay={tooltipDelayDuration}>
             {children}
           </Tooltip.Provider>
-          <MediaPlayerHotkeys disabled={disabled} />
+          <MediaPlayerHotkeys disabled={disabled || isHotkeyLocked} />
           {storageKey && <MediaPlayerStorage storageKey={storageKey} />}
           <StatusAnnouncer className="sr-only" />
         </Container>
@@ -334,7 +430,10 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
         if (state.ended || isLive) {
           delete saved.time;
         } else if (!state.seeking) {
-          saved.time = { src, value: Math.floor(state.currentTime) };
+          saved.time = {
+            src,
+            value: Math.floor(getMediaTime(media, state.currentTime)),
+          };
         }
       }
 
@@ -352,7 +451,13 @@ function MediaPlayerStorage({ storageKey }: { storageKey: string }) {
     }
 
     onStateChange();
-    return store.subscribe(onStateChange);
+    const mediaEvents: EventTarget | null = media;
+    mediaEvents?.addEventListener("timeupdate", onStateChange);
+    const unsubscribe = store.subscribe(onStateChange);
+    return () => {
+      unsubscribe();
+      mediaEvents?.removeEventListener("timeupdate", onStateChange);
+    };
   }, [store, media, storageKey]);
 
   return null;
@@ -625,20 +730,11 @@ function useChapterJump(disabled: boolean) {
   const modifier = useIsMac() ? "Alt" : "Ctrl";
 
   function onChapterJump(direction: number) {
-    const { chaptersCues } = store.state;
-    const currentTime =
-      media && "currentTime" in media && typeof media.currentTime === "number"
-        ? media.currentTime
-        : store.state.currentTime;
-    const cues =
-      direction > 0
-        ? chaptersCues.filter(
-            (cue) => cue.startTime > currentTime + CHAPTER_START_TOLERANCE,
-          )
-        : chaptersCues.filter(
-            (cue) => cue.startTime < currentTime - CHAPTER_RESTART_TIME,
-          );
-    const cue = direction > 0 ? cues[0] : cues[cues.length - 1];
+    const cue = findChapterCue(
+      store.state.chaptersCues,
+      getMediaTime(media, store.state.currentTime),
+      direction,
+    );
     if (cue) void store.seek(cue.startTime);
   }
 
@@ -656,6 +752,30 @@ function useChapterJump(disabled: boolean) {
     disabled: disabled || !hasChapters,
     onActivate: () => onChapterJump(1),
   });
+}
+
+function getMediaTime(media: object | null, fallback: number) {
+  return media &&
+    "currentTime" in media &&
+    typeof media.currentTime === "number"
+    ? media.currentTime
+    : fallback;
+}
+
+function findChapterCue<Cue extends { startTime: number }>(
+  cues: Cue[],
+  currentTime: number,
+  direction: number,
+) {
+  if (direction > 0) {
+    return cues.find(
+      (cue) => cue.startTime > currentTime + CHAPTER_START_TOLERANCE,
+    );
+  }
+  const previous = cues.filter(
+    (cue) => cue.startTime < currentTime - CHAPTER_RESTART_TIME,
+  );
+  return previous[previous.length - 1];
 }
 
 function subscribeToPlatform() {
@@ -914,6 +1034,7 @@ function MediaPlayerVolumeIndicator(props: React.ComponentProps<"div">) {
 
   return (
     <VolumeIndicator.Root
+      aria-hidden="true"
       data-slot="media-player-volume-indicator"
       className={cn("cn-media-player-volume-indicator", className)}
       {...indicatorProps}
@@ -925,6 +1046,162 @@ function MediaPlayerVolumeIndicator(props: React.ComponentProps<"div">) {
         className={cn("cn-media-player-volume-indicator-value")}
       />
     </VolumeIndicator.Root>
+  );
+}
+
+function MediaPlayerSeekIndicator(props: React.ComponentProps<"div">) {
+  const { className, ...indicatorProps } = props;
+
+  return (
+    <SeekIndicator.Root
+      aria-hidden="true"
+      data-slot="media-player-seek-indicator"
+      className={cn(
+        "cn-media-player-seek-indicator group/seek-indicator",
+        className,
+      )}
+      {...indicatorProps}
+    >
+      <IconPlaceholder
+        lucide="ChevronsLeftIcon"
+        tabler="IconChevronsLeft"
+        hugeicons="ArrowLeftDoubleIcon"
+        phosphor="CaretDoubleLeftIcon"
+        remixicon="RiArrowLeftDoubleLine"
+        className="cn-media-player-seek-indicator-backward-icon"
+      />
+      <SeekIndicator.Value
+        // Video.js labels a percentage seek with the time from before it, so the live time stands in.
+        render={(valueProps, state) => (
+          <div {...valueProps}>
+            {state.value ?? <Time.Value type="current" />}
+          </div>
+        )}
+        className={cn("cn-media-player-seek-indicator-value")}
+      />
+      <IconPlaceholder
+        lucide="ChevronsRightIcon"
+        tabler="IconChevronsRight"
+        hugeicons="ArrowRightDoubleIcon"
+        phosphor="CaretDoubleRightIcon"
+        remixicon="RiArrowRightDoubleLine"
+        className="cn-media-player-seek-indicator-forward-icon"
+      />
+    </SeekIndicator.Root>
+  );
+}
+
+const STATUS_INDICATOR_ACTIONS = ["togglePaused", "frameStep", "seekChapter"];
+
+function MediaPlayerStatusIndicator(props: React.ComponentProps<"div">) {
+  const { className, ...indicatorProps } = props;
+
+  const store = useMediaPlayer();
+  const media = useMedia();
+  const t = useTranslator();
+
+  const deriveCustomStatus: DeriveCustomStatus = (event, snapshot) => {
+    if (!event.value) return null;
+    const isForward = event.value > 0;
+
+    if (event.action === "frameStep") {
+      if (!snapshot.paused) return null;
+      return {
+        status: isForward ? "frame-forward" : "frame-backward",
+        label: isForward
+          ? t("indicators.nextFrame", { default: "Next frame" })
+          : t("indicators.previousFrame", { default: "Previous frame" }),
+        value: null,
+      };
+    }
+
+    if (event.action === "seekChapter") {
+      const cue = findChapterCue(
+        store.state.chaptersCues,
+        getMediaTime(media, snapshot.currentTime ?? 0),
+        event.value,
+      );
+      if (!cue) return null;
+      return {
+        status: isForward ? "chapter-forward" : "chapter-backward",
+        label:
+          cue.text ||
+          (isForward
+            ? t("indicators.nextChapter", { default: "Next chapter" })
+            : t("indicators.previousChapter", {
+                default: "Previous chapter",
+              })),
+        value: null,
+      };
+    }
+
+    return null;
+  };
+
+  return (
+    <StatusIndicator.Root
+      aria-hidden="true"
+      actions={STATUS_INDICATOR_ACTIONS}
+      deriveCustomStatus={deriveCustomStatus}
+      data-slot="media-player-status-indicator"
+      className={cn(
+        "cn-media-player-status-indicator group/status-indicator",
+        className,
+      )}
+      {...indicatorProps}
+    >
+      <IconPlaceholder
+        lucide="PlayIcon"
+        tabler="IconPlayerPlay"
+        hugeicons="PlayIcon"
+        phosphor="PlayIcon"
+        remixicon="RiPlayLine"
+        className="cn-media-player-status-indicator-play-icon"
+      />
+      <IconPlaceholder
+        lucide="PauseIcon"
+        tabler="IconPlayerPause"
+        hugeicons="PauseIcon"
+        phosphor="PauseIcon"
+        remixicon="RiPauseLine"
+        className="cn-media-player-status-indicator-pause-icon"
+      />
+      <IconPlaceholder
+        lucide="ChevronLeftIcon"
+        tabler="IconChevronLeft"
+        hugeicons="ArrowLeft01Icon"
+        phosphor="CaretLeftIcon"
+        remixicon="RiArrowLeftSLine"
+        className="cn-media-player-status-indicator-frame-backward-icon"
+      />
+      <IconPlaceholder
+        lucide="ChevronRightIcon"
+        tabler="IconChevronRight"
+        hugeicons="ArrowRight01Icon"
+        phosphor="CaretRightIcon"
+        remixicon="RiArrowRightSLine"
+        className="cn-media-player-status-indicator-frame-forward-icon"
+      />
+      <IconPlaceholder
+        lucide="SkipBackIcon"
+        tabler="IconPlayerSkipBack"
+        hugeicons="PreviousIcon"
+        phosphor="SkipBackIcon"
+        remixicon="RiSkipBackLine"
+        className="cn-media-player-status-indicator-chapter-backward-icon"
+      />
+      <IconPlaceholder
+        lucide="SkipForwardIcon"
+        tabler="IconPlayerSkipForward"
+        hugeicons="NextIcon"
+        phosphor="SkipForwardIcon"
+        remixicon="RiSkipForwardLine"
+        className="cn-media-player-status-indicator-chapter-forward-icon"
+      />
+      <StatusIndicator.Value
+        className={cn("cn-media-player-status-indicator-value")}
+      />
+    </StatusIndicator.Root>
   );
 }
 
@@ -1268,6 +1545,19 @@ interface MediaPlayerMenuProps
     Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
     Omit<ButtonProps, "asChild" | "dir"> {}
 
+// In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
+function MediaPlayerMenuHotkeyLock() {
+  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuHotkeyLock");
+  const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
+
+  React.useEffect(() => {
+    if (!isFullscreen) return;
+    return lockHotkeys();
+  }, [isFullscreen, lockHotkeys]);
+
+  return null;
+}
+
 function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   const {
     open,
@@ -1332,12 +1622,11 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        <MediaPlayerMenuHotkeyLock />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
-
-const SUB_MENU_COLLISION_PADDING = 8;
 
 function MediaPlayerSettingsSubContent({
   children,
@@ -1357,9 +1646,9 @@ function MediaPlayerSettingsSubContent({
     const width = content.offsetWidth;
     const spaceRight =
       document.documentElement.clientWidth -
-      SUB_MENU_COLLISION_PADDING -
+      MENU_COLLISION_PADDING -
       rect.right;
-    const spaceLeft = rect.left - SUB_MENU_COLLISION_PADDING;
+    const spaceLeft = rect.left - MENU_COLLISION_PADDING;
 
     if (width <= spaceRight || width <= spaceLeft) {
       setSideOffset(undefined);
@@ -1374,7 +1663,7 @@ function MediaPlayerSettingsSubContent({
     <DropdownMenuSubContent
       ref={onContentMount}
       sideOffset={sideOffset}
-      collisionPadding={SUB_MENU_COLLISION_PADDING}
+      collisionPadding={MENU_COLLISION_PADDING}
       className={cn("dark")}
     >
       {children}
@@ -1444,6 +1733,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
+        collisionPadding={MENU_COLLISION_PADDING}
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
@@ -1486,6 +1776,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
             </DropdownMenuSub>
           ) : null,
         )}
+        <MediaPlayerMenuHotkeyLock />
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -1512,7 +1803,7 @@ function MediaPlayerLoop(props: ButtonProps) {
   useHotkey({
     keys: "r",
     action: "toggleLoop",
-    disabled: context.disabled || !media,
+    disabled: context.disabled || context.isHotkeyLocked || !media,
     onActivate: onLoopToggle,
   });
 
@@ -1750,7 +2041,7 @@ function MediaPlayerDownload(props: ButtonProps) {
   useHotkey({
     keys: "d",
     action: "download",
-    disabled: isDisabled,
+    disabled: isDisabled || context.isHotkeyLocked,
     onActivate: onDownload,
   });
 
@@ -1929,7 +2220,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
   useHotkey({
     keys: "?",
     action: "toggleShortcuts",
-    disabled: context.disabled,
+    disabled: context.disabled || context.isHotkeyLocked,
     onActivate: () => setOpen(!open),
   });
 
@@ -2089,8 +2380,10 @@ export {
   MediaPlayerSeek,
   MediaPlayerSeekBackward,
   MediaPlayerSeekForward,
+  MediaPlayerSeekIndicator,
   MediaPlayerSettings,
   MediaPlayerShortcuts,
+  MediaPlayerStatusIndicator,
   MediaPlayerTime,
   MediaPlayerTooltip,
   MediaPlayerVideo,
