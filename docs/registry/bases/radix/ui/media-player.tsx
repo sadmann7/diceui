@@ -266,6 +266,8 @@ interface MediaPlayerContextValue {
   autoHide: boolean;
   showTooltip: boolean;
   tooltipSideOffset: number;
+  isHotkeyLocked: boolean;
+  lockHotkeys: () => () => void;
 }
 
 const MediaPlayerContext = React.createContext<MediaPlayerContextValue | null>(
@@ -309,11 +311,27 @@ function MediaPlayer(props: MediaPlayerProps) {
   } = props;
 
   const dir = DirectionPrimitive.useDirection(dirProp);
+  const [hotkeyLockCount, setHotkeyLockCount] = React.useState(0);
+
+  const isHotkeyLocked = hotkeyLockCount > 0;
+
+  const lockHotkeys = React.useCallback(() => {
+    setHotkeyLockCount((count) => count + 1);
+    return () => setHotkeyLockCount((count) => count - 1);
+  }, []);
 
   return (
     <Player defaultPlaybackRates={speeds}>
       <MediaPlayerContext.Provider
-        value={{ dir, disabled, autoHide, showTooltip, tooltipSideOffset }}
+        value={{
+          dir,
+          disabled,
+          autoHide,
+          showTooltip,
+          tooltipSideOffset,
+          isHotkeyLocked,
+          lockHotkeys,
+        }}
       >
         <Container
           aria-label={label}
@@ -327,7 +345,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           <Tooltip.Provider delay={tooltipDelayDuration}>
             {children}
           </Tooltip.Provider>
-          <MediaPlayerHotkeys disabled={disabled} />
+          <MediaPlayerHotkeys disabled={disabled || isHotkeyLocked} />
           {storageKey && <MediaPlayerStorage storageKey={storageKey} />}
           <StatusAnnouncer className="sr-only" />
         </Container>
@@ -1527,6 +1545,19 @@ interface MediaPlayerMenuProps
     Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
     Omit<ButtonProps, "asChild" | "dir"> {}
 
+// In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
+function MediaPlayerMenuHotkeyLock() {
+  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuHotkeyLock");
+  const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
+
+  React.useEffect(() => {
+    if (!isFullscreen) return;
+    return lockHotkeys();
+  }, [isFullscreen, lockHotkeys]);
+
+  return null;
+}
+
 function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   const {
     open,
@@ -1591,6 +1622,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        <MediaPlayerMenuHotkeyLock />
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -1744,6 +1776,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
             </DropdownMenuSub>
           ) : null,
         )}
+        <MediaPlayerMenuHotkeyLock />
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -1770,7 +1803,7 @@ function MediaPlayerLoop(props: ButtonProps) {
   useHotkey({
     keys: "r",
     action: "toggleLoop",
-    disabled: context.disabled || !media,
+    disabled: context.disabled || context.isHotkeyLocked || !media,
     onActivate: onLoopToggle,
   });
 
@@ -2008,7 +2041,7 @@ function MediaPlayerDownload(props: ButtonProps) {
   useHotkey({
     keys: "d",
     action: "download",
-    disabled: isDisabled,
+    disabled: isDisabled || context.isHotkeyLocked,
     onActivate: onDownload,
   });
 
@@ -2187,7 +2220,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
   useHotkey({
     keys: "?",
     action: "toggleShortcuts",
-    disabled: context.disabled,
+    disabled: context.disabled || context.isHotkeyLocked,
     onActivate: () => setOpen(!open),
   });
 

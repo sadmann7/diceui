@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
@@ -56,6 +55,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
+  DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/registry/bases/base/ui/dropdown-menu";
@@ -272,6 +272,8 @@ interface MediaPlayerContextValue {
   autoHide: boolean;
   showTooltip: boolean;
   tooltipSideOffset: number;
+  isHotkeyLocked: boolean;
+  lockHotkeys: () => () => void;
 }
 
 const MediaPlayerContext = React.createContext<MediaPlayerContextValue | null>(
@@ -316,11 +318,27 @@ function MediaPlayer(props: MediaPlayerProps) {
 
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
+  const [hotkeyLockCount, setHotkeyLockCount] = React.useState(0);
+
+  const isHotkeyLocked = hotkeyLockCount > 0;
+
+  const lockHotkeys = React.useCallback(() => {
+    setHotkeyLockCount((count) => count + 1);
+    return () => setHotkeyLockCount((count) => count - 1);
+  }, []);
 
   return (
     <Player defaultPlaybackRates={speeds}>
       <MediaPlayerContext.Provider
-        value={{ dir, disabled, autoHide, showTooltip, tooltipSideOffset }}
+        value={{
+          dir,
+          disabled,
+          autoHide,
+          showTooltip,
+          tooltipSideOffset,
+          isHotkeyLocked,
+          lockHotkeys,
+        }}
       >
         <Container
           aria-label={label}
@@ -332,7 +350,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           className={cn("cn-media-player dark", className)}
         >
           <Tooltip.Provider delay={tooltipDelay}>{children}</Tooltip.Provider>
-          <MediaPlayerHotkeys disabled={disabled} />
+          <MediaPlayerHotkeys disabled={disabled || isHotkeyLocked} />
           {storageKey && <MediaPlayerStorage storageKey={storageKey} />}
           <StatusAnnouncer className="sr-only" />
         </Container>
@@ -1528,6 +1546,19 @@ interface MediaPlayerMenuProps
     Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
     Omit<ButtonProps, "render"> {}
 
+// In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
+function MediaPlayerMenuHotkeyLock() {
+  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuHotkeyLock");
+  const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
+
+  React.useEffect(() => {
+    if (!isFullscreen) return;
+    return lockHotkeys();
+  }, [isFullscreen, lockHotkeys]);
+
+  return null;
+}
+
 function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   const {
     open,
@@ -1595,46 +1626,9 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        <MediaPlayerMenuHotkeyLock />
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function MediaPlayerSettingsContent({
-  container,
-  align = "start",
-  alignOffset = 0,
-  side = "bottom",
-  sideOffset = 4,
-  className,
-  ...props
-}: MenuPrimitive.Popup.Props &
-  Pick<
-    MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  > & {
-    container?: MenuPrimitive.Portal.Props["container"];
-  }) {
-  return (
-    <MenuPrimitive.Portal container={container}>
-      <MenuPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        collisionPadding={MENU_COLLISION_PADDING}
-        className="isolate z-50 outline-none"
-      >
-        <MenuPrimitive.Popup
-          data-slot="dropdown-menu-content"
-          className={cn(
-            "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none data-closed:overflow-hidden",
-            className,
-          )}
-          {...props}
-        />
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
   );
 }
 
@@ -1699,10 +1693,11 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
           }
         />
       </MediaPlayerTooltip>
-      <MediaPlayerSettingsContent
+      <DropdownMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
+        collisionPadding={MENU_COLLISION_PADDING}
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
@@ -1725,14 +1720,9 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <MediaPlayerSettingsContent
-                data-slot="dropdown-menu-sub-content"
-                side="right"
-                alignOffset={-3}
-                sideOffset={0}
-                className={cn(
-                  "cn-dropdown-menu-sub-content cn-menu-target cn-menu-translucent dark w-auto",
-                )}
+              <DropdownMenuSubContent
+                collisionPadding={MENU_COLLISION_PADDING}
+                className={cn("dark")}
               >
                 <DropdownMenuRadioGroup
                   value={group.value}
@@ -1749,11 +1739,12 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </MediaPlayerSettingsContent>
+              </DropdownMenuSubContent>
             </DropdownMenuSub>
           ) : null,
         )}
-      </MediaPlayerSettingsContent>
+        <MediaPlayerMenuHotkeyLock />
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }
@@ -1779,7 +1770,7 @@ function MediaPlayerLoop(props: ButtonProps) {
   useHotkey({
     keys: "r",
     action: "toggleLoop",
-    disabled: context.disabled || !media,
+    disabled: context.disabled || context.isHotkeyLocked || !media,
     onActivate: onLoopToggle,
   });
 
@@ -2016,7 +2007,7 @@ function MediaPlayerDownload(props: ButtonProps) {
   useHotkey({
     keys: "d",
     action: "download",
-    disabled: isDisabled,
+    disabled: isDisabled || context.isHotkeyLocked,
     onActivate: onDownload,
   });
 
@@ -2194,7 +2185,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
   useHotkey({
     keys: "?",
     action: "toggleShortcuts",
-    disabled: context.disabled,
+    disabled: context.disabled || context.isHotkeyLocked,
     onActivate: () => setOpen(!open),
   });
 
