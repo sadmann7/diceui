@@ -101,3 +101,36 @@ describe.each([
     expect(open).not.toHaveBeenCalled();
   });
 });
+
+describe("ColorPicker slider consumer event handlers (base)", () => {
+  test.each([
+    ["hue", BaseColorPicker.ColorPickerHueSlider],
+    ["alpha", BaseColorPicker.ColorPickerAlphaSlider],
+  ])("lets consumer onValueChange cancel the %s change", (_, Slider) => {
+    const onColorChange = vi.fn();
+    const onValueChange = vi.fn(
+      (
+        _value: number | readonly number[],
+        eventDetails: { cancel: () => void },
+      ) => {
+        eventDetails.cancel();
+      },
+    );
+
+    render(
+      <BaseColorPicker.ColorPicker
+        defaultValue="#00ff00"
+        onValueChange={onColorChange}
+      >
+        <Slider onValueChange={onValueChange} />
+      </BaseColorPicker.ColorPicker>,
+    );
+
+    const slider = screen.getByRole("slider");
+    const initialValue = slider.getAttribute("aria-valuenow");
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onColorChange).not.toHaveBeenCalled();
+    expect(slider).toHaveAttribute("aria-valuenow", initialValue);
+  });
+});

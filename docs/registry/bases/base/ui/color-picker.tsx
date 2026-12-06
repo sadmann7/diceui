@@ -979,6 +979,9 @@ function ColorPickerHueSlider(
     >
   >(
     (value, eventDetails) => {
+      onValueChangeProp?.(value, eventDetails);
+      if (eventDetails.isCanceled) return;
+
       const values = Array.isArray(value) ? value : [value];
       const newHsv: HSVColorValue = {
         h: values[0] ?? 0,
@@ -987,7 +990,6 @@ function ColorPickerHueSlider(
         a: hsv?.a ?? 1,
       };
       store.setColor(hsvToRgb(newHsv), newHsv);
-      onValueChangeProp?.(value, eventDetails);
     },
     [hsv, store, onValueChangeProp],
   );
@@ -1028,12 +1030,14 @@ function ColorPickerAlphaSlider(
     >
   >(
     (value, eventDetails) => {
+      onValueChangeProp?.(value, eventDetails);
+      if (eventDetails.isCanceled) return;
+
       const values = Array.isArray(value) ? value : [value];
       const alpha = (values[0] ?? 0) / 100;
       const newColor = { ...color, a: alpha };
       const newHsv = { ...hsv, a: alpha };
       store.setColor(newColor, newHsv);
-      onValueChangeProp?.(value, eventDetails);
     },
     [color, hsv, store, onValueChangeProp],
   );
