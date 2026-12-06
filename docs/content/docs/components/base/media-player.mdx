@@ -146,7 +146,7 @@ Pass an HLS media component from Video.js to the `render` prop of `MediaPlayerVi
 - `HlsJsVideo` from `@videojs/react/media/hlsjs-video` wraps hls.js and adds about 200 KB gzipped. It's the more compatible default: it plays both MPEG-TS and fMP4 streams, and supports `maxAutoResolution`. Install `@videojs/hlsjs-video` next to `@videojs/react`.
 - `HlsVideo` from `@videojs/react/media/hls-video` comes with `@videojs/react` and adds about 40 KB gzipped. Use it when your streams are fMP4 (CMAF) and you want the smaller bundle. It plays them with quality, subtitles and audio tracks, and picks a quality that fits the player's size, but it doesn't play MPEG-TS segments.
 
-This example, Captions, Chapters and Thumbnails, and Saved Preferences use `HlsJsVideo` because their streams are MPEG-TS. Audio Tracks uses `HlsVideo`.
+This example and Captions, Chapters and Thumbnails use `HlsJsVideo` because their streams are MPEG-TS. Audio Tracks uses `HlsVideo`, and Saved Preferences uses `MuxVideo` from `@videojs/react/media/mux-video/spf`, which plays Mux's MPEG-TS streams without hls.js.
 
 With `HlsJsVideo`, automatic quality stops at 720p by default, so a small player doesn't start on a 1080p segment. Set `maxAutoResolution` on `MediaPlayerVideo` to move the cap, or to `null` to lift it.
 

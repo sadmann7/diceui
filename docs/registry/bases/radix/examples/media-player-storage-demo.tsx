@@ -1,4 +1,4 @@
-import { HlsJsVideo } from "@videojs/react/media/hlsjs-video";
+import { MuxVideo } from "@videojs/react/media/mux-video/spf";
 
 import {
   MediaPlayer,
@@ -23,10 +23,11 @@ export default function MediaPlayerStorageDemo() {
     <div className="w-full">
       <MediaPlayer storageKey="media-player-storage-demo">
         <MediaPlayerVideo asChild>
-          <HlsJsVideo
-            src={`https://stream.mux.com/${PLAYBACK_ID}.m3u8`}
+          <MuxVideo
+            source={{ playbackId: PLAYBACK_ID }}
             poster={`https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=75`}
             preload="metadata"
+            crossOrigin=""
           />
         </MediaPlayerVideo>
         <MediaPlayerControls className="flex-col items-start gap-1 sm:gap-2.5">

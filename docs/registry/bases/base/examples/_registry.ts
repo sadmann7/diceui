@@ -1559,7 +1559,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-storage-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    dependencies: ["@videojs/react", "@videojs/mux-video"],
     registryDependencies: ["media-player"],
     files: [
       {
