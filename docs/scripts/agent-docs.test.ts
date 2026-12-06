@@ -11,12 +11,17 @@ const CODE_SPAN = /`([^`\n]+)`/g;
 const PNPM_COMMAND =
   /\bpnpm (?:(?:--filter[= ]|-F )"?([^\s"]+)"? )?(?:run )?([\w:-]+)/g;
 const FILE_EXTENSION = /\.(?:[cm]?[jt]sx?|json|jsonc|md|mdx|ya?ml|css)$/;
+const TURBO_BLOCK =
+  /<!-- BEGIN:turborepo-agent-rules -->[\s\S]*?<!-- END:turborepo-agent-rules -->/g;
 
 describe("agent docs", () => {
   it.each(findDocs(ROOT).map((doc) => path.relative(ROOT, doc)))(
     "%s names only paths and scripts that exist",
     (doc) => {
-      const text = readFileSync(path.join(ROOT, doc), "utf8");
+      const text = readFileSync(path.join(ROOT, doc), "utf8").replace(
+        TURBO_BLOCK,
+        "",
+      );
       expect(findStaleReferences(text, path.dirname(doc))).toEqual([]);
     },
   );
