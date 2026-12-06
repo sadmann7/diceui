@@ -6,6 +6,7 @@ import {
   Editor,
   EditorBlock,
   EditorContent,
+  EditorLink,
   EditorMark,
   EditorSlashMenu,
   EditorToolbar,
@@ -24,6 +25,7 @@ export default function EditorMarkdownDemo() {
           <EditorMark mark="bold" />
           <EditorMark mark="italic" />
           <EditorMark mark="code" />
+          <EditorLink />
           <EditorToolbarSeparator />
           <EditorBlock block="heading2" />
           <EditorBlock block="bulletList" />

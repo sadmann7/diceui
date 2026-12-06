@@ -206,6 +206,8 @@ const BLOCK_PRIORITY: EditorBlockType[] = [
 
 const BYPASS_LIMIT_META = "editorBypassLimit";
 
+type LinkOpenResult = "opened" | "disabled" | "absent";
+
 function trimPasteOverflow(transaction: Transaction, overflow: number) {
   const to = transaction.selection.$head.pos;
   const ranges: [number, number][] = [];
@@ -501,7 +503,7 @@ interface EditorContextValue {
   labels: EditorLabels;
   editable: boolean;
   limit?: number;
-  linkOpeners: Set<() => boolean>;
+  linkOpeners: Set<() => LinkOpenResult>;
 }
 
 const EditorContext = React.createContext<EditorContextValue | null>(null);
@@ -557,7 +559,7 @@ function Editor<TFormat extends EditorFormat = "html">({
   const [isControlled] = React.useState(valueProp !== undefined);
   const [revision, setRevision] = React.useState(0);
   const valueRef = React.useRef<EditorValue | undefined>(initialValue);
-  const linkOpeners = React.useMemo(() => new Set<() => boolean>(), []);
+  const linkOpeners = React.useMemo(() => new Set<() => LinkOpenResult>(), []);
   const [initialLimit] = React.useState(limit);
   const propsRef = useValueAsRef({
     format,
@@ -592,8 +594,9 @@ function Editor<TFormat extends EditorFormat = "html">({
             return [
               new Plugin({
                 props: {
-                  handleKeyDown: (_view, event) => {
+                  handleKeyDown: (view, event) => {
                     if (
+                      !view.editable ||
                       !(event.metaKey || event.ctrlKey) ||
                       event.shiftKey ||
                       event.altKey ||
@@ -601,12 +604,15 @@ function Editor<TFormat extends EditorFormat = "html">({
                     ) {
                       return false;
                     }
-                    const opened = [...linkOpeners].reduceRight(
-                      (opened, open) => opened || open(),
-                      false,
-                    );
-                    if (opened) event.stopPropagation();
-                    return opened;
+                    let hasLink = false;
+                    for (const open of [...linkOpeners].reverse()) {
+                      const result = open();
+                      if (result === "absent") continue;
+                      hasLink = true;
+                      if (result === "opened") break;
+                    }
+                    if (hasLink) event.stopPropagation();
+                    return hasLink;
                   },
                 },
               }),
@@ -1139,19 +1145,20 @@ function EditorLink({
     [openProp, onOpenChangeRef],
   );
 
+  const isDisabledRef = useValueAsRef(isDisabled);
   React.useEffect(() => {
-    if (isDisabled) return;
-    const opener = () => {
-      if (!triggerRef.current?.isConnected) return false;
+    const opener = (): LinkOpenResult => {
+      if (!triggerRef.current?.isConnected) return "absent";
+      if (isDisabledRef.current) return "disabled";
       setOpen(true);
       focusEditorOnCloseRef.current = true;
-      return true;
+      return "opened";
     };
     linkOpeners.add(opener);
     return () => {
       linkOpeners.delete(opener);
     };
-  }, [isDisabled, linkOpeners, setOpen]);
+  }, [isDisabledRef, linkOpeners, setOpen]);
 
   const onApply = React.useCallback(
     (href: string) => {

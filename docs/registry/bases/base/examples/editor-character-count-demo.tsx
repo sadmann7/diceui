@@ -4,6 +4,7 @@ import {
   Editor,
   EditorCharacterCount,
   EditorContent,
+  EditorLink,
   EditorMark,
   EditorToolbar,
 } from "@/registry/bases/base/ui/editor";
@@ -20,6 +21,7 @@ export default function EditorCharacterCountDemo() {
         <div className="flex items-center gap-1">
           <EditorMark mark="bold" />
           <EditorMark mark="italic" />
+          <EditorLink />
         </div>
         <EditorCharacterCount className="px-2" />
       </EditorToolbar>

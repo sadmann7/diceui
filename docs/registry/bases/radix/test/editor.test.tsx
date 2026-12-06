@@ -419,6 +419,50 @@ describe.each([
     await waitFor(() => expect(textbox).toHaveFocus());
   });
 
+  test("keeps Ctrl+K in the editor where a link can't go", async () => {
+    render(
+      <Editor.Editor defaultValue="<pre><code>x</code></pre>">
+        <Editor.EditorToolbar>
+          <Editor.EditorLink />
+        </Editor.EditorToolbar>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    const textbox = await screen.findByRole("textbox", { name: "Editor" });
+    act(() => {
+      getTiptap().commands.focus("end");
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Link" })).toBeDisabled(),
+    );
+    const onKeyDown = vi.fn();
+    window.addEventListener("keydown", onKeyDown);
+    fireEvent.keyDown(textbox, { key: "k", ctrlKey: true });
+    window.removeEventListener("keydown", onKeyDown);
+
+    expect(onKeyDown).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("textbox", { name: "URL" }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("leaves Ctrl+K to the page without a link control", async () => {
+    render(
+      <Editor.Editor defaultValue="<p>Text</p>">
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    const textbox = await screen.findByRole("textbox", { name: "Editor" });
+    const onKeyDown = vi.fn();
+    window.addEventListener("keydown", onKeyDown);
+    fireEvent.keyDown(textbox, { key: "k", ctrlKey: true });
+    window.removeEventListener("keydown", onKeyDown);
+
+    expect(onKeyDown).toHaveBeenCalled();
+  });
+
   test("shows a controlled value longer than the limit", async () => {
     function Controlled() {
       const [value, setValue] = React.useState("<p>abc</p>");
