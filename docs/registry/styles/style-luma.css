@@ -646,7 +646,7 @@
   }
 
   .cn-editor-toolbar {
-    @apply flex-wrap gap-1 p-1.5 not-last:border-b last:not-first:border-t;
+    @apply flex-wrap gap-0.5 p-1.5 not-last:border-b last:not-first:border-t;
   }
 
   .cn-editor-toolbar-separator {
