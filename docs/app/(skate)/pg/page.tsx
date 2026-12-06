@@ -1,17 +1,17 @@
 import { Demo, DemoItemGroup } from "@/components/demo";
 import { Shell } from "@/components/shell";
-import QueryBuilderBaseDemo from "@/registry/bases/base/examples/query-builder-demo";
-import QueryBuilderRadixDemo from "@/registry/bases/radix/examples/query-builder-demo";
+import EditorBaseDemo from "@/registry/bases/base/examples/editor-demo";
+import EditorRadixDemo from "@/registry/bases/radix/examples/editor-demo";
 
 export default function PlaygroundPage() {
   return (
     <Shell>
       <Demo>
         <DemoItemGroup>
-          <QueryBuilderBaseDemo />
+          <EditorBaseDemo />
         </DemoItemGroup>
         <DemoItemGroup>
-          <QueryBuilderRadixDemo />
+          <EditorRadixDemo />
         </DemoItemGroup>
       </Demo>
     </Shell>
