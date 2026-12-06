@@ -201,25 +201,25 @@ return (
 
 ### Audio Player
 
-Use `MediaPlayerAudio` instead of `MediaPlayerVideo` for audio. Controls an audio element can't use, like fullscreen and picture in picture, hide themselves.
+Use `MediaPlayerAudio` for audio. Video-only controls, like fullscreen, hide themselves.
 
 <ComponentTabs name="media-player-audio-demo" />
 
 ### Audio Tracks
 
-`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels, such as a dub or an audio description. This HLS stream has English and Italian audio, and plays with `HlsVideo`.
+`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels. This HLS stream has English and Italian audio and plays with `HlsVideo`.
 
 <ComponentTabs name="media-player-audio-track-demo" />
 
 ### Captions, Chapters and Thumbnails
 
-An HLS stream with its own subtitles, plus `chapters` and `metadata` text tracks for the chapter titles and seek thumbnails. The settings menu switches speed, quality, audio and subtitles, and Ctrl+arrows (Option+arrows on macOS) jump between chapters. Press `?` for the full list of shortcuts.
+An HLS stream with subtitles, plus `chapters` and `metadata` tracks for chapter titles and seek thumbnails. Press `?` to see the shortcuts.
 
 <ComponentTabs name="media-player-settings-demo" />
 
 ### Custom Skin
 
-The parts take class names and compose into a different layout. This one floats a compact bar over the video, shows the time remaining, and adds its own play button with `useMediaPlayer`.
+Restyle the parts with class names. This one floats a compact bar over the video and adds its own play button with `useMediaPlayer`.
 
 <ComponentTabs name="media-player-custom-demo" />
 
@@ -227,12 +227,14 @@ The parts take class names and compose into a different layout. This one floats 
 
 Pass an HLS media component from Video.js to the `render` prop of `MediaPlayerVideo`. There are two:
 
-- `HlsJsVideo` from `@videojs/react/media/hlsjs-video` wraps hls.js and adds about 200 KB gzipped. It's the more compatible default: it plays both MPEG-TS and fMP4 streams, and supports `maxAutoResolution`. Install `@videojs/hlsjs-video` next to `@videojs/react`.
-- `HlsVideo` from `@videojs/react/media/hls-video` comes with `@videojs/react` and adds about 40 KB gzipped. Use it when your streams are fMP4 (CMAF) and you want the smaller bundle. It plays them with quality, subtitles and audio tracks, and picks a quality that fits the player's size, but it doesn't play MPEG-TS segments.
+- `HlsJsVideo` from `@videojs/react/media/hlsjs-video` wraps hls.js, about 200 KB gzipped. It's the more compatible default and plays both MPEG-TS and fMP4 streams. Install `@videojs/hlsjs-video` next to `@videojs/react`.
+- `HlsVideo` from `@videojs/react/media/hls-video` comes with `@videojs/react`, about 40 KB gzipped. Use it for fMP4 (CMAF) streams when you want the smaller bundle. It doesn't play MPEG-TS.
 
 This example and Captions, Chapters and Thumbnails use `HlsJsVideo` because their streams are MPEG-TS. Audio Tracks uses `HlsVideo`, and Saved Preferences uses `MuxVideo` from `@videojs/react/media/mux-video/spf`, which plays Mux's MPEG-TS streams without hls.js.
 
-With `HlsJsVideo`, automatic quality stops at 720p by default, so a small player doesn't start on a 1080p segment. Set `maxAutoResolution` on `MediaPlayerVideo` to move the cap, or to `null` to lift it.
+`HlsJsVideo` caps automatic quality at 720p by default. Set `maxAutoResolution` on `MediaPlayerVideo` to change the cap, or to `null` to lift it.
+
+Other Video.js media components work the same way, like `MuxVideo` for Mux streams and `NativeHlsVideo` for the browser's own HLS. DASH plays with `ShakaVideo`, as in the DRM example.
 
 <ComponentTabs name="media-player-hls-demo" />
 
@@ -250,21 +252,21 @@ With `HlsJsVideo`, automatic quality stops at 720p by default, so a small player
 
 ### DRM
 
-`ShakaVideo` plays protected DASH and HLS from the license servers in `source.drm`, and `HlsJsVideo` takes the same `source.drm`. Install `@videojs/shaka-video`. Shaka adds about 230 KB gzipped, so this example loads it with `React.lazy`. The stream uses Widevine, which Safari doesn't support.
+`ShakaVideo` plays protected DASH and HLS with the license servers in `source.drm`. Install `@videojs/shaka-video`. It adds about 230 KB gzipped, so this example loads it with `React.lazy`. The stream uses Widevine, so it doesn't play in Safari.
 
 <ComponentTabs name="media-player-drm-demo" />
 
 ### Remote Playback
 
-`MediaPlayerAirPlay` sends the video to an Apple TV or another AirPlay receiver from Safari, and `MediaPlayerCast` sends it to a Chromecast from Chrome or Edge. Each button shows only while a receiver is in range, so in other browsers it takes no room.
+`MediaPlayerAirPlay` sends the video to an AirPlay receiver from Safari, and `MediaPlayerCast` to a Chromecast from Chrome or Edge. Each button shows only while a receiver is in range.
 
-`MediaPlayerCast` uses the browser's Remote Playback API on its own. For a Cast session that loads the source on the receiver, render `GoogleCast` from `@videojs/react/extensions/google-cast` inside `MediaPlayer` and install `@videojs/google-cast`. It loads Google's Cast SDK from gstatic.com when the player mounts in Chrome or Edge, and nothing in other browsers, so pages that don't render it never load the SDK. Google's default receiver can't play DRM streams; set `receiver` to your own Cast app ID for those.
+To have the receiver load the source itself, render `GoogleCast` from `@videojs/react/extensions/google-cast` inside `MediaPlayer` and install `@videojs/google-cast`. It loads Google's Cast SDK only in Chrome and Edge. For DRM streams, set `receiver` to your own Cast app ID.
 
 <ComponentTabs name="media-player-remote-playback-demo" />
 
 ### Saved Preferences
 
-Set `storageKey` to keep the volume, mute, speed and caption choice in `localStorage`, and to resume where the viewer left off after a reload. The position is kept for the source that was playing, so another video under the same key starts from the beginning. Live HLS, DASH and native streams don't keep a position, and a muted autoplay stays muted. Give each player on a page its own key, since players that share one overwrite each other. Nothing is saved without a key, and the player carries on when storage is blocked or full.
+Set `storageKey` to keep the volume, mute, speed and captions in `localStorage`, and to resume where the viewer left off. Give each player on a page its own key. Live HLS, DASH and native streams don't resume, and a muted autoplay stays muted.
 
 <ComponentTabs name="media-player-storage-demo" />
 
@@ -276,7 +278,7 @@ Set `storageKey` to keep the volume, mute, speed and caption choice in `localSto
 
 ### With Playlist
 
-A playlist that reads the player's state with `useMediaPlayer` and adds its own keyboard shortcuts with `useHotkey`.
+A playlist built on `useMediaPlayer`, with its own shortcuts from `useHotkey`.
 
 <ComponentTabs name="media-player-playlist-demo" />
 
@@ -320,9 +322,7 @@ The audio element.
 
 ### MediaPlayerControls
 
-The bar that holds the controls. It hides after a few seconds of inactivity during playback when the root has `autoHide`.
-
-It's a `media-player-controls` container, so its children can drop out on narrow players with classes like `@max-sm/media-player-controls:hidden`.
+The control bar. With `autoHide` on the root, it hides after a few seconds of inactivity during playback. It's a `media-player-controls` container, so children can drop out on narrow players with classes like `@max-sm/media-player-controls:hidden`.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -375,9 +375,7 @@ A spinner that shows when playback waits on data for longer than `delayMs`.
 
 ### MediaPlayerError
 
-An alert dialog that opens when the media fails. Closing it dismisses the error.
-
-It sits above the controls, which stay disabled until it closes. It's a `media-player-error` container, so custom children can shrink in small players with classes like `@max-sm/media-player-error:text-xs`.
+An alert dialog that opens when the media fails and keeps the controls disabled until it closes. It's a `media-player-error` container, so children can shrink with classes like `@max-sm/media-player-error:text-xs`.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -386,7 +384,7 @@ It sits above the controls, which stay disabled until it closes. It's a `media-p
 
 ### MediaPlayerShortcuts
 
-A dialog that lists the keyboard shortcuts, opened with `?`. It lists only the shortcuts the player has, so chapter keys show when the media has chapters, and loop and download keys when those buttons are present.
+A dialog, opened with `?`, that lists the shortcuts this player supports.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -404,7 +402,7 @@ Shows the volume for a moment after it changes from the keyboard.
 
 ### MediaPlayerSeekIndicator
 
-Shows how far a seek went for a moment, on the side it went: the arrow keys, J and L, and a double tap on either side of the video. Repeated seeks in the same direction add up, like "20s" after two presses of L. The number keys, Home and End show the new time instead.
+Briefly shows how far a seek went, on that side of the video. Repeated seeks add up, like "20s" after pressing L twice. The number keys, Home and End show the new time instead.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -426,7 +424,7 @@ Shows how far a seek went for a moment, on the side it went: the arrow keys, J a
 
 ### MediaPlayerStatusIndicator
 
-Shows a play or pause icon in the middle of the video for a moment when playback is toggled from the keyboard or by clicking the video, once playback has started and left the first frame, and a label for frame steps and chapter jumps, with the chapter's title when it has one.
+Briefly shows a play or pause icon when playback is toggled from the keyboard or by a click, and a label for frame steps and chapter jumps.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -580,7 +578,7 @@ A menu that picks the playback speed from the root's `speeds`.
 
 ### MediaPlayerSettings
 
-A menu with submenus for playback speed, quality, audio track and captions. A submenu shows only when the media offers its options, so the audio submenu needs at least two audio tracks with different labels.
+A menu for speed, quality, audio track and captions. Each submenu shows only when the media offers a choice.
 
 <AutoTypeTable
   path="./types/base/media-player.ts"
@@ -718,7 +716,7 @@ player.seek(30);
 
 ## Translations
 
-Labels come from Video.js, so `I18nProvider` from `@videojs/react` translates them. Video.js ships its own labels in many languages and loads the one for `locale`, or for the page's `lang` when `locale` is left out. The labels this component adds take the keys below, with English as the fallback.
+Wrap the player in `I18nProvider` from `@videojs/react`. Video.js ships labels in many languages and picks one from `locale` or the page's `lang`. The labels this component adds use the keys below and fall back to English.
 
 ```tsx
 import { I18nProvider } from "@videojs/react";
@@ -735,19 +733,19 @@ import { I18nProvider } from "@videojs/react";
 ```
 
 - `menu.settings`: the settings button.
-- `airplay.start`, `airplay.stop`, `cast.start`, `cast.stop` and `cast.connecting`: the AirPlay and Cast buttons. Video.js ships these, so they only need setting for a language it doesn't cover.
+- `airplay.start`, `airplay.stop`, `cast.start`, `cast.stop` and `cast.connecting`: the AirPlay and Cast buttons, which Video.js already translates.
 - `buttons.loop` and `buttons.download`: the loop and download buttons.
 - `shortcuts.title` and `shortcuts.close`: the shortcuts dialog's title and close button.
-- `indicators.previousFrame`, `indicators.nextFrame`, `indicators.previousChapter` and `indicators.nextChapter`: the status indicator's labels for frame steps, and for chapter jumps to a chapter without a title.
+- `indicators.previousFrame`, `indicators.nextFrame`, `indicators.previousChapter` and `indicators.nextChapter`: the status indicator's labels for frame steps and untitled chapters.
 - `shortcuts.playPause`, `shortcuts.seekShort`, `shortcuts.seekLong`, `shortcuts.frameStep`, `shortcuts.chapter`, `shortcuts.seekPercent`, `shortcuts.seekEnds`, `shortcuts.volume`, `shortcuts.mute`, `shortcuts.speed`, `shortcuts.captions`, `shortcuts.fullscreen`, `shortcuts.pip`, `shortcuts.loop`, `shortcuts.download` and `shortcuts.help`: the rows of the shortcuts dialog.
 
 ## Accessibility
 
-The player is a labelled group. Each control has an accessible name that follows its state, like "Play" and "Pause", and its keyboard shortcut in `aria-keyshortcuts` and its tooltip. A live region announces changes made from the keyboard, like the volume, seek position and captions. The volume, seek and status indicators show the same changes on screen and are hidden from screen readers, so each change is announced once. They fade without scaling or sliding when the user prefers reduced motion.
+The player is a labelled group. Each control's name follows its state, like "Play" and "Pause", and its shortcut is in `aria-keyshortcuts`. A live region announces keyboard changes like volume and seeking, and the on-screen indicators are hidden from screen readers so nothing is announced twice. With reduced motion, the indicators fade without moving.
 
 ### Keyboard Interactions
 
-Shortcuts work while focus is inside the player. The chapter keys work when the media has chapters, with Option in place of Ctrl on macOS. Frame steps use the frame length measured with `requestVideoFrameCallback` while the video plays, and a thirtieth of a second until then or where the browser doesn't support it.
+Shortcuts work while focus is inside the player. On macOS, use Option in place of Ctrl.
 
 <KeyboardShortcutsTable
   data={[
@@ -823,7 +821,7 @@ Shortcuts work while focus is inside the player. The chapter keys work when the 
 
 ### Pointer Interactions
 
-A single tap waits 200 ms, the double tap window Video.js uses, to tell it apart from a double tap.
+A single tap waits 200 ms to rule out a double tap.
 
 - Clicking the video toggles play and pause.
 - Tapping the video on a touch screen shows or hides the controls when the root has `autoHide`.
