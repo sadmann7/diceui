@@ -469,6 +469,37 @@ describe.each([
     expect(screen.getByText("3/3")).toBeInTheDocument();
   });
 
+  test("moves the caret past a link once it's applied", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Editor.Editor
+        defaultValue="<p>See our docs</p>"
+        onValueChange={onValueChange}
+      >
+        <Editor.EditorToolbar>
+          <Editor.EditorLink />
+        </Editor.EditorToolbar>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    await screen.findByRole("textbox", { name: "Editor" });
+    act(() => {
+      getTiptap().chain().focus().setTextSelection({ from: 9, to: 13 }).run();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Link" }));
+    const input = await screen.findByRole("textbox", { name: "URL" });
+    fireEvent.change(input, { target: { value: "example.com" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    act(() => {
+      getTiptap().commands.insertContent(" today");
+    });
+
+    expect(onValueChange).toHaveBeenLastCalledWith(
+      expect.stringMatching(/>docs<\/a> today<\/p>$/),
+    );
+  });
+
   test("updates the placeholder", async () => {
     const { container, rerender } = render(
       <Editor.Editor placeholder="First">

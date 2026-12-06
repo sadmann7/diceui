@@ -25,7 +25,13 @@ import {
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import { Markdown } from "@tiptap/markdown";
-import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import {
+  NodeSelection,
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type Transaction,
+} from "@tiptap/pm/state";
 import {
   EditorContent as EditorContentPrimitive,
   useEditor,
@@ -212,6 +218,13 @@ const LimitedCharacterCount = CharacterCount.extend({
     );
   },
 });
+
+function moveCaretPastLink({ tr }: { tr: Transaction }) {
+  tr.setSelection(TextSelection.create(tr.doc, tr.selection.to));
+  const link = tr.doc.type.schema.marks.link;
+  if (link) tr.removeStoredMark(link);
+  return true;
+}
 
 function getCurrentBlock(editor: TiptapEditor) {
   return BLOCK_PRIORITY.find((block) => BLOCK_COMMANDS[block].isActive(editor));
@@ -1099,9 +1112,10 @@ function EditorLink({
             text: trimmed,
             marks: [{ type: "link", attrs: { href: normalized } }],
           })
+          .command(moveCaretPastLink)
           .run();
       } else {
-        chain.setLink({ href: normalized }).run();
+        chain.setLink({ href: normalized }).command(moveCaretPastLink).run();
       }
       focusEditorOnCloseRef.current = true;
       setOpen(false);
