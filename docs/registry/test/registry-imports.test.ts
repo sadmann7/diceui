@@ -1,7 +1,10 @@
+// @vitest-environment node
+
 import type { Registry } from "shadcn/schema";
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript-5";
 import { describe, expect, it } from "vitest";
 
 import { registries, type RegistryBase } from "@/registry/registry";
@@ -16,6 +19,21 @@ const TABLECN_ITEM = /^(?:use-)?data-(?:table|grid)/;
 const TABLECN_IMPORT =
   /^(?:lib\/data-(?:table|grid)-|hooks\/use-data-(?:table|grid)|components\/data-(?:table|grid)\/)/;
 const EXTENSIONS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
+const IMPLICIT_PACKAGES = new Set([
+  "class-variance-authority",
+  "clsx",
+  "cn",
+  "lucide-react",
+  "next",
+  "react",
+  "react-dom",
+  "tailwind-merge",
+]);
+const FORBIDDEN_DEPENDENCIES = new Set([
+  "class-variance-authority",
+  "lucide-react",
+  "react-dom",
+]);
 // TODO: https://linear.app/gamepad/issue/BASE-504 Examples name dice items
 // without `@diceui/` and skip the components they import, so only their own
 // files and `@diceui/` dependencies are checked until they're fixed.
@@ -38,6 +56,35 @@ describe.each(bases)("%s registry", (base) => {
       expect(problems).toEqual([]);
     },
   );
+
+  const nonExampleItems = items.filter(
+    (item) =>
+      !PARTLY_CHECKED_TYPES.has(item.type) && !TABLECN_ITEM.test(item.name),
+  );
+
+  it.each(nonExampleItems.map((item) => [item.name, item] as const))(
+    "%s declares every npm dependency its files import and no unused ones",
+    (_, item) => {
+      expect(findDependencyMismatches(base, item)).toEqual([]);
+    },
+  );
+});
+
+describe("registry base parity", () => {
+  it("registers the same non-example items in every base", () => {
+    const getNames = (base: RegistryBase) =>
+      registries[base].items
+        .filter((item) => !PARTLY_CHECKED_TYPES.has(item.type))
+        .map((item) => `${item.type}:${item.name}`)
+        .sort();
+
+    const [firstBase, ...restBases] = bases;
+    if (!firstBase) return;
+    const expected = getNames(firstBase);
+    for (const base of restBases) {
+      expect(getNames(base), base).toEqual(expected);
+    }
+  });
 });
 
 describe("findUnresolvedImports", () => {
@@ -75,6 +122,153 @@ describe("findUnresolvedImports", () => {
     ]);
   });
 });
+
+describe("findDependencyMismatches", () => {
+  const items = registries.radix.items;
+  const getItem = (name: string) => {
+    const item = items.find((entry) => entry.name === name);
+    if (!item) throw new Error(`Expected a radix ${name} item`);
+    return item;
+  };
+
+  it("flags a runtime npm import missing from dependencies", () => {
+    const item = getItem("rating");
+    const withoutUtils = {
+      ...item,
+      dependencies: item.dependencies?.filter(
+        (dep) => !dep.startsWith("@base-ui/utils"),
+      ),
+    };
+    expect(findDependencyMismatches("radix", withoutUtils)).toEqual([
+      "@base-ui/utils is imported but missing from dependencies",
+    ]);
+  });
+
+  it("flags an unused npm package left in dependencies", () => {
+    const item = getItem("rating");
+    const withUnused = {
+      ...item,
+      dependencies: [...(item.dependencies ?? []), "@dnd-kit/modifiers"],
+    };
+    expect(findDependencyMismatches("radix", withUnused)).toEqual([
+      "@dnd-kit/modifiers is in dependencies but never imported",
+    ]);
+  });
+
+  it("flags project-setup packages declared in dependencies", () => {
+    const item = getItem("rating");
+    const withSetupDep = {
+      ...item,
+      dependencies: [...(item.dependencies ?? []), "lucide-react"],
+    };
+    expect(findDependencyMismatches("radix", withSetupDep)).toEqual([
+      "lucide-react is part of project setup and should not be in dependencies",
+    ]);
+  });
+});
+
+function findDependencyMismatches(base: RegistryBase, item: RegistryItem) {
+  const declared = new Set(
+    (item.dependencies ?? []).map((dep) => stripVersion(dep)),
+  );
+  const runtimeImports = new Set<string>();
+  const typeOnlyImports = new Set<string>();
+
+  for (const file of item.files ?? []) {
+    const sourcePath = path.join(ROOT, "registry", "bases", base, file.path);
+    if (!existsSync(sourcePath)) continue;
+    const source = readFileSync(sourcePath, "utf8");
+    const sourceFile = ts.createSourceFile(
+      sourcePath,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      sourcePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isImportDeclaration(node) &&
+        ts.isStringLiteral(node.moduleSpecifier)
+      ) {
+        const pkg = getPackageName(node.moduleSpecifier.text);
+        if (pkg) {
+          const bindings = node.importClause?.namedBindings;
+          const allTypeOnly =
+            Boolean(node.importClause?.isTypeOnly) ||
+            (!node.importClause?.name &&
+              Boolean(bindings) &&
+              ts.isNamedImports(bindings!) &&
+              bindings!.elements.length > 0 &&
+              bindings!.elements.every((el) => el.isTypeOnly));
+          if (allTypeOnly) typeOnlyImports.add(pkg);
+          else runtimeImports.add(pkg);
+        }
+      } else if (
+        ts.isExportDeclaration(node) &&
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier)
+      ) {
+        const pkg = getPackageName(node.moduleSpecifier.text);
+        if (pkg) {
+          if (node.isTypeOnly) typeOnlyImports.add(pkg);
+          else runtimeImports.add(pkg);
+        }
+      } else if (
+        ts.isCallExpression(node) &&
+        node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+        node.arguments[0] &&
+        ts.isStringLiteral(node.arguments[0])
+      ) {
+        const pkg = getPackageName(node.arguments[0].text);
+        if (pkg) runtimeImports.add(pkg);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+  }
+
+  const problems = new Set<string>();
+  for (const pkg of runtimeImports) {
+    if (IMPLICIT_PACKAGES.has(pkg)) continue;
+    if (!declared.has(pkg)) {
+      problems.add(`${pkg} is imported but missing from dependencies`);
+    }
+  }
+  for (const pkg of declared) {
+    if (FORBIDDEN_DEPENDENCIES.has(pkg)) {
+      problems.add(
+        `${pkg} is part of project setup and should not be in dependencies`,
+      );
+      continue;
+    }
+    if (!runtimeImports.has(pkg) && !typeOnlyImports.has(pkg)) {
+      problems.add(`${pkg} is in dependencies but never imported`);
+    }
+  }
+  return [...problems].sort();
+}
+
+function getPackageName(specifier: string) {
+  if (
+    specifier.startsWith(".") ||
+    specifier.startsWith("@/") ||
+    specifier.startsWith("node:")
+  ) {
+    return null;
+  }
+  if (specifier.startsWith("@")) {
+    const parts = specifier.split("/");
+    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : specifier;
+  }
+  return specifier.split("/")[0] ?? null;
+}
+
+function stripVersion(dependency: string) {
+  const searchFrom = dependency.startsWith("@") ? 1 : 0;
+  const atIndex = dependency.indexOf("@", searchFrom);
+  return atIndex === -1 ? dependency : dependency.slice(0, atIndex);
+}
 
 function findUnresolvedImports(base: RegistryBase, item: RegistryItem) {
   const items = new Map(

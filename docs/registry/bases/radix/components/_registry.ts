@@ -82,7 +82,6 @@ export const components: Registry["items"] = [
   {
     name: "skip-nav",
     type: "registry:component",
-    dependencies: ["radix-ui"],
     files: [
       {
         path: "components/skip-nav.tsx",

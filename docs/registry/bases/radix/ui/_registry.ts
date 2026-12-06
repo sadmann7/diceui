@@ -136,7 +136,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["command", "input-group"],
-    dependencies: ["cmdk", "radix-ui", "@base-ui/utils@0.5.0"],
+    dependencies: ["cmdk", "@base-ui/utils@0.5.0"],
   },
   {
     name: "compare-slider",
@@ -236,7 +236,6 @@ export const ui: Registry["items"] = [
     type: "registry:ui",
     dependencies: [
       "@dnd-kit/core",
-      "@dnd-kit/modifiers",
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
       "radix-ui",
@@ -442,7 +441,7 @@ export const ui: Registry["items"] = [
   {
     name: "responsive-dialog",
     type: "registry:ui",
-    dependencies: ["radix-ui", "vaul", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/utils@0.5.0"],
     registryDependencies: ["dialog", "drawer"],
     files: [
       {
