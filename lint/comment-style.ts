@@ -28,7 +28,9 @@ interface Group {
 }
 
 const DIRECTIVE =
-  /^[\s*]*(eslint|oxlint|oxfmt-|@ts-|@jsx|biome-|prettier-|istanbul|c8 |#region|#endregion|\/ <reference|@vitest-|[#@]__PURE__|webpack[A-Z]|turbopack[A-Z])/;
+  /^[\s*]*(oxlint|oxfmt-|@ts-|@jsx|istanbul|c8 |#region|#endregion|\/ <reference|@vitest-|[#@]__PURE__|webpack[A-Z]|turbopack[A-Z])/;
+const STALE_LINTER_DIRECTIVE = /^[\s*]*(eslint|biome-)/;
+const STALE_FORMATTER_DIRECTIVE = /^[\s*]*prettier-/;
 const TS_FILE = /\.[cm]?tsx?$/;
 const DIVIDER = /^(?:[-=*#~_/+]{3,}.*|.*[-=*#~_]{3,})$/;
 const TEST_STEP = /^(arrange|act|assert|given|when|then)\s*[:.]?$/i;
@@ -68,6 +70,22 @@ export const commentStyle = {
   create(context: Context) {
     return {
       "Program:exit"() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          if (comment.type === "Shebang") continue;
+          if (STALE_LINTER_DIRECTIVE.test(comment.value)) {
+            context.report({
+              node: { type: comment.type, range: comment.range },
+              message:
+                "Remove the stale linter directive; this repo uses oxlint.",
+            });
+          } else if (STALE_FORMATTER_DIRECTIVE.test(comment.value)) {
+            context.report({
+              node: { type: comment.type, range: comment.range },
+              message:
+                "Remove the stale formatter directive; this repo uses oxfmt.",
+            });
+          }
+        }
         for (const group of getCommentGroups(context)) {
           checkGroup(context, group);
         }
@@ -129,7 +147,12 @@ function getCommentGroups(context: Context) {
   return groups.filter(
     ({ comments, lines }) =>
       lines.length > 0 &&
-      !comments.some((comment) => DIRECTIVE.test(comment.value)),
+      !comments.some(
+        (comment) =>
+          DIRECTIVE.test(comment.value) ||
+          STALE_LINTER_DIRECTIVE.test(comment.value) ||
+          STALE_FORMATTER_DIRECTIVE.test(comment.value),
+      ),
   );
 }
 

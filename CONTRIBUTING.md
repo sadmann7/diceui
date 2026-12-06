@@ -24,7 +24,7 @@ Dice UI is organized into multiple packages and documentation:
 
 ## Development Setup
 
-Requires Node.js 22.13+ (24 recommended) and [pnpm](https://pnpm.io) 11.
+Requires Node.js 22.13+ (24 recommended) and [pnpm](https://pnpm.io) 12.
 
 1. Fork the repository
 
@@ -157,7 +157,7 @@ packages/your-component/
 Dice UI supports multiple UI base libraries (Radix UI and Base UI). When adding new components:
 
 1. Choose the appropriate base library:
-   - **Radix UI**: Use for components built with `@radix-ui/react-*` primitives
+   - **Radix UI**: Use for components built with `radix-ui` primitives
    - **Base UI**: Use for components built with `@base-ui/react` primitives
 
 2. Create component files in the appropriate base directory:
@@ -175,7 +175,7 @@ Dice UI supports multiple UI base libraries (Radix UI and Base UI). When adding 
 
 5. For Base UI components:
    - Use `render` prop pattern with `useRender` hook
-   - Use `useRender.ComponentProps` and `EmptyProps` for type definitions
+   - Use `RenderProps` (and `EmptyProps` where needed) from `@/types` for type definitions
    - Import utilities from `@/registry/bases/base/`
 
 6. Include proper documentation and types in `/types/[base]/`
