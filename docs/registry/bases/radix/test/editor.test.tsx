@@ -505,7 +505,9 @@ describe.each([
     act(() => {
       getTiptap().chain().focus().setTextSelection({ from: 9, to: 13 }).run();
     });
-    fireEvent.click(screen.getByRole("button", { name: "Link" }));
+    const link = screen.getByRole("button", { name: "Link" });
+    await waitFor(() => expect(link).toBeEnabled());
+    fireEvent.click(link);
     const input = await screen.findByRole("textbox", { name: "URL" });
     fireEvent.change(input, { target: { value: "example.com" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
