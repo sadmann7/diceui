@@ -44,7 +44,7 @@ export const booleanDataAttribute = {
         if (value.type !== "JSXExpressionContainer") return;
 
         const expr = value.expression as AstNode | undefined;
-        if (!expr || isPresenceExpression(expr)) return;
+        if (!expr || !canRenderFalse(expr)) return;
 
         context.report({
           node,
@@ -128,17 +128,57 @@ function getPropertyName(prop: AstNode): string | undefined {
   return undefined;
 }
 
-function isPresenceExpression(node: AstNode): boolean {
-  if (isEmptyString(node) || isUndefined(node)) return true;
-  if (node.type === "ConditionalExpression") {
-    const consequent = node.consequent as AstNode | undefined;
-    const alternate = node.alternate as AstNode | undefined;
-    return (
-      Boolean(consequent && isPresenceExpression(consequent)) &&
-      Boolean(alternate && isPresenceExpression(alternate))
-    );
+const COMPARISON_OPERATORS = new Set([
+  "==",
+  "!=",
+  "===",
+  "!==",
+  "<",
+  "<=",
+  ">",
+  ">=",
+  "in",
+  "instanceof",
+]);
+
+function canRenderFalse(node: AstNode): boolean {
+  switch (node.type) {
+    case "Identifier":
+      return node.name !== "undefined";
+    case "Literal":
+      return typeof node.value === "boolean";
+    case "UnaryExpression":
+      return node.operator === "!";
+    case "BinaryExpression":
+      return COMPARISON_OPERATORS.has(node.operator as string);
+    case "MemberExpression":
+      return !node.computed;
+    case "ChainExpression":
+    case "TSAsExpression":
+    case "TSNonNullExpression":
+    case "TSSatisfiesExpression":
+      return canRenderFalse(node.expression as AstNode);
+    case "CallExpression": {
+      const callee = node.callee as { type: string; name?: string };
+      return callee.type === "Identifier" && callee.name === "Boolean";
+    }
+    case "LogicalExpression":
+      if (node.operator === "||") {
+        return canRenderFalse(node.right as AstNode);
+      }
+      return (
+        node.operator === "&&" ||
+        canRenderFalse(node.left as AstNode) ||
+        canRenderFalse(node.right as AstNode)
+      );
+    case "ConditionalExpression":
+      return (
+        canRenderFalse(node.consequent as AstNode) ||
+        canRenderFalse(node.alternate as AstNode)
+      );
+    default:
+      return false;
   }
-  return false;
 }
 
 function containsEmptyStringLiteral(node: AstNode): boolean {
@@ -170,8 +210,4 @@ function isEmptyString(node: AstNode): boolean {
       ((node.quasis as { value?: { raw?: string } }[] | undefined)?.[0]?.value
         ?.raw ?? "") === "")
   );
-}
-
-function isUndefined(node: AstNode): boolean {
-  return node.type === "Identifier" && node.name === "undefined";
 }
