@@ -500,6 +500,42 @@ describe.each([
     );
   });
 
+  test("writes markdown without needless entities", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Editor.Editor format="markdown" onValueChange={onValueChange}>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    await screen.findByRole("textbox");
+    const lines = ["a > b && c < d", "> not a quote <div> &amp;"];
+    act(() => {
+      getTiptap().commands.setContent([
+        ...lines.map((text) => ({
+          type: "paragraph",
+          content: [{ type: "text", text }],
+        })),
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "x &gt; y", marks: [{ type: "code" }] },
+          ],
+        },
+      ]);
+    });
+
+    const markdown =
+      "a > b && c < d\n\n&gt; not a quote &lt;div> &amp;amp;\n\n`x &gt; y`";
+    expect(onValueChange).toHaveBeenLastCalledWith(markdown);
+    act(() => {
+      getTiptap().commands.setContent(markdown, { contentType: "markdown" });
+    });
+    expect(getTiptap().getText({ blockSeparator: "|" })).toBe(
+      [...lines, "x &gt; y"].join("|"),
+    );
+  });
+
   test("updates the placeholder", async () => {
     const { container, rerender } = render(
       <Editor.Editor placeholder="First">

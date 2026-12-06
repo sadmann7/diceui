@@ -219,6 +219,40 @@ const LimitedCharacterCount = CharacterCount.extend({
   },
 });
 
+function relaxEntities(markdown: string) {
+  return markdown.replace(
+    /&(amp|lt|gt);/g,
+    (match, name: string, offset: number) => {
+      const rest = markdown.slice(offset + match.length);
+      if (name === "amp") return /^#?\w+;/.test(rest) ? match : "&";
+      if (name === "lt") return /^[a-z/!?]/i.test(rest) ? match : "<";
+      return markdown.slice(0, offset).trim() ? ">" : match;
+    },
+  );
+}
+
+interface MarkdownTextEncoder {
+  encodeTextForMarkdown: (
+    text: string,
+    node: unknown,
+    parentNode: unknown,
+  ) => string;
+}
+
+const EditorMarkdown = Markdown.extend({
+  onBeforeCreate(event) {
+    this.parent?.(event);
+    // Tiptap encodes every `<`, `>` and `&` outside code; only the ones Markdown would misread need it.
+    const manager = this.storage.manager as unknown as MarkdownTextEncoder;
+    const encode = manager.encodeTextForMarkdown.bind(manager);
+    manager.encodeTextForMarkdown = (text, node, parentNode) => {
+      const encoded = encode(text, node, parentNode);
+      const isCode = encode("&", node, parentNode) === "&";
+      return isCode ? encoded : relaxEntities(encoded);
+    };
+  },
+});
+
 function moveCaretPastLink({ tr }: { tr: Transaction }) {
   tr.setSelection(TextSelection.create(tr.doc, tr.selection.to));
   const link = tr.doc.type.schema.marks.link;
@@ -516,7 +550,7 @@ function Editor<TFormat extends EditorFormat = "html">({
           placeholder: () => propsRef.current.placeholder ?? "",
         }),
         LimitedCharacterCount.configure({ limit: initialLimit }),
-        Markdown,
+        EditorMarkdown,
         Extension.create({
           name: "editorLinkShortcut",
           addProseMirrorPlugins() {
