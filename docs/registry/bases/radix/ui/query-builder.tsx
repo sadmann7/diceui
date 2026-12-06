@@ -922,8 +922,6 @@ function QueryBuilderValue({
         ? "date"
         : "text";
 
-  const valueClassName = cn("cn-query-builder-value", className);
-
   if (rule.operator === "isEmpty" || rule.operator === "isNotEmpty") {
     return (
       <Input
@@ -935,7 +933,7 @@ function QueryBuilderValue({
         readOnly
         data-slot="query-builder-value"
         data-operator={rule.operator}
-        className={cn("pointer-events-none", valueClassName)}
+        className={cn("cn-query-builder-value pointer-events-none", className)}
       />
     );
   }
@@ -960,7 +958,7 @@ function QueryBuilderValue({
           value={start}
           onChange={(event) => onChange([event.target.value, end])}
           disabled={isDisabled}
-          className={valueClassName}
+          className={cn("cn-query-builder-value", className)}
         />
         <span className="cn-query-builder-value-separator">
           {labels.between}
@@ -979,7 +977,7 @@ function QueryBuilderValue({
           value={end}
           onChange={(event) => onChange([start, event.target.value])}
           disabled={isDisabled}
-          className={valueClassName}
+          className={cn("cn-query-builder-value", className)}
         />
       </>
     );
@@ -1038,7 +1036,10 @@ function QueryBuilderValue({
             data-slot="query-builder-value"
             data-operator={rule.operator}
             disabled={isDisabled}
-            className={cn("cn-query-builder-select", valueClassName)}
+            className={cn(
+              "cn-query-builder-select cn-query-builder-value",
+              className,
+            )}
           >
             <FacetedValue>
               {() => {
@@ -1106,7 +1107,7 @@ function QueryBuilderValue({
       disabled={isDisabled}
       data-slot="query-builder-value"
       data-operator={rule.operator}
-      className={valueClassName}
+      className={cn("cn-query-builder-value", className)}
     />
   );
 }
