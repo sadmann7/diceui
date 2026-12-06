@@ -382,6 +382,7 @@ export const ui: Registry["items"] = [
   {
     name: "media-player",
     type: "registry:ui",
+    docs: "The media player renders its menus inside itself so they stay visible in fullscreen. Add a `container` prop to DropdownMenuContent in your dropdown-menu and pass it to the portal: https://diceui.com/docs/components/base/media-player#installation",
     files: [
       {
         path: "ui/media-player.tsx",

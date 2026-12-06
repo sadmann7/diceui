@@ -45,7 +45,6 @@ import { Video, videoFeatures } from "@videojs/react/video";
 import { cn } from "cn";
 import {
   Direction as DirectionPrimitive,
-  DropdownMenu as DropdownMenuPrimitive,
   Slot as SlotPrimitive,
 } from "radix-ui";
 import * as React from "react";
@@ -53,6 +52,7 @@ import * as React from "react";
 import { Button } from "@/registry/bases/radix/ui/button";
 import {
   DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
@@ -1542,15 +1542,12 @@ function stopContainerFocus(event: React.PointerEvent) {
 interface MediaPlayerMenuProps
   extends
     Omit<React.ComponentProps<typeof DropdownMenu>, "dir">,
-    Pick<
-      React.ComponentProps<typeof DropdownMenuPrimitive.Content>,
-      "sideOffset"
-    >,
+    Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
     Omit<ButtonProps, "asChild" | "dir"> {}
 
 // In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
 function MediaPlayerMenuHotkeyLock() {
-  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuContent");
+  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuHotkeyLock");
   const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
 
   React.useEffect(() => {
@@ -1559,36 +1556,6 @@ function MediaPlayerMenuHotkeyLock() {
   }, [isFullscreen, lockHotkeys]);
 
   return null;
-}
-
-function MediaPlayerMenuContent({
-  container,
-  align = "start",
-  sideOffset = 4,
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
-  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
-}) {
-  return (
-    <DropdownMenuPrimitive.Portal container={container}>
-      <DropdownMenuPrimitive.Content
-        data-slot="dropdown-menu-content"
-        align={align}
-        sideOffset={sideOffset}
-        collisionPadding={MENU_COLLISION_PADDING}
-        className={cn(
-          "cn-dropdown-menu-content cn-menu-target cn-menu-translucent z-50 max-h-(--radix-dropdown-menu-content-available-height) w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto data-[state=closed]:overflow-hidden",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        <MediaPlayerMenuHotkeyLock />
-      </DropdownMenuPrimitive.Content>
-    </DropdownMenuPrimitive.Portal>
-  );
 }
 
 function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
@@ -1633,7 +1600,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
           </Button>
         </DropdownMenuTrigger>
       </MediaPlayerTooltip>
-      <MediaPlayerMenuContent
+      <DropdownMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
@@ -1655,7 +1622,8 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-      </MediaPlayerMenuContent>
+        <MediaPlayerMenuHotkeyLock />
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }
@@ -1761,10 +1729,11 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
           </Button>
         </DropdownMenuTrigger>
       </MediaPlayerTooltip>
-      <MediaPlayerMenuContent
+      <DropdownMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
+        collisionPadding={MENU_COLLISION_PADDING}
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
@@ -1807,7 +1776,8 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
             </DropdownMenuSub>
           ) : null,
         )}
-      </MediaPlayerMenuContent>
+        <MediaPlayerMenuHotkeyLock />
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }

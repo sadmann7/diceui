@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
@@ -52,9 +51,11 @@ import { Button } from "@/registry/bases/base/ui/button";
 import { useDirection } from "@/registry/bases/base/ui/direction";
 import {
   DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
+  DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/registry/bases/base/ui/dropdown-menu";
@@ -70,7 +71,6 @@ const FRAME_SAMPLES = 8;
 const CHAPTER_START_TOLERANCE = 0.1;
 const CHAPTER_RESTART_TIME = 1;
 const FLOATING_MENU_SIDE_OFFSET = 10;
-const MENU_COLLISION_PADDING = 8;
 const TIME_UPDATE_STEPS = 1000;
 
 const playbackRatesCache = new Map<string, number[]>();
@@ -1542,12 +1542,12 @@ interface MediaPlayerMenuProps
       React.ComponentProps<typeof DropdownMenu>,
       "open" | "defaultOpen" | "onOpenChange" | "modal"
     >,
-    Pick<MenuPrimitive.Positioner.Props, "sideOffset">,
+    Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
     Omit<ButtonProps, "render"> {}
 
 // In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
 function MediaPlayerMenuHotkeyLock() {
-  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuContent");
+  const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuHotkeyLock");
   const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
 
   React.useEffect(() => {
@@ -1556,48 +1556,6 @@ function MediaPlayerMenuHotkeyLock() {
   }, [isFullscreen, lockHotkeys]);
 
   return null;
-}
-
-function MediaPlayerMenuContent({
-  container,
-  align = "start",
-  alignOffset = 0,
-  side = "bottom",
-  sideOffset = 4,
-  className,
-  children,
-  ...props
-}: MenuPrimitive.Popup.Props &
-  Pick<
-    MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  > & {
-    container?: MenuPrimitive.Portal.Props["container"];
-  }) {
-  return (
-    <MenuPrimitive.Portal container={container}>
-      <MenuPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        collisionPadding={MENU_COLLISION_PADDING}
-        className="isolate z-50 outline-none"
-      >
-        <MenuPrimitive.Popup
-          data-slot="dropdown-menu-content"
-          className={cn(
-            "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none data-closed:overflow-hidden",
-            className,
-          )}
-          {...props}
-        >
-          {children}
-          <MediaPlayerMenuHotkeyLock />
-        </MenuPrimitive.Popup>
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
-  );
 }
 
 function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
@@ -1645,7 +1603,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
           }
         />
       </MediaPlayerTooltip>
-      <MediaPlayerMenuContent
+      <DropdownMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
@@ -1667,7 +1625,8 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-      </MediaPlayerMenuContent>
+        <MediaPlayerMenuHotkeyLock />
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }
@@ -1733,7 +1692,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
           }
         />
       </MediaPlayerTooltip>
-      <MediaPlayerMenuContent
+      <DropdownMenuContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
@@ -1759,15 +1718,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <MediaPlayerMenuContent
-                data-slot="dropdown-menu-sub-content"
-                side="right"
-                alignOffset={-3}
-                sideOffset={0}
-                className={cn(
-                  "cn-dropdown-menu-sub-content cn-menu-target cn-menu-translucent dark w-auto",
-                )}
-              >
+              <DropdownMenuSubContent className={cn("dark")}>
                 <DropdownMenuRadioGroup
                   value={group.value}
                   onValueChange={group.setValue}
@@ -1783,11 +1734,12 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </MediaPlayerMenuContent>
+              </DropdownMenuSubContent>
             </DropdownMenuSub>
           ) : null,
         )}
-      </MediaPlayerMenuContent>
+        <MediaPlayerMenuHotkeyLock />
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }

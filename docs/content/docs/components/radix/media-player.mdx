@@ -48,6 +48,25 @@ radix-ui @videojs/react
 
 </CodeTabs>
 
+The player renders its menus inside itself so they stay visible in fullscreen. Add a `container` prop to `DropdownMenuContent` in your dropdown menu and pass it to the portal:
+
+```tsx title="components/ui/dropdown-menu.tsx"
+function DropdownMenuContent({
+  className,
+  sideOffset = 4,
+  container,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
+}) {
+  return (
+    <DropdownMenuPrimitive.Portal container={container}>
+      {/* ... */}
+    </DropdownMenuPrimitive.Portal>
+  );
+}
+```
+
 ## Layout
 
 Import the parts, and compose them together.

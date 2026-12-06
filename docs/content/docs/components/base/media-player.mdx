@@ -48,6 +48,32 @@ npx shadcn@latest add "@diceui/media-player"
 
 </CodeTabs>
 
+The player renders its menus inside itself so they stay visible in fullscreen. Add a `container` prop to `DropdownMenuContent` in your dropdown menu and pass it to the portal:
+
+```tsx title="components/ui/dropdown-menu.tsx"
+function DropdownMenuContent({
+  align = "start",
+  alignOffset = 0,
+  side = "bottom",
+  sideOffset = 4,
+  className,
+  container,
+  ...props
+}: MenuPrimitive.Popup.Props &
+  Pick<
+    MenuPrimitive.Positioner.Props,
+    "align" | "alignOffset" | "side" | "sideOffset"
+  > & {
+    container?: MenuPrimitive.Portal.Props["container"];
+  }) {
+  return (
+    <MenuPrimitive.Portal container={container}>
+      {/* ... */}
+    </MenuPrimitive.Portal>
+  );
+}
+```
+
 ## Layout
 
 Import the parts, and compose them together.
