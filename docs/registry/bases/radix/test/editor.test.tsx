@@ -554,6 +554,22 @@ describe.each([
     );
   });
 
+  test("doesn't serialize the content when nothing reads it", async () => {
+    render(
+      <Editor.Editor defaultValue="<p>abc</p>">
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    await screen.findByRole("textbox");
+    const getHTML = vi.spyOn(getTiptap(), "getHTML");
+    act(() => {
+      getTiptap().chain().focus("end").insertContent("d").run();
+    });
+    expect(getTiptap().getText()).toBe("abcd");
+    expect(getHTML).not.toHaveBeenCalled();
+  });
+
   test("updates the placeholder", async () => {
     const { container, rerender } = render(
       <Editor.Editor placeholder="First">

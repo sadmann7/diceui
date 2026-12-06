@@ -627,10 +627,12 @@ function Editor<TFormat extends EditorFormat = "html">({
         },
       },
       onUpdate: ({ editor }) => {
-        const value = getValue(editor, propsRef.current.format);
+        const { format, onValueChange, isControlled } = propsRef.current;
+        if (!onValueChange && !isControlled) return;
+        const value = getValue(editor, format);
         valueRef.current = value;
-        propsRef.current.onValueChange?.(value as EditorValueMap[TFormat]);
-        if (propsRef.current.isControlled) setRevision((prev) => prev + 1);
+        onValueChange?.(value as EditorValueMap[TFormat]);
+        if (isControlled) setRevision((prev) => prev + 1);
       },
     },
     [],
