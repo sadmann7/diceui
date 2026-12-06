@@ -3,6 +3,7 @@ import {
   Primitive,
   setFilterSearch,
   useComposedRefs,
+  useIsomorphicLayoutEffect,
 } from "@diceui/shared";
 import * as React from "react";
 
@@ -171,7 +172,12 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       trigger,
       value: contextValue,
     } = context;
-    const composedRef = useComposedRefs(forwardedRef, context.inputRef);
+    const inputRef = React.useRef<InputElement>(null);
+    const composedRef = useComposedRefs(
+      forwardedRef,
+      context.inputRef,
+      inputRef,
+    );
 
     const getTextWidth = React.useCallback(
       (text: string, input: InputElement) => {
@@ -1021,6 +1027,34 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       ],
     );
 
+    const [initialInputValue] = React.useState(inputValue);
+    const prevInputValueRef = React.useRef("");
+
+    useIsomorphicLayoutEffect(() => {
+      const prevInputValue = prevInputValueRef.current;
+      if (prevInputValue === inputValue) return;
+      prevInputValueRef.current = inputValue;
+
+      const input = inputRef.current;
+      if (!input || input.value === inputValue) return;
+
+      const { start, end, delta } = getEditRange(
+        prevInputValue,
+        inputValue,
+        inputValue.length,
+      );
+      const synced = syncMentionsForEdit(mentions, start, end, delta);
+      input.value = inputValue;
+
+      if (synced.removed.length === 0) return;
+
+      onMentionsChange(synced.mentions);
+      const nextValue = removeMentionValues(contextValue, synced.removed);
+      if (nextValue.length !== contextValue.length) {
+        onValueChange?.(nextValue);
+      }
+    }, [inputValue, mentions, onMentionsChange, contextValue, onValueChange]);
+
     return (
       <div style={{ position: "relative" }}>
         <MentionHighlighter />
@@ -1038,6 +1072,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           disabled={context.disabled}
           readOnly={context.readonly}
           dir={context.dir}
+          defaultValue={initialInputValue}
           {...props}
           ref={composedRef}
           onBeforeInput={composeEventHandlers(

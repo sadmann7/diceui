@@ -85,7 +85,7 @@ export default function MediaPlayerPlaylistDemo() {
         />
         <MediaPlayerLoading />
         <div className="relative w-full overflow-hidden border-b">
-          <div className={cn("h-40 w-full bg-linear-to-br", track.cover)} />
+          <div className={cn("h-24 w-full bg-linear-to-br", track.cover)} />
           <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
           <div className="absolute right-0 bottom-0 left-0 p-4">
             <h2 className="text-2xl font-semibold tracking-tight text-white drop-shadow-lg">
@@ -146,7 +146,7 @@ function Playlist({ trackIndex, onTrackChange }: PlaylistProps) {
 
   return (
     <div className="w-full">
-      <div className="flex items-center border-b px-4 py-3">
+      <div className="flex items-center border-b px-4 py-2">
         <div className="flex flex-1 items-center gap-2">
           <h3 className="text-lg font-medium tracking-tight">Playlist</h3>
           <ListMusicIcon className="size-4" />
@@ -166,7 +166,7 @@ function Playlist({ trackIndex, onTrackChange }: PlaylistProps) {
               variant="ghost"
               aria-pressed={isPlaying}
               className={cn(
-                "group h-auto w-full rounded-none px-4 py-3 text-left",
+                "group h-auto w-full rounded-none px-4 py-2 text-left",
                 isCurrent && "bg-accent",
               )}
               onClick={() => {

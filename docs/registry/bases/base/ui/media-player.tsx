@@ -1,5 +1,6 @@
 "use client";
 
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
@@ -55,7 +56,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
-  DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/registry/bases/base/ui/dropdown-menu";
@@ -71,6 +71,7 @@ const FRAME_SAMPLES = 8;
 const CHAPTER_START_TOLERANCE = 0.1;
 const CHAPTER_RESTART_TIME = 1;
 const FLOATING_MENU_SIDE_OFFSET = 10;
+const MENU_COLLISION_PADDING = 8;
 const TIME_UPDATE_STEPS = 1000;
 
 const playbackRatesCache = new Map<string, number[]>();
@@ -1599,6 +1600,44 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   );
 }
 
+function MediaPlayerSettingsContent({
+  container,
+  align = "start",
+  alignOffset = 0,
+  side = "bottom",
+  sideOffset = 4,
+  className,
+  ...props
+}: MenuPrimitive.Popup.Props &
+  Pick<
+    MenuPrimitive.Positioner.Props,
+    "align" | "alignOffset" | "side" | "sideOffset"
+  > & {
+    container?: MenuPrimitive.Portal.Props["container"];
+  }) {
+  return (
+    <MenuPrimitive.Portal container={container}>
+      <MenuPrimitive.Positioner
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
+        sideOffset={sideOffset}
+        collisionPadding={MENU_COLLISION_PADDING}
+        className="isolate z-50 outline-none"
+      >
+        <MenuPrimitive.Popup
+          data-slot="dropdown-menu-content"
+          className={cn(
+            "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none data-closed:overflow-hidden",
+            className,
+          )}
+          {...props}
+        />
+      </MenuPrimitive.Positioner>
+    </MenuPrimitive.Portal>
+  );
+}
+
 function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   const {
     open,
@@ -1660,7 +1699,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
           }
         />
       </MediaPlayerTooltip>
-      <DropdownMenuContent
+      <MediaPlayerSettingsContent
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
@@ -1686,7 +1725,15 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className={cn("dark")}>
+              <MediaPlayerSettingsContent
+                data-slot="dropdown-menu-sub-content"
+                side="right"
+                alignOffset={-3}
+                sideOffset={0}
+                className={cn(
+                  "cn-dropdown-menu-sub-content cn-menu-target cn-menu-translucent dark w-auto",
+                )}
+              >
                 <DropdownMenuRadioGroup
                   value={group.value}
                   onValueChange={group.setValue}
@@ -1702,11 +1749,11 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
+              </MediaPlayerSettingsContent>
             </DropdownMenuSub>
           ) : null,
         )}
-      </DropdownMenuContent>
+      </MediaPlayerSettingsContent>
     </DropdownMenu>
   );
 }
