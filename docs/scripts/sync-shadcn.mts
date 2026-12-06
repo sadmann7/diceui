@@ -22,31 +22,6 @@ type Patch = [search: string, replace: string];
 const PATCHES: Record<string, Patch[]> = {
   "base/ui/dropdown-menu.tsx": [
     [
-      `  sideOffset = 4,
-  className,
-  ...props
-}: MenuPrimitive.Popup.Props &
-  Pick<
-    MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
-  return (
-    <MenuPrimitive.Portal>`,
-      `  sideOffset = 4,
-  className,
-  container,
-  ...props
-}: MenuPrimitive.Popup.Props &
-  Pick<
-    MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  > & {
-    container?: MenuPrimitive.Portal.Props["container"]
-  }) {
-  return (
-    <MenuPrimitive.Portal container={container}>`,
-    ],
-    [
       `    <MenuPrimitive.GroupLabel
       data-slot="dropdown-menu-label"
       data-inset={inset}
@@ -61,69 +36,6 @@ const PATCHES: Record<string, Patch[]> = {
         {...props}
       />
     </MenuPrimitive.Group>`,
-    ],
-  ],
-  "radix/ui/dropdown-menu.tsx": [
-    [
-      `  sideOffset = 4,
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
-  return (
-    <DropdownMenuPrimitive.Portal>`,
-      `  sideOffset = 4,
-  container,
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
-  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"]
-}) {
-  return (
-    <DropdownMenuPrimitive.Portal container={container}>`,
-    ],
-  ],
-  "base/ui/tooltip.tsx": [
-    [
-      `  alignOffset = 0,
-  children,
-  ...props
-}: TooltipPrimitive.Popup.Props &
-  Pick<
-    TooltipPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  >) {
-  return (
-    <TooltipPrimitive.Portal>`,
-      `  alignOffset = 0,
-  container,
-  children,
-  ...props
-}: TooltipPrimitive.Popup.Props &
-  Pick<
-    TooltipPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  > & {
-    container?: TooltipPrimitive.Portal.Props["container"]
-  }) {
-  return (
-    <TooltipPrimitive.Portal container={container}>`,
-    ],
-  ],
-  "radix/ui/tooltip.tsx": [
-    [
-      `  sideOffset = 0,
-  children,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content>) {
-  return (
-    <TooltipPrimitive.Portal>`,
-      `  sideOffset = 0,
-  container,
-  children,
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content> & {
-  container?: TooltipPrimitive.TooltipPortalProps["container"]
-}) {
-  return (
-    <TooltipPrimitive.Portal container={container}>`,
     ],
   ],
   "base/ui/calendar.tsx": [

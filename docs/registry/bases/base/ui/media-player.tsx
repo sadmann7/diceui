@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
@@ -56,6 +55,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSub,
+  DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/registry/bases/base/ui/dropdown-menu";
@@ -71,7 +71,6 @@ const FRAME_SAMPLES = 8;
 const CHAPTER_START_TOLERANCE = 0.1;
 const CHAPTER_RESTART_TIME = 1;
 const FLOATING_MENU_SIDE_OFFSET = 10;
-const MENU_COLLISION_PADDING = 8;
 const TIME_UPDATE_STEPS = 1000;
 
 const playbackRatesCache = new Map<string, number[]>();
@@ -1497,8 +1496,8 @@ function useMenuProps(
   onOpenChangeProp?: (open: boolean, eventDetails: MenuChangeDetails) => void,
 ) {
   const store = useMediaPlayer();
-  const container = useContainer();
   const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
+  const attachContent = useTopLayer(isFullscreen);
   const releaseRef = React.useRef<(() => void) | null>(null);
 
   function onOpenChange(open: boolean, eventDetails: MenuChangeDetails) {
@@ -1509,8 +1508,53 @@ function useMenuProps(
 
   return {
     onOpenChange,
-    container: isFullscreen ? container : undefined,
+    attachContent,
     onPointerUp: stopContainerFocus,
+  };
+}
+
+// In fullscreen the browser draws only the fullscreen element and the top layer, so the open menu is shown as a popover.
+function useTopLayer(isFullscreen: boolean) {
+  return React.useCallback(
+    (content: HTMLElement | null) => {
+      const layer = content?.parentElement;
+      if (!isFullscreen || !layer) return;
+      return showInTopLayer(layer);
+    },
+    [isFullscreen],
+  );
+}
+
+const POPOVER_STYLE_RESET = {
+  right: "auto",
+  bottom: "auto",
+  width: "auto",
+  height: "auto",
+  margin: "0",
+  border: "0",
+  padding: "0",
+  background: "none",
+  color: "inherit",
+  overflow: "visible",
+};
+
+function showInTopLayer(element: HTMLElement) {
+  const previous = Object.keys(POPOVER_STYLE_RESET).map(
+    (property) => [property, element.style.getPropertyValue(property)] as const,
+  );
+  for (const [property, value] of Object.entries(POPOVER_STYLE_RESET)) {
+    element.style.setProperty(property, value);
+  }
+  element.popover = "manual";
+  element.showPopover();
+
+  return () => {
+    if (element.matches(":popover-open")) element.hidePopover();
+    element.removeAttribute("popover");
+    for (const [property, value] of previous) {
+      if (value) element.style.setProperty(property, value);
+      else element.style.removeProperty(property);
+    }
   };
 }
 
@@ -1541,7 +1585,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   } = props;
 
   const context = useMediaPlayerContext("MediaPlayerPlaybackSpeed");
-  const menu = useMenuProps(onOpenChangeProp);
+  const { attachContent, ...menu } = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
 
   if (!playbackRate || playbackRate.hidden) return null;
@@ -1574,7 +1618,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
         />
       </MediaPlayerTooltip>
       <DropdownMenuContent
-        container={menu.container}
+        ref={attachContent}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="center"
@@ -1600,44 +1644,6 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   );
 }
 
-function MediaPlayerSettingsContent({
-  container,
-  align = "start",
-  alignOffset = 0,
-  side = "bottom",
-  sideOffset = 4,
-  className,
-  ...props
-}: MenuPrimitive.Popup.Props &
-  Pick<
-    MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
-  > & {
-    container?: MenuPrimitive.Portal.Props["container"];
-  }) {
-  return (
-    <MenuPrimitive.Portal container={container}>
-      <MenuPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        collisionPadding={MENU_COLLISION_PADDING}
-        className="isolate z-50 outline-none"
-      >
-        <MenuPrimitive.Popup
-          data-slot="dropdown-menu-content"
-          className={cn(
-            "cn-dropdown-menu-content cn-dropdown-menu-content-logical cn-menu-target cn-menu-translucent z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto outline-none data-closed:overflow-hidden",
-            className,
-          )}
-          {...props}
-        />
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
-  );
-}
-
 function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   const {
     open,
@@ -1652,7 +1658,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   } = props;
 
   const context = useMediaPlayerContext("MediaPlayerSettings");
-  const menu = useMenuProps(onOpenChangeProp);
+  const { attachContent, ...menu } = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
   const quality = useQualityOptions();
   const audioTrack = useAudioTrackOptions();
@@ -1699,8 +1705,8 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
           }
         />
       </MediaPlayerTooltip>
-      <MediaPlayerSettingsContent
-        container={menu.container}
+      <DropdownMenuContent
+        ref={attachContent}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="end"
@@ -1725,14 +1731,9 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <MediaPlayerSettingsContent
-                data-slot="dropdown-menu-sub-content"
-                side="right"
-                alignOffset={-3}
-                sideOffset={0}
-                className={cn(
-                  "cn-dropdown-menu-sub-content cn-menu-target cn-menu-translucent dark w-auto",
-                )}
+              <DropdownMenuSubContent
+                ref={attachContent}
+                className={cn("dark")}
               >
                 <DropdownMenuRadioGroup
                   value={group.value}
@@ -1749,11 +1750,11 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </MediaPlayerSettingsContent>
+              </DropdownMenuSubContent>
             </DropdownMenuSub>
           ) : null,
         )}
-      </MediaPlayerSettingsContent>
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }

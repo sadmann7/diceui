@@ -1499,8 +1499,8 @@ function MediaPlayerTime(props: MediaPlayerTimeProps) {
 
 function useMenuProps(onOpenChangeProp?: (open: boolean) => void) {
   const store = useMediaPlayer();
-  const container = useContainer();
   const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
+  const attachContent = useTopLayer(isFullscreen);
   const releaseRef = React.useRef<(() => void) | null>(null);
 
   function onOpenChange(open: boolean) {
@@ -1511,8 +1511,53 @@ function useMenuProps(onOpenChangeProp?: (open: boolean) => void) {
 
   return {
     onOpenChange,
-    container: isFullscreen ? container : undefined,
+    attachContent,
     onPointerUp: stopContainerFocus,
+  };
+}
+
+// In fullscreen the browser draws only the fullscreen element and the top layer, so the open menu is shown as a popover.
+function useTopLayer(isFullscreen: boolean) {
+  return React.useCallback(
+    (content: HTMLElement | null) => {
+      const layer = content?.parentElement;
+      if (!isFullscreen || !layer) return;
+      return showInTopLayer(layer);
+    },
+    [isFullscreen],
+  );
+}
+
+const POPOVER_STYLE_RESET = {
+  right: "auto",
+  bottom: "auto",
+  width: "auto",
+  height: "auto",
+  margin: "0",
+  border: "0",
+  padding: "0",
+  background: "none",
+  color: "inherit",
+  overflow: "visible",
+};
+
+function showInTopLayer(element: HTMLElement) {
+  const previous = Object.keys(POPOVER_STYLE_RESET).map(
+    (property) => [property, element.style.getPropertyValue(property)] as const,
+  );
+  for (const [property, value] of Object.entries(POPOVER_STYLE_RESET)) {
+    element.style.setProperty(property, value);
+  }
+  element.popover = "manual";
+  element.showPopover();
+
+  return () => {
+    if (element.matches(":popover-open")) element.hidePopover();
+    element.removeAttribute("popover");
+    for (const [property, value] of previous) {
+      if (value) element.style.setProperty(property, value);
+      else element.style.removeProperty(property);
+    }
   };
 }
 
@@ -1540,7 +1585,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   } = props;
 
   const context = useMediaPlayerContext("MediaPlayerPlaybackSpeed");
-  const menu = useMenuProps(onOpenChangeProp);
+  const { attachContent, ...menu } = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
 
   if (!playbackRate || playbackRate.hidden) return null;
@@ -1570,7 +1615,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
         </DropdownMenuTrigger>
       </MediaPlayerTooltip>
       <DropdownMenuContent
-        container={menu.container}
+        ref={attachContent}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="center"
@@ -1653,7 +1698,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
   } = props;
 
   const context = useMediaPlayerContext("MediaPlayerSettings");
-  const menu = useMenuProps(onOpenChangeProp);
+  const { attachContent, ...menu } = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
   const quality = useQualityOptions();
   const audioTrack = useAudioTrackOptions();
@@ -1698,7 +1743,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         </DropdownMenuTrigger>
       </MediaPlayerTooltip>
       <DropdownMenuContent
-        container={menu.container}
+        ref={attachContent}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         collisionPadding={MENU_COLLISION_PADDING}
