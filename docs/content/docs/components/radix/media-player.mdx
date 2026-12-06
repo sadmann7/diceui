@@ -28,9 +28,9 @@ links:
 npx shadcn@latest add "@diceui/media-player"
 ```
 
-<Step>Add a `container` prop to `DropdownMenuContent` in your dropdown menu and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
+<Step>Add a `container` prop to `DropdownMenuContent` in `components/ui/dropdown-menu.tsx` and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
 
-```tsx title="components/ui/dropdown-menu.tsx"
+```tsx
 function DropdownMenuContent({
   className,
   sideOffset = 4,
@@ -65,11 +65,9 @@ radix-ui @videojs/react
 
 <ComponentSource name="media-player" />
 
-<Step>Update the import paths to match your project setup.</Step>
+<Step>Add a `container` prop to `DropdownMenuContent` in `components/ui/dropdown-menu.tsx` and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
 
-<Step>Add a `container` prop to `DropdownMenuContent` in your dropdown menu and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
-
-```tsx title="components/ui/dropdown-menu.tsx"
+```tsx
 function DropdownMenuContent({
   className,
   sideOffset = 4,
@@ -85,6 +83,8 @@ function DropdownMenuContent({
   );
 }
 ```
+
+<Step>Update the import paths to match your project setup.</Step>
 
 </Steps>
 
