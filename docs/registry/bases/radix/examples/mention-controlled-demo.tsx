@@ -49,6 +49,7 @@ export default function MentionControlledDemo() {
   const [value, setValue] = React.useState<string[]>([]);
   const [inputValue, setInputValue] = React.useState("");
   const [messages, setMessages] = React.useState<Message[]>([]);
+  const inputRef = React.useRef<HTMLTextAreaElement>(null);
 
   function onSend() {
     if (!inputValue.trim()) return;
@@ -59,6 +60,7 @@ export default function MentionControlledDemo() {
     ]);
     setInputValue("");
     setValue([]);
+    inputRef.current?.focus();
   }
 
   return (
@@ -73,7 +75,7 @@ export default function MentionControlledDemo() {
               {message.content}
               {message.mentions.length > 0 && (
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  Mentioned {message.mentions.join(", ")}
+                  Mentioned {[...new Set(message.mentions)].join(", ")}
                 </span>
               )}
             </li>
@@ -87,7 +89,7 @@ export default function MentionControlledDemo() {
         onInputValueChange={setInputValue}
       >
         <MentionInput placeholder="Type @ to mention a user..." asChild>
-          <Textarea />
+          <Textarea ref={inputRef} />
         </MentionInput>
         <MentionContent>
           {users.map((user) => (
