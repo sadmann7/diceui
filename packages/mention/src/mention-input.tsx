@@ -108,8 +108,11 @@ function measureTrigger(input: InputElement, triggerIndex: number) {
 
   const isRtl = style.direction === "rtl";
   const position = {
-    top: marker.offsetTop,
-    left: marker.offsetLeft + (isRtl ? marker.offsetWidth : 0),
+    top: Number.parseFloat(style.borderTopWidth) + marker.offsetTop,
+    left:
+      Number.parseFloat(style.borderLeftWidth) +
+      marker.offsetLeft +
+      (isRtl ? marker.offsetWidth : 0),
     height: marker.offsetHeight,
   };
 
@@ -123,10 +126,10 @@ function getTriggerRect(input: InputElement, triggerIndex: number) {
   const { top, left, height } = measureTrigger(input, triggerIndex);
 
   const x = Math.min(
-    Math.max(rect.left + input.clientLeft + left - input.scrollLeft, rect.left),
+    Math.max(rect.left + left - input.scrollLeft, rect.left),
     rect.right,
   );
-  const y = rect.top + input.clientTop + top - input.scrollTop;
+  const y = rect.top + top - input.scrollTop;
 
   return {
     width: 0,
