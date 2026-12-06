@@ -1,5 +1,7 @@
 "use client";
 
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
@@ -204,16 +206,49 @@ const BLOCK_PRIORITY: EditorBlockType[] = [
 
 const BYPASS_LIMIT_META = "editorBypassLimit";
 
+function trimPasteOverflow(transaction: Transaction, overflow: number) {
+  const to = transaction.selection.$head.pos;
+  const ranges: [number, number][] = [];
+  transaction.doc.nodesBetween(0, to, (node, pos) => {
+    if (node.isText) ranges.push([pos, Math.min(pos + node.nodeSize, to)]);
+    else if (node.isLeaf) ranges.push([pos, pos + node.nodeSize]);
+  });
+  let from = to;
+  let remaining = overflow;
+  for (let i = ranges.length - 1; i >= 0 && remaining > 0; i--) {
+    const [start, end] = ranges[i] ?? [to, to];
+    const size = end - start;
+    from = size >= remaining ? end - remaining : start;
+    remaining -= Math.min(size, remaining);
+  }
+  transaction.deleteRange(from, to);
+}
+
 const LimitedCharacterCount = CharacterCount.extend({
   addProseMirrorPlugins() {
+    const getSize = (node: ProseMirrorNode) =>
+      this.storage.characters({ node });
     return (this.parent?.() ?? []).map(
       (plugin) =>
         new Plugin({
           ...plugin.spec,
-          filterTransaction: (transaction, state) =>
-            !!transaction.getMeta(BYPASS_LIMIT_META) ||
-            (plugin.spec.filterTransaction?.call(plugin, transaction, state) ??
-              true),
+          filterTransaction: (transaction, state) => {
+            const limit = this.options.limit;
+            if (
+              transaction.getMeta(BYPASS_LIMIT_META) ||
+              !transaction.docChanged ||
+              !limit
+            ) {
+              return true;
+            }
+            const oldSize = getSize(state.doc);
+            const newSize = getSize(transaction.doc);
+            if (newSize <= limit) return true;
+            if (oldSize > limit) return newSize <= oldSize;
+            if (!transaction.getMeta("paste")) return false;
+            trimPasteOverflow(transaction, newSize - limit);
+            return getSize(transaction.doc) <= limit;
+          },
         }),
     );
   },

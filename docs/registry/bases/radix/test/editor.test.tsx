@@ -469,6 +469,24 @@ describe.each([
     expect(screen.getByText("3/3")).toBeInTheDocument();
   });
 
+  test("trims a rich paste to the limit", async () => {
+    render(
+      <Editor.Editor defaultValue="<p>ab</p>" limit={6}>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    await screen.findByRole("textbox");
+    act(() => {
+      getTiptap().commands.focus("end");
+      getTiptap().view.pasteHTML(
+        "<p>cdefgh</p><p>ijklmn</p>",
+        new Event("paste") as ClipboardEvent,
+      );
+    });
+    expect(getTiptap().getText()).toBe("abcdef");
+  });
+
   test("moves the caret past a link once it's applied", async () => {
     const onValueChange = vi.fn();
     render(
