@@ -65,14 +65,19 @@ function measureTrigger(input: InputElement, triggerIndex: number) {
   const paddingX =
     Number.parseFloat(style.paddingLeft) +
     Number.parseFloat(style.paddingRight);
-  const borderX =
-    Number.parseFloat(style.borderLeftWidth) +
-    Number.parseFloat(style.borderRightWidth);
-  const scrollbarWidth = input.offsetWidth - input.clientWidth - borderX;
-  const contentWidth =
-    Number.parseFloat(style.width) -
-    (style.boxSizing === "border-box" ? paddingX + borderX : 0) -
-    scrollbarWidth;
+  const isTextarea = input instanceof HTMLTextAreaElement;
+  const width = Number.parseFloat(style.width);
+  let contentWidth = width;
+
+  if (style.boxSizing === "border-box") {
+    const borderX =
+      Number.parseFloat(style.borderLeftWidth) +
+      Number.parseFloat(style.borderRightWidth);
+    const scrollbarWidth = isTextarea
+      ? input.offsetWidth - input.clientWidth - borderX
+      : 0;
+    contentWidth = width - paddingX - borderX - scrollbarWidth;
+  }
 
   Object.assign(mirror.style, {
     position: "absolute",
@@ -85,21 +90,19 @@ function measureTrigger(input: InputElement, triggerIndex: number) {
     width: `${Math.max(contentWidth, 0)}px`,
   });
 
-  if (!(input instanceof HTMLTextAreaElement)) {
+  if (!isTextarea) {
     mirror.style.whiteSpace = "pre";
   }
 
   const marker = document.createElement("span");
   marker.textContent = input.value.charAt(triggerIndex) || ".";
 
-  const triggerWordEnd = input.value.slice(triggerIndex + 1).search(/\s/);
+  const lineEnd = isTextarea ? input.value.indexOf("\n", triggerIndex) : -1;
 
   mirror.append(
     input.value.slice(0, triggerIndex),
     marker,
-    triggerWordEnd === -1
-      ? input.value.slice(triggerIndex + 1)
-      : input.value.slice(triggerIndex + 1, triggerIndex + 1 + triggerWordEnd),
+    input.value.slice(triggerIndex + 1, lineEnd === -1 ? undefined : lineEnd),
   );
   document.body.appendChild(mirror);
 
