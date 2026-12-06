@@ -286,7 +286,7 @@ function SpeedDial(props: SpeedDialProps) {
         <RootPrimitive
           data-slot="speed-dial"
           data-state={getDataState(open)}
-          data-disabled={disabled}
+          data-disabled={disabled ? "" : undefined}
           {...rootProps}
           ref={composedRefs}
           className={cn("cn-speed-dial", className)}

@@ -29,7 +29,7 @@ function Item({ label, value, disabled = false, onRegister }: ItemProps) {
       ref={itemRef}
       data-testid="test-item"
       data-value={value}
-      data-disabled={disabled || undefined}
+      data-disabled={disabled ? "" : undefined}
     >
       {label}
     </div>

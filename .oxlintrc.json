@@ -89,6 +89,7 @@
     "unicorn/no-invalid-remove-event-listener": "warn",
     "unicorn/no-array-sort": "off",
     "unicorn/catch-error-name": ["warn", { "name": "error" }],
+    "diceui/boolean-data-attribute": "error",
     "diceui/comment-style": "error",
     "diceui/no-low-value-comments": "error"
   },
