@@ -123,7 +123,7 @@ Use `MediaPlayerAudio` for audio. Video-only controls, like fullscreen, hide the
 
 ### Audio Tracks
 
-`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels, such as a dub or an audio description. This HLS stream has English and Italian audio, and plays with `HlsVideo`.
+`MediaPlayerSettings` adds an audio submenu when the stream has audio tracks with different labels. This HLS stream has English and Italian audio and plays with `HlsVideo`.
 
 <ComponentTabs name="media-player-audio-track-demo" />
 
@@ -143,12 +143,14 @@ Restyle the parts with class names. This one floats a compact bar over the video
 
 Pass an HLS media component from Video.js to `MediaPlayerVideo` with `asChild`. There are two:
 
-- `HlsJsVideo` from `@videojs/react/media/hlsjs-video` wraps hls.js and adds about 200 KB gzipped. It's the more compatible default: it plays both MPEG-TS and fMP4 streams, and supports `maxAutoResolution`. Install `@videojs/hlsjs-video` next to `@videojs/react`.
-- `HlsVideo` from `@videojs/react/media/hls-video` comes with `@videojs/react` and adds about 40 KB gzipped. Use it when your streams are fMP4 (CMAF) and you want the smaller bundle. It plays them with quality, subtitles and audio tracks, and picks a quality that fits the player's size, but it doesn't play MPEG-TS segments.
+- `HlsJsVideo` from `@videojs/react/media/hlsjs-video` wraps hls.js, about 200 KB gzipped. It's the more compatible default and plays both MPEG-TS and fMP4 streams. Install `@videojs/hlsjs-video` next to `@videojs/react`.
+- `HlsVideo` from `@videojs/react/media/hls-video` comes with `@videojs/react`, about 40 KB gzipped. Use it for fMP4 (CMAF) streams when you want the smaller bundle. It doesn't play MPEG-TS.
 
 This example, Captions, Chapters and Thumbnails, and Saved Preferences use `HlsJsVideo` because their streams are MPEG-TS. Audio Tracks uses `HlsVideo`.
 
-With `HlsJsVideo`, automatic quality stops at 720p by default, so a small player doesn't start on a 1080p segment. Set `maxAutoResolution` on `MediaPlayerVideo` to move the cap, or to `null` to lift it.
+`HlsJsVideo` caps automatic quality at 720p by default. Set `maxAutoResolution` on `MediaPlayerVideo` to change the cap, or to `null` to lift it.
+
+Other Video.js media components work the same way, like `MuxVideo` for Mux streams and `NativeHlsVideo` for the browser's own HLS. DASH plays with `ShakaVideo`, as in the DRM example.
 
 <ComponentTabs name="media-player-hls-demo" />
 
