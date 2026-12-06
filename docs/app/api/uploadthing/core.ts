@@ -18,13 +18,11 @@ export const ourFileRouter = {
       const { success } = await ratelimit.limit(ip);
 
       if (!success) {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error
         throw new UploadThingError("Rate limit exceeded");
       }
 
       const user = await auth(req);
 
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
       if (!user) throw new UploadThingError("Unauthorized");
 
       return { userId: user.id };
