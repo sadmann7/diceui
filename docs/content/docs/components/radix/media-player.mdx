@@ -20,9 +20,34 @@ links:
 
 <TabsContent value="cli">
 
+<Steps className="pt-2">
+
+<Step>Run the following command:</Step>
+
 ```package-install
 npx shadcn@latest add "@diceui/media-player"
 ```
+
+<Step>Add a `container` prop to `DropdownMenuContent` in your dropdown menu and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
+
+```tsx title="components/ui/dropdown-menu.tsx"
+function DropdownMenuContent({
+  className,
+  sideOffset = 4,
+  container,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
+}) {
+  return (
+    <DropdownMenuPrimitive.Portal container={container}>
+      {/* ... */}
+    </DropdownMenuPrimitive.Portal>
+  );
+}
+```
+
+</Steps>
 
 </TabsContent>
 
@@ -42,13 +67,7 @@ radix-ui @videojs/react
 
 <Step>Update the import paths to match your project setup.</Step>
 
-</Steps>
-
-</TabsContent>
-
-</CodeTabs>
-
-The player renders its menus inside itself so they stay visible in fullscreen. Add a `container` prop to `DropdownMenuContent` in your dropdown menu and pass it to the portal:
+<Step>Add a `container` prop to `DropdownMenuContent` in your dropdown menu and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
 
 ```tsx title="components/ui/dropdown-menu.tsx"
 function DropdownMenuContent({
@@ -66,6 +85,12 @@ function DropdownMenuContent({
   );
 }
 ```
+
+</Steps>
+
+</TabsContent>
+
+</CodeTabs>
 
 ## Layout
 
