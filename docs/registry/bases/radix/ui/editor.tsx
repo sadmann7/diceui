@@ -874,7 +874,7 @@ function EditorToolbar({
   onKeyDown: onKeyDownProp,
   ...props
 }: EditorToolbarProps) {
-  const { labels } = useEditorContext(TOOLBAR_NAME);
+  const { editor, labels } = useEditorContext(TOOLBAR_NAME);
   const toolbarRef = React.useRef<HTMLDivElement>(null);
   const composedRef = useMergedRefs(ref, toolbarRef);
   const { onFocus, onKeyDown } = useRovingFocus(toolbarRef, orientation);
@@ -900,7 +900,16 @@ function EditorToolbar({
       }}
       onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
         onKeyDownProp?.(event);
-        if (!event.defaultPrevented) onKeyDown(event);
+        if (event.defaultPrevented) return;
+        if (
+          event.key === "Escape" &&
+          event.currentTarget.contains(event.target as Node)
+        ) {
+          event.preventDefault();
+          editor?.commands.focus();
+          return;
+        }
+        onKeyDown(event);
       }}
     />
   );
@@ -1049,14 +1058,14 @@ function EditorBlockSelect({
     editor,
     selector: () => (editor ? getCurrentBlock(editor) : undefined),
   });
-  const hasChangedRef = React.useRef(false);
+  const focusEditorOnCloseRef = React.useRef(false);
 
   return (
     <Select
       value={current && blocks.includes(current) ? current : ""}
       onValueChange={(value) => {
         if (!editor) return;
-        hasChangedRef.current = true;
+        focusEditorOnCloseRef.current = true;
         BLOCK_COMMANDS[value as EditorBlockType].set(editor.chain()).run();
       }}
       disabled={disabled || !editable || !editor}
@@ -1073,9 +1082,12 @@ function EditorBlockSelect({
       <SelectContent
         position="popper"
         align="start"
+        onEscapeKeyDown={() => {
+          focusEditorOnCloseRef.current = true;
+        }}
         onCloseAutoFocus={(event) => {
-          if (!hasChangedRef.current) return;
-          hasChangedRef.current = false;
+          if (!focusEditorOnCloseRef.current) return;
+          focusEditorOnCloseRef.current = false;
           event.preventDefault();
           editor?.view.focus();
         }}
@@ -1220,6 +1232,9 @@ function EditorLink({
         data-slot="editor-link-content"
         className="cn-editor-link-content"
         collisionPadding={8}
+        onEscapeKeyDown={() => {
+          focusEditorOnCloseRef.current = true;
+        }}
         onInteractOutside={() => {
           focusEditorOnCloseRef.current = false;
         }}

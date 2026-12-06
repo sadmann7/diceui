@@ -463,6 +463,52 @@ describe.each([
     expect(onKeyDown).toHaveBeenCalled();
   });
 
+  test("returns to the text on Escape from the toolbar", async () => {
+    render(
+      <Editor.Editor defaultValue="<p>Text</p>">
+        <Editor.EditorToolbar>
+          <Editor.EditorMark mark="bold" />
+        </Editor.EditorToolbar>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    const textbox = await screen.findByRole("textbox", { name: "Editor" });
+    const bold = screen.getByRole("button", { name: "Bold" });
+    await waitFor(() => expect(bold).toBeEnabled());
+    act(() => {
+      bold.focus();
+    });
+    fireEvent.keyDown(bold, { key: "Escape" });
+
+    await waitFor(() => expect(textbox).toHaveFocus());
+  });
+
+  test("returns to the text on Escape from the link popover", async () => {
+    render(
+      <Editor.Editor defaultValue="<p>Text</p>">
+        <Editor.EditorToolbar>
+          <Editor.EditorLink />
+        </Editor.EditorToolbar>
+        <Editor.EditorContent />
+      </Editor.Editor>,
+    );
+
+    const textbox = await screen.findByRole("textbox", { name: "Editor" });
+    const link = screen.getByRole("button", { name: "Link" });
+    await waitFor(() => expect(link).toBeEnabled());
+    fireEvent.click(link);
+    const input = await screen.findByRole("textbox", { name: "URL" });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("textbox", { name: "URL" }),
+      ).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(textbox).toHaveFocus());
+  });
+
   test("shows a controlled value longer than the limit", async () => {
     function Controlled() {
       const [value, setValue] = React.useState("<p>abc</p>");

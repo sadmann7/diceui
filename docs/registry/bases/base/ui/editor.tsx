@@ -878,7 +878,7 @@ function EditorToolbar({
   ref,
   ...props
 }: EditorToolbarProps) {
-  const { labels } = useEditorContext(TOOLBAR_NAME);
+  const { editor, labels } = useEditorContext(TOOLBAR_NAME);
   const toolbarRef = React.useRef<HTMLDivElement>(null);
   const composedRef = useMergedRefs(ref, toolbarRef);
   const { onFocus, onKeyDown } = useRovingFocus(toolbarRef, orientation);
@@ -898,7 +898,16 @@ function EditorToolbar({
           if (!event.defaultPrevented) onFocus(event);
         },
         onKeyDown: (event) => {
-          if (!event.defaultPrevented) onKeyDown(event);
+          if (event.defaultPrevented) return;
+          if (
+            event.key === "Escape" &&
+            event.currentTarget.contains(event.target as Node)
+          ) {
+            event.preventDefault();
+            editor?.commands.focus();
+            return;
+          }
+          onKeyDown(event);
         },
       },
       props,
@@ -1055,7 +1064,7 @@ function EditorBlockSelect({
     editor,
     selector: () => (editor ? getCurrentBlock(editor) : undefined),
   });
-  const hasChangedRef = React.useRef(false);
+  const focusEditorOnCloseRef = React.useRef(false);
 
   return (
     <Select
@@ -1063,8 +1072,13 @@ function EditorBlockSelect({
       value={current && blocks.includes(current) ? current : null}
       onValueChange={(value) => {
         if (!editor || !value) return;
-        hasChangedRef.current = true;
+        focusEditorOnCloseRef.current = true;
         BLOCK_COMMANDS[value].set(editor.chain()).run();
+      }}
+      onOpenChange={(open, details) => {
+        if (!open && details.reason === "escape-key") {
+          focusEditorOnCloseRef.current = true;
+        }
       }}
       disabled={disabled || !editable || !editor}
     >
@@ -1081,8 +1095,8 @@ function EditorBlockSelect({
         align="start"
         alignItemWithTrigger={false}
         finalFocus={() => {
-          if (!hasChangedRef.current) return true;
-          hasChangedRef.current = false;
+          if (!focusEditorOnCloseRef.current) return true;
+          focusEditorOnCloseRef.current = false;
           return editor?.view.dom ?? true;
         }}
       >
@@ -1207,6 +1221,9 @@ function EditorLink({
       onOpenChange={(next, details) => {
         outsidePressRef.current = !next && details.reason === "outside-press";
         setOpen(next);
+        if (!next && details.reason === "escape-key") {
+          focusEditorOnCloseRef.current = true;
+        }
       }}
     >
       <PopoverTrigger
