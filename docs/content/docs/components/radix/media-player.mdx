@@ -498,8 +498,6 @@ A menu with submenus for playback speed, quality, audio track and captions. A su
   name="MediaPlayerSettingsProps"
 />
 
-The speed and settings menus draw their panel with `MediaPlayerMenuContent` in `media-player.tsx`, not your `DropdownMenuContent`, so the panel can render inside the player and stay visible in fullscreen. Items and submenus still use your dropdown menu components. If you've restyled `DropdownMenuContent`, copy those classes to `MediaPlayerMenuContent`.
-
 ### MediaPlayerLoop
 
 A toggle button for looping the media.
