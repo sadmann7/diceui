@@ -71,6 +71,7 @@ const FRAME_SAMPLES = 8;
 const CHAPTER_START_TOLERANCE = 0.1;
 const CHAPTER_RESTART_TIME = 1;
 const FLOATING_MENU_SIDE_OFFSET = 10;
+const MENU_COLLISION_PADDING = 8;
 const TIME_UPDATE_STEPS = 1000;
 
 const playbackRatesCache = new Map<string, number[]>();
@@ -1696,6 +1697,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
         container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
+        collisionPadding={MENU_COLLISION_PADDING}
         align="end"
         className={cn("cn-media-player-settings-menu dark")}
       >
@@ -1718,7 +1720,10 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className={cn("dark")}>
+              <DropdownMenuSubContent
+                collisionPadding={MENU_COLLISION_PADDING}
+                className={cn("dark")}
+              >
                 <DropdownMenuRadioGroup
                   value={group.value}
                   onValueChange={group.setValue}

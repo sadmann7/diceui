@@ -30,21 +30,24 @@ npx shadcn@latest add "@diceui/media-player"
 
 <Step>Add a `container` prop to `DropdownMenuContent` in `components/ui/dropdown-menu.tsx` and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
 
-```tsx
-function DropdownMenuContent({
-  className,
-  sideOffset = 4,
-  container,
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
-  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
-}) {
-  return (
-    <DropdownMenuPrimitive.Portal container={container}>
-      {/* ... */}
-    </DropdownMenuPrimitive.Portal>
-  );
-}
+```diff
+ function DropdownMenuContent({
+   className,
+   align = "start",
+   sideOffset = 4,
++  container,
+   ...props
+-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
++}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
++  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
++}) {
+   return (
+-    <DropdownMenuPrimitive.Portal>
++    <DropdownMenuPrimitive.Portal container={container}>
+       {/* ... */}
+     </DropdownMenuPrimitive.Portal>
+   );
+ }
 ```
 
 </Steps>
@@ -67,21 +70,24 @@ radix-ui @videojs/react
 
 <Step>Add a `container` prop to `DropdownMenuContent` in `components/ui/dropdown-menu.tsx` and pass it to the portal, so the player's menus stay visible in fullscreen.</Step>
 
-```tsx
-function DropdownMenuContent({
-  className,
-  sideOffset = 4,
-  container,
-  ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
-  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
-}) {
-  return (
-    <DropdownMenuPrimitive.Portal container={container}>
-      {/* ... */}
-    </DropdownMenuPrimitive.Portal>
-  );
-}
+```diff
+ function DropdownMenuContent({
+   className,
+   align = "start",
+   sideOffset = 4,
++  container,
+   ...props
+-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
++}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
++  container?: DropdownMenuPrimitive.DropdownMenuPortalProps["container"];
++}) {
+   return (
+-    <DropdownMenuPrimitive.Portal>
++    <DropdownMenuPrimitive.Portal container={container}>
+       {/* ... */}
+     </DropdownMenuPrimitive.Portal>
+   );
+ }
 ```
 
 <Step>Update the import paths to match your project setup.</Step>
