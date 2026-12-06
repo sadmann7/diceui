@@ -1451,7 +1451,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-audio-track-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    dependencies: ["@videojs/react"],
     registryDependencies: ["media-player"],
     files: [
       {
@@ -1610,6 +1610,18 @@ export const examples: Registry["items"] = [
     files: [
       {
         path: "examples/mention-custom-filter-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "mention-controlled-demo",
+    type: "registry:example",
+    dependencies: ["@diceui/mention"],
+    registryDependencies: ["button", "mention", "textarea"],
+    files: [
+      {
+        path: "examples/mention-controlled-demo.tsx",
         type: "registry:example",
       },
     ],

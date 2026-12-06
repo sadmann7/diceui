@@ -3,6 +3,7 @@ import {
   Primitive,
   setFilterSearch,
   useComposedRefs,
+  useIsomorphicLayoutEffect,
 } from "@diceui/shared";
 import * as React from "react";
 
@@ -24,6 +25,127 @@ type InputElement = React.ElementRef<typeof Primitive.input>;
 interface MentionInputProps extends React.ComponentPropsWithoutRef<
   typeof Primitive.input
 > {}
+
+const MIRROR_PROPERTIES = [
+  "direction",
+  "font-family",
+  "font-feature-settings",
+  "font-kerning",
+  "font-size",
+  "font-stretch",
+  "font-style",
+  "font-variant",
+  "font-variation-settings",
+  "font-weight",
+  "hyphens",
+  "letter-spacing",
+  "line-break",
+  "line-height",
+  "overflow-wrap",
+  "padding-bottom",
+  "padding-left",
+  "padding-right",
+  "padding-top",
+  "tab-size",
+  "text-align",
+  "text-indent",
+  "text-transform",
+  "white-space",
+  "word-break",
+  "word-spacing",
+] as const;
+
+function measureTrigger(input: InputElement, triggerIndex: number) {
+  const style = window.getComputedStyle(input);
+  const mirror = document.createElement("div");
+
+  for (const property of MIRROR_PROPERTIES) {
+    mirror.style.setProperty(property, style.getPropertyValue(property));
+  }
+
+  const paddingX =
+    Number.parseFloat(style.paddingLeft) +
+    Number.parseFloat(style.paddingRight);
+  const isTextarea = input instanceof HTMLTextAreaElement;
+  const width = Number.parseFloat(style.width);
+  let contentWidth = width;
+
+  if (style.boxSizing === "border-box") {
+    const borderX =
+      Number.parseFloat(style.borderLeftWidth) +
+      Number.parseFloat(style.borderRightWidth);
+    const scrollbarWidth = isTextarea
+      ? input.offsetWidth - input.clientWidth - borderX
+      : 0;
+    contentWidth = width - paddingX - borderX - scrollbarWidth;
+  }
+
+  Object.assign(mirror.style, {
+    position: "absolute",
+    top: "0",
+    left: "-9999px",
+    visibility: "hidden",
+    overflow: "hidden",
+    boxSizing: "content-box",
+    border: "0",
+    width: `${Math.max(contentWidth, 0)}px`,
+  });
+
+  if (!isTextarea) {
+    mirror.style.whiteSpace = "pre";
+  }
+
+  const marker = document.createElement("span");
+  marker.textContent = input.value.charAt(triggerIndex) || ".";
+
+  const lineEnd = isTextarea ? input.value.indexOf("\n", triggerIndex) : -1;
+
+  mirror.append(
+    input.value.slice(0, triggerIndex),
+    marker,
+    input.value.slice(triggerIndex + 1, lineEnd === -1 ? undefined : lineEnd),
+  );
+  document.body.appendChild(mirror);
+
+  const isRtl = style.direction === "rtl";
+  const position = {
+    top: Number.parseFloat(style.borderTopWidth) + marker.offsetTop,
+    left:
+      Number.parseFloat(style.borderLeftWidth) +
+      marker.offsetLeft +
+      (isRtl ? marker.offsetWidth : 0),
+    height: marker.offsetHeight,
+  };
+
+  mirror.remove();
+
+  return position;
+}
+
+function getTriggerRect(input: InputElement, triggerIndex: number) {
+  const rect = input.getBoundingClientRect();
+  const { top, left, height } = measureTrigger(input, triggerIndex);
+
+  const x = Math.min(
+    Math.max(rect.left + left - input.scrollLeft, rect.left),
+    rect.right,
+  );
+  const y = rect.top + top - input.scrollTop;
+
+  return {
+    width: 0,
+    height,
+    x,
+    y,
+    top: y,
+    right: x,
+    bottom: y + height,
+    left: x,
+    toJSON() {
+      return this;
+    },
+  } satisfies DOMRect;
+}
 
 const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
   (props, forwardedRef) => {
@@ -50,7 +172,12 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       trigger,
       value: contextValue,
     } = context;
-    const composedRef = useComposedRefs(forwardedRef, context.inputRef);
+    const inputRef = React.useRef<InputElement>(null);
+    const composedRef = useComposedRefs(
+      forwardedRef,
+      context.inputRef,
+      inputRef,
+    );
 
     const getTextWidth = React.useCallback(
       (text: string, input: InputElement) => {
@@ -73,75 +200,11 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       [],
     );
 
-    const getLineHeight = React.useCallback((input: InputElement) => {
-      const style = window.getComputedStyle(input);
-      return Number.parseInt(style.lineHeight, 10) ?? input.offsetHeight;
-    }, []);
-
-    const calculatePosition = React.useCallback(
-      (input: InputElement, cursorPosition: number) => {
-        const rect = input.getBoundingClientRect();
-        const textBeforeCursor = input.value.slice(0, cursorPosition);
-        const lines = textBeforeCursor.split("\n");
-        const currentLine = lines.length - 1;
-        const currentLineText = lines[currentLine] ?? "";
-        const textWidth = getTextWidth(currentLineText, input);
-
-        const style = window.getComputedStyle(input);
-        const lineHeight = getLineHeight(input);
-        const paddingLeft = Number.parseFloat(
-          style.getPropertyValue("padding-left") ?? "0",
-        );
-        const paddingRight = Number.parseFloat(
-          style.getPropertyValue("padding-right") ?? "0",
-        );
-        const paddingTop = Number.parseFloat(
-          style.getPropertyValue("padding-top") ?? "0",
-        );
-
-        const containerWidth = input.clientWidth - paddingLeft - paddingRight;
-        const wrappedLines = Math.floor(textWidth / containerWidth);
-        const totalLines = currentLine + wrappedLines;
-
-        const scrollTop = input.scrollTop;
-        const scrollLeft = input.scrollLeft;
-
-        const effectiveTextWidth = textWidth % containerWidth;
-        const isRTL = context.dir === "rtl";
-        const x = isRTL
-          ? Math.min(
-              rect.right - paddingRight - effectiveTextWidth + scrollLeft,
-              rect.right - 10,
-            )
-          : Math.min(
-              rect.left + paddingLeft + effectiveTextWidth - scrollLeft,
-              rect.right - 10,
-            );
-
-        const y = rect.top + paddingTop + (totalLines * lineHeight - scrollTop);
-
-        return {
-          width: 0,
-          height: lineHeight,
-          x,
-          y,
-          top: y,
-          right: x,
-          bottom: y + lineHeight,
-          left: x,
-          toJSON() {
-            return this;
-          },
-        } satisfies DOMRect;
-      },
-      [getTextWidth, getLineHeight, context.dir],
-    );
-
     const createVirtualElement = React.useCallback(
       (element: InputElement, cursorPosition: number) => {
         const virtualElement = {
           getBoundingClientRect() {
-            return calculatePosition(element, cursorPosition);
+            return getTriggerRect(element, cursorPosition);
           },
           getClientRects() {
             const rect = this.getBoundingClientRect();
@@ -157,7 +220,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
 
         context.onVirtualAnchorChange(virtualElement);
       },
-      [context, calculatePosition],
+      [context],
     );
 
     const onMentionUpdate = React.useCallback(
@@ -964,6 +1027,34 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       ],
     );
 
+    const [initialInputValue] = React.useState(inputValue);
+    const prevInputValueRef = React.useRef("");
+
+    useIsomorphicLayoutEffect(() => {
+      const prevInputValue = prevInputValueRef.current;
+      if (prevInputValue === inputValue) return;
+      prevInputValueRef.current = inputValue;
+
+      const input = inputRef.current;
+      if (!input || input.value === inputValue) return;
+
+      const { start, end, delta } = getEditRange(
+        prevInputValue,
+        inputValue,
+        inputValue.length,
+      );
+      const synced = syncMentionsForEdit(mentions, start, end, delta);
+      input.value = inputValue;
+
+      if (synced.removed.length === 0) return;
+
+      onMentionsChange(synced.mentions);
+      const nextValue = removeMentionValues(contextValue, synced.removed);
+      if (nextValue.length !== contextValue.length) {
+        onValueChange?.(nextValue);
+      }
+    }, [inputValue, mentions, onMentionsChange, contextValue, onValueChange]);
+
     return (
       <div style={{ position: "relative" }}>
         <MentionHighlighter />
@@ -981,6 +1072,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           disabled={context.disabled}
           readOnly={context.readonly}
           dir={context.dir}
+          defaultValue={initialInputValue}
           {...props}
           ref={composedRef}
           onBeforeInput={composeEventHandlers(
