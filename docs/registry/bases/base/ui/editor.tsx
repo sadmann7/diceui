@@ -1570,7 +1570,10 @@ function EditorBubbleMenu({
         role: "toolbar",
         "aria-label": labels.toolbar,
         "aria-orientation": "horizontal",
-        className: cn("cn-editor-bubble-menu flex items-center", className),
+        className: cn(
+          "cn-editor-bubble-menu cn-menu-target cn-menu-translucent flex items-center",
+          className,
+        ),
         onMouseDown: (event) => {
           if (!(event.target instanceof HTMLInputElement)) {
             event.preventDefault();
@@ -1893,7 +1896,7 @@ function EditorSlashMenu({
         role: "listbox",
         "aria-label": labels.commands,
         className: cn(
-          "cn-editor-slash-menu flex flex-col overflow-y-auto",
+          "cn-editor-slash-menu cn-menu-target cn-menu-translucent flex flex-col overflow-y-auto",
           className,
         ),
         onMouseDown: (event) => event.preventDefault(),

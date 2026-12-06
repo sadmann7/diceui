@@ -1557,7 +1557,10 @@ function EditorBubbleMenu({
         data-state="open"
         {...props}
         ref={composedRef}
-        className={cn("cn-editor-bubble-menu flex items-center", className)}
+        className={cn(
+          "cn-editor-bubble-menu cn-menu-target cn-menu-translucent flex items-center",
+          className,
+        )}
         onMouseDown={(event: React.MouseEvent<HTMLDivElement>) => {
           onMouseDownProp?.(event);
           if (!(event.target instanceof HTMLInputElement)) {
@@ -1884,7 +1887,7 @@ function EditorSlashMenu({
           data-state="open"
           {...props}
           className={cn(
-            "cn-editor-slash-menu flex flex-col overflow-y-auto",
+            "cn-editor-slash-menu cn-menu-target cn-menu-translucent flex flex-col overflow-y-auto",
             className,
           )}
           onMouseDown={(event: React.MouseEvent<HTMLDivElement>) => {
