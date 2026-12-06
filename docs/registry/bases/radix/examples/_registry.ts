@@ -1338,6 +1338,18 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "mention-controlled-demo",
+    type: "registry:example",
+    dependencies: ["@diceui/mention"],
+    registryDependencies: ["button", "mention", "textarea"],
+    files: [
+      {
+        path: "examples/mention-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "mention-custom-trigger-demo",
     type: "registry:example",
     dependencies: ["@diceui/mention"],
