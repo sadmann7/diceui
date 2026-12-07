@@ -89,6 +89,7 @@
     "unicorn/no-invalid-remove-event-listener": "warn",
     "unicorn/no-array-sort": "off",
     "unicorn/catch-error-name": ["warn", { "name": "error" }],
+    "diceui/boolean-data-attribute": "error",
     "diceui/comment-style": "error",
     "diceui/no-low-value-comments": "error",
     "diceui/no-shadowed-event-handler": "error"
@@ -105,6 +106,7 @@
         "docs/lib/data-*.ts"
       ],
       "rules": {
+        "diceui/boolean-data-attribute": "off",
         "diceui/comment-style": "off",
         "diceui/no-low-value-comments": "off",
         "diceui/no-shadowed-event-handler": "off"
