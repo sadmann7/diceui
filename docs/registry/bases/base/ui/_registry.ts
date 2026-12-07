@@ -256,7 +256,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils"],
+    dependencies: ["@base-ui/react"],
   },
   {
     name: "kanban",
@@ -271,7 +271,6 @@ export const ui: Registry["items"] = [
       "@base-ui/react",
       "@base-ui/utils",
       "@dnd-kit/core",
-      "@dnd-kit/modifiers",
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
     ],
@@ -390,7 +389,7 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
-    dependencies: ["@base-ui/react", "@base-ui/utils"],
+    dependencies: ["@base-ui/react"],
   },
   {
     name: "masonry",
@@ -441,7 +440,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["popover", "command", "input"],
-    dependencies: ["@base-ui/react", "@base-ui/utils", "cmdk"],
+    dependencies: ["@base-ui/react", "@base-ui/utils"],
   },
   {
     name: "presentation",
@@ -509,7 +508,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["hover-card"],
-    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
+    dependencies: ["@base-ui/utils@0.5.0"],
   },
   {
     name: "responsive-dialog",
