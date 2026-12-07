@@ -34,13 +34,13 @@ VERBOSE=true pnpm test:registry  # Show loaded items + dependency counts
 ```
 
 Automatically tests:
-- All hooks from `registry-hooks.ts`
-- All components with `@diceui/*` dependencies from `registry-ui.ts`
+- All hooks from `docs/registry/bases/[base]/hooks/_registry.ts`
+- All components with `@diceui/*` dependencies from `docs/registry/bases/[base]/ui/_registry.ts`
 
 ## Workflow
 
 ```bash
-# After editing registry-*.ts
+# After editing _registry.ts
 pnpm build:registry
 pnpm test:registry  # Auto-detects local dev or production
 ```
