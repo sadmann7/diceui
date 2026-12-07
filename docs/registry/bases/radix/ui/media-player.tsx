@@ -1077,7 +1077,6 @@ function MediaPlayerSeekIndicator(props: React.ComponentProps<"div">) {
             {state.value ?? <Time.Value type="current" />}
           </div>
         )}
-        className={cn("cn-media-player-seek-indicator-value")}
       />
       <IconPlaceholder
         lucide="ChevronsRightIcon"
