@@ -9,9 +9,7 @@ import { visuallyHidden } from "@base-ui/utils/visuallyHidden";
 interface VisuallyHiddenProps
   extends React.ComponentProps<"span">, useRender.ComponentProps<"span"> {}
 
-function VisuallyHidden(props: VisuallyHiddenProps) {
-  const { style, render, ...visuallyHiddenProps } = props;
-
+function VisuallyHidden({ style, render, ...props }: VisuallyHiddenProps) {
   return useRender({
     defaultTagName: "span",
     props: mergeProps<"span">(
@@ -21,7 +19,7 @@ function VisuallyHidden(props: VisuallyHiddenProps) {
           ...style,
         },
       },
-      visuallyHiddenProps,
+      props,
     ),
     render,
     state: {

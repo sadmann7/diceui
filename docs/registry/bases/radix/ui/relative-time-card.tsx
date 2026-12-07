@@ -50,9 +50,7 @@ interface TimezoneCardProps extends React.ComponentProps<"div"> {
   timezone?: string;
 }
 
-function TimezoneCard(props: TimezoneCardProps) {
-  const { date, timezone, ...cardProps } = props;
-
+function TimezoneCard({ date, timezone, ...props }: TimezoneCardProps) {
   const locale = React.useMemo(
     () => new Intl.DateTimeFormat().resolvedOptions().locale,
     [],
@@ -90,7 +88,7 @@ function TimezoneCard(props: TimezoneCardProps) {
     <div
       role="region"
       aria-label={`Time in ${timezoneName}: ${formattedDate} ${formattedTime}`}
-      {...cardProps}
+      {...props}
       className="cn-relative-time-card-timezone-card"
     >
       <span className="cn-relative-time-card-timezone-card-2">
@@ -143,30 +141,28 @@ interface RelativeTimeCardProps
   updateInterval?: number;
 }
 
-function RelativeTimeCard(props: RelativeTimeCardProps) {
-  const {
-    date: dateProp,
-    variant,
-    timezones = ["UTC"],
-    open,
-    defaultOpen,
-    onOpenChange,
-    openDelay = 500,
-    closeDelay = 300,
-    align,
-    side,
-    alignOffset,
-    sideOffset,
-    avoidCollisions,
-    collisionBoundary,
-    collisionPadding,
-    updateInterval = 1000,
-    asChild,
-    children,
-    className,
-    ...triggerProps
-  } = props;
-
+function RelativeTimeCard({
+  date: dateProp,
+  variant,
+  timezones = ["UTC"],
+  open,
+  defaultOpen,
+  onOpenChange,
+  openDelay = 500,
+  closeDelay = 300,
+  align,
+  side,
+  alignOffset,
+  sideOffset,
+  avoidCollisions,
+  collisionBoundary,
+  collisionPadding,
+  updateInterval = 1000,
+  asChild,
+  children,
+  className,
+  ...props
+}: RelativeTimeCardProps) {
   const date = React.useMemo(
     () => (dateProp instanceof Date ? dateProp : new Date(dateProp)),
     [dateProp],
@@ -205,7 +201,7 @@ function RelativeTimeCard(props: RelativeTimeCardProps) {
     >
       <HoverCardTrigger asChild>
         <TriggerPrimitive
-          {...triggerProps}
+          {...props}
           className={cn(triggerVariants({ variant, className }))}
         >
           {children ?? (

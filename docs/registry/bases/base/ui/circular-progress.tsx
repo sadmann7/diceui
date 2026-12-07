@@ -97,21 +97,19 @@ interface CircularProgressProps
   label?: string;
 }
 
-function CircularProgress(props: CircularProgressProps) {
-  const {
-    value: valueProp = null,
-    getValueText = getDefaultValueText,
-    min: minProp = 0,
-    max: maxProp,
-    size = 48,
-    thickness = 4,
-    label,
-    render,
-    className,
-    children,
-    ...rootProps
-  } = props;
-
+function CircularProgress({
+  value: valueProp = null,
+  getValueText = getDefaultValueText,
+  min: minProp = 0,
+  max: maxProp,
+  size = 48,
+  thickness = 4,
+  label,
+  render,
+  className,
+  children,
+  ...props
+}: CircularProgressProps) {
   if ((maxProp || maxProp === 0) && !getIsValidMaxNumber(maxProp)) {
     if (process.env.NODE_ENV !== "production") {
       console.error(
@@ -215,7 +213,7 @@ function CircularProgress(props: CircularProgressProps) {
               </>
             ),
           },
-          rootProps,
+          props,
         ),
         render,
         state: {
@@ -231,9 +229,10 @@ function CircularProgress(props: CircularProgressProps) {
   );
 }
 
-function CircularProgressIndicator(props: React.ComponentProps<"svg">) {
-  const { className, ...indicatorProps } = props;
-
+function CircularProgressIndicator({
+  className,
+  ...props
+}: React.ComponentProps<"svg">) {
   const context = useCircularProgressContext(INDICATOR_NAME);
 
   return (
@@ -248,7 +247,7 @@ function CircularProgressIndicator(props: React.ComponentProps<"svg">) {
       data-percentage={context.percentage}
       width={context.size}
       height={context.size}
-      {...indicatorProps}
+      {...props}
       className={cn("cn-circular-progress-indicator", className)}
     />
   );
@@ -256,9 +255,10 @@ function CircularProgressIndicator(props: React.ComponentProps<"svg">) {
 
 CircularProgressIndicator.displayName = INDICATOR_NAME;
 
-function CircularProgressTrack(props: React.ComponentProps<"circle">) {
-  const { className, ...trackProps } = props;
-
+function CircularProgressTrack({
+  className,
+  ...props
+}: React.ComponentProps<"circle">) {
   const context = useCircularProgressContext(TRACK_NAME);
 
   return (
@@ -272,15 +272,16 @@ function CircularProgressTrack(props: React.ComponentProps<"circle">) {
       strokeWidth={context.thickness}
       strokeLinecap="round"
       vectorEffect="non-scaling-stroke"
-      {...trackProps}
+      {...props}
       className={cn("cn-circular-progress-track", className)}
     />
   );
 }
 
-function CircularProgressRange(props: React.ComponentProps<"circle">) {
-  const { className, ...rangeProps } = props;
-
+function CircularProgressRange({
+  className,
+  ...props
+}: React.ComponentProps<"circle">) {
   const context = useCircularProgressContext(RANGE_NAME);
 
   const strokeDasharray = context.circumference;
@@ -307,7 +308,7 @@ function CircularProgressRange(props: React.ComponentProps<"circle">) {
       strokeDasharray={strokeDasharray}
       strokeDashoffset={strokeDashoffset}
       vectorEffect="non-scaling-stroke"
-      {...rangeProps}
+      {...props}
       className={cn(
         "cn-circular-progress-range",
         context.state === "indeterminate" &&
@@ -321,9 +322,12 @@ function CircularProgressRange(props: React.ComponentProps<"circle">) {
 interface CircularProgressValueTextProps
   extends React.ComponentProps<"span">, useRender.ComponentProps<"span"> {}
 
-function CircularProgressValueText(props: CircularProgressValueTextProps) {
-  const { render, className, children, ...valueTextProps } = props;
-
+function CircularProgressValueText({
+  render,
+  className,
+  children,
+  ...props
+}: CircularProgressValueTextProps) {
   const context = useCircularProgressContext(VALUE_TEXT_NAME);
 
   return useRender({
@@ -334,7 +338,7 @@ function CircularProgressValueText(props: CircularProgressValueTextProps) {
         className: cn("cn-circular-progress-value-text", className),
         children: children ?? context.valueText,
       },
-      valueTextProps,
+      props,
     ),
     render,
     state: {

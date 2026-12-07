@@ -279,35 +279,33 @@ interface AngleSliderProps extends Omit<
   inverted?: boolean;
 }
 
-function AngleSlider(props: AngleSliderProps) {
-  const {
-    value,
-    defaultValue = [0],
-    onValueChange,
-    onValueCommit,
-    min = 0,
-    max = 100,
-    step = 1,
-    minStepsBetweenThumbs = 0,
-    size = 60,
-    thickness = 8,
-    startAngle = -90,
-    endAngle = 270,
-    dir: dirProp,
-    form,
-    name,
-    disabled = false,
-    inverted = false,
-    className,
-    render,
-    ref,
-    onPointerMove: onPointerMoveProp,
-    onPointerUp: onPointerUpProp,
-    onPointerDown: onPointerDownProp,
-    onKeyDown: onKeyDownProp,
-    ...rootProps
-  } = props;
-
+function AngleSlider({
+  value,
+  defaultValue = [0],
+  onValueChange,
+  onValueCommit,
+  min = 0,
+  max = 100,
+  step = 1,
+  minStepsBetweenThumbs = 0,
+  size = 60,
+  thickness = 8,
+  startAngle = -90,
+  endAngle = 270,
+  dir: dirProp,
+  form,
+  name,
+  disabled = false,
+  inverted = false,
+  className,
+  render,
+  ref,
+  onPointerMove: onPointerMoveProp,
+  onPointerUp: onPointerUpProp,
+  onPointerDown: onPointerDownProp,
+  onKeyDown: onKeyDownProp,
+  ...props
+}: AngleSliderProps) {
   const [store] = React.useState(() =>
     createAngleSliderStore({
       values: value ?? defaultValue,
@@ -541,7 +539,7 @@ function AngleSlider(props: AngleSliderProps) {
           },
           ref: composedRef,
         },
-        rootProps,
+        props,
       ),
       onKeyDown,
       onPointerDown,
@@ -564,9 +562,11 @@ function AngleSlider(props: AngleSliderProps) {
   );
 }
 
-function AngleSliderTrack(props: React.ComponentProps<"svg">) {
-  const { className, children, ...trackProps } = props;
-
+function AngleSliderTrack({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"svg">) {
   const store = useStoreContext(TRACK_NAME);
   const disabled = useStore(store, selectors.disabled);
   const size = useStore(store, selectors.size);
@@ -598,7 +598,7 @@ function AngleSliderTrack(props: React.ComponentProps<"svg">) {
       data-slot="angle-slider-track"
       width={center * 2}
       height={center * 2}
-      {...trackProps}
+      {...props}
       className={cn("cn-angle-slider-track", className)}
     >
       {isFullCircle ? (
@@ -631,9 +631,10 @@ function AngleSliderTrack(props: React.ComponentProps<"svg">) {
   );
 }
 
-function AngleSliderRange(props: React.ComponentProps<"path">) {
-  const { className, ...rangeProps } = props;
-
+function AngleSliderRange({
+  className,
+  ...props
+}: React.ComponentProps<"path">) {
   const store = useStoreContext(RANGE_NAME);
   const values = useStore(store, selectors.values);
   const min = useStore(store, selectors.min);
@@ -701,7 +702,7 @@ function AngleSliderRange(props: React.ComponentProps<"path">) {
       strokeWidth={thickness}
       strokeLinecap="round"
       vectorEffect="non-scaling-stroke"
-      {...rangeProps}
+      {...props}
       className={cn("cn-angle-slider-range", className)}
     />
   );
@@ -712,16 +713,14 @@ interface AngleSliderThumbProps
   index?: number;
 }
 
-function AngleSliderThumb(props: AngleSliderThumbProps) {
-  const {
-    index: indexProp,
-    onFocus: onFocusProp,
-    className,
-    render,
-    ref,
-    ...thumbProps
-  } = props;
-
+function AngleSliderThumb({
+  index: indexProp,
+  onFocus: onFocusProp,
+  className,
+  render,
+  ref,
+  ...props
+}: AngleSliderThumbProps) {
   const context = useSliderContext(THUMB_NAME);
   const store = useStoreContext(THUMB_NAME);
   const values = useStore(store, selectors.values);
@@ -799,7 +798,7 @@ function AngleSliderThumb(props: AngleSliderThumbProps) {
         onFocus,
         ref: composedRef,
       },
-      thumbProps,
+      props,
     ),
     render,
     state: {
@@ -841,17 +840,15 @@ interface AngleSliderValueProps
   formatValue?: (value: number | number[]) => string;
 }
 
-function AngleSliderValue(props: AngleSliderValueProps) {
-  const {
-    unit = "°",
-    formatValue,
-    className,
-    style,
-    render,
-    children,
-    ...valueProps
-  } = props;
-
+function AngleSliderValue({
+  unit = "°",
+  formatValue,
+  className,
+  style,
+  render,
+  children,
+  ...props
+}: AngleSliderValueProps) {
   const store = useStoreContext(VALUE_NAME);
   const values = useStore(store, selectors.values);
   const size = useStore(store, selectors.size);
@@ -893,7 +890,7 @@ function AngleSliderValue(props: AngleSliderValueProps) {
         },
         children: children ?? displayValue,
       },
-      valueProps,
+      props,
     ),
     render,
     state: {

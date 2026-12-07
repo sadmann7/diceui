@@ -23,20 +23,18 @@ type BadgeOverflowProps<T = string> = React.ComponentProps<"div"> &
     asChild?: boolean;
   };
 
-function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
-  const {
-    items,
-    getBadgeLabel: getBadgeLabelProp,
-    lineCount = 1,
-    renderBadge,
-    renderOverflow,
-    asChild,
-    className,
-    style,
-    ref,
-    ...rootProps
-  } = props;
-
+function BadgeOverflow<T = string>({
+  items,
+  getBadgeLabel: getBadgeLabelProp,
+  lineCount = 1,
+  renderBadge,
+  renderOverflow,
+  asChild,
+  className,
+  style,
+  ref,
+  ...props
+}: BadgeOverflowProps<T>) {
   const getBadgeLabel = React.useCallback(
     (item: T): string => {
       if (typeof item === "object" && !getBadgeLabelProp) {
@@ -201,7 +199,7 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
       {isMeasured ? (
         <Comp
           data-slot="badge-overflow"
-          {...rootProps}
+          {...props}
           ref={composedRef}
           className={cn("cn-badge-overflow-3-radix", className)}
           style={{
@@ -224,7 +222,7 @@ function BadgeOverflow<T = string>(props: BadgeOverflowProps<T>) {
       ) : (
         <Comp
           data-slot="badge-overflow"
-          {...rootProps}
+          {...props}
           ref={composedRef}
           className={cn("cn-badge-overflow-5", className)}
           style={{

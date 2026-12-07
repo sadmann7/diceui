@@ -24,22 +24,18 @@ type BadgeOverflowProps<T = string> = React.ComponentProps<"div"> &
     renderOverflow?: (count: number) => React.ReactNode;
   };
 
-function BadgeOverflow<T = string>(
-  props: BadgeOverflowProps<T>,
-): React.ReactNode {
-  const {
-    items,
-    getBadgeLabel: getBadgeLabelProp,
-    lineCount = 1,
-    renderBadge,
-    renderOverflow,
-    render,
-    className,
-    style,
-    ref,
-    ...rootProps
-  } = props;
-
+function BadgeOverflow<T = string>({
+  items,
+  getBadgeLabel: getBadgeLabelProp,
+  lineCount = 1,
+  renderBadge,
+  renderOverflow,
+  render,
+  className,
+  style,
+  ref,
+  ...props
+}: BadgeOverflowProps<T>): React.ReactNode {
   const getBadgeLabel = React.useCallback(
     (item: T): string => {
       if (typeof item === "object" && !getBadgeLabelProp) {
@@ -227,7 +223,7 @@ function BadgeOverflow<T = string>(
         },
         children: renderContent(isMeasured),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {

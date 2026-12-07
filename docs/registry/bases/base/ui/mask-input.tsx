@@ -1013,40 +1013,38 @@ interface MaskInputProps
   withoutMask?: boolean;
 }
 
-function MaskInput(props: MaskInputProps) {
-  const {
-    value: valueProp,
-    defaultValue,
-    onValueChange: onValueChangeProp,
-    onValidate,
-    onBlur: onBlurProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    onBeforeInput: onBeforeInputProp,
-    onChange: onChangeProp,
-    onPaste: onPasteProp,
-    onCompositionStart: onCompositionStartProp,
-    onCompositionEnd: onCompositionEndProp,
-    validationMode = "onChange",
-    mask,
-    maskPlaceholder,
-    currency = DEFAULT_CURRENCY,
-    locale = DEFAULT_LOCALE,
-    placeholder,
-    inputMode,
-    min,
-    max,
-    maxLength,
-    disabled = false,
-    invalid = false,
-    readOnly = false,
-    required = false,
-    withoutMask = false,
-    className,
-    render,
-    ...inputProps
-  } = props;
-
+function MaskInput({
+  value: valueProp,
+  defaultValue,
+  onValueChange: onValueChangeProp,
+  onValidate,
+  onBlur: onBlurProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  onBeforeInput: onBeforeInputProp,
+  onChange: onChangeProp,
+  onPaste: onPasteProp,
+  onCompositionStart: onCompositionStartProp,
+  onCompositionEnd: onCompositionEndProp,
+  validationMode = "onChange",
+  mask,
+  maskPlaceholder,
+  currency = DEFAULT_CURRENCY,
+  locale = DEFAULT_LOCALE,
+  placeholder,
+  inputMode,
+  min,
+  max,
+  maxLength,
+  disabled = false,
+  invalid = false,
+  readOnly = false,
+  required = false,
+  withoutMask = false,
+  className,
+  render,
+  ...props
+}: MaskInputProps) {
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? "");
   const [focused, setFocused] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
@@ -2053,7 +2051,7 @@ function MaskInput(props: MaskInputProps) {
         onCompositionStart,
         onCompositionEnd,
       },
-      inputProps,
+      props,
     ),
     render,
     state: {

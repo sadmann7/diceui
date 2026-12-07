@@ -300,22 +300,20 @@ interface MediaPlayerProps extends React.ComponentProps<typeof Container> {
   storageKey?: string;
 }
 
-function MediaPlayer(props: MediaPlayerProps) {
-  const {
-    label,
-    dir: dirProp,
-    storageKey,
-    speeds = SPEEDS,
-    autoHide = false,
-    disabled = false,
-    showTooltip = true,
-    tooltipDelay = 600,
-    tooltipSideOffset = FLOATING_MENU_SIDE_OFFSET,
-    className,
-    children,
-    ...rootProps
-  } = props;
-
+function MediaPlayer({
+  label,
+  dir: dirProp,
+  storageKey,
+  speeds = SPEEDS,
+  autoHide = false,
+  disabled = false,
+  showTooltip = true,
+  tooltipDelay = 600,
+  tooltipSideOffset = FLOATING_MENU_SIDE_OFFSET,
+  className,
+  children,
+  ...props
+}: MediaPlayerProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
   const [hotkeyLockCount, setHotkeyLockCount] = React.useState(0);
@@ -346,7 +344,7 @@ function MediaPlayer(props: MediaPlayerProps) {
           data-disabled={disabled ? "" : undefined}
           data-slot="media-player"
           dir={dir}
-          {...rootProps}
+          {...props}
           className={cn("cn-media-player dark", className)}
         >
           <Tooltip.Provider delay={tooltipDelay}>{children}</Tooltip.Provider>
@@ -849,21 +847,19 @@ interface MediaPlayerVideoProps extends React.ComponentProps<typeof Video> {
   render?: React.ReactElement;
 }
 
-function MediaPlayerVideo(props: MediaPlayerVideoProps) {
-  const {
-    maxAutoResolution = "720p",
-    render,
-    className,
-    ...videoProps
-  } = props;
-
+function MediaPlayerVideo({
+  maxAutoResolution = "720p",
+  render,
+  className,
+  ...props
+}: MediaPlayerVideoProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerVideo");
 
   useMaxAutoResolution(maxAutoResolution);
 
   const video = useRender({
     render: render ?? <Video />,
-    props: mergeProps<"video">(VIDEO_PROPS, videoProps, {
+    props: mergeProps<"video">(VIDEO_PROPS, props, {
       className: cn("cn-media-player-video", className),
     }),
   });
@@ -911,18 +907,14 @@ interface MediaPlayerAudioProps extends React.ComponentProps<typeof Audio> {
   render?: React.ReactElement;
 }
 
-function MediaPlayerAudio(props: MediaPlayerAudioProps) {
-  const { render, ...audioProps } = props;
-
+function MediaPlayerAudio({ render, ...props }: MediaPlayerAudioProps) {
   return useRender({
     render: render ?? <Audio />,
-    props: mergeProps<"audio">(AUDIO_PROPS, audioProps),
+    props: mergeProps<"audio">(AUDIO_PROPS, props),
   });
 }
 
-function MediaPlayerControls(props: DivProps) {
-  const { render, className, ...controlsProps } = props;
-
+function MediaPlayerControls({ render, className, ...props }: DivProps) {
   const { autoHide, dir } = useMediaPlayerContext("MediaPlayerControls");
 
   return (
@@ -935,21 +927,19 @@ function MediaPlayerControls(props: DivProps) {
           "cn-media-player-controls dark @container/media-player-controls",
           className,
         )}
-        {...controlsProps}
+        {...props}
       />
     </Controls.Root>
   );
 }
 
-function MediaPlayerControlsOverlay(props: DivProps) {
-  const { render, className, ...overlayProps } = props;
-
+function MediaPlayerControlsOverlay({ render, className, ...props }: DivProps) {
   return (
     <Controls.Backdrop
       data-slot="media-player-controls-overlay"
       render={render}
       className={cn("cn-media-player-controls-overlay", className)}
-      {...overlayProps}
+      {...props}
     />
   );
 }
@@ -958,16 +948,20 @@ interface MediaPlayerLoadingProps extends DivProps {
   delayMs?: number;
 }
 
-function MediaPlayerLoading(props: MediaPlayerLoadingProps) {
-  const { delayMs = 500, render, className, children, ...loadingProps } = props;
-
+function MediaPlayerLoading({
+  delayMs = 500,
+  render,
+  className,
+  children,
+  ...props
+}: MediaPlayerLoadingProps) {
   return (
     <BufferingIndicator
       delay={delayMs}
       data-slot="media-player-loading"
       render={render}
       className={cn("cn-media-player-loading", className)}
-      {...loadingProps}
+      {...props}
     >
       {children ?? (
         <IconPlaceholder
@@ -988,9 +982,13 @@ interface MediaPlayerErrorProps extends React.ComponentProps<"div"> {
   description?: React.ReactNode;
 }
 
-function MediaPlayerError(props: MediaPlayerErrorProps) {
-  const { label, description, className, children, ...errorProps } = props;
-
+function MediaPlayerError({
+  label,
+  description,
+  className,
+  children,
+  ...props
+}: MediaPlayerErrorProps) {
   return (
     <ErrorDialog.Root>
       <ErrorDialog.Popup
@@ -999,7 +997,7 @@ function MediaPlayerError(props: MediaPlayerErrorProps) {
           "cn-media-player-error @container/media-player-error",
           className,
         )}
-        {...errorProps}
+        {...props}
       >
         {children ?? (
           <>
@@ -1029,15 +1027,16 @@ function MediaPlayerError(props: MediaPlayerErrorProps) {
   );
 }
 
-function MediaPlayerVolumeIndicator(props: React.ComponentProps<"div">) {
-  const { className, ...indicatorProps } = props;
-
+function MediaPlayerVolumeIndicator({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <VolumeIndicator.Root
       aria-hidden="true"
       data-slot="media-player-volume-indicator"
       className={cn("cn-media-player-volume-indicator", className)}
-      {...indicatorProps}
+      {...props}
     >
       <VolumeIndicator.Fill
         className={cn("cn-media-player-volume-indicator-fill")}
@@ -1049,9 +1048,10 @@ function MediaPlayerVolumeIndicator(props: React.ComponentProps<"div">) {
   );
 }
 
-function MediaPlayerSeekIndicator(props: React.ComponentProps<"div">) {
-  const { className, ...indicatorProps } = props;
-
+function MediaPlayerSeekIndicator({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <SeekIndicator.Root
       aria-hidden="true"
@@ -1060,7 +1060,7 @@ function MediaPlayerSeekIndicator(props: React.ComponentProps<"div">) {
         "cn-media-player-seek-indicator group/seek-indicator",
         className,
       )}
-      {...indicatorProps}
+      {...props}
     >
       <IconPlaceholder
         lucide="ChevronsLeftIcon"
@@ -1092,9 +1092,10 @@ function MediaPlayerSeekIndicator(props: React.ComponentProps<"div">) {
 
 const STATUS_INDICATOR_ACTIONS = ["togglePaused", "frameStep", "seekChapter"];
 
-function MediaPlayerStatusIndicator(props: React.ComponentProps<"div">) {
-  const { className, ...indicatorProps } = props;
-
+function MediaPlayerStatusIndicator({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   const store = useMediaPlayer();
   const media = useMedia();
   const t = useTranslator();
@@ -1147,7 +1148,7 @@ function MediaPlayerStatusIndicator(props: React.ComponentProps<"div">) {
         "cn-media-player-status-indicator group/status-indicator",
         className,
       )}
-      {...indicatorProps}
+      {...props}
     >
       <IconPlaceholder
         lucide="PlayIcon"
@@ -1204,9 +1205,12 @@ function MediaPlayerStatusIndicator(props: React.ComponentProps<"div">) {
   );
 }
 
-function MediaPlayerPlay(props: ButtonProps) {
-  const { render, className, children, ...playProps } = props;
-
+function MediaPlayerPlay({
+  render,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerPlay");
 
   return (
@@ -1216,7 +1220,7 @@ function MediaPlayerPlay(props: ButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-play group/play", className)}
-        {...playProps}
+        {...props}
       >
         {children ?? (
           <>
@@ -1254,15 +1258,13 @@ const SEEK_SHORTCUTS: Record<number, string> = {
   [SEEK_STEP_LONG]: "L",
 };
 
-function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
-  const {
-    seconds = SEEK_STEP_SHORT,
-    render,
-    className,
-    children,
-    ...seekProps
-  } = props;
-
+function MediaPlayerSeekBackward({
+  seconds = SEEK_STEP_SHORT,
+  render,
+  className,
+  children,
+  ...props
+}: MediaPlayerSeekButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerSeekBackward");
 
   return (
@@ -1273,7 +1275,7 @@ function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-seek-backward", className)}
-        {...seekProps}
+        {...props}
       >
         {children ?? (
           <IconPlaceholder
@@ -1289,15 +1291,13 @@ function MediaPlayerSeekBackward(props: MediaPlayerSeekButtonProps) {
   );
 }
 
-function MediaPlayerSeekForward(props: MediaPlayerSeekButtonProps) {
-  const {
-    seconds = SEEK_STEP_LONG,
-    render,
-    className,
-    children,
-    ...seekProps
-  } = props;
-
+function MediaPlayerSeekForward({
+  seconds = SEEK_STEP_LONG,
+  render,
+  className,
+  children,
+  ...props
+}: MediaPlayerSeekButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerSeekForward");
 
   return (
@@ -1308,7 +1308,7 @@ function MediaPlayerSeekForward(props: MediaPlayerSeekButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-seek-forward", className)}
-        {...seekProps}
+        {...props}
       >
         {children ?? (
           <IconPlaceholder
@@ -1333,16 +1333,14 @@ interface MediaPlayerSeekProps extends Omit<
   showTooltip?: boolean;
 }
 
-function MediaPlayerSeek(props: MediaPlayerSeekProps) {
-  const {
-    showTime = false,
-    showChapter = true,
-    showTooltip = true,
-    changeThrottle = 250,
-    className,
-    ...seekProps
-  } = props;
-
+function MediaPlayerSeek({
+  showTime = false,
+  showChapter = true,
+  showTooltip = true,
+  changeThrottle = 250,
+  className,
+  ...props
+}: MediaPlayerSeekProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerSeek");
 
   const seek = (
@@ -1351,7 +1349,7 @@ function MediaPlayerSeek(props: MediaPlayerSeekProps) {
       disabled={disabled}
       changeThrottle={changeThrottle}
       className={cn("cn-media-player-seek group/seek", className)}
-      {...seekProps}
+      {...props}
     >
       <TimeSlider.Track className={cn("cn-media-player-seek-track")}>
         <TimeSlider.Buffer className={cn("cn-media-player-seek-buffer")} />
@@ -1413,9 +1411,11 @@ interface MediaPlayerVolumeProps extends Omit<
   expandable?: boolean;
 }
 
-function MediaPlayerVolume(props: MediaPlayerVolumeProps) {
-  const { expandable = false, className, ...volumeProps } = props;
-
+function MediaPlayerVolume({
+  expandable = false,
+  className,
+  ...props
+}: MediaPlayerVolumeProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerVolume");
 
   return (
@@ -1461,7 +1461,7 @@ function MediaPlayerVolume(props: MediaPlayerVolumeProps) {
         data-slot="media-player-volume"
         disabled={disabled}
         className={cn("cn-media-player-volume", className)}
-        {...volumeProps}
+        {...props}
       >
         <VolumeSlider.Track className={cn("cn-media-player-volume-track")}>
           <VolumeSlider.Fill className={cn("cn-media-player-volume-fill")} />
@@ -1479,16 +1479,18 @@ interface MediaPlayerTimeProps extends Omit<
   variant?: "progress" | "remaining" | "duration";
 }
 
-function MediaPlayerTime(props: MediaPlayerTimeProps) {
-  const { variant = "progress", className, ...timeProps } = props;
-
+function MediaPlayerTime({
+  variant = "progress",
+  className,
+  ...props
+}: MediaPlayerTimeProps) {
   if (variant !== "progress") {
     return (
       <Time.Value
         data-slot="media-player-time"
         type={variant}
         className={cn("cn-media-player-time", className)}
-        {...timeProps}
+        {...props}
       />
     );
   }
@@ -1497,7 +1499,7 @@ function MediaPlayerTime(props: MediaPlayerTimeProps) {
     <Time.Group
       data-slot="media-player-time"
       className={cn("cn-media-player-time", className)}
-      {...timeProps}
+      {...props}
     >
       <Time.Value type="current" />
       <Time.Separator />
@@ -1558,18 +1560,16 @@ function MediaPlayerMenuHotkeyLock() {
   return null;
 }
 
-function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
-  const {
-    open,
-    defaultOpen,
-    onOpenChange: onOpenChangeProp,
-    modal = false,
-    sideOffset = FLOATING_MENU_SIDE_OFFSET,
-    className,
-    disabled,
-    ...triggerProps
-  } = props;
-
+function MediaPlayerPlaybackSpeed({
+  open,
+  defaultOpen,
+  onOpenChange: onOpenChangeProp,
+  modal = false,
+  sideOffset = FLOATING_MENU_SIDE_OFFSET,
+  className,
+  disabled,
+  ...props
+}: MediaPlayerMenuProps) {
   const context = useMediaPlayerContext("MediaPlayerPlaybackSpeed");
   const menu = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
@@ -1593,7 +1593,7 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
               aria-label={`${playbackRate.label}, ${playbackRate.selectedLabel}`}
               data-slot="media-player-playback-speed"
               disabled={disabled || context.disabled || playbackRate.disabled}
-              {...triggerProps}
+              {...props}
               variant="ghost"
               size="icon"
               className={cn("cn-media-player-playback-speed", className)}
@@ -1631,19 +1631,17 @@ function MediaPlayerPlaybackSpeed(props: MediaPlayerMenuProps) {
   );
 }
 
-function MediaPlayerSettings(props: MediaPlayerMenuProps) {
-  const {
-    open,
-    defaultOpen,
-    onOpenChange: onOpenChangeProp,
-    modal = false,
-    sideOffset = FLOATING_MENU_SIDE_OFFSET,
-    className,
-    disabled,
-    children,
-    ...triggerProps
-  } = props;
-
+function MediaPlayerSettings({
+  open,
+  defaultOpen,
+  onOpenChange: onOpenChangeProp,
+  modal = false,
+  sideOffset = FLOATING_MENU_SIDE_OFFSET,
+  className,
+  disabled,
+  children,
+  ...props
+}: MediaPlayerMenuProps) {
   const context = useMediaPlayerContext("MediaPlayerSettings");
   const menu = useMenuProps(onOpenChangeProp);
   const playbackRate = usePlaybackRateOptions();
@@ -1674,7 +1672,7 @@ function MediaPlayerSettings(props: MediaPlayerMenuProps) {
               aria-label={settingsLabel}
               data-slot="media-player-settings"
               disabled={disabled || context.disabled}
-              {...triggerProps}
+              {...props}
               variant="ghost"
               size="icon"
               className={cn("cn-media-player-settings", className)}
@@ -1753,9 +1751,13 @@ function toggleLoop(media: { loop: boolean }) {
   return media.loop;
 }
 
-function MediaPlayerLoop(props: ButtonProps) {
-  const { render, className, children, onClick, ...loopProps } = props;
-
+function MediaPlayerLoop({
+  render,
+  className,
+  children,
+  onClick,
+  ...props
+}: ButtonProps) {
   const context = useMediaPlayerContext("MediaPlayerLoop");
   const media = useMedia();
   const loopLabel = useTranslator()("buttons.loop", { default: "Loop" });
@@ -1785,7 +1787,7 @@ function MediaPlayerLoop(props: ButtonProps) {
         disabled={context.disabled || !media}
         variant="ghost"
         size="icon"
-        {...loopProps}
+        {...props}
         className={cn("cn-media-player-loop", className)}
         onClick={(event) => {
           onClick?.(event);
@@ -1806,9 +1808,12 @@ function MediaPlayerLoop(props: ButtonProps) {
   );
 }
 
-function MediaPlayerFullscreen(props: ButtonProps) {
-  const { render, className, children, ...fullscreenProps } = props;
-
+function MediaPlayerFullscreen({
+  render,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerFullscreen");
 
   return (
@@ -1818,7 +1823,7 @@ function MediaPlayerFullscreen(props: ButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-fullscreen group/fullscreen", className)}
-        {...fullscreenProps}
+        {...props}
       >
         {children ?? (
           <>
@@ -1845,9 +1850,12 @@ function MediaPlayerFullscreen(props: ButtonProps) {
   );
 }
 
-function MediaPlayerPiP(props: ButtonProps) {
-  const { render, className, children, ...pipProps } = props;
-
+function MediaPlayerPiP({
+  render,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerPiP");
 
   return (
@@ -1857,7 +1865,7 @@ function MediaPlayerPiP(props: ButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-pip group/pip", className)}
-        {...pipProps}
+        {...props}
       >
         {children ?? (
           <>
@@ -1884,9 +1892,12 @@ function MediaPlayerPiP(props: ButtonProps) {
   );
 }
 
-function MediaPlayerAirPlay(props: ButtonProps) {
-  const { render, className, children, ...airPlayProps } = props;
-
+function MediaPlayerAirPlay({
+  render,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerAirPlay");
 
   return (
@@ -1896,7 +1907,7 @@ function MediaPlayerAirPlay(props: ButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-airplay", className)}
-        {...airPlayProps}
+        {...props}
       >
         {children ?? (
           <IconPlaceholder
@@ -1912,9 +1923,12 @@ function MediaPlayerAirPlay(props: ButtonProps) {
   );
 }
 
-function MediaPlayerCast(props: ButtonProps) {
-  const { render, className, children, ...castProps } = props;
-
+function MediaPlayerCast({
+  render,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerCast");
   const isCastShown = useMediaPlayer(
     (state) =>
@@ -1931,7 +1945,7 @@ function MediaPlayerCast(props: ButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-cast", className)}
-        {...castProps}
+        {...props}
       >
         {children ?? (
           <IconPlaceholder
@@ -1947,9 +1961,12 @@ function MediaPlayerCast(props: ButtonProps) {
   );
 }
 
-function MediaPlayerCaptions(props: ButtonProps) {
-  const { render, className, children, ...captionsProps } = props;
-
+function MediaPlayerCaptions({
+  render,
+  className,
+  children,
+  ...props
+}: ButtonProps) {
   const { disabled } = useMediaPlayerContext("MediaPlayerCaptions");
 
   return (
@@ -1959,7 +1976,7 @@ function MediaPlayerCaptions(props: ButtonProps) {
         disabled={disabled}
         render={render ?? <Button type="button" variant="ghost" size="icon" />}
         className={cn("cn-media-player-captions group/captions", className)}
-        {...captionsProps}
+        {...props}
       >
         {children ?? (
           <>
@@ -1986,9 +2003,13 @@ function MediaPlayerCaptions(props: ButtonProps) {
   );
 }
 
-function MediaPlayerDownload(props: ButtonProps) {
-  const { render, className, children, onClick, ...downloadProps } = props;
-
+function MediaPlayerDownload({
+  render,
+  className,
+  children,
+  onClick,
+  ...props
+}: ButtonProps) {
   const context = useMediaPlayerContext("MediaPlayerDownload");
   const currentSrc = useMediaPlayer((state) => state.currentSrc);
   const isDisabled = context.disabled || !currentSrc;
@@ -2021,7 +2042,7 @@ function MediaPlayerDownload(props: ButtonProps) {
         disabled={isDisabled}
         variant="ghost"
         size="icon"
-        {...downloadProps}
+        {...props}
         className={cn("cn-media-player-download", className)}
         onClick={(event) => {
           onClick?.(event);
@@ -2158,16 +2179,14 @@ interface MediaPlayerShortcutsProps extends React.ComponentProps<"div"> {
   onOpenChange?: (open: boolean) => void;
 }
 
-function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
-  const {
-    open: openProp,
-    defaultOpen = false,
-    onOpenChange,
-    onKeyDown,
-    className,
-    ...shortcutsProps
-  } = props;
-
+function MediaPlayerShortcuts({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  onKeyDown,
+  className,
+  ...props
+}: MediaPlayerShortcutsProps) {
   const context = useMediaPlayerContext("MediaPlayerShortcuts");
   const t = useTranslator();
   const isMac = useIsMac();
@@ -2196,7 +2215,7 @@ function MediaPlayerShortcuts(props: MediaPlayerShortcutsProps) {
           "cn-media-player-shortcuts @container/media-player-shortcuts",
           className,
         )}
-        {...shortcutsProps}
+        {...props}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.defaultPrevented) return;
@@ -2266,9 +2285,12 @@ function focusNext(container: HTMLElement, direction: number) {
   items.at((index + direction) % items.length)?.focus();
 }
 
-function MediaPlayerShortcutsItem(props: MediaPlayerShortcutsItemProps) {
-  const { action, value, label, keys } = props;
-
+function MediaPlayerShortcutsItem({
+  action,
+  value,
+  label,
+  keys,
+}: MediaPlayerShortcutsItemProps) {
   const shortcut = useHotkeyShortcut(action, value);
 
   if (!shortcut.aria) return null;
@@ -2296,15 +2318,19 @@ interface MediaPlayerTooltipProps extends Omit<
   children: React.ReactElement;
 }
 
-function MediaPlayerTooltip(props: MediaPlayerTooltipProps) {
-  const { tooltip, shortcut, side = "top", children, ...tooltipProps } = props;
-
+function MediaPlayerTooltip({
+  tooltip,
+  shortcut,
+  side = "top",
+  children,
+  ...props
+}: MediaPlayerTooltipProps) {
   const context = useMediaPlayerContext("MediaPlayerTooltip");
 
   if (!context.showTooltip) return children;
 
   return (
-    <Tooltip.Root side={side} {...tooltipProps}>
+    <Tooltip.Root side={side} {...props}>
       <Tooltip.Trigger render={children} />
       <Tooltip.Popup
         data-slot="media-player-tooltip"

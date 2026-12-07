@@ -1012,41 +1012,39 @@ interface MaskInputProps extends React.ComponentProps<"input"> {
   withoutMask?: boolean;
 }
 
-function MaskInput(props: MaskInputProps) {
-  const {
-    value: valueProp,
-    defaultValue,
-    onValueChange: onValueChangeProp,
-    onValidate,
-    onBlur: onBlurProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    onBeforeInput: onBeforeInputProp,
-    onChange: onChangeProp,
-    onPaste: onPasteProp,
-    onCompositionStart: onCompositionStartProp,
-    onCompositionEnd: onCompositionEndProp,
-    validationMode = "onChange",
-    mask,
-    maskPlaceholder,
-    currency = DEFAULT_CURRENCY,
-    locale = DEFAULT_LOCALE,
-    placeholder,
-    inputMode,
-    min,
-    max,
-    maxLength,
-    asChild = false,
-    disabled = false,
-    invalid = false,
-    readOnly = false,
-    required = false,
-    withoutMask = false,
-    className,
-    ref,
-    ...inputProps
-  } = props;
-
+function MaskInput({
+  value: valueProp,
+  defaultValue,
+  onValueChange: onValueChangeProp,
+  onValidate,
+  onBlur: onBlurProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  onBeforeInput: onBeforeInputProp,
+  onChange: onChangeProp,
+  onPaste: onPasteProp,
+  onCompositionStart: onCompositionStartProp,
+  onCompositionEnd: onCompositionEndProp,
+  validationMode = "onChange",
+  mask,
+  maskPlaceholder,
+  currency = DEFAULT_CURRENCY,
+  locale = DEFAULT_LOCALE,
+  placeholder,
+  inputMode,
+  min,
+  max,
+  maxLength,
+  asChild = false,
+  disabled = false,
+  invalid = false,
+  readOnly = false,
+  required = false,
+  withoutMask = false,
+  className,
+  ref,
+  ...props
+}: MaskInputProps) {
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? "");
   const [focused, setFocused] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
@@ -2039,7 +2037,7 @@ function MaskInput(props: MaskInputProps) {
       data-readonly={readOnly ? "" : undefined}
       data-required={required ? "" : undefined}
       data-slot="mask-input"
-      {...inputProps}
+      {...props}
       className={cn("cn-mask-input", className)}
       placeholder={placeholderValue}
       ref={ref}

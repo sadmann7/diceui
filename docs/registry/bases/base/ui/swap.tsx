@@ -40,23 +40,21 @@ interface SwapProps
   disabled?: boolean;
 }
 
-function Swap(props: SwapProps) {
-  const {
-    swapped: swappedProp,
-    defaultSwapped,
-    onSwappedChange,
-    activationMode = "click",
-    animation = "fade",
-    disabled,
-    render,
-    className,
-    onClick: onClickProp,
-    onMouseEnter: onMouseEnterProp,
-    onMouseLeave: onMouseLeaveProp,
-    onKeyDown: onKeyDownProp,
-    ...rootProps
-  } = props;
-
+function Swap({
+  swapped: swappedProp,
+  defaultSwapped,
+  onSwappedChange,
+  activationMode = "click",
+  animation = "fade",
+  disabled,
+  render,
+  className,
+  onClick: onClickProp,
+  onMouseEnter: onMouseEnterProp,
+  onMouseLeave: onMouseLeaveProp,
+  onKeyDown: onKeyDownProp,
+  ...props
+}: SwapProps) {
   const [swapped, setSwappedState] = useControlled({
     controlled: swappedProp,
     default: defaultSwapped ?? false,
@@ -116,7 +114,7 @@ function Swap(props: SwapProps) {
           tabIndex: isClickMode && !disabled ? 0 : undefined,
           className: cn("cn-swap", className),
         },
-        rootProps,
+        props,
       ),
       onClick,
       onMouseEnter,

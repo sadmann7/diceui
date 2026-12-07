@@ -230,33 +230,31 @@ interface RatingProps extends React.ComponentProps<"div"> {
   name?: string;
 }
 
-function Rating(props: RatingProps) {
-  const {
-    value: valueProp,
-    defaultValue = 0,
-    onValueChange,
-    onHover,
-    onFocus: onFocusProp,
-    onBlur: onBlurProp,
-    onMouseDown: onMouseDownProp,
-    dir: dirProp,
-    orientation = "horizontal",
-    activationMode = "automatic",
-    size = "default",
-    max = 5,
-    step = 1,
-    clearable = false,
-    asChild,
-    disabled = false,
-    readOnly = false,
-    required = false,
-    className,
-    id,
-    name,
-    ref,
-    ...rootProps
-  } = props;
-
+function Rating({
+  value: valueProp,
+  defaultValue = 0,
+  onValueChange,
+  onHover,
+  onFocus: onFocusProp,
+  onBlur: onBlurProp,
+  onMouseDown: onMouseDownProp,
+  dir: dirProp,
+  orientation = "horizontal",
+  activationMode = "automatic",
+  size = "default",
+  max = 5,
+  step = 1,
+  clearable = false,
+  asChild,
+  disabled = false,
+  readOnly = false,
+  required = false,
+  className,
+  id,
+  name,
+  ref,
+  ...props
+}: RatingProps) {
   const dir = DirectionPrimitive.useDirection(dirProp);
   const instanceId = React.useId();
   const rootId = id ?? instanceId;
@@ -483,7 +481,7 @@ function Rating(props: RatingProps) {
             data-slot="rating"
             dir={dir}
             tabIndex={isTabbingBackOut || focusableItemCount === 0 ? -1 : 0}
-            {...rootProps}
+            {...props}
             ref={composedRef}
             className={cn(
               "cn-rating",
@@ -539,24 +537,22 @@ interface RatingItemProps extends Omit<
   children?: React.ReactNode | ((dataState: DataState) => React.ReactNode);
 }
 
-function RatingItem(props: RatingItemProps) {
-  const {
-    index,
-    asChild,
-    onClick: onClickProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    onMouseDown: onMouseDownProp,
-    onMouseEnter: onMouseEnterProp,
-    onMouseMove: onMouseMoveProp,
-    onMouseLeave: onMouseLeaveProp,
-    disabled,
-    className,
-    children,
-    ref,
-    ...itemProps
-  } = props;
-
+function RatingItem({
+  index,
+  asChild,
+  onClick: onClickProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  onMouseDown: onMouseDownProp,
+  onMouseEnter: onMouseEnterProp,
+  onMouseMove: onMouseMoveProp,
+  onMouseLeave: onMouseLeaveProp,
+  disabled,
+  className,
+  children,
+  ref,
+  ...props
+}: RatingItemProps) {
   const itemRef = React.useRef<ItemElement>(null);
   const composedRef = useMergedRefs(ref, itemRef);
 
@@ -902,10 +898,10 @@ function RatingItem(props: RatingItemProps) {
       data-slot="rating-item"
       disabled={isDisabled}
       tabIndex={isTabStop ? 0 : -1}
-      {...itemProps}
+      {...props}
       ref={composedRef}
       style={{
-        ...itemProps.style,
+        ...props.style,
         ...(isPartiallyFilled && {
           "--partial-fill": `url(#${getPartialFillGradientId(context.rootId, step)})`,
         }),

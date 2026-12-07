@@ -26,16 +26,19 @@ interface StatusProps
     React.ComponentProps<"div">,
     useRender.ComponentProps<"div"> {}
 
-function Status(props: StatusProps) {
-  const { className, variant = "default", render, ...rootProps } = props;
-
+function Status({
+  className,
+  variant = "default",
+  render,
+  ...props
+}: StatusProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         className: cn(statusVariants({ variant }), className),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -45,25 +48,21 @@ function Status(props: StatusProps) {
   });
 }
 
-function StatusIndicator(props: React.ComponentProps<"div">) {
-  const { className, ...indicatorProps } = props;
-
+function StatusIndicator({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="status-indicator"
-      {...indicatorProps}
+      {...props}
       className={cn("cn-status-indicator", className)}
     />
   );
 }
 
-function StatusLabel(props: React.ComponentProps<"div">) {
-  const { className, ...labelProps } = props;
-
+function StatusLabel({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="status-label"
-      {...labelProps}
+      {...props}
       className={cn("cn-status-label", className)}
     />
   );

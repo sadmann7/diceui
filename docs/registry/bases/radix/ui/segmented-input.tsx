@@ -48,20 +48,18 @@ interface SegmentedInputProps extends React.ComponentProps<"div"> {
   required?: boolean;
 }
 
-function SegmentedInput(props: SegmentedInputProps) {
-  const {
-    size = "default",
-    dir: dirProp,
-    orientation = "horizontal",
-    children,
-    className,
-    asChild,
-    disabled,
-    invalid,
-    required,
-    ...rootProps
-  } = props;
-
+function SegmentedInput({
+  size = "default",
+  dir: dirProp,
+  orientation = "horizontal",
+  children,
+  className,
+  asChild,
+  disabled,
+  invalid,
+  required,
+  ...props
+}: SegmentedInputProps) {
   const dir = DirectionPrimitive.useDirection(dirProp);
 
   const contextValue = React.useMemo<SegmentedInputContextValue>(
@@ -113,7 +111,7 @@ function SegmentedInput(props: SegmentedInputProps) {
         data-invalid={invalid ? "" : undefined}
         data-required={required ? "" : undefined}
         dir={dir}
-        {...rootProps}
+        {...props}
         className={cn(
           "cn-segmented-input",
           orientation === "horizontal" ? "flex-row" : "flex-col",
@@ -175,9 +173,14 @@ interface SegmentedInputItemProps
   asChild?: boolean;
 }
 
-function SegmentedInputItem(props: SegmentedInputItemProps) {
-  const { asChild, className, position, disabled, required, ...inputProps } =
-    props;
+function SegmentedInputItem({
+  asChild,
+  className,
+  position,
+  disabled,
+  required,
+  ...props
+}: SegmentedInputItemProps) {
   const context = useSegmentedInputContext(ITEM_NAME);
 
   const isDisabled = disabled ?? context.disabled;
@@ -197,7 +200,7 @@ function SegmentedInputItem(props: SegmentedInputItemProps) {
       data-slot="segmented-input-item"
       disabled={isDisabled}
       required={isRequired}
-      {...inputProps}
+      {...props}
       className={cn(
         segmentedInputItemVariants({
           position,

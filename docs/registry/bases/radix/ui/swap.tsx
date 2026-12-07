@@ -39,23 +39,21 @@ interface SwapProps extends React.ComponentProps<"div"> {
   disabled?: boolean;
 }
 
-function Swap(props: SwapProps) {
-  const {
-    swapped: swappedProp,
-    defaultSwapped,
-    onSwappedChange,
-    activationMode = "click",
-    animation = "fade",
-    disabled,
-    asChild,
-    className,
-    onClick: onClickProp,
-    onMouseEnter: onMouseEnterProp,
-    onMouseLeave: onMouseLeaveProp,
-    onKeyDown: onKeyDownProp,
-    ...rootProps
-  } = props;
-
+function Swap({
+  swapped: swappedProp,
+  defaultSwapped,
+  onSwappedChange,
+  activationMode = "click",
+  animation = "fade",
+  disabled,
+  asChild,
+  className,
+  onClick: onClickProp,
+  onMouseEnter: onMouseEnterProp,
+  onMouseLeave: onMouseLeaveProp,
+  onKeyDown: onKeyDownProp,
+  ...props
+}: SwapProps) {
   const [swapped, setSwappedState] = useControlled({
     controlled: swappedProp,
     default: defaultSwapped ?? false,
@@ -117,7 +115,7 @@ function Swap(props: SwapProps) {
         data-state={getDataState(swapped)}
         data-disabled={disabled ? "" : undefined}
         tabIndex={isClickMode && !disabled ? 0 : undefined}
-        {...rootProps}
+        {...props}
         className={cn("cn-swap", className)}
         onClick={onClick}
         onMouseEnter={onMouseEnter}

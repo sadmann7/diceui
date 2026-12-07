@@ -24,40 +24,39 @@ interface StatusProps
   asChild?: boolean;
 }
 
-function Status(props: StatusProps) {
-  const { className, variant = "default", asChild, ...rootProps } = props;
-
+function Status({
+  className,
+  variant = "default",
+  asChild,
+  ...props
+}: StatusProps) {
   const RootPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <RootPrimitive
       data-slot="status"
       data-variant={variant}
-      {...rootProps}
+      {...props}
       className={cn(statusVariants({ variant }), className)}
     />
   );
 }
 
-function StatusIndicator(props: React.ComponentProps<"div">) {
-  const { className, ...indicatorProps } = props;
-
+function StatusIndicator({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="status-indicator"
-      {...indicatorProps}
+      {...props}
       className={cn("cn-status-indicator", className)}
     />
   );
 }
 
-function StatusLabel(props: React.ComponentProps<"div">) {
-  const { className, ...labelProps } = props;
-
+function StatusLabel({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="status-label"
-      {...labelProps}
+      {...props}
       className={cn("cn-status-label", className)}
     />
   );

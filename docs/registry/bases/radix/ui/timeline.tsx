@@ -171,17 +171,15 @@ interface TimelineProps extends DivProps {
   activeIndex?: number;
 }
 
-function Timeline(props: TimelineProps) {
-  const {
-    orientation = "vertical",
-    variant = "default",
-    dir: dirProp,
-    activeIndex,
-    asChild,
-    className,
-    ...rootProps
-  } = props;
-
+function Timeline({
+  orientation = "vertical",
+  variant = "default",
+  dir: dirProp,
+  activeIndex,
+  asChild,
+  className,
+  ...props
+}: TimelineProps) {
   const dir = DirectionPrimitive.useDirection(dirProp);
 
   const [store] = React.useState(createStore);
@@ -208,7 +206,7 @@ function Timeline(props: TimelineProps) {
           data-orientation={orientation}
           data-variant={variant}
           dir={dir}
-          {...rootProps}
+          {...props}
           className={cn(timelineVariants({ orientation, variant, className }))}
         />
       </TimelineContext.Provider>
@@ -286,9 +284,13 @@ const timelineItemVariants = cva("cn-timeline-item", {
 
 interface TimelineItemProps extends DivProps {}
 
-function TimelineItem(props: TimelineItemProps) {
-  const { asChild, className, id, ref, ...itemProps } = props;
-
+function TimelineItem({
+  asChild,
+  className,
+  id,
+  ref,
+  ...props
+}: TimelineItemProps) {
   const { dir, orientation, variant, activeIndex } =
     useTimelineContext(ITEM_NAME);
   const store = useStoreContext(ITEM_NAME);
@@ -331,7 +333,7 @@ function TimelineItem(props: TimelineItemProps) {
         data-alternate-right={isAlternateRight ? "" : undefined}
         id={itemId}
         dir={dir}
-        {...itemProps}
+        {...props}
         ref={composedRef}
         className={cn(
           timelineItemVariants({
@@ -390,9 +392,11 @@ const timelineContentVariants = cva("cn-timeline-content", {
 
 interface TimelineContentProps extends DivProps {}
 
-function TimelineContent(props: TimelineContentProps) {
-  const { asChild, className, ...contentProps } = props;
-
+function TimelineContent({
+  asChild,
+  className,
+  ...props
+}: TimelineContentProps) {
   const { variant, orientation } = useTimelineContext(CONTENT_NAME);
   const { status, isAlternateRight } = useTimelineItemContext(CONTENT_NAME);
 
@@ -402,7 +406,7 @@ function TimelineContent(props: TimelineContentProps) {
     <ContentPrimitive
       data-slot="timeline-content"
       data-status={status}
-      {...contentProps}
+      {...props}
       className={cn(
         timelineContentVariants({
           orientation,
@@ -476,9 +480,7 @@ const timelineDotVariants = cva("cn-timeline-dot", {
 
 interface TimelineDotProps extends DivProps {}
 
-function TimelineDot(props: TimelineDotProps) {
-  const { asChild, className, ...dotProps } = props;
-
+function TimelineDot({ asChild, className, ...props }: TimelineDotProps) {
   const { orientation, variant } = useTimelineContext(DOT_NAME);
   const { status, isAlternateRight } = useTimelineItemContext(DOT_NAME);
 
@@ -489,7 +491,7 @@ function TimelineDot(props: TimelineDotProps) {
       data-slot="timeline-dot"
       data-status={status}
       data-orientation={orientation}
-      {...dotProps}
+      {...props}
       className={cn(
         timelineDotVariants({
           status,
@@ -568,9 +570,12 @@ interface TimelineConnectorProps extends DivProps {
   forceMount?: boolean;
 }
 
-function TimelineConnector(props: TimelineConnectorProps) {
-  const { asChild, forceMount, className, ...connectorProps } = props;
-
+function TimelineConnector({
+  asChild,
+  forceMount,
+  className,
+  ...props
+}: TimelineConnectorProps) {
   const { orientation, variant, activeIndex } =
     useTimelineContext(CONNECTOR_NAME);
   const { id, status, isAlternateRight } =
@@ -600,7 +605,7 @@ function TimelineConnector(props: TimelineConnectorProps) {
       data-completed={isConnectorCompleted ? "" : undefined}
       data-status={status}
       data-orientation={orientation}
-      {...connectorProps}
+      {...props}
       className={cn(
         timelineConnectorVariants({
           isCompleted: isConnectorCompleted,
@@ -616,15 +621,13 @@ function TimelineConnector(props: TimelineConnectorProps) {
 
 interface TimelineHeaderProps extends DivProps {}
 
-function TimelineHeader(props: TimelineHeaderProps) {
-  const { asChild, className, ...headerProps } = props;
-
+function TimelineHeader({ asChild, className, ...props }: TimelineHeaderProps) {
   const HeaderPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <HeaderPrimitive
       data-slot="timeline-header"
-      {...headerProps}
+      {...props}
       className={cn("cn-timeline-header", className)}
     />
   );
@@ -632,15 +635,13 @@ function TimelineHeader(props: TimelineHeaderProps) {
 
 interface TimelineTitleProps extends DivProps {}
 
-function TimelineTitle(props: TimelineTitleProps) {
-  const { asChild, className, ...titleProps } = props;
-
+function TimelineTitle({ asChild, className, ...props }: TimelineTitleProps) {
   const TitlePrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <TitlePrimitive
       data-slot="timeline-title"
-      {...titleProps}
+      {...props}
       className={cn("cn-timeline-title cn-font-heading", className)}
     />
   );
@@ -648,15 +649,17 @@ function TimelineTitle(props: TimelineTitleProps) {
 
 interface TimelineDescriptionProps extends DivProps {}
 
-function TimelineDescription(props: TimelineDescriptionProps) {
-  const { asChild, className, ...descriptionProps } = props;
-
+function TimelineDescription({
+  asChild,
+  className,
+  ...props
+}: TimelineDescriptionProps) {
   const DescriptionPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <DescriptionPrimitive
       data-slot="timeline-description"
-      {...descriptionProps}
+      {...props}
       className={cn("cn-timeline-description", className)}
     />
   );
@@ -666,15 +669,13 @@ interface TimelineTimeProps extends React.ComponentProps<"time"> {
   asChild?: boolean;
 }
 
-function TimelineTime(props: TimelineTimeProps) {
-  const { asChild, className, ...timeProps } = props;
-
+function TimelineTime({ asChild, className, ...props }: TimelineTimeProps) {
   const TimePrimitive = asChild ? SlotPrimitive.Slot : "time";
 
   return (
     <TimePrimitive
       data-slot="timeline-time"
-      {...timeProps}
+      {...props}
       className={cn("cn-timeline-time", className)}
     />
   );

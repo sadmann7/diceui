@@ -11,9 +11,7 @@ interface PortalProps extends SlotProps {
   container?: Element | DocumentFragment | null;
 }
 
-function Portal(props: PortalProps) {
-  const { container: containerProp, ...portalProps } = props;
-
+function Portal({ container: containerProp, ...props }: PortalProps) {
   const mounted = useIsHydrated();
 
   const container =
@@ -21,10 +19,7 @@ function Portal(props: PortalProps) {
 
   if (!container) return null;
 
-  return ReactDOM.createPortal(
-    <SlotPrimitive.Slot {...portalProps} />,
-    container,
-  );
+  return ReactDOM.createPortal(<SlotPrimitive.Slot {...props} />, container);
 }
 
 export type { PortalProps };

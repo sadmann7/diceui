@@ -56,22 +56,20 @@ interface HitboxProps
   size?: DynamicSize;
 }
 
-function Hitbox(props: HitboxProps) {
-  const {
-    className,
-    style,
-    size,
-    position,
-    radius,
-    debug = false,
-    ...hitboxProps
-  } = props;
-
+function Hitbox({
+  className,
+  style,
+  size,
+  position,
+  radius,
+  debug = false,
+  ...props
+}: HitboxProps) {
   const isDynamicSize = size && !sizes.includes(size);
 
   return (
     <SlotPrimitive.Slot
-      {...hitboxProps}
+      {...props}
       className={cn(
         hitboxVariants({
           size: isDynamicSize ? "dynamic" : (size as Size),

@@ -168,17 +168,15 @@ interface TimelineProps
   activeIndex?: number;
 }
 
-function Timeline(props: TimelineProps) {
-  const {
-    orientation = "vertical",
-    variant = "default",
-    dir: dirProp,
-    activeIndex,
-    render,
-    className,
-    ...rootProps
-  } = props;
-
+function Timeline({
+  orientation = "vertical",
+  variant = "default",
+  dir: dirProp,
+  activeIndex,
+  render,
+  className,
+  ...props
+}: TimelineProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
@@ -203,7 +201,7 @@ function Timeline(props: TimelineProps) {
         dir,
         className: cn(timelineVariants({ orientation, variant, className })),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -293,9 +291,13 @@ const timelineItemVariants = cva("cn-timeline-item", {
 interface TimelineItemProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function TimelineItem(props: TimelineItemProps) {
-  const { render, className, id, ref, ...itemProps } = props;
-
+function TimelineItem({
+  render,
+  className,
+  id,
+  ref,
+  ...props
+}: TimelineItemProps) {
   const { dir, orientation, variant, activeIndex } =
     useTimelineContext(ITEM_NAME);
   const store = useStoreContext(ITEM_NAME);
@@ -343,7 +345,7 @@ function TimelineItem(props: TimelineItemProps) {
           }),
         ),
       },
-      itemProps,
+      props,
     ),
     render,
     state: {
@@ -406,9 +408,11 @@ const timelineContentVariants = cva("cn-timeline-content", {
 interface TimelineContentProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function TimelineContent(props: TimelineContentProps) {
-  const { render, className, ...contentProps } = props;
-
+function TimelineContent({
+  render,
+  className,
+  ...props
+}: TimelineContentProps) {
   const { variant, orientation } = useTimelineContext(CONTENT_NAME);
   const { status, isAlternateRight } = useTimelineItemContext(CONTENT_NAME);
 
@@ -425,7 +429,7 @@ function TimelineContent(props: TimelineContentProps) {
           }),
         ),
       },
-      contentProps,
+      props,
     ),
     render,
     state: {
@@ -497,9 +501,7 @@ const timelineDotVariants = cva("cn-timeline-dot", {
 interface TimelineDotProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function TimelineDot(props: TimelineDotProps) {
-  const { render, className, ...dotProps } = props;
-
+function TimelineDot({ render, className, ...props }: TimelineDotProps) {
   const { orientation, variant } = useTimelineContext(DOT_NAME);
   const { status, isAlternateRight } = useTimelineItemContext(DOT_NAME);
 
@@ -517,7 +519,7 @@ function TimelineDot(props: TimelineDotProps) {
           }),
         ),
       },
-      dotProps,
+      props,
     ),
     render,
     state: {
@@ -594,9 +596,12 @@ interface TimelineConnectorProps
   forceMount?: boolean;
 }
 
-function TimelineConnector(props: TimelineConnectorProps) {
-  const { render, forceMount, className, ...connectorProps } = props;
-
+function TimelineConnector({
+  render,
+  forceMount,
+  className,
+  ...props
+}: TimelineConnectorProps) {
   const { orientation, variant, activeIndex } =
     useTimelineContext(CONNECTOR_NAME);
   const { id, status, isAlternateRight } =
@@ -629,7 +634,7 @@ function TimelineConnector(props: TimelineConnectorProps) {
           }),
         ),
       },
-      connectorProps,
+      props,
     ),
     render,
     state: {
@@ -648,16 +653,14 @@ function TimelineConnector(props: TimelineConnectorProps) {
 interface TimelineHeaderProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function TimelineHeader(props: TimelineHeaderProps) {
-  const { render, className, ...headerProps } = props;
-
+function TimelineHeader({ render, className, ...props }: TimelineHeaderProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         className: cn("cn-timeline-header", className),
       },
-      headerProps,
+      props,
     ),
     render,
     state: {
@@ -669,16 +672,14 @@ function TimelineHeader(props: TimelineHeaderProps) {
 interface TimelineTitleProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function TimelineTitle(props: TimelineTitleProps) {
-  const { render, className, ...titleProps } = props;
-
+function TimelineTitle({ render, className, ...props }: TimelineTitleProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         className: cn("cn-timeline-title cn-font-heading", className),
       },
-      titleProps,
+      props,
     ),
     render,
     state: {
@@ -690,16 +691,18 @@ function TimelineTitle(props: TimelineTitleProps) {
 interface TimelineDescriptionProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function TimelineDescription(props: TimelineDescriptionProps) {
-  const { render, className, ...descriptionProps } = props;
-
+function TimelineDescription({
+  render,
+  className,
+  ...props
+}: TimelineDescriptionProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         className: cn("cn-timeline-description", className),
       },
-      descriptionProps,
+      props,
     ),
     render,
     state: {
@@ -711,16 +714,14 @@ function TimelineDescription(props: TimelineDescriptionProps) {
 interface TimelineTimeProps
   extends React.ComponentProps<"time">, useRender.ComponentProps<"time"> {}
 
-function TimelineTime(props: TimelineTimeProps) {
-  const { render, className, ...timeProps } = props;
-
+function TimelineTime({ render, className, ...props }: TimelineTimeProps) {
   return useRender({
     defaultTagName: "time",
     props: mergeProps<"time">(
       {
         className: cn("cn-timeline-time", className),
       },
-      timeProps,
+      props,
     ),
     render,
     state: {

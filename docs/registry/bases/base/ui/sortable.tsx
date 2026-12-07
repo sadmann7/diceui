@@ -119,25 +119,23 @@ type SortableProps<T> = DndContextProps &
     getItemLabel?: (item: T) => string;
   };
 
-function Sortable<T>(props: SortableProps<T>) {
-  const {
-    value,
-    onValueChange,
-    collisionDetection,
-    modifiers,
-    strategy,
-    onMove,
-    orientation = "vertical",
-    flatCursor = false,
-    getItemValue: getItemValueProp,
-    getItemLabel: getItemLabelProp,
-    accessibility,
-    onDragStart: onDragStartProp,
-    onDragEnd: onDragEndProp,
-    onDragCancel: onDragCancelProp,
-    ...sortableProps
-  } = props;
-
+function Sortable<T>({
+  value,
+  onValueChange,
+  collisionDetection,
+  modifiers,
+  strategy,
+  onMove,
+  orientation = "vertical",
+  flatCursor = false,
+  getItemValue: getItemValueProp,
+  getItemLabel: getItemLabelProp,
+  accessibility,
+  onDragStart: onDragStartProp,
+  onDragEnd: onDragEndProp,
+  onDragCancel: onDragCancelProp,
+  ...props
+}: SortableProps<T>) {
   const id = React.useId();
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
   const isKeyboardDragRef = React.useRef(false);
@@ -302,7 +300,7 @@ function Sortable<T>(props: SortableProps<T>) {
         collisionDetection={collisionDetection ?? config.collisionDetection}
         modifiers={modifiers ?? config.modifiers}
         sensors={sensors}
-        {...sortableProps}
+        {...props}
         id={id}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
@@ -326,16 +324,14 @@ interface SortableContentProps
   withoutSlot?: boolean;
 }
 
-function SortableContent(props: SortableContentProps) {
-  const {
-    strategy: strategyProp,
-    withoutSlot,
-    children,
-    className,
-    render,
-    ...contentProps
-  } = props;
-
+function SortableContent({
+  strategy: strategyProp,
+  withoutSlot,
+  children,
+  className,
+  render,
+  ...props
+}: SortableContentProps) {
   const context = useSortableContext(CONTENT_NAME);
 
   const element = useRender({
@@ -345,7 +341,7 @@ function SortableContent(props: SortableContentProps) {
         className,
         children,
       },
-      contentProps,
+      props,
     ),
     render,
     state: {
@@ -393,19 +389,17 @@ interface SortableItemProps
   disabled?: boolean;
 }
 
-function SortableItem(props: SortableItemProps) {
-  const {
-    value,
-    style,
-    asHandle,
-    disabled,
-    className,
-    render,
-    ref,
-    id: idProp,
-    ...itemProps
-  } = props;
-
+function SortableItem({
+  value,
+  style,
+  asHandle,
+  disabled,
+  className,
+  render,
+  ref,
+  id: idProp,
+  ...props
+}: SortableItemProps) {
   const inSortableContent = React.useContext(SortableContentContext);
   const inSortableOverlay = React.useContext(SortableOverlayContext);
 
@@ -485,7 +479,7 @@ function SortableItem(props: SortableItemProps) {
           className,
         ),
       },
-      itemProps,
+      props,
       handleProps,
     ),
     render,
@@ -506,9 +500,13 @@ function SortableItem(props: SortableItemProps) {
 interface SortableItemHandleProps
   extends React.ComponentProps<"button">, useRender.ComponentProps<"button"> {}
 
-function SortableItemHandle(props: SortableItemHandleProps) {
-  const { disabled, className, render, ref, ...itemHandleProps } = props;
-
+function SortableItemHandle({
+  disabled,
+  className,
+  render,
+  ref,
+  ...props
+}: SortableItemHandleProps) {
   const context = useSortableContext(ITEM_HANDLE_NAME);
   const itemContext = useSortableItemContext(ITEM_HANDLE_NAME);
 
@@ -546,7 +544,7 @@ function SortableItemHandle(props: SortableItemHandleProps) {
           className,
         ),
       },
-      itemHandleProps,
+      props,
       handleProps,
     ),
     render,
@@ -580,9 +578,11 @@ interface SortableOverlayProps extends Omit<
     | React.ReactNode;
 }
 
-function SortableOverlay(props: SortableOverlayProps) {
-  const { container: containerProp, children, ...overlayProps } = props;
-
+function SortableOverlay({
+  container: containerProp,
+  children,
+  ...props
+}: SortableOverlayProps) {
   const context = useSortableContext(OVERLAY_NAME);
 
   const mounted = useIsHydrated();
@@ -597,7 +597,7 @@ function SortableOverlay(props: SortableOverlayProps) {
       dropAnimation={dropAnimation}
       modifiers={context.modifiers}
       className={cn(!context.flatCursor && "cursor-grabbing")}
-      {...overlayProps}
+      {...props}
     >
       <SortableOverlayContext.Provider value={true}>
         {context.activeId

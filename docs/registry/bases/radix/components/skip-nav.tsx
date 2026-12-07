@@ -6,19 +6,17 @@ import { cn } from "cn";
 
 const MAIN_CONTENT_ID = "main-content";
 
-function SkipNav(props: React.ComponentProps<"a">) {
-  const {
-    href = `#${MAIN_CONTENT_ID}`,
-    children = "Skip to content",
-    className,
-    onClick,
-    ...linkProps
-  } = props;
-
+function SkipNav({
+  href = `#${MAIN_CONTENT_ID}`,
+  children = "Skip to content",
+  className,
+  onClick,
+  ...props
+}: React.ComponentProps<"a">) {
   return (
     <a
       data-slot="skip-nav"
-      {...linkProps}
+      {...props}
       href={href}
       className={cn("cn-skip-nav", className)}
       onClick={(event) => {

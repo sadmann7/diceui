@@ -300,31 +300,29 @@ interface SelectionToolbarProps extends DivProps {
   updatePositionStrategy?: "optimized" | "always";
 }
 
-function SelectionToolbar(props: SelectionToolbarProps) {
-  const {
-    open: openProp,
-    onOpenChange,
-    onSelectionChange,
-    container: containerProp,
-    portalContainer: portalContainerProp,
-    dir: dirProp,
-    loop = true,
-    side = "top",
-    sideOffset = 8,
-    align = "center",
-    alignOffset = 0,
-    avoidCollisions = true,
-    collisionBoundary = [],
-    collisionPadding: collisionPaddingProp = 0,
-    sticky = "partial",
-    hideWhenDetached = false,
-    updatePositionStrategy = "optimized",
-    className,
-    style,
-    asChild,
-    ...rootProps
-  } = props;
-
+function SelectionToolbar({
+  open: openProp,
+  onOpenChange,
+  onSelectionChange,
+  container: containerProp,
+  portalContainer: portalContainerProp,
+  dir: dirProp,
+  loop = true,
+  side = "top",
+  sideOffset = 8,
+  align = "center",
+  alignOffset = 0,
+  avoidCollisions = true,
+  collisionBoundary = [],
+  collisionPadding: collisionPaddingProp = 0,
+  sticky = "partial",
+  hideWhenDetached = false,
+  updatePositionStrategy = "optimized",
+  className,
+  style,
+  asChild,
+  ...props
+}: SelectionToolbarProps) {
   const dir = DirectionPrimitive.useDirection(dirProp);
   const [focusStore] = React.useState(createFocusStore);
 
@@ -758,7 +756,7 @@ function SelectionToolbar(props: SelectionToolbarProps) {
               dir={dir}
               data-slot="selection-toolbar"
               data-state={open ? "open" : "closed"}
-              {...rootProps}
+              {...props}
               className={cn(
                 "cn-selection-toolbar",
                 isPositioned &&
@@ -788,20 +786,18 @@ interface SelectionToolbarItemProps extends Omit<
   onSelect?: (text: string, event: Event) => void;
 }
 
-function SelectionToolbarItem(props: SelectionToolbarItemProps) {
-  const {
-    onSelect: onSelectProp,
-    onClick: onClickProp,
-    onPointerDown: onPointerDownProp,
-    onPointerUp: onPointerUpProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    disabled,
-    className,
-    ref,
-    ...itemProps
-  } = props;
-
+function SelectionToolbarItem({
+  onSelect: onSelectProp,
+  onClick: onClickProp,
+  onPointerDown: onPointerDownProp,
+  onPointerUp: onPointerUpProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  disabled,
+  className,
+  ref,
+  ...props
+}: SelectionToolbarItemProps) {
   const store = useStoreContext(ITEM_NAME);
   const { dir, loop, focusStore } = useFocusContext(ITEM_NAME);
 
@@ -960,7 +956,7 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
       size="icon"
       disabled={disabled}
       tabIndex={isTabStop && !disabled ? 0 : -1}
-      {...itemProps}
+      {...props}
       className={cn("cn-selection-toolbar-item", className)}
       ref={composedRef}
       onPointerDown={onPointerDown}
@@ -972,9 +968,7 @@ function SelectionToolbarItem(props: SelectionToolbarItemProps) {
   );
 }
 
-function SelectionToolbarSeparator(props: DivProps) {
-  const { asChild, className, ...separatorProps } = props;
-
+function SelectionToolbarSeparator({ asChild, className, ...props }: DivProps) {
   const SeparatorPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
@@ -983,7 +977,7 @@ function SelectionToolbarSeparator(props: DivProps) {
       aria-orientation="vertical"
       aria-hidden="true"
       data-slot="selection-toolbar-separator"
-      {...separatorProps}
+      {...props}
       className={cn("cn-selection-toolbar-separator", className)}
     />
   );

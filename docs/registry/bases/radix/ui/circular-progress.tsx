@@ -96,21 +96,19 @@ interface CircularProgressProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function CircularProgress(props: CircularProgressProps) {
-  const {
-    value: valueProp = null,
-    getValueText = getDefaultValueText,
-    min: minProp = 0,
-    max: maxProp,
-    size = 48,
-    thickness = 4,
-    label,
-    asChild,
-    className,
-    children,
-    ...rootProps
-  } = props;
-
+function CircularProgress({
+  value: valueProp = null,
+  getValueText = getDefaultValueText,
+  min: minProp = 0,
+  max: maxProp,
+  size = 48,
+  thickness = 4,
+  label,
+  asChild,
+  className,
+  children,
+  ...props
+}: CircularProgressProps) {
   if ((maxProp || maxProp === 0) && !getIsValidMaxNumber(maxProp)) {
     if (process.env.NODE_ENV !== "production") {
       console.error(
@@ -210,7 +208,7 @@ function CircularProgress(props: CircularProgressProps) {
         data-max={max}
         data-min={min}
         data-percentage={percentage}
-        {...rootProps}
+        {...props}
         className={cn("cn-circular-progress", className)}
       >
         {children}
@@ -220,9 +218,10 @@ function CircularProgress(props: CircularProgressProps) {
   );
 }
 
-function CircularProgressIndicator(props: React.ComponentProps<"svg">) {
-  const { className, ...indicatorProps } = props;
-
+function CircularProgressIndicator({
+  className,
+  ...props
+}: React.ComponentProps<"svg">) {
   const context = useCircularProgressContext(INDICATOR_NAME);
 
   return (
@@ -237,7 +236,7 @@ function CircularProgressIndicator(props: React.ComponentProps<"svg">) {
       data-percentage={context.percentage}
       width={context.size}
       height={context.size}
-      {...indicatorProps}
+      {...props}
       className={cn("cn-circular-progress-indicator", className)}
     />
   );
@@ -245,9 +244,10 @@ function CircularProgressIndicator(props: React.ComponentProps<"svg">) {
 
 CircularProgressIndicator.displayName = INDICATOR_NAME;
 
-function CircularProgressTrack(props: React.ComponentProps<"circle">) {
-  const { className, ...trackProps } = props;
-
+function CircularProgressTrack({
+  className,
+  ...props
+}: React.ComponentProps<"circle">) {
   const context = useCircularProgressContext(TRACK_NAME);
 
   return (
@@ -261,15 +261,16 @@ function CircularProgressTrack(props: React.ComponentProps<"circle">) {
       strokeWidth={context.thickness}
       strokeLinecap="round"
       vectorEffect="non-scaling-stroke"
-      {...trackProps}
+      {...props}
       className={cn("cn-circular-progress-track", className)}
     />
   );
 }
 
-function CircularProgressRange(props: React.ComponentProps<"circle">) {
-  const { className, ...rangeProps } = props;
-
+function CircularProgressRange({
+  className,
+  ...props
+}: React.ComponentProps<"circle">) {
   const context = useCircularProgressContext(RANGE_NAME);
 
   const strokeDasharray = context.circumference;
@@ -296,7 +297,7 @@ function CircularProgressRange(props: React.ComponentProps<"circle">) {
       strokeDasharray={strokeDasharray}
       strokeDashoffset={strokeDashoffset}
       vectorEffect="non-scaling-stroke"
-      {...rangeProps}
+      {...props}
       className={cn(
         "cn-circular-progress-range",
         context.state === "indeterminate" &&
@@ -311,9 +312,12 @@ interface CircularProgressValueTextProps extends React.ComponentProps<"span"> {
   asChild?: boolean;
 }
 
-function CircularProgressValueText(props: CircularProgressValueTextProps) {
-  const { asChild, className, children, ...valueTextProps } = props;
-
+function CircularProgressValueText({
+  asChild,
+  className,
+  children,
+  ...props
+}: CircularProgressValueTextProps) {
   const context = useCircularProgressContext(VALUE_TEXT_NAME);
 
   const ValueTextPrimitive = asChild ? SlotPrimitive.Slot : "span";
@@ -322,7 +326,7 @@ function CircularProgressValueText(props: CircularProgressValueTextProps) {
     <ValueTextPrimitive
       id={context.valueTextId}
       data-state={context.state}
-      {...valueTextProps}
+      {...props}
       className={cn("cn-circular-progress-value-text", className)}
     >
       {children ?? context.valueText}

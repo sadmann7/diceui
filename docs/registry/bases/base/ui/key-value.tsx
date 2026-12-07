@@ -219,35 +219,33 @@ interface KeyValueProps extends Omit<DivProps, "onPaste" | "defaultValue"> {
   ) => string | undefined;
 }
 
-function KeyValue(props: KeyValueProps) {
-  const {
-    value: valueProp,
-    defaultValue,
-    onValueChange,
-    onPaste,
-    onAdd,
-    onRemove,
-    onKeyValidate,
-    onValueValidate,
-    maxItems,
-    minItems = 0,
-    keyPlaceholder = "Key",
-    valuePlaceholder = "Value",
-    allowDuplicateKeys = false,
-    enablePaste = true,
-    trim = true,
-    stripQuotes = true,
-    disabled = false,
-    readOnly = false,
-    required = false,
-    className,
-    id,
-    name,
-    ref,
-    render,
-    ...rootProps
-  } = props;
-
+function KeyValue({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  onPaste,
+  onAdd,
+  onRemove,
+  onKeyValidate,
+  onValueValidate,
+  maxItems,
+  minItems = 0,
+  keyPlaceholder = "Key",
+  valuePlaceholder = "Value",
+  allowDuplicateKeys = false,
+  enablePaste = true,
+  trim = true,
+  stripQuotes = true,
+  disabled = false,
+  readOnly = false,
+  required = false,
+  className,
+  id,
+  name,
+  ref,
+  render,
+  ...props
+}: KeyValueProps) {
   const instanceId = React.useId();
   const rootId = id ?? instanceId;
 
@@ -343,7 +341,7 @@ function KeyValue(props: KeyValueProps) {
               ref: composedRef,
               className: cn("cn-key-value", className),
             },
-            rootProps,
+            props,
           ),
           render,
           state: {
@@ -373,15 +371,13 @@ interface KeyValueListProps extends DivProps {
   orientation?: Orientation;
 }
 
-function KeyValueList(props: KeyValueListProps) {
-  const {
-    orientation = "vertical",
-    className,
-    render,
-    children,
-    ...listProps
-  } = props;
-
+function KeyValueList({
+  orientation = "vertical",
+  className,
+  render,
+  children,
+  ...props
+}: KeyValueListProps) {
   const value = useKeyValueStore((state) => state.value);
 
   return useRender({
@@ -405,7 +401,7 @@ function KeyValueList(props: KeyValueListProps) {
           );
         }),
       },
-      listProps,
+      props,
     ),
     render,
     state: {
@@ -428,8 +424,7 @@ function useKeyValueItemContext(consumerName: string) {
 interface KeyValueItemProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function KeyValueItem(props: KeyValueItemProps) {
-  const { className, render, ...itemProps } = props;
+function KeyValueItem({ className, render, ...props }: KeyValueItemProps) {
   const itemData = useKeyValueItemContext(ITEM_NAME);
 
   const focusedId = useKeyValueStore((state) => state.focusedId);
@@ -441,7 +436,7 @@ function KeyValueItem(props: KeyValueItemProps) {
         role: "listitem",
         className: cn("cn-key-value-item", className),
       },
-      itemProps,
+      props,
     ),
     render,
     state: {
@@ -453,17 +448,15 @@ function KeyValueItem(props: KeyValueItemProps) {
 
 interface KeyValueKeyInputProps extends React.ComponentProps<"input"> {}
 
-function KeyValueKeyInput(props: KeyValueKeyInputProps) {
-  const {
-    onBlur: onBlurProp,
-    onChange: onChangeProp,
-    onPaste: onPasteProp,
-    disabled,
-    readOnly,
-    required,
-    ...keyInputProps
-  } = props;
-
+function KeyValueKeyInput({
+  onBlur: onBlurProp,
+  onChange: onChangeProp,
+  onPaste: onPasteProp,
+  disabled,
+  readOnly,
+  required,
+  ...props
+}: KeyValueKeyInputProps) {
   const context = useKeyValueContext(KEY_INPUT_NAME);
   const itemData = useKeyValueItemContext(KEY_INPUT_NAME);
   const store = useStoreContext(KEY_INPUT_NAME);
@@ -628,7 +621,7 @@ function KeyValueKeyInput(props: KeyValueKeyInputProps) {
       readOnly={isReadOnly}
       required={isRequired}
       placeholder={context.keyPlaceholder}
-      {...keyInputProps}
+      {...props}
       value={itemData.key}
       onBlur={onBlur}
       onChange={onChange}
@@ -644,19 +637,17 @@ interface KeyValueValueInputProps extends Omit<
   maxRows?: number;
 }
 
-function KeyValueValueInput(props: KeyValueValueInputProps) {
-  const {
-    onBlur: onBlurProp,
-    onChange: onChangeProp,
-    disabled,
-    readOnly,
-    required,
-    className,
-    maxRows,
-    style,
-    ...valueInputProps
-  } = props;
-
+function KeyValueValueInput({
+  onBlur: onBlurProp,
+  onChange: onChangeProp,
+  disabled,
+  readOnly,
+  required,
+  className,
+  maxRows,
+  style,
+  ...props
+}: KeyValueValueInputProps) {
   const context = useKeyValueContext(VALUE_INPUT_NAME);
   const itemData = useKeyValueItemContext(VALUE_INPUT_NAME);
   const store = useStoreContext(VALUE_INPUT_NAME);
@@ -741,7 +732,7 @@ function KeyValueValueInput(props: KeyValueValueInputProps) {
       required={isRequired}
       rows={1}
       placeholder={context.valuePlaceholder}
-      {...valueInputProps}
+      {...props}
       className={cn(
         "cn-key-value-value-input",
         maxRows && "overflow-y-auto",
@@ -760,9 +751,11 @@ function KeyValueValueInput(props: KeyValueValueInputProps) {
 
 interface KeyValueRemoveProps extends React.ComponentProps<typeof Button> {}
 
-function KeyValueRemove(props: KeyValueRemoveProps) {
-  const { onClick: onClickProp, children, ...removeProps } = props;
-
+function KeyValueRemove({
+  onClick: onClickProp,
+  children,
+  ...props
+}: KeyValueRemoveProps) {
   const context = useKeyValueContext(REMOVE_NAME);
   const itemData = useKeyValueItemContext(REMOVE_NAME);
   const store = useStoreContext(REMOVE_NAME);
@@ -801,7 +794,7 @@ function KeyValueRemove(props: KeyValueRemoveProps) {
       variant="outline"
       size="icon"
       disabled={isDisabled}
-      {...removeProps}
+      {...props}
       onClick={onClick}
     >
       {children ?? (
@@ -817,9 +810,11 @@ function KeyValueRemove(props: KeyValueRemoveProps) {
   );
 }
 
-function KeyValueAdd(props: React.ComponentProps<typeof Button>) {
-  const { onClick: onClickProp, children, ...addProps } = props;
-
+function KeyValueAdd({
+  onClick: onClickProp,
+  children,
+  ...props
+}: React.ComponentProps<typeof Button>) {
   const context = useKeyValueContext(ADD_NAME);
   const store = useStoreContext(ADD_NAME);
 
@@ -863,7 +858,7 @@ function KeyValueAdd(props: React.ComponentProps<typeof Button>) {
       data-slot="key-value-add"
       variant="outline"
       disabled={isDisabled}
-      {...addProps}
+      {...props}
       onClick={onClick}
     >
       {children ?? (
@@ -887,9 +882,12 @@ interface KeyValueErrorProps
   field: Field;
 }
 
-function KeyValueError(props: KeyValueErrorProps) {
-  const { field, className, render, ...errorProps } = props;
-
+function KeyValueError({
+  field,
+  className,
+  render,
+  ...props
+}: KeyValueErrorProps) {
   const context = useKeyValueContext(ERROR_NAME);
   const itemData = useKeyValueItemContext(ERROR_NAME);
 
@@ -905,7 +903,7 @@ function KeyValueError(props: KeyValueErrorProps) {
         className: cn("cn-key-value-error", className),
         children: error,
       },
-      errorProps,
+      props,
     ),
     render,
     state: {

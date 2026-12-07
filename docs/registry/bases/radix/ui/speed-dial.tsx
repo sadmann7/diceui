@@ -157,22 +157,20 @@ interface SpeedDialProps extends DivProps {
   disabled?: boolean;
 }
 
-function SpeedDial(props: SpeedDialProps) {
-  const {
-    open: openProp,
-    defaultOpen,
-    onOpenChange,
-    onPointerDownCapture: onPointerDownCaptureProp,
-    side = "top",
-    activationMode = "click",
-    delay = 250,
-    asChild,
-    disabled = false,
-    className,
-    ref,
-    ...rootProps
-  } = props;
-
+function SpeedDial({
+  open: openProp,
+  defaultOpen,
+  onOpenChange,
+  onPointerDownCapture: onPointerDownCaptureProp,
+  side = "top",
+  activationMode = "click",
+  delay = 250,
+  asChild,
+  disabled = false,
+  className,
+  ref,
+  ...props
+}: SpeedDialProps) {
   const contentId = React.useId();
 
   const rootRef = React.useRef<RootElement | null>(null);
@@ -287,7 +285,7 @@ function SpeedDial(props: SpeedDialProps) {
           data-slot="speed-dial"
           data-state={getDataState(open)}
           data-disabled={disabled ? "" : undefined}
-          {...rootProps}
+          {...props}
           ref={composedRefs}
           className={cn("cn-speed-dial", className)}
           onPointerDownCapture={onPointerDownCapture}
@@ -297,18 +295,16 @@ function SpeedDial(props: SpeedDialProps) {
   );
 }
 
-function SpeedDialTrigger(props: React.ComponentProps<typeof Button>) {
-  const {
-    onClick: onClickProp,
-    onMouseEnter: onMouseEnterProp,
-    onMouseLeave: onMouseLeaveProp,
-    className,
-    disabled: disabledProp,
-    id,
-    ref,
-    ...triggerProps
-  } = props;
-
+function SpeedDialTrigger({
+  onClick: onClickProp,
+  onMouseEnter: onMouseEnterProp,
+  onMouseLeave: onMouseLeaveProp,
+  className,
+  disabled: disabledProp,
+  id,
+  ref,
+  ...props
+}: React.ComponentProps<typeof Button>) {
   const store = useStoreContext(TRIGGER_NAME);
 
   const {
@@ -411,7 +407,7 @@ function SpeedDialTrigger(props: React.ComponentProps<typeof Button>) {
       data-state={getDataState(open)}
       disabled={isDisabled}
       size="icon"
-      {...triggerProps}
+      {...props}
       ref={composedRef}
       className={cn("cn-speed-dial-trigger", className)}
       onClick={onClick}
@@ -479,23 +475,21 @@ interface SpeedDialContentProps
   onInteractOutside?: (event: InteractOutsideEvent) => void;
 }
 
-function SpeedDialContent(props: SpeedDialContentProps) {
-  const {
-    offset = DEFAULT_OFFSET,
-    gap = DEFAULT_GAP,
-    forceMount = false,
-    onEscapeKeyDown,
-    onInteractOutside,
-    onMouseEnter: onMouseEnterProp,
-    onMouseLeave: onMouseLeaveProp,
-    asChild,
-    className,
-    children,
-    style,
-    ref,
-    ...contentProps
-  } = props;
-
+function SpeedDialContent({
+  offset = DEFAULT_OFFSET,
+  gap = DEFAULT_GAP,
+  forceMount = false,
+  onEscapeKeyDown,
+  onInteractOutside,
+  onMouseEnter: onMouseEnterProp,
+  onMouseLeave: onMouseLeaveProp,
+  asChild,
+  className,
+  children,
+  style,
+  ref,
+  ...props
+}: SpeedDialContentProps) {
   const store = useStoreContext(CONTENT_NAME);
   const open = useStore(store, selectors.open);
 
@@ -750,7 +744,7 @@ function SpeedDialContent(props: SpeedDialContentProps) {
       data-state={getDataState(renderState.animating)}
       data-orientation={orientation}
       data-side={side}
-      {...contentProps}
+      {...props}
       ref={composedRef}
       className={cn(speedDialContentVariants({ side, className }))}
       style={contentStyle}
@@ -829,9 +823,13 @@ function useSpeedDialItemContext(consumerName: string) {
   return context;
 }
 
-function SpeedDialItem(props: DivProps) {
-  const { asChild, className, style, children, ...itemProps } = props;
-
+function SpeedDialItem({
+  asChild,
+  className,
+  style,
+  children,
+  ...props
+}: DivProps) {
   const { side } = useSpeedDialContext(ITEM_NAME);
   const itemImplContext = useSpeedDialItemImplContext();
   const delay = itemImplContext?.delay ?? 0;
@@ -863,7 +861,7 @@ function SpeedDialItem(props: DivProps) {
         data-slot="speed-dial-item"
         data-state={getDataState(open)}
         data-side={side}
-        {...itemProps}
+        {...props}
         className={cn(speedDialItemVariants({ side, className }))}
         style={itemStyle}
       >
@@ -880,17 +878,15 @@ interface SpeedDialActionProps extends Omit<
   onSelect?: (event: Event) => void;
 }
 
-function SpeedDialAction(props: SpeedDialActionProps) {
-  const {
-    onSelect,
-    onClick: onClickProp,
-    className,
-    disabled,
-    id,
-    ref,
-    ...actionProps
-  } = props;
-
+function SpeedDialAction({
+  onSelect,
+  onClick: onClickProp,
+  className,
+  disabled,
+  id,
+  ref,
+  ...props
+}: SpeedDialActionProps) {
   const propsRef = useValueAsRef({
     onClick: onClickProp,
     onSelect,
@@ -956,7 +952,7 @@ function SpeedDialAction(props: SpeedDialActionProps) {
       size="icon"
       disabled={disabled}
       ref={composedRefs}
-      {...actionProps}
+      {...props}
       className={cn("cn-speed-dial-action", className)}
       onClick={onClick}
     />
