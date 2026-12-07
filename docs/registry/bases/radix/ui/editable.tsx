@@ -617,7 +617,14 @@ interface EditableTriggerProps extends React.ComponentProps<"button"> {
 }
 
 function EditableTrigger(props: EditableTriggerProps) {
-  const { asChild, forceMount = false, ref, ...triggerProps } = props;
+  const {
+    onClick: onClickProp,
+    onDoubleClick: onDoubleClickProp,
+    asChild,
+    forceMount = false,
+    ref,
+    ...triggerProps
+  } = props;
   const context = useEditableContext(TRIGGER_NAME);
   const editing = useEditable((state) => state.editing);
 
@@ -625,6 +632,24 @@ function EditableTrigger(props: EditableTriggerProps) {
     if (context.disabled || context.readOnly) return;
     context.onEdit();
   }, [context]);
+
+  const onClick = React.useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      onClickProp?.(event);
+      if (event.defaultPrevented) return;
+      if (context.triggerMode === "click") onTrigger();
+    },
+    [onClickProp, context.triggerMode, onTrigger],
+  );
+
+  const onDoubleClick = React.useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      onDoubleClickProp?.(event);
+      if (event.defaultPrevented) return;
+      if (context.triggerMode === "dblclick") onTrigger();
+    },
+    [onDoubleClickProp, context.triggerMode, onTrigger],
+  );
 
   const TriggerPrimitive = asChild ? SlotPrimitive.Slot : "button";
 
@@ -640,8 +665,8 @@ function EditableTrigger(props: EditableTriggerProps) {
       data-slot="editable-trigger"
       {...triggerProps}
       ref={ref}
-      onClick={context.triggerMode === "click" ? onTrigger : undefined}
-      onDoubleClick={context.triggerMode === "dblclick" ? onTrigger : undefined}
+      onClick={onClick}
+      onDoubleClick={onDoubleClick}
     />
   );
 }

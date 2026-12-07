@@ -936,7 +936,7 @@ function ColorPickerArea(props: DivProps) {
 function ColorPickerHueSlider(
   props: React.ComponentProps<typeof SliderPrimitive.Root>,
 ) {
-  const { className, ...sliderProps } = props;
+  const { className, onValueChange: onValueChangeProp, ...sliderProps } = props;
 
   const context = useColorPickerContext(HUE_SLIDER_NAME);
   const store = useStoreContext(HUE_SLIDER_NAME);
@@ -952,8 +952,9 @@ function ColorPickerHueSlider(
         a: hsv?.a ?? 1,
       };
       store.setColor(hsvToRgb(newHsv), newHsv);
+      onValueChangeProp?.(values);
     },
-    [hsv, store],
+    [hsv, store, onValueChangeProp],
   );
 
   return (
@@ -978,7 +979,7 @@ function ColorPickerHueSlider(
 function ColorPickerAlphaSlider(
   props: React.ComponentProps<typeof SliderPrimitive.Root>,
 ) {
-  const { className, ...sliderProps } = props;
+  const { className, onValueChange: onValueChangeProp, ...sliderProps } = props;
 
   const context = useColorPickerContext(ALPHA_SLIDER_NAME);
   const store = useStoreContext(ALPHA_SLIDER_NAME);
@@ -992,8 +993,9 @@ function ColorPickerAlphaSlider(
       const newColor = { ...color, a: alpha };
       const newHsv = { ...hsv, a: alpha };
       store.setColor(newColor, newHsv);
+      onValueChangeProp?.(values);
     },
-    [color, hsv, store],
+    [color, hsv, store, onValueChangeProp],
   );
 
   const gradientColor = `rgb(${color?.r ?? 0}, ${color?.g ?? 0}, ${color?.b ?? 0})`;
@@ -1099,7 +1101,13 @@ function getEyeDropperServerSnapshot() {
 }
 
 function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
-  const { size: sizeProp, children, disabled, ...buttonProps } = props;
+  const {
+    size: sizeProp,
+    children,
+    disabled,
+    onClick: onClickProp,
+    ...buttonProps
+  } = props;
 
   const context = useColorPickerContext(EYE_DROPPER_NAME);
   const store = useStoreContext(EYE_DROPPER_NAME);
@@ -1108,23 +1116,27 @@ function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
 
   const isDisabled = disabled || context.disabled;
 
-  const onEyeDropper = React.useCallback(async () => {
-    if (!window.EyeDropper) return;
+  const onEyeDropper = React.useCallback(
+    async (event: React.MouseEvent<HTMLButtonElement>) => {
+      onClickProp?.(event);
+      if (event.defaultPrevented || !window.EyeDropper) return;
 
-    try {
-      const eyeDropper = new window.EyeDropper();
-      const result = await eyeDropper.open();
+      try {
+        const eyeDropper = new window.EyeDropper();
+        const result = await eyeDropper.open();
 
-      if (result.sRGBHex) {
-        const currentAlpha = color?.a ?? 1;
-        const newColor = hexToRgb(result.sRGBHex, currentAlpha);
-        const newHsv = rgbToHsv(newColor);
-        store.setColor(newColor, newHsv);
+        if (result.sRGBHex) {
+          const currentAlpha = color?.a ?? 1;
+          const newColor = hexToRgb(result.sRGBHex, currentAlpha);
+          const newHsv = rgbToHsv(newColor);
+          store.setColor(newColor, newHsv);
+        }
+      } catch (error) {
+        console.warn("EyeDropper error:", error);
       }
-    } catch (error) {
-      console.warn("EyeDropper error:", error);
-    }
-  }, [color, store]);
+    },
+    [color, store, onClickProp],
+  );
 
   const hasEyeDropper = React.useSyncExternalStore(
     subscribeToEyeDropper,
