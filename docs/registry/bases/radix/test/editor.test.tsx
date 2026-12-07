@@ -201,7 +201,7 @@ describe.each([
     });
     fireEvent.click(bold);
 
-    expect(bold).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(bold).toHaveAttribute("aria-pressed", "true"));
     expect(onValueChange).toHaveBeenLastCalledWith(
       "<p><strong>Text</strong></p>",
     );
