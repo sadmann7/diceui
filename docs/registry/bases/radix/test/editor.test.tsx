@@ -337,6 +337,9 @@ describe.each([
     act(() => {
       getTiptap().chain().clearContent().focus().run();
     });
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Editor" })).toHaveFocus(),
+    );
     fireEvent.click(link);
     const nextInput = await screen.findByRole("textbox", { name: "URL" });
     fireEvent.change(nextInput, { target: { value: "tel:5551234" } });
@@ -591,10 +594,11 @@ describe.each([
       </Editor.Editor>,
     );
 
-    await screen.findByRole("textbox", { name: "Editor" });
+    const textbox = await screen.findByRole("textbox", { name: "Editor" });
     act(() => {
       getTiptap().chain().focus().setTextSelection({ from: 9, to: 13 }).run();
     });
+    await waitFor(() => expect(textbox).toHaveFocus());
     const link = screen.getByRole("button", { name: "Link" });
     await waitFor(() => expect(link).toBeEnabled());
     fireEvent.click(link);
