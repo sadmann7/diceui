@@ -813,8 +813,15 @@ function useDataGrid<TData extends RowData>({
       colSizes[`--col-${header.column.id}-size`] = header.column.getSize();
     }
     return colSizes;
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the table is stable, so its columns and sizing state invalidate the sizes
-  }, [tableColumns, table.state.columnResizing, table.state.columnSizing]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the table is stable, so its columns and layout state invalidate the sizes
+  }, [
+    tableColumns,
+    table.state.columnOrder,
+    table.state.columnPinning,
+    table.state.columnResizing,
+    table.state.columnSizing,
+    table.state.columnVisibility,
+  ]);
 
   const isFirefox = useIsHydrated() && platform.engine.gecko;
 
@@ -843,8 +850,8 @@ function useDataGrid<TData extends RowData>({
 
   const addRow = React.useCallback(
     async (trigger: CreateRowDetails, columnId: string | undefined) => {
-      const { readOnly, createRow } = propsRef.current;
-      if (readOnly || !createRow) return;
+      const { createRow } = propsRef.current;
+      if (!tableRef.current?.getCanAddRows() || !createRow) return;
 
       let row: TData | null;
       try {
@@ -1092,8 +1099,7 @@ function useDataGrid<TData extends RowData>({
       if (
         isCtrlPressed &&
         (key === "Backspace" || key === "Delete") &&
-        !propsRef.current.readOnly &&
-        propsRef.current.enableRowDeletion
+        currentTable.getCanDeleteRows()
       ) {
         const rowIds = new Set<string>();
 
@@ -1186,7 +1192,7 @@ function useDataGrid<TData extends RowData>({
         !shiftKey &&
         key === "x" &&
         canCopyCells &&
-        !propsRef.current.readOnly
+        currentTable.getCanEditSelectedCells()
       ) {
         event.preventDefault();
         void currentTable.cutSelectedCells();
@@ -1194,12 +1200,11 @@ function useDataGrid<TData extends RowData>({
       }
 
       if (
-        propsRef.current.enablePaste &&
         isCtrlPressed &&
         !shiftKey &&
         key === "v" &&
         !isUtilityCellFocused &&
-        !propsRef.current.readOnly
+        currentTable.getCanPaste()
       ) {
         event.preventDefault();
         void currentTable.pasteCells();
@@ -1210,14 +1215,14 @@ function useDataGrid<TData extends RowData>({
         (key === "Delete" || key === "Backspace") &&
         !isCtrlPressed &&
         !isUtilityCellFocused &&
-        !propsRef.current.readOnly
+        currentTable.getCanEditSelectedCells()
       ) {
         const cellsToClear = currentTable.getSelectedCells();
 
         if (cellsToClear.length > 0) {
           event.preventDefault();
 
-          currentTable.clearCells(cellsToClear);
+          if (currentTable.clearCells(cellsToClear) === 0) return;
 
           if (hasCellRangeSelection) {
             currentTable.clearSelection();
@@ -1230,12 +1235,7 @@ function useDataGrid<TData extends RowData>({
         return;
       }
 
-      if (
-        key === "Enter" &&
-        shiftKey &&
-        !propsRef.current.readOnly &&
-        propsRef.current.createRow
-      ) {
+      if (key === "Enter" && shiftKey && currentTable.getCanAddRows()) {
         event.preventDefault();
         const currentColumnId = isUtilityCellFocused
           ? getNavigableColumnIds()[0]
@@ -1330,7 +1330,6 @@ function useDataGrid<TData extends RowData>({
     },
     [
       dir,
-      propsRef,
       getNavigableColumnIds,
       getIsDataColumnId,
       onRowsDelete,
@@ -1400,8 +1399,7 @@ function useDataGrid<TData extends RowData>({
         currentTable &&
         isCommandPressed &&
         (undoRedoKey === "z" || undoRedoKey === "y") &&
-        (currentTable.options.enableUndoRedo ??
-          !currentTable.options.readOnly) &&
+        currentTable.getIsUndoRedoEnabled() &&
         !getIsEditableTarget(target) &&
         !(getIsInPopover(target) && !target.closest('[role="toolbar"]')) &&
         (isInDataGrid || !target.closest('[role="grid"]'))
