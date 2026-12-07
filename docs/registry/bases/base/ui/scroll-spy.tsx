@@ -124,23 +124,21 @@ interface ScrollSpyProps
   orientation?: Orientation;
 }
 
-function ScrollSpy(props: ScrollSpyProps) {
-  const {
-    value,
-    defaultValue,
-    onValueChange,
-    rootMargin,
-    threshold = 0.1,
-    offset = 0,
-    scrollBehavior = getDefaultScrollBehavior(),
-    scrollContainer = null,
-    dir: dirProp,
-    orientation = "horizontal",
-    render,
-    className,
-    ...rootProps
-  } = props;
-
+function ScrollSpy({
+  value,
+  defaultValue,
+  onValueChange,
+  rootMargin,
+  threshold = 0.1,
+  offset = 0,
+  scrollBehavior = getDefaultScrollBehavior(),
+  scrollContainer = null,
+  dir: dirProp,
+  orientation = "horizontal",
+  render,
+  className,
+  ...props
+}: ScrollSpyProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
@@ -305,7 +303,7 @@ function ScrollSpy(props: ScrollSpyProps) {
           className,
         ),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -326,9 +324,7 @@ function ScrollSpy(props: ScrollSpyProps) {
 interface ScrollSpyNavProps
   extends React.ComponentProps<"nav">, useRender.ComponentProps<"nav"> {}
 
-function ScrollSpyNav(props: ScrollSpyNavProps) {
-  const { render, className, ...navProps } = props;
-
+function ScrollSpyNav({ render, className, ...props }: ScrollSpyNavProps) {
   const { dir, orientation } = useScrollSpyContext(NAV_NAME);
 
   return useRender({
@@ -342,7 +338,7 @@ function ScrollSpyNav(props: ScrollSpyNavProps) {
           className,
         ),
       },
-      navProps,
+      props,
     ),
     render,
     state: {
@@ -357,9 +353,13 @@ interface ScrollSpyLinkProps
   value: string;
 }
 
-function ScrollSpyLink(props: ScrollSpyLinkProps) {
-  const { value: linkValue, render, onClick, className, ...linkProps } = props;
-
+function ScrollSpyLink({
+  value: linkValue,
+  render,
+  onClick,
+  className,
+  ...props
+}: ScrollSpyLinkProps) {
   const { orientation, onScrollToSection } = useScrollSpyContext(LINK_NAME);
   const store = useStoreContext(LINK_NAME);
   const value = useStore(store, selectors.value);
@@ -382,7 +382,7 @@ function ScrollSpyLink(props: ScrollSpyLinkProps) {
         className: cn("cn-scroll-spy-link", className),
         onClick: onLinkClick,
       },
-      linkProps,
+      props,
     ),
     render,
     state: {
@@ -396,9 +396,11 @@ function ScrollSpyLink(props: ScrollSpyLinkProps) {
 interface ScrollSpyViewportProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function ScrollSpyViewport(props: ScrollSpyViewportProps) {
-  const { render, className, ...viewportProps } = props;
-
+function ScrollSpyViewport({
+  render,
+  className,
+  ...props
+}: ScrollSpyViewportProps) {
   const { dir, orientation } = useScrollSpyContext(VIEWPORT_NAME);
 
   return useRender({
@@ -408,7 +410,7 @@ function ScrollSpyViewport(props: ScrollSpyViewportProps) {
         dir,
         className: cn("cn-scroll-spy-viewport", className),
       },
-      viewportProps,
+      props,
     ),
     render,
     state: {
@@ -423,9 +425,12 @@ interface ScrollSpySectionProps
   value: string;
 }
 
-function ScrollSpySection(props: ScrollSpySectionProps) {
-  const { render, ref, value, ...sectionProps } = props;
-
+function ScrollSpySection({
+  render,
+  ref,
+  value,
+  ...props
+}: ScrollSpySectionProps) {
   const { orientation, onSectionRegister, onSectionUnregister } =
     useScrollSpyContext(SECTION_NAME);
   const sectionRef = React.useRef<SectionElement>(null);
@@ -449,7 +454,7 @@ function ScrollSpySection(props: ScrollSpySectionProps) {
         id: value,
         ref: composedRef,
       },
-      sectionProps,
+      props,
     ),
     render,
     state: {

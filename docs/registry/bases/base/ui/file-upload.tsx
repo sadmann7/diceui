@@ -333,33 +333,31 @@ interface FileUploadProps extends Omit<
   required?: boolean;
 }
 
-function FileUpload(props: FileUploadProps) {
-  const {
-    value,
-    defaultValue,
-    onValueChange,
-    onAccept,
-    onFileAccept,
-    onFileReject,
-    onFileValidate,
-    onUpload,
-    accept,
-    maxFiles,
-    maxSize,
-    dir: dirProp,
-    label,
-    name,
-    render,
-    disabled = false,
-    invalid = false,
-    multiple = false,
-    required = false,
-    children,
-    className,
-    "aria-label": ariaLabel,
-    ...rootProps
-  } = props;
-
+function FileUpload({
+  value,
+  defaultValue,
+  onValueChange,
+  onAccept,
+  onFileAccept,
+  onFileReject,
+  onFileValidate,
+  onUpload,
+  accept,
+  maxFiles,
+  maxSize,
+  dir: dirProp,
+  label,
+  name,
+  render,
+  disabled = false,
+  invalid = false,
+  multiple = false,
+  required = false,
+  children,
+  className,
+  "aria-label": ariaLabel,
+  ...props
+}: FileUploadProps) {
   const inputId = React.useId();
   const dropzoneId = React.useId();
   const listId = React.useId();
@@ -657,7 +655,7 @@ function FileUpload(props: FileUploadProps) {
           </>
         ),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -688,20 +686,18 @@ function setInputFiles(input: HTMLInputElement, files: File[]) {
 interface FileUploadDropzoneProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function FileUploadDropzone(props: FileUploadDropzoneProps) {
-  const {
-    render,
-    className,
-    onClick: onClickProp,
-    onDragOver: onDragOverProp,
-    onDragEnter: onDragEnterProp,
-    onDragLeave: onDragLeaveProp,
-    onDrop: onDropProp,
-    onPaste: onPasteProp,
-    onKeyDown: onKeyDownProp,
-    ...dropzoneProps
-  } = props;
-
+function FileUploadDropzone({
+  render,
+  className,
+  onClick: onClickProp,
+  onDragOver: onDragOverProp,
+  onDragEnter: onDragEnterProp,
+  onDragLeave: onDragLeaveProp,
+  onDrop: onDropProp,
+  onPaste: onPasteProp,
+  onKeyDown: onKeyDownProp,
+  ...props
+}: FileUploadDropzoneProps) {
   const context = useFileUploadContext(DROPZONE_NAME);
   const store = useStoreContext(DROPZONE_NAME);
   const dragOver = useStore(store, selectors.dragOver);
@@ -864,7 +860,7 @@ function FileUploadDropzone(props: FileUploadDropzoneProps) {
       onDrop,
       onKeyDown,
       onPaste,
-      ...dropzoneProps,
+      ...props,
     },
     render,
     state: {
@@ -879,9 +875,11 @@ function FileUploadDropzone(props: FileUploadDropzoneProps) {
 interface FileUploadTriggerProps
   extends React.ComponentProps<"button">, useRender.ComponentProps<"button"> {}
 
-function FileUploadTrigger(props: FileUploadTriggerProps) {
-  const { render, onClick: onClickProp, ...triggerProps } = props;
-
+function FileUploadTrigger({
+  render,
+  onClick: onClickProp,
+  ...props
+}: FileUploadTriggerProps) {
   const context = useFileUploadContext(TRIGGER_NAME);
 
   const propsRef = useValueAsRef({
@@ -906,7 +904,7 @@ function FileUploadTrigger(props: FileUploadTriggerProps) {
       "aria-controls": context.inputId,
       disabled: context.disabled,
       onClick,
-      ...triggerProps,
+      ...props,
     },
     render,
     state: {
@@ -922,15 +920,13 @@ interface FileUploadListProps
   forceMount?: boolean;
 }
 
-function FileUploadList(props: FileUploadListProps) {
-  const {
-    className,
-    orientation = "vertical",
-    render,
-    forceMount,
-    ...listProps
-  } = props;
-
+function FileUploadList({
+  className,
+  orientation = "vertical",
+  render,
+  forceMount,
+  ...props
+}: FileUploadListProps) {
   const context = useFileUploadContext(LIST_NAME);
   const store = useStoreContext(LIST_NAME);
   const fileCount = useStore(store, selectors.fileCount);
@@ -950,7 +946,7 @@ function FileUploadList(props: FileUploadListProps) {
           className,
         ),
       },
-      listProps,
+      props,
     ),
     render,
     state: {
@@ -990,9 +986,12 @@ interface FileUploadItemProps
   value: File;
 }
 
-function FileUploadItem(props: FileUploadItemProps) {
-  const { value, render, className, ...itemProps } = props;
-
+function FileUploadItem({
+  value,
+  render,
+  className,
+  ...props
+}: FileUploadItemProps) {
   const id = React.useId();
   const statusId = `${id}-status`;
   const nameId = `${id}-name`;
@@ -1048,7 +1047,7 @@ function FileUploadItem(props: FileUploadItemProps) {
           </>
         ),
       },
-      itemProps,
+      props,
     ),
     render,
     state: {
@@ -1073,9 +1072,13 @@ interface FileUploadItemPreviewProps
   ) => React.ReactNode;
 }
 
-function FileUploadItemPreview(props: FileUploadItemPreviewProps) {
-  const { previewRender, render, children, className, ...previewProps } = props;
-
+function FileUploadItemPreview({
+  previewRender,
+  render,
+  children,
+  className,
+  ...props
+}: FileUploadItemPreviewProps) {
   const itemContext = useFileUploadItemContext(ITEM_PREVIEW_NAME);
   const context = useFileUploadContext(ITEM_PREVIEW_NAME);
 
@@ -1126,7 +1129,7 @@ function FileUploadItemPreview(props: FileUploadItemPreviewProps) {
           </>
         ) : null,
       },
-      previewProps,
+      props,
     ),
     render,
     state: {
@@ -1144,15 +1147,13 @@ interface FileUploadItemMetadataProps
   size?: "default" | "sm";
 }
 
-function FileUploadItemMetadata(props: FileUploadItemMetadataProps) {
-  const {
-    render,
-    size = "default",
-    children,
-    className,
-    ...metadataProps
-  } = props;
-
+function FileUploadItemMetadata({
+  render,
+  size = "default",
+  children,
+  className,
+  ...props
+}: FileUploadItemMetadataProps) {
   const context = useFileUploadContext(ITEM_METADATA_NAME);
   const itemContext = useFileUploadItemContext(ITEM_METADATA_NAME);
 
@@ -1195,7 +1196,7 @@ function FileUploadItemMetadata(props: FileUploadItemMetadataProps) {
           </>
         ),
       },
-      metadataProps,
+      props,
     ),
     render,
     state: {
@@ -1214,16 +1215,14 @@ interface FileUploadItemProgressProps
   forceMount?: boolean;
 }
 
-function FileUploadItemProgress(props: FileUploadItemProgressProps) {
-  const {
-    variant = "linear",
-    size = 40,
-    render,
-    forceMount,
-    className,
-    ...progressProps
-  } = props;
-
+function FileUploadItemProgress({
+  variant = "linear",
+  size = 40,
+  render,
+  forceMount,
+  className,
+  ...props
+}: FileUploadItemProgressProps) {
   const itemContext = useFileUploadItemContext(ITEM_PROGRESS_NAME);
 
   const shouldRender =
@@ -1316,7 +1315,7 @@ function FileUploadItemProgress(props: FileUploadItemProgressProps) {
 
   const element = useRender({
     defaultTagName: "div",
-    props: mergeProps<"div">(elementProps, progressProps),
+    props: mergeProps<"div">(elementProps, props),
     render,
     state: {
       slot: "file-upload-progress",
@@ -1332,9 +1331,11 @@ function FileUploadItemProgress(props: FileUploadItemProgressProps) {
 interface FileUploadItemDeleteProps
   extends React.ComponentProps<"button">, useRender.ComponentProps<"button"> {}
 
-function FileUploadItemDelete(props: FileUploadItemDeleteProps) {
-  const { render, onClick: onClickProp, ...deleteProps } = props;
-
+function FileUploadItemDelete({
+  render,
+  onClick: onClickProp,
+  ...props
+}: FileUploadItemDeleteProps) {
   const store = useStoreContext(ITEM_DELETE_NAME);
   const itemContext = useFileUploadItemContext(ITEM_DELETE_NAME);
 
@@ -1361,7 +1362,7 @@ function FileUploadItemDelete(props: FileUploadItemDeleteProps) {
         "aria-describedby": itemContext.nameId,
         onClick,
       },
-      deleteProps,
+      props,
     ),
     render,
     state: {
@@ -1379,15 +1380,13 @@ interface FileUploadClearProps
   forceMount?: boolean;
 }
 
-function FileUploadClear(props: FileUploadClearProps) {
-  const {
-    render,
-    forceMount,
-    disabled,
-    onClick: onClickProp,
-    ...clearProps
-  } = props;
-
+function FileUploadClear({
+  render,
+  forceMount,
+  disabled,
+  onClick: onClickProp,
+  ...props
+}: FileUploadClearProps) {
   const context = useFileUploadContext(CLEAR_NAME);
   const store = useStoreContext(CLEAR_NAME);
   const fileCount = useStore(store, selectors.fileCount);
@@ -1417,7 +1416,7 @@ function FileUploadClear(props: FileUploadClearProps) {
         disabled: isDisabled,
         onClick,
       },
-      clearProps,
+      props,
     ),
     render,
     state: {

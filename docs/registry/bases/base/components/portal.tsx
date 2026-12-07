@@ -9,16 +9,14 @@ interface PortalProps extends useRender.ComponentProps<"div"> {
   container?: Element | DocumentFragment | null;
 }
 
-function Portal(props: PortalProps) {
-  const { container: containerProp, render, ...portalProps } = props;
-
+function Portal({ container: containerProp, render, ...props }: PortalProps) {
   const mounted = useIsHydrated();
 
   const container =
     containerProp ?? (mounted ? globalThis.document?.body : null);
 
   const element = useRender({
-    props: portalProps,
+    props,
     render,
     state: {
       slot: "portal",

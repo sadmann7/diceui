@@ -349,36 +349,34 @@ interface TimePickerProps extends DivProps {
   showSeconds?: boolean;
 }
 
-function TimePicker(props: TimePickerProps) {
-  const {
-    value: valueProp,
-    defaultValue,
-    onValueChange,
-    open,
-    defaultOpen,
-    onOpenChange,
-    openOnFocus = false,
-    inputGroupClickAction = "focus",
-    min,
-    max,
-    hourStep = DEFAULT_STEP,
-    minuteStep = DEFAULT_STEP,
-    secondStep = DEFAULT_STEP,
-    segmentPlaceholder = DEFAULT_SEGMENT_PLACEHOLDER,
-    locale = DEFAULT_LOCALE,
-    name,
-    asChild,
-    disabled = false,
-    invalid = false,
-    readOnly = false,
-    required = false,
-    showSeconds = false,
-    className,
-    children,
-    id,
-    ...rootProps
-  } = props;
-
+function TimePicker({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  open,
+  defaultOpen,
+  onOpenChange,
+  openOnFocus = false,
+  inputGroupClickAction = "focus",
+  min,
+  max,
+  hourStep = DEFAULT_STEP,
+  minuteStep = DEFAULT_STEP,
+  secondStep = DEFAULT_STEP,
+  segmentPlaceholder = DEFAULT_SEGMENT_PLACEHOLDER,
+  locale = DEFAULT_LOCALE,
+  name,
+  asChild,
+  disabled = false,
+  invalid = false,
+  readOnly = false,
+  required = false,
+  showSeconds = false,
+  className,
+  children,
+  id,
+  ...props
+}: TimePickerProps) {
   const instanceId = React.useId();
   const rootId = id ?? instanceId;
   const inputGroupId = React.useId();
@@ -511,7 +509,7 @@ function TimePicker(props: TimePickerProps) {
               data-slot="time-picker"
               data-disabled={disabled ? "" : undefined}
               data-invalid={invalid ? "" : undefined}
-              {...rootProps}
+              {...props}
               className={cn("cn-time-picker", className)}
             >
               {children}
@@ -538,9 +536,11 @@ interface TimePickerLabelProps extends React.ComponentProps<"label"> {
   asChild?: boolean;
 }
 
-function TimePickerLabel(props: TimePickerLabelProps) {
-  const { asChild, className, ...labelProps } = props;
-
+function TimePickerLabel({
+  asChild,
+  className,
+  ...props
+}: TimePickerLabelProps) {
   const { labelId } = useTimePickerContext(LABEL_NAME);
 
   const LabelPrimitive = asChild ? SlotPrimitive.Slot : "label";
@@ -548,7 +548,7 @@ function TimePickerLabel(props: TimePickerLabelProps) {
   return (
     <LabelPrimitive
       data-slot="time-picker-label"
-      {...labelProps}
+      {...props}
       htmlFor={labelId}
       className={cn("cn-time-picker-label", className)}
     />
@@ -579,17 +579,15 @@ function useTimePickerInputGroupContext(consumerName: string) {
   return context;
 }
 
-function TimePickerInputGroup(props: DivProps) {
-  const {
-    onPointerDown: onPointerDownProp,
-    onClick: onClickProp,
-    asChild,
-    className,
-    style,
-    ref,
-    ...inputGroupProps
-  } = props;
-
+function TimePickerInputGroup({
+  onPointerDown: onPointerDownProp,
+  onClick: onClickProp,
+  asChild,
+  className,
+  style,
+  ref,
+  ...props
+}: DivProps) {
   const {
     inputGroupId,
     labelId,
@@ -735,7 +733,7 @@ function TimePickerInputGroup(props: DivProps) {
           data-slot="time-picker-input-group"
           data-disabled={disabled ? "" : undefined}
           data-invalid={invalid ? "" : undefined}
-          {...inputGroupProps}
+          {...props}
           className={cn(
             "cn-time-picker-input-group",
             invalid && "border-destructive ring-destructive/20",
@@ -767,22 +765,20 @@ interface TimePickerInputProps extends Omit<
   segment: Segment;
 }
 
-function TimePickerInput(props: TimePickerInputProps) {
-  const {
-    segment,
-    onBlur: onBlurProp,
-    onChange: onChangeProp,
-    onClick: onClickProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    disabled: disabledProp,
-    readOnly: readOnlyProp,
-    className,
-    style,
-    ref,
-    ...inputProps
-  } = props;
-
+function TimePickerInput({
+  segment,
+  onBlur: onBlurProp,
+  onChange: onChangeProp,
+  onClick: onClickProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  disabled: disabledProp,
+  readOnly: readOnlyProp,
+  className,
+  style,
+  ref,
+  ...props
+}: TimePickerInputProps) {
   const {
     is12Hour,
     showSeconds,
@@ -1429,7 +1425,7 @@ function TimePickerInput(props: TimePickerInputProps) {
       autoCapitalize="off"
       spellCheck={false}
       translate="no"
-      {...inputProps}
+      {...props}
       disabled={isDisabled}
       readOnly={isReadOnly}
       className={cn("cn-time-picker-input", className)}
@@ -1445,15 +1441,13 @@ function TimePickerInput(props: TimePickerInputProps) {
   );
 }
 
-function TimePickerTrigger(props: ButtonProps) {
-  const {
-    className,
-    children,
-    disabled: disabledProp,
-    ref,
-    ...triggerProps
-  } = props;
-
+function TimePickerTrigger({
+  className,
+  children,
+  disabled: disabledProp,
+  ref,
+  ...props
+}: ButtonProps) {
   const { triggerId, disabled, triggerRef } =
     useTimePickerContext(TRIGGER_NAME);
 
@@ -1468,7 +1462,7 @@ function TimePickerTrigger(props: ButtonProps) {
       data-slot="time-picker-trigger"
       disabled={isDisabled}
       ref={composedRef}
-      {...triggerProps}
+      {...props}
       className={cn("cn-time-picker-trigger", className)}
     >
       {children ?? (
@@ -1504,17 +1498,15 @@ function useTimePickerGroupContext(consumerName: string) {
 interface TimePickerContentProps
   extends DivProps, React.ComponentProps<typeof PopoverContent> {}
 
-function TimePickerContent(props: TimePickerContentProps) {
-  const {
-    side = "bottom",
-    align = "start",
-    sideOffset = 6,
-    className,
-    onOpenAutoFocus: onOpenAutoFocusProp,
-    onInteractOutside: onInteractOutsideProp,
-    ...contentProps
-  } = props;
-
+function TimePickerContent({
+  side = "bottom",
+  align = "start",
+  sideOffset = 6,
+  className,
+  onOpenAutoFocus: onOpenAutoFocusProp,
+  onInteractOutside: onInteractOutsideProp,
+  ...props
+}: TimePickerContentProps) {
   const store = useStoreContext(CONTENT_NAME);
   const { openOnFocus, inputGroupRef } = useTimePickerContext(CONTENT_NAME);
   const columnsRef = React.useRef<Map<string, Omit<ColumnData, "id">>>(
@@ -1609,7 +1601,7 @@ function TimePickerContent(props: TimePickerContentProps) {
         side={side}
         align={align}
         sideOffset={sideOffset}
-        {...contentProps}
+        {...props}
         className={cn(
           "cn-time-picker-content-radix cn-menu-target cn-menu-translucent",
           className,
@@ -1644,9 +1636,12 @@ function useTimePickerColumnContext(consumerName: string) {
 
 interface TimePickerColumnProps extends DivProps {}
 
-function TimePickerColumn(props: TimePickerColumnProps) {
-  const { children, className, ref, ...columnProps } = props;
-
+function TimePickerColumn({
+  children,
+  className,
+  ref,
+  ...props
+}: TimePickerColumnProps) {
   const columnId = React.useId();
   const columnRef = React.useRef<ColumnElement | null>(null);
   const composedRef = useMergedRefs(ref, columnRef);
@@ -1718,7 +1713,7 @@ function TimePickerColumn(props: TimePickerColumnProps) {
       <div
         ref={composedRef}
         data-slot="time-picker-column"
-        {...columnProps}
+        {...props}
         className={cn("cn-time-picker-column", className)}
       >
         {children}
@@ -1733,18 +1728,16 @@ interface TimePickerColumnItemProps extends ButtonProps {
   format?: SegmentFormat;
 }
 
-function TimePickerColumnItem(props: TimePickerColumnItemProps) {
-  const {
-    value,
-    selected = false,
-    format = "numeric",
-    className,
-    ref,
-    onClick: onClickProp,
-    onKeyDown: onKeyDownProp,
-    ...itemProps
-  } = props;
-
+function TimePickerColumnItem({
+  value,
+  selected = false,
+  format = "numeric",
+  className,
+  ref,
+  onClick: onClickProp,
+  onKeyDown: onKeyDownProp,
+  ...props
+}: TimePickerColumnItemProps) {
   const itemRef = React.useRef<ColumnItemElement | null>(null);
   const composedRef = useMergedRefs(ref, itemRef);
   const columnContext = useTimePickerColumnContext(COLUMN_ITEM_NAME);
@@ -1852,7 +1845,7 @@ function TimePickerColumnItem(props: TimePickerColumnItemProps) {
   return (
     <button
       type="button"
-      {...itemProps}
+      {...props}
       ref={composedRef}
       data-selected={selected ? "" : undefined}
       className={cn("cn-time-picker-column-item", className)}
@@ -1868,9 +1861,12 @@ interface TimePickerHourProps extends DivProps {
   format?: SegmentFormat;
 }
 
-function TimePickerHour(props: TimePickerHourProps) {
-  const { asChild, format = "numeric", className, ...hourProps } = props;
-
+function TimePickerHour({
+  asChild,
+  format = "numeric",
+  className,
+  ...props
+}: TimePickerHourProps) {
   const { is12Hour, hourStep, showSeconds } = useTimePickerContext(HOUR_NAME);
   const store = useStoreContext(HOUR_NAME);
 
@@ -1936,7 +1932,7 @@ function TimePickerHour(props: TimePickerHourProps) {
   return (
     <HourPrimitive
       data-slot="time-picker-hour"
-      {...hourProps}
+      {...props}
       className={cn("cn-time-picker-hour", className)}
     >
       {hours.map((hour) => (
@@ -1956,9 +1952,12 @@ interface TimePickerMinuteProps extends DivProps {
   format?: SegmentFormat;
 }
 
-function TimePickerMinute(props: TimePickerMinuteProps) {
-  const { asChild, format = "2-digit", className, ...minuteProps } = props;
-
+function TimePickerMinute({
+  asChild,
+  format = "2-digit",
+  className,
+  ...props
+}: TimePickerMinuteProps) {
   const { minuteStep, showSeconds } = useTimePickerContext(MINUTE_NAME);
   const store = useStoreContext(MINUTE_NAME);
 
@@ -1998,7 +1997,7 @@ function TimePickerMinute(props: TimePickerMinuteProps) {
   return (
     <MinutePrimitive
       data-slot="time-picker-minute"
-      {...minuteProps}
+      {...props}
       className={cn("cn-time-picker-minute", className)}
     >
       {minutes.map((minute) => (
@@ -2018,9 +2017,12 @@ interface TimePickerSecondProps extends DivProps {
   format?: SegmentFormat;
 }
 
-function TimePickerSecond(props: TimePickerSecondProps) {
-  const { asChild, format = "2-digit", className, ...secondProps } = props;
-
+function TimePickerSecond({
+  asChild,
+  format = "2-digit",
+  className,
+  ...props
+}: TimePickerSecondProps) {
   const { secondStep } = useTimePickerContext(SECOND_NAME);
   const store = useStoreContext(SECOND_NAME);
 
@@ -2060,7 +2062,7 @@ function TimePickerSecond(props: TimePickerSecondProps) {
   return (
     <SecondPrimitive
       data-slot="time-picker-second"
-      {...secondProps}
+      {...props}
       className={cn("cn-time-picker-second", className)}
     >
       {seconds.map((second) => (
@@ -2076,9 +2078,7 @@ function TimePickerSecond(props: TimePickerSecondProps) {
   );
 }
 
-function TimePickerPeriod(props: DivProps) {
-  const { asChild, className, ...periodProps } = props;
-
+function TimePickerPeriod({ asChild, className, ...props }: DivProps) {
   const { is12Hour, showSeconds } = useTimePickerContext(PERIOD_NAME);
   const store = useStoreContext(PERIOD_NAME);
 
@@ -2123,7 +2123,7 @@ function TimePickerPeriod(props: DivProps) {
   return (
     <PeriodPrimitive
       data-slot="time-picker-period"
-      {...periodProps}
+      {...props}
       className={cn("cn-time-picker-period", className)}
     >
       {PERIODS.map((period) => (
@@ -2142,32 +2142,32 @@ interface TimePickerSeparatorProps extends React.ComponentProps<"span"> {
   asChild?: boolean;
 }
 
-function TimePickerSeparator(props: TimePickerSeparatorProps) {
-  const { asChild, children, ...separatorProps } = props;
-
+function TimePickerSeparator({
+  asChild,
+  children,
+  ...props
+}: TimePickerSeparatorProps) {
   const SeparatorPrimitive = asChild ? SlotPrimitive.Slot : "span";
 
   return (
     <SeparatorPrimitive
       aria-hidden="true"
       data-slot="time-picker-separator"
-      {...separatorProps}
+      {...props}
     >
       {children ?? ":"}
     </SeparatorPrimitive>
   );
 }
 
-function TimePickerClear(props: ButtonProps) {
-  const {
-    asChild,
-    className,
-    children,
-    disabled: disabledProp,
-    onClick: onClickProp,
-    ...clearProps
-  } = props;
-
+function TimePickerClear({
+  asChild,
+  className,
+  children,
+  disabled: disabledProp,
+  onClick: onClickProp,
+  ...props
+}: ButtonProps) {
   const { disabled, readOnly } = useTimePickerContext(CLEAR_NAME);
   const store = useStoreContext(CLEAR_NAME);
 
@@ -2192,7 +2192,7 @@ function TimePickerClear(props: ButtonProps) {
       type="button"
       data-slot="time-picker-clear"
       disabled={isDisabled}
-      {...clearProps}
+      {...props}
       className={cn("cn-time-picker-clear", className)}
       onClick={onClick}
     >

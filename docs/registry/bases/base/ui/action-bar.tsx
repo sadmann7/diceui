@@ -124,26 +124,24 @@ interface ActionBarProps extends DivProps {
   loop?: boolean;
 }
 
-function ActionBar(props: ActionBarProps) {
-  const {
-    open = false,
-    onOpenChange,
-    onEscapeKeyDown,
-    side = "bottom",
-    alignOffset = 0,
-    align = "center",
-    sideOffset = 16,
-    portalContainer: portalContainerProp,
-    dir: dirProp,
-    orientation = "horizontal",
-    loop = true,
-    className,
-    style,
-    ref,
-    render,
-    ...rootProps
-  } = props;
-
+function ActionBar({
+  open = false,
+  onOpenChange,
+  onEscapeKeyDown,
+  side = "bottom",
+  alignOffset = 0,
+  align = "center",
+  sideOffset = 16,
+  portalContainer: portalContainerProp,
+  dir: dirProp,
+  orientation = "horizontal",
+  loop = true,
+  className,
+  style,
+  ref,
+  render,
+  ...props
+}: ActionBarProps) {
   const isHydrated = useIsHydrated();
 
   const rootRef = React.useRef<RootElement>(null);
@@ -204,7 +202,7 @@ function ActionBar(props: ActionBarProps) {
           ...style,
         },
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -224,16 +222,14 @@ function ActionBar(props: ActionBarProps) {
   );
 }
 
-function ActionBarSelection(props: DivProps) {
-  const { className, render, ...selectionProps } = props;
-
+function ActionBarSelection({ className, render, ...props }: DivProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         className: cn("cn-action-bar-selection", className),
       },
-      selectionProps,
+      props,
     ),
     render,
     state: {
@@ -242,17 +238,15 @@ function ActionBarSelection(props: DivProps) {
   });
 }
 
-function ActionBarGroup(props: DivProps) {
-  const {
-    onBlur: onBlurProp,
-    onFocus: onFocusProp,
-    onMouseDown: onMouseDownProp,
-    className,
-    render,
-    ref,
-    ...groupProps
-  } = props;
-
+function ActionBarGroup({
+  onBlur: onBlurProp,
+  onFocus: onFocusProp,
+  onMouseDown: onMouseDownProp,
+  className,
+  render,
+  ref,
+  ...props
+}: DivProps) {
   const [tabStopId, setTabStopId] = React.useState<string | null>(null);
   const [isTabbingBackOut, setIsTabbingBackOut] = React.useState(false);
   const [focusableItemCount, setFocusableItemCount] = React.useState(0);
@@ -398,7 +392,7 @@ function ActionBarGroup(props: DivProps) {
             className,
           ),
         },
-        groupProps,
+        props,
       ),
       onBlur,
       onFocus,
@@ -425,19 +419,17 @@ interface ActionBarItemProps extends Omit<
   onSelect?: (event: Event) => void;
 }
 
-function ActionBarItem(props: ActionBarItemProps) {
-  const {
-    onSelect,
-    onClick: onClickProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    onMouseDown: onMouseDownProp,
-    className,
-    disabled,
-    ref,
-    ...itemProps
-  } = props;
-
+function ActionBarItem({
+  onSelect,
+  onClick: onClickProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  onMouseDown: onMouseDownProp,
+  className,
+  disabled,
+  ref,
+  ...props
+}: ActionBarItemProps) {
   const itemRef = React.useRef<ItemElement>(null);
   const composedRef = useMergedRefs(ref, itemRef);
   const isMouseClickRef = React.useRef(false);
@@ -586,7 +578,7 @@ function ActionBarItem(props: ActionBarItemProps) {
       size="sm"
       disabled={disabled}
       tabIndex={isTabStop ? 0 : -1}
-      {...itemProps}
+      {...props}
       className={cn(orientation === "vertical" && "w-full", className)}
       ref={composedRef}
       onClick={onClick}
@@ -639,14 +631,12 @@ interface ActionBarSeparatorProps extends DivProps {
   orientation?: Orientation;
 }
 
-function ActionBarSeparator(props: ActionBarSeparatorProps) {
-  const {
-    orientation: orientationProp,
-    render,
-    className,
-    ...separatorProps
-  } = props;
-
+function ActionBarSeparator({
+  orientation: orientationProp,
+  render,
+  className,
+  ...props
+}: ActionBarSeparatorProps) {
   const context = useActionBarContext(SEPARATOR_NAME);
   const orientation = orientationProp ?? context.orientation;
 
@@ -663,7 +653,7 @@ function ActionBarSeparator(props: ActionBarSeparatorProps) {
           className,
         ),
       },
-      separatorProps,
+      props,
     ),
     render,
     state: {

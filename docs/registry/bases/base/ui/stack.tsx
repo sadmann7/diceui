@@ -53,27 +53,25 @@ interface StackProps
   expandOnHover?: boolean;
 }
 
-function Stack(props: StackProps) {
-  const {
-    side = "bottom",
-    itemCount = 3,
-    expandedItemCount,
-    gap = 8,
-    scale = 0.05,
-    offset = 10,
-    className,
-    children,
-    style,
-    onMouseEnter: onMouseEnterProp,
-    onMouseLeave: onMouseLeaveProp,
-    onMouseMove: onMouseMoveProp,
-    onPointerDown: onPointerDownProp,
-    onPointerUp: onPointerUpProp,
-    expandOnHover = false,
-    render,
-    ...rootProps
-  } = props;
-
+function Stack({
+  side = "bottom",
+  itemCount = 3,
+  expandedItemCount,
+  gap = 8,
+  scale = 0.05,
+  offset = 10,
+  className,
+  children,
+  style,
+  onMouseEnter: onMouseEnterProp,
+  onMouseLeave: onMouseLeaveProp,
+  onMouseMove: onMouseMoveProp,
+  onPointerDown: onPointerDownProp,
+  onPointerUp: onPointerUpProp,
+  expandOnHover = false,
+  render,
+  ...props
+}: StackProps) {
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [isInteracting, setIsInteracting] = React.useState(false);
   const [dimensions, setDimensions] = React.useState<ItemDimension[]>([]);
@@ -196,7 +194,7 @@ function Stack(props: StackProps) {
               </StackItemWrapper>
             )),
           },
-          rootProps,
+          props,
         ),
         render,
         state: {
@@ -239,9 +237,13 @@ interface StackItemWrapperProps extends React.ComponentProps<"div"> {
   index: number;
 }
 
-function StackItemWrapper(props: StackItemWrapperProps) {
-  const { children, className, index, style, ...itemProps } = props;
-
+function StackItemWrapper({
+  children,
+  className,
+  index,
+  style,
+  ...props
+}: StackItemWrapperProps) {
   const {
     side,
     childrenCount,
@@ -317,7 +319,7 @@ function StackItemWrapper(props: StackItemWrapperProps) {
           ...style,
         } as React.CSSProperties
       }
-      {...itemProps}
+      {...props}
     >
       {children}
     </div>
@@ -327,16 +329,14 @@ function StackItemWrapper(props: StackItemWrapperProps) {
 interface StackItemProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function StackItem(props: StackItemProps) {
-  const { render, className, ...itemProps } = props;
-
+function StackItem({ render, className, ...props }: StackItemProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         className: cn("cn-stack-item", className),
       },
-      itemProps,
+      props,
     ),
     render,
     state: {

@@ -124,23 +124,21 @@ interface ScrollSpyProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function ScrollSpy(props: ScrollSpyProps) {
-  const {
-    value,
-    defaultValue,
-    onValueChange,
-    rootMargin,
-    threshold = 0.1,
-    offset = 0,
-    scrollBehavior = getDefaultScrollBehavior(),
-    scrollContainer = null,
-    dir: dirProp,
-    orientation = "horizontal",
-    asChild,
-    className,
-    ...rootProps
-  } = props;
-
+function ScrollSpy({
+  value,
+  defaultValue,
+  onValueChange,
+  rootMargin,
+  threshold = 0.1,
+  offset = 0,
+  scrollBehavior = getDefaultScrollBehavior(),
+  scrollContainer = null,
+  dir: dirProp,
+  orientation = "horizontal",
+  asChild,
+  className,
+  ...props
+}: ScrollSpyProps) {
   const dir = DirectionPrimitive.useDirection(dirProp);
 
   const [store] = React.useState(() =>
@@ -302,7 +300,7 @@ function ScrollSpy(props: ScrollSpyProps) {
           data-orientation={orientation}
           data-slot="scroll-spy"
           dir={dir}
-          {...rootProps}
+          {...props}
           className={cn(
             "cn-scroll-spy",
             orientation === "horizontal" ? "flex-row" : "flex-col",
@@ -318,9 +316,7 @@ interface ScrollSpyNavProps extends React.ComponentProps<"nav"> {
   asChild?: boolean;
 }
 
-function ScrollSpyNav(props: ScrollSpyNavProps) {
-  const { asChild, className, ...navProps } = props;
-
+function ScrollSpyNav({ asChild, className, ...props }: ScrollSpyNavProps) {
   const { dir, orientation } = useScrollSpyContext(NAV_NAME);
 
   const NavPrimitive = asChild ? SlotPrimitive.Slot : "nav";
@@ -330,7 +326,7 @@ function ScrollSpyNav(props: ScrollSpyNavProps) {
       data-orientation={orientation}
       data-slot="scroll-spy-nav"
       dir={dir}
-      {...navProps}
+      {...props}
       className={cn(
         "cn-scroll-spy-nav",
         orientation === "horizontal" ? "flex-col" : "flex-row",
@@ -345,9 +341,13 @@ interface ScrollSpyLinkProps extends React.ComponentProps<"a"> {
   asChild?: boolean;
 }
 
-function ScrollSpyLink(props: ScrollSpyLinkProps) {
-  const { value: linkValue, asChild, onClick, className, ...linkProps } = props;
-
+function ScrollSpyLink({
+  value: linkValue,
+  asChild,
+  onClick,
+  className,
+  ...props
+}: ScrollSpyLinkProps) {
   const { orientation, onScrollToSection } = useScrollSpyContext(LINK_NAME);
   const store = useStoreContext(LINK_NAME);
   const value = useStore(store, selectors.value);
@@ -369,7 +369,7 @@ function ScrollSpyLink(props: ScrollSpyLinkProps) {
       data-orientation={orientation}
       data-slot="scroll-spy-link"
       data-state={isActive ? "active" : "inactive"}
-      {...linkProps}
+      {...props}
       href={asChild ? undefined : `#${linkValue}`}
       className={cn("cn-scroll-spy-link", className)}
       onClick={onLinkClick}
@@ -381,9 +381,11 @@ interface ScrollSpyViewportProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function ScrollSpyViewport(props: ScrollSpyViewportProps) {
-  const { asChild, className, ...viewportProps } = props;
-
+function ScrollSpyViewport({
+  asChild,
+  className,
+  ...props
+}: ScrollSpyViewportProps) {
   const { dir, orientation } = useScrollSpyContext(VIEWPORT_NAME);
 
   const ViewportPrimitive = asChild ? SlotPrimitive.Slot : "div";
@@ -393,7 +395,7 @@ function ScrollSpyViewport(props: ScrollSpyViewportProps) {
       data-orientation={orientation}
       data-slot="scroll-spy-viewport"
       dir={dir}
-      {...viewportProps}
+      {...props}
       className={cn("cn-scroll-spy-viewport", className)}
     />
   );
@@ -404,9 +406,12 @@ interface ScrollSpySectionProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function ScrollSpySection(props: ScrollSpySectionProps) {
-  const { asChild, ref, value, ...sectionProps } = props;
-
+function ScrollSpySection({
+  asChild,
+  ref,
+  value,
+  ...props
+}: ScrollSpySectionProps) {
   const { orientation, onSectionRegister, onSectionUnregister } =
     useScrollSpyContext(SECTION_NAME);
   const sectionRef = React.useRef<SectionElement>(null);
@@ -429,7 +434,7 @@ function ScrollSpySection(props: ScrollSpySectionProps) {
     <SectionPrimitive
       data-orientation={orientation}
       data-slot="scroll-spy-section"
-      {...sectionProps}
+      {...props}
       id={value}
       ref={composedRef}
     />

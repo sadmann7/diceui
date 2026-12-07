@@ -52,27 +52,25 @@ interface StackProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function Stack(props: StackProps) {
-  const {
-    side = "bottom",
-    itemCount = 3,
-    expandedItemCount,
-    gap = 8,
-    scale = 0.05,
-    offset = 10,
-    className,
-    children,
-    style,
-    onMouseEnter: onMouseEnterProp,
-    onMouseLeave: onMouseLeaveProp,
-    onMouseMove: onMouseMoveProp,
-    onPointerDown: onPointerDownProp,
-    onPointerUp: onPointerUpProp,
-    expandOnHover = false,
-    asChild,
-    ...rootProps
-  } = props;
-
+function Stack({
+  side = "bottom",
+  itemCount = 3,
+  expandedItemCount,
+  gap = 8,
+  scale = 0.05,
+  offset = 10,
+  className,
+  children,
+  style,
+  onMouseEnter: onMouseEnterProp,
+  onMouseLeave: onMouseLeaveProp,
+  onMouseMove: onMouseMoveProp,
+  onPointerDown: onPointerDownProp,
+  onPointerUp: onPointerUpProp,
+  expandOnHover = false,
+  asChild,
+  ...props
+}: StackProps) {
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [isInteracting, setIsInteracting] = React.useState(false);
   const [dimensions, setDimensions] = React.useState<ItemDimension[]>([]);
@@ -183,7 +181,7 @@ function Stack(props: StackProps) {
         onMouseLeave={onMouseLeave}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
-        {...rootProps}
+        {...props}
         className={cn("cn-stack", className)}
         style={
           {
@@ -235,9 +233,13 @@ interface StackItemWrapperProps extends React.ComponentProps<"div"> {
   index: number;
 }
 
-function StackItemWrapper(props: StackItemWrapperProps) {
-  const { children, className, index, style, ...itemProps } = props;
-
+function StackItemWrapper({
+  children,
+  className,
+  index,
+  style,
+  ...props
+}: StackItemWrapperProps) {
   const {
     side,
     childrenCount,
@@ -309,7 +311,7 @@ function StackItemWrapper(props: StackItemWrapperProps) {
           ...style,
         } as React.CSSProperties
       }
-      {...itemProps}
+      {...props}
     >
       <SlotPrimitive.Slot
         data-index={index}
@@ -326,15 +328,13 @@ interface StackItemProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function StackItem(props: StackItemProps) {
-  const { asChild, className, ...itemProps } = props;
-
+function StackItem({ asChild, className, ...props }: StackItemProps) {
   const ItemPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <ItemPrimitive
       data-slot="stack-item"
-      {...itemProps}
+      {...props}
       className={cn("cn-stack-item", className)}
     />
   );

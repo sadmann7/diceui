@@ -329,27 +329,25 @@ interface StepperProps extends DivProps {
   nonInteractive?: boolean;
 }
 
-function Stepper(props: StepperProps) {
-  const {
-    value,
-    defaultValue,
-    onValueChange,
-    onValueComplete,
-    onValueAdd,
-    onValueRemove,
-    onValidate,
-    dir: dirProp,
-    orientation = "horizontal",
-    activationMode = "automatic",
-    render,
-    disabled = false,
-    nonInteractive = false,
-    loop = false,
-    className,
-    id,
-    ...rootProps
-  } = props;
-
+function Stepper({
+  value,
+  defaultValue,
+  onValueChange,
+  onValueComplete,
+  onValueAdd,
+  onValueRemove,
+  onValidate,
+  dir: dirProp,
+  orientation = "horizontal",
+  activationMode = "automatic",
+  render,
+  disabled = false,
+  nonInteractive = false,
+  loop = false,
+  className,
+  id,
+  ...props
+}: StepperProps) {
   const storeContext: StepperStoreContext = {
     isValueControlled: value !== undefined,
     onValueChange: onValueChange ?? NOOP,
@@ -415,7 +413,7 @@ function Stepper(props: StepperProps) {
           className,
         ),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -457,18 +455,16 @@ function useFocusContext(consumerName: string) {
   return context;
 }
 
-function StepperList(props: DivProps) {
-  const {
-    render,
-    onBlur: onBlurProp,
-    onFocus: onFocusProp,
-    onMouseDown: onMouseDownProp,
-    className,
-    children,
-    ref,
-    ...listProps
-  } = props;
-
+function StepperList({
+  render,
+  onBlur: onBlurProp,
+  onFocus: onFocusProp,
+  onMouseDown: onMouseDownProp,
+  className,
+  children,
+  ref,
+  ...props
+}: DivProps) {
   const context = useStepperContext(LIST_NAME);
   const store = useStoreContext(LIST_NAME);
   const orientation = context.orientation;
@@ -632,7 +628,7 @@ function StepperList(props: DivProps) {
           ),
           children,
         },
-        listProps,
+        props,
       ),
       onBlur,
       onFocus,
@@ -675,18 +671,16 @@ interface StepperItemProps extends DivProps {
   disabled?: boolean;
 }
 
-function StepperItem(props: StepperItemProps) {
-  const {
-    value: itemValue,
-    completed = false,
-    disabled = false,
-    render,
-    className,
-    children,
-    ref,
-    ...itemProps
-  } = props;
-
+function StepperItem({
+  value: itemValue,
+  completed = false,
+  disabled = false,
+  render,
+  className,
+  children,
+  ref,
+  ...props
+}: StepperItemProps) {
   const context = useStepperContext(ITEM_NAME);
   const store = useStoreContext(ITEM_NAME);
   const orientation = context.orientation;
@@ -729,7 +723,7 @@ function StepperItem(props: StepperItemProps) {
         ),
         children,
       },
-      itemProps,
+      props,
     ),
     render,
     state: {
@@ -747,19 +741,17 @@ function StepperItem(props: StepperItemProps) {
   );
 }
 
-function StepperTrigger(props: ButtonProps) {
-  const {
-    render,
-    onClick: onClickProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    onMouseDown: onMouseDownProp,
-    disabled,
-    className,
-    ref,
-    ...triggerProps
-  } = props;
-
+function StepperTrigger({
+  render,
+  onClick: onClickProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  onMouseDown: onMouseDownProp,
+  disabled,
+  className,
+  ref,
+  ...props
+}: ButtonProps) {
   const context = useStepperContext(TRIGGER_NAME);
   const itemContext = useStepperItemContext(TRIGGER_NAME);
   const itemValue = itemContext.value;
@@ -1042,7 +1034,7 @@ function StepperTrigger(props: ButtonProps) {
           tabIndex: isTabStop ? 0 : -1,
           className: cn("cn-stepper-trigger", className),
         },
-        triggerProps,
+        props,
       ),
       onClick,
       onFocus,
@@ -1065,9 +1057,13 @@ interface StepperIndicatorProps
   children?: React.ReactNode | ((dataState: DataState) => React.ReactNode);
 }
 
-function StepperIndicator(props: StepperIndicatorProps) {
-  const { className, children, render, ref, ...indicatorProps } = props;
-
+function StepperIndicator({
+  className,
+  children,
+  render,
+  ref,
+  ...props
+}: StepperIndicatorProps) {
   const context = useStepperContext(INDICATOR_NAME);
   const itemContext = useStepperItemContext(INDICATOR_NAME);
   const store = useStoreContext(INDICATOR_NAME);
@@ -1106,7 +1102,7 @@ function StepperIndicator(props: StepperIndicatorProps) {
             stepPosition
           ),
       },
-      indicatorProps,
+      props,
     ),
     render,
     state: {
@@ -1120,15 +1116,13 @@ interface StepperSeparatorProps extends DivProps {
   forceMount?: boolean;
 }
 
-function StepperSeparator(props: StepperSeparatorProps) {
-  const {
-    className,
-    render,
-    forceMount = false,
-    ref,
-    ...separatorProps
-  } = props;
-
+function StepperSeparator({
+  className,
+  render,
+  forceMount = false,
+  ref,
+  ...props
+}: StepperSeparatorProps) {
   const context = useStepperContext(SEPARATOR_NAME);
   const itemContext = useStepperItemContext(SEPARATOR_NAME);
   const store = useStoreContext(SEPARATOR_NAME);
@@ -1164,7 +1158,7 @@ function StepperSeparator(props: StepperSeparatorProps) {
           className,
         ),
       },
-      separatorProps,
+      props,
     ),
     render,
     state: {
@@ -1182,9 +1176,7 @@ function StepperSeparator(props: StepperSeparatorProps) {
 interface StepperTitleProps
   extends React.ComponentProps<"span">, useRender.ComponentProps<"span"> {}
 
-function StepperTitle(props: StepperTitleProps) {
-  const { className, render, ref, ...titleProps } = props;
-
+function StepperTitle({ className, render, ref, ...props }: StepperTitleProps) {
   const context = useStepperContext(TITLE_NAME);
   const itemContext = useStepperItemContext(TITLE_NAME);
 
@@ -1199,7 +1191,7 @@ function StepperTitle(props: StepperTitleProps) {
         dir: context.dir,
         className: cn("cn-stepper-title cn-font-heading", className),
       },
-      titleProps,
+      props,
     ),
     render,
     state: {
@@ -1211,9 +1203,12 @@ function StepperTitle(props: StepperTitleProps) {
 interface StepperDescriptionProps
   extends React.ComponentProps<"span">, useRender.ComponentProps<"span"> {}
 
-function StepperDescription(props: StepperDescriptionProps) {
-  const { className, render, ref, ...descriptionProps } = props;
-
+function StepperDescription({
+  className,
+  render,
+  ref,
+  ...props
+}: StepperDescriptionProps) {
   const context = useStepperContext(DESCRIPTION_NAME);
   const itemContext = useStepperItemContext(DESCRIPTION_NAME);
 
@@ -1228,7 +1223,7 @@ function StepperDescription(props: StepperDescriptionProps) {
         dir: context.dir,
         className: cn("cn-stepper-description", className),
       },
-      descriptionProps,
+      props,
     ),
     render,
     state: {
@@ -1242,16 +1237,14 @@ interface StepperContentProps extends DivProps {
   forceMount?: boolean;
 }
 
-function StepperContent(props: StepperContentProps) {
-  const {
-    value: valueProp,
-    render,
-    forceMount = false,
-    ref,
-    className,
-    ...contentProps
-  } = props;
-
+function StepperContent({
+  value: valueProp,
+  render,
+  forceMount = false,
+  ref,
+  className,
+  ...props
+}: StepperContentProps) {
   const context = useStepperContext(CONTENT_NAME);
   const store = useStoreContext(CONTENT_NAME);
   const value = useStore(store, selectors.value);
@@ -1270,7 +1263,7 @@ function StepperContent(props: StepperContentProps) {
         dir: context.dir,
         className: cn("cn-stepper-content", className),
       },
-      contentProps,
+      props,
     ),
     render,
     state: {
@@ -1283,9 +1276,12 @@ function StepperContent(props: StepperContentProps) {
   return element;
 }
 
-function StepperPrev(props: ButtonProps) {
-  const { render, onClick: onClickProp, disabled, ...prevProps } = props;
-
+function StepperPrev({
+  render,
+  onClick: onClickProp,
+  disabled,
+  ...props
+}: ButtonProps) {
   const store = useStoreContext(PREV_NAME);
   const value = useStore(store, selectors.value);
   const steps = useStore(store, selectors.steps);
@@ -1321,7 +1317,7 @@ function StepperPrev(props: ButtonProps) {
           type: "button",
           disabled: isDisabled,
         },
-        prevProps,
+        props,
       ),
       onClick,
     },
@@ -1332,9 +1328,12 @@ function StepperPrev(props: ButtonProps) {
   });
 }
 
-function StepperNext(props: ButtonProps) {
-  const { render, onClick: onClickProp, disabled, ...nextProps } = props;
-
+function StepperNext({
+  render,
+  onClick: onClickProp,
+  disabled,
+  ...props
+}: ButtonProps) {
   const store = useStoreContext(NEXT_NAME);
   const value = useStore(store, selectors.value);
   const steps = useStore(store, selectors.steps);
@@ -1370,7 +1369,7 @@ function StepperNext(props: ButtonProps) {
           type: "button",
           disabled: isDisabled,
         },
-        nextProps,
+        props,
       ),
       onClick,
     },

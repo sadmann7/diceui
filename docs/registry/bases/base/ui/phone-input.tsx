@@ -450,29 +450,27 @@ interface PhoneInputProps
   showFlag?: boolean;
 }
 
-function PhoneInput(props: PhoneInputProps) {
-  const {
-    value: valueProp,
-    defaultValue,
-    defaultCountry,
-    country: countryProp,
-    onValueChange,
-    onCountryChange,
-    countries = getCountries(),
-    name,
-    placeholder = "Enter phone number",
-    disabled,
-    required,
-    readOnly,
-    invalid,
-    showFlag = true,
-    className,
-    render,
-    id,
-    ref,
-    ...rootProps
-  } = props;
-
+function PhoneInput({
+  value: valueProp,
+  defaultValue,
+  defaultCountry,
+  country: countryProp,
+  onValueChange,
+  onCountryChange,
+  countries = getCountries(),
+  name,
+  placeholder = "Enter phone number",
+  disabled,
+  required,
+  readOnly,
+  invalid,
+  showFlag = true,
+  className,
+  render,
+  id,
+  ref,
+  ...props
+}: PhoneInputProps) {
   const instanceId = React.useId();
   const rootId = id ?? instanceId;
 
@@ -571,7 +569,7 @@ function PhoneInput(props: PhoneInputProps) {
         ref: composedRef,
         className: cn("cn-phone-input", className),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -610,15 +608,13 @@ interface PhoneInputCountrySelectProps
       "disabled" | "className"
     > {}
 
-function PhoneInputCountrySelect(props: PhoneInputCountrySelectProps) {
-  const {
-    disabled: disabledProp,
-    className,
-    children: _children,
-    onOpenChange: onOpenChangeProp,
-    ...popoverProps
-  } = props;
-
+function PhoneInputCountrySelect({
+  disabled: disabledProp,
+  className,
+  children: _children,
+  onOpenChange: onOpenChangeProp,
+  ...props
+}: PhoneInputCountrySelectProps) {
   const { countries, inputRef, disabled, showFlag } =
     usePhoneInputContext(COUNTRY_SELECT_NAME);
   const focusFrame = useAnimationFrame();
@@ -643,7 +639,7 @@ function PhoneInputCountrySelect(props: PhoneInputCountrySelectProps) {
     );
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange} {...popoverProps}>
+    <Popover open={open} onOpenChange={onOpenChange} {...props}>
       <PopoverTrigger
         data-slot="phone-input-country-select"
         disabled={isDisabled}
@@ -718,17 +714,15 @@ function PhoneInputCountrySelect(props: PhoneInputCountrySelectProps) {
   );
 }
 
-function PhoneInputField(props: React.ComponentProps<"input">) {
-  const {
-    onChange: onChangeProp,
-    className,
-    disabled: disabledProp,
-    readOnly: readOnlyProp,
-    required: requiredProp,
-    ref,
-    ...inputProps
-  } = props;
-
+function PhoneInputField({
+  onChange: onChangeProp,
+  className,
+  disabled: disabledProp,
+  readOnly: readOnlyProp,
+  required: requiredProp,
+  ref,
+  ...props
+}: React.ComponentProps<"input">) {
   const {
     inputRef,
     disabled,
@@ -784,7 +778,7 @@ function PhoneInputField(props: React.ComponentProps<"input">) {
       disabled={isDisabled}
       readOnly={isReadOnly}
       required={isRequired}
-      {...inputProps}
+      {...props}
       ref={composedRef}
       className={cn("cn-phone-input-field", className)}
       placeholder={placeholder}

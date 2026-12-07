@@ -55,20 +55,18 @@ interface AvatarGroupProps
   renderOverflow?: (count: number) => React.ReactNode;
 }
 
-function AvatarGroup(props: AvatarGroupProps) {
-  const {
-    orientation = "horizontal",
-    dir = "ltr",
-    size = 40,
-    max,
-    reverse = false,
-    renderOverflow,
-    className,
-    children,
-    render,
-    ...rootProps
-  } = props;
-
+function AvatarGroup({
+  orientation = "horizontal",
+  dir = "ltr",
+  size = 40,
+  max,
+  reverse = false,
+  renderOverflow,
+  className,
+  children,
+  render,
+  ...props
+}: AvatarGroupProps) {
   const childrenArray = React.Children.toArray(children).filter(
     React.isValidElement,
   );
@@ -120,7 +118,7 @@ function AvatarGroup(props: AvatarGroupProps) {
           </>
         ),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -141,20 +139,18 @@ interface AvatarGroupItemProps
   reverse: boolean;
 }
 
-function AvatarGroupItem(props: AvatarGroupItemProps) {
-  const {
-    child,
-    index,
-    size,
-    orientation,
-    dir = "ltr",
-    reverse,
-    itemCount,
-    className,
-    style,
-    ...itemProps
-  } = props;
-
+function AvatarGroupItem({
+  child,
+  index,
+  size,
+  orientation,
+  dir = "ltr",
+  reverse,
+  itemCount,
+  className,
+  style,
+  ...props
+}: AvatarGroupItemProps) {
   const maskStyle = React.useMemo<React.CSSProperties>(() => {
     let maskImage = "";
 
@@ -213,7 +209,7 @@ function AvatarGroupItem(props: AvatarGroupItemProps) {
   }
 
   return React.cloneElement(child, {
-    ...itemProps,
+    ...props,
     className: cn("cn-avatar-group-item", className, child.props.className),
     style: {
       ...maskStyle,

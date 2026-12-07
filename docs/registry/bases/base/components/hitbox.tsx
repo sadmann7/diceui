@@ -55,19 +55,17 @@ interface HitboxProps
   size?: DynamicSize;
 }
 
-function Hitbox(props: HitboxProps) {
-  const {
-    className,
-    style,
-    size,
-    position,
-    radius,
-    debug = false,
-    render,
-    children,
-    ...hitboxProps
-  } = props;
-
+function Hitbox({
+  className,
+  style,
+  size,
+  position,
+  radius,
+  debug = false,
+  render,
+  children,
+  ...props
+}: HitboxProps) {
   const isDynamicSize = size && !sizes.includes(size);
 
   // Merge onto a single element child (like Radix Slot) so the ::after
@@ -79,7 +77,7 @@ function Hitbox(props: HitboxProps) {
 
   return useRender({
     props: {
-      ...hitboxProps,
+      ...props,
       ...(childAsRender ? {} : { children }),
       className: cn(
         hitboxVariants({

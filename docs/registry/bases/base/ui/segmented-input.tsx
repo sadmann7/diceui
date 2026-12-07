@@ -47,20 +47,18 @@ interface SegmentedInputProps
   required?: boolean;
 }
 
-function SegmentedInput(props: SegmentedInputProps) {
-  const {
-    size = "default",
-    dir: dirProp,
-    orientation = "horizontal",
-    children,
-    className,
-    render,
-    disabled,
-    invalid,
-    required,
-    ...rootProps
-  } = props;
-
+function SegmentedInput({
+  size = "default",
+  dir: dirProp,
+  orientation = "horizontal",
+  children,
+  className,
+  render,
+  disabled,
+  invalid,
+  required,
+  ...props
+}: SegmentedInputProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
@@ -116,7 +114,7 @@ function SegmentedInput(props: SegmentedInputProps) {
             ),
             children: segmentedInputItems,
           },
-          rootProps,
+          props,
         ),
         render,
         state: {
@@ -179,9 +177,14 @@ interface SegmentedInputItemProps
     Omit<VariantProps<typeof segmentedInputItemVariants>, "size">,
     useRender.ComponentProps<"input"> {}
 
-function SegmentedInputItem(props: SegmentedInputItemProps) {
-  const { render, className, position, disabled, required, ...inputProps } =
-    props;
+function SegmentedInputItem({
+  render,
+  className,
+  position,
+  disabled,
+  required,
+  ...props
+}: SegmentedInputItemProps) {
   const context = useSegmentedInputContext(ITEM_NAME);
 
   const isDisabled = disabled ?? context.disabled;
@@ -206,7 +209,7 @@ function SegmentedInputItem(props: SegmentedInputItemProps) {
         required: isRequired,
         className: itemClassName,
       },
-      inputProps,
+      props,
     ),
     render,
     state: {
@@ -235,7 +238,7 @@ function SegmentedInputItem(props: SegmentedInputItemProps) {
       data-slot="segmented-input-item"
       disabled={isDisabled}
       required={isRequired}
-      {...inputProps}
+      {...props}
       className={itemClassName}
     />
   );

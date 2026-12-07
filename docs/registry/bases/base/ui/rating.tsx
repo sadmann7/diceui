@@ -229,33 +229,31 @@ interface RatingProps
   name?: string;
 }
 
-function Rating(props: RatingProps) {
-  const {
-    value: valueProp,
-    defaultValue = 0,
-    onValueChange,
-    onHover,
-    onFocus: onFocusProp,
-    onBlur: onBlurProp,
-    onMouseDown: onMouseDownProp,
-    dir: dirProp,
-    orientation = "horizontal",
-    activationMode = "automatic",
-    size = "default",
-    max = 5,
-    step = 1,
-    clearable = false,
-    render,
-    disabled = false,
-    readOnly = false,
-    required = false,
-    className,
-    id,
-    name,
-    ref,
-    ...rootProps
-  } = props;
-
+function Rating({
+  value: valueProp,
+  defaultValue = 0,
+  onValueChange,
+  onHover,
+  onFocus: onFocusProp,
+  onBlur: onBlurProp,
+  onMouseDown: onMouseDownProp,
+  dir: dirProp,
+  orientation = "horizontal",
+  activationMode = "automatic",
+  size = "default",
+  max = 5,
+  step = 1,
+  clearable = false,
+  render,
+  disabled = false,
+  readOnly = false,
+  required = false,
+  className,
+  id,
+  name,
+  ref,
+  ...props
+}: RatingProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
@@ -487,7 +485,7 @@ function Rating(props: RatingProps) {
             className,
           ),
         },
-        rootProps,
+        props,
       ),
       onBlur,
       onFocus,
@@ -549,25 +547,23 @@ interface RatingItemProps extends Omit<
   children?: React.ReactNode | ((dataState: DataState) => React.ReactNode);
 }
 
-function RatingItem(props: RatingItemProps) {
-  const {
-    index,
-    render,
-    onClick: onClickProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    onMouseDown: onMouseDownProp,
-    onMouseEnter: onMouseEnterProp,
-    onMouseMove: onMouseMoveProp,
-    onMouseLeave: onMouseLeaveProp,
-    disabled,
-    className,
-    children,
-    style: styleProp,
-    ref,
-    ...itemProps
-  } = props;
-
+function RatingItem({
+  index,
+  render,
+  onClick: onClickProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  onMouseDown: onMouseDownProp,
+  onMouseEnter: onMouseEnterProp,
+  onMouseMove: onMouseMoveProp,
+  onMouseLeave: onMouseLeaveProp,
+  disabled,
+  className,
+  children,
+  style: styleProp,
+  ref,
+  ...props
+}: RatingItemProps) {
   const itemRef = React.useRef<ItemElement>(null);
   const composedRef = useMergedRefs(ref, itemRef);
 
@@ -940,7 +936,7 @@ function RatingItem(props: RatingItemProps) {
           ),
           children: resolvedChildren,
         },
-        itemProps,
+        props,
       ),
       onClick,
       onFocus,

@@ -123,23 +123,21 @@ interface QRCodeProps extends Omit<React.ComponentProps<"div">, "onError"> {
   asChild?: boolean;
 }
 
-function QRCode(props: QRCodeProps) {
-  const {
-    value,
-    size = 200,
-    level = "M",
-    margin = 1,
-    quality = 0.92,
-    backgroundColor = "#ffffff",
-    foregroundColor = "#000000",
-    onError,
-    onGenerated,
-    className,
-    style,
-    asChild,
-    ...rootProps
-  } = props;
-
+function QRCode({
+  value,
+  size = 200,
+  level = "M",
+  margin = 1,
+  quality = 0.92,
+  backgroundColor = "#ffffff",
+  foregroundColor = "#000000",
+  onError,
+  onGenerated,
+  className,
+  style,
+  asChild,
+  ...props
+}: QRCodeProps) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
   const [store] = React.useState(createStore);
@@ -274,7 +272,7 @@ function QRCode(props: QRCodeProps) {
       <QRCodeContext.Provider value={contextValue}>
         <RootPrimitive
           data-slot="qr-code"
-          {...rootProps}
+          {...props}
           className={cn("cn-qr-code", className)}
           style={
             {
@@ -292,9 +290,12 @@ interface QRCodeCanvasProps extends React.ComponentProps<"canvas"> {
   asChild?: boolean;
 }
 
-function QRCodeCanvas(props: QRCodeCanvasProps) {
-  const { asChild, className, ref, ...canvasProps } = props;
-
+function QRCodeCanvas({
+  asChild,
+  className,
+  ref,
+  ...props
+}: QRCodeCanvasProps) {
   const context = useQRCodeContext(CANVAS_NAME);
   const store = useStoreContext(CANVAS_NAME);
   const generationKey = useStore(store, selectors.generationKey);
@@ -306,7 +307,7 @@ function QRCodeCanvas(props: QRCodeCanvasProps) {
   return (
     <CanvasPrimitive
       data-slot="qr-code-canvas"
-      {...canvasProps}
+      {...props}
       ref={composedRef}
       width={context.size}
       height={context.size}
@@ -323,9 +324,7 @@ interface QRCodeSvgProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function QRCodeSvg(props: QRCodeSvgProps) {
-  const { asChild, className, style, ...svgProps } = props;
-
+function QRCodeSvg({ asChild, className, style, ...props }: QRCodeSvgProps) {
   const context = useQRCodeContext(SVG_NAME);
   const store = useStoreContext(SVG_NAME);
   const svgString = useStore(store, selectors.svgString);
@@ -337,7 +336,7 @@ function QRCodeSvg(props: QRCodeSvgProps) {
   return (
     <SvgPrimitive
       data-slot="qr-code-svg"
-      {...svgProps}
+      {...props}
       className={cn("cn-qr-code-svg", className)}
       style={{ width: context.size, height: context.size, ...style }}
       dangerouslySetInnerHTML={{ __html: svgString }}
@@ -349,9 +348,12 @@ interface QRCodeImageProps extends React.ComponentProps<"img"> {
   asChild?: boolean;
 }
 
-function QRCodeImage(props: QRCodeImageProps) {
-  const { alt = "QR Code", asChild, className, ...imageProps } = props;
-
+function QRCodeImage({
+  alt = "QR Code",
+  asChild,
+  className,
+  ...props
+}: QRCodeImageProps) {
   const context = useQRCodeContext(IMAGE_NAME);
   const store = useStoreContext(IMAGE_NAME);
   const dataUrl = useStore(store, selectors.dataUrl);
@@ -363,7 +365,7 @@ function QRCodeImage(props: QRCodeImageProps) {
   return (
     <ImagePrimitive
       data-slot="qr-code-image"
-      {...imageProps}
+      {...props}
       src={dataUrl}
       alt={alt}
       width={context.size}
@@ -379,17 +381,15 @@ interface QRCodeDownloadProps extends React.ComponentProps<"button"> {
   asChild?: boolean;
 }
 
-function QRCodeDownload(props: QRCodeDownloadProps) {
-  const {
-    filename = "qrcode",
-    format = "png",
-    asChild,
-    className,
-    onClick: onClickProp,
-    children,
-    ...buttonProps
-  } = props;
-
+function QRCodeDownload({
+  filename = "qrcode",
+  format = "png",
+  asChild,
+  className,
+  onClick: onClickProp,
+  children,
+  ...props
+}: QRCodeDownloadProps) {
   const store = useStoreContext(DOWNLOAD_NAME);
   const dataUrl = useStore(store, selectors.dataUrl);
   const svgString = useStore(store, selectors.svgString);
@@ -430,7 +430,7 @@ function QRCodeDownload(props: QRCodeDownloadProps) {
     <ButtonPrimitive
       type="button"
       data-slot="qr-code-download"
-      {...buttonProps}
+      {...props}
       className={cn("cn-qr-code-download", className)}
       onClick={onClick}
     >
@@ -443,15 +443,13 @@ interface QRCodeOverlayProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function QRCodeOverlay(props: QRCodeOverlayProps) {
-  const { asChild, className, ...overlayProps } = props;
-
+function QRCodeOverlay({ asChild, className, ...props }: QRCodeOverlayProps) {
   const OverlayPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <OverlayPrimitive
       data-slot="qr-code-overlay"
-      {...overlayProps}
+      {...props}
       className={cn("cn-qr-code-overlay", className)}
     />
   );
@@ -461,9 +459,12 @@ interface QRCodeSkeletonProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function QRCodeSkeleton(props: QRCodeSkeletonProps) {
-  const { asChild, className, style, ...skeletonProps } = props;
-
+function QRCodeSkeleton({
+  asChild,
+  className,
+  style,
+  ...props
+}: QRCodeSkeletonProps) {
   const context = useQRCodeContext(SKELETON_NAME);
   const store = useStoreContext(SKELETON_NAME);
   const dataUrl = useStore(store, selectors.dataUrl);
@@ -479,7 +480,7 @@ function QRCodeSkeleton(props: QRCodeSkeletonProps) {
   return (
     <SkeletonPrimitive
       data-slot="qr-code-skeleton"
-      {...skeletonProps}
+      {...props}
       className={cn("cn-qr-code-skeleton", className)}
       style={{
         width: context.size,

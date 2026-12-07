@@ -215,26 +215,24 @@ type KanbanProps<T> = Omit<DndContextProps, "collisionDetection"> &
     getColumnLabel?: (column: UniqueIdentifier) => string;
   };
 
-function Kanban<T>(props: KanbanProps<T>) {
-  const {
-    value,
-    onValueChange,
-    modifiers,
-    strategy = verticalListSortingStrategy,
-    orientation = "horizontal",
-    onMove,
-    getItemValue: getItemValueProp,
-    getItemLabel: getItemLabelProp,
-    getColumnLabel: getColumnLabelProp,
-    accessibility,
-    flatCursor = false,
-    onDragStart: onDragStartProp,
-    onDragOver: onDragOverProp,
-    onDragEnd: onDragEndProp,
-    onDragCancel: onDragCancelProp,
-    ...kanbanProps
-  } = props;
-
+function Kanban<T>({
+  value,
+  onValueChange,
+  modifiers,
+  strategy = verticalListSortingStrategy,
+  orientation = "horizontal",
+  onMove,
+  getItemValue: getItemValueProp,
+  getItemLabel: getItemLabelProp,
+  getColumnLabel: getColumnLabelProp,
+  accessibility,
+  flatCursor = false,
+  onDragStart: onDragStartProp,
+  onDragOver: onDragOverProp,
+  onDragEnd: onDragEndProp,
+  onDragCancel: onDragCancelProp,
+  ...props
+}: KanbanProps<T>) {
   const id = React.useId();
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
   const lastOverIdRef = React.useRef<UniqueIdentifier | null>(null);
@@ -664,7 +662,7 @@ function Kanban<T>(props: KanbanProps<T>) {
         collisionDetection={collisionDetection}
         modifiers={modifiers}
         sensors={sensors}
-        {...kanbanProps}
+        {...props}
         id={id}
         measuring={{
           droppable: {
@@ -695,9 +693,7 @@ interface KanbanBoardProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function KanbanBoard(props: KanbanBoardProps) {
-  const { asChild, className, ref, ...boardProps } = props;
-
+function KanbanBoard({ asChild, className, ref, ...props }: KanbanBoardProps) {
   const context = useKanbanContext(BOARD_NAME);
 
   const columns = React.useMemo(() => {
@@ -720,7 +716,7 @@ function KanbanBoard(props: KanbanBoardProps) {
           aria-orientation={context.orientation}
           data-orientation={context.orientation}
           data-slot="kanban-board"
-          {...boardProps}
+          {...props}
           ref={ref}
           className={cn(
             "cn-kanban-board",
@@ -766,19 +762,17 @@ interface KanbanColumnProps extends React.ComponentProps<"div"> {
   disabled?: boolean;
 }
 
-function KanbanColumn(props: KanbanColumnProps) {
-  const {
-    value,
-    asChild,
-    asHandle,
-    disabled,
-    className,
-    style,
-    ref,
-    id: idProp,
-    ...columnProps
-  } = props;
-
+function KanbanColumn({
+  value,
+  asChild,
+  asHandle,
+  disabled,
+  className,
+  style,
+  ref,
+  id: idProp,
+  ...props
+}: KanbanColumnProps) {
   const instanceId = React.useId();
   const id = idProp ?? instanceId;
   const context = useKanbanContext(COLUMN_NAME);
@@ -864,7 +858,7 @@ function KanbanColumn(props: KanbanColumnProps) {
           data-disabled={disabled ? "" : undefined}
           data-dragging={isDragging ? "" : undefined}
           data-slot="kanban-column"
-          {...columnProps}
+          {...props}
           {...handleProps}
           ref={composedRef}
           style={composedStyle}
@@ -890,9 +884,13 @@ interface KanbanColumnHandleProps extends React.ComponentProps<"button"> {
   asChild?: boolean;
 }
 
-function KanbanColumnHandle(props: KanbanColumnHandleProps) {
-  const { asChild, disabled, className, ref, ...columnHandleProps } = props;
-
+function KanbanColumnHandle({
+  asChild,
+  disabled,
+  className,
+  ref,
+  ...props
+}: KanbanColumnHandleProps) {
   const context = useKanbanContext(COLUMN_NAME);
   const columnContext = useKanbanColumnContext(COLUMN_HANDLE_NAME);
 
@@ -923,7 +921,7 @@ function KanbanColumnHandle(props: KanbanColumnHandleProps) {
       data-disabled={isDisabled ? "" : undefined}
       data-dragging={columnContext.isDragging ? "" : undefined}
       data-slot="kanban-column-handle"
-      {...columnHandleProps}
+      {...props}
       {...handleProps}
       ref={composedRef}
       className={cn(
@@ -966,19 +964,17 @@ interface KanbanItemProps extends React.ComponentProps<"div"> {
   disabled?: boolean;
 }
 
-function KanbanItem(props: KanbanItemProps) {
-  const {
-    value,
-    style,
-    asHandle,
-    asChild,
-    disabled,
-    className,
-    ref,
-    id: idProp,
-    ...itemProps
-  } = props;
-
+function KanbanItem({
+  value,
+  style,
+  asHandle,
+  asChild,
+  disabled,
+  className,
+  ref,
+  id: idProp,
+  ...props
+}: KanbanItemProps) {
   const instanceId = React.useId();
   const id = idProp ?? instanceId;
   const context = useKanbanContext(ITEM_NAME);
@@ -1046,7 +1042,7 @@ function KanbanItem(props: KanbanItemProps) {
         data-disabled={disabled ? "" : undefined}
         data-dragging={isDragging ? "" : undefined}
         data-slot="kanban-item"
-        {...itemProps}
+        {...props}
         {...handleProps}
         ref={composedRef}
         style={composedStyle}
@@ -1071,9 +1067,13 @@ interface KanbanItemHandleProps extends React.ComponentProps<"button"> {
   asChild?: boolean;
 }
 
-function KanbanItemHandle(props: KanbanItemHandleProps) {
-  const { asChild, disabled, className, ref, ...itemHandleProps } = props;
-
+function KanbanItemHandle({
+  asChild,
+  disabled,
+  className,
+  ref,
+  ...props
+}: KanbanItemHandleProps) {
   const context = useKanbanContext(ITEM_HANDLE_NAME);
   const itemContext = useKanbanItemContext(ITEM_HANDLE_NAME);
 
@@ -1104,7 +1104,7 @@ function KanbanItemHandle(props: KanbanItemHandleProps) {
       data-disabled={isDisabled ? "" : undefined}
       data-dragging={itemContext.isDragging ? "" : undefined}
       data-slot="kanban-item-handle"
-      {...itemHandleProps}
+      {...props}
       {...handleProps}
       ref={composedRef}
       className={cn(
@@ -1144,9 +1144,11 @@ interface KanbanOverlayProps extends Omit<
       }) => React.ReactNode);
 }
 
-function KanbanOverlay(props: KanbanOverlayProps) {
-  const { container: containerProp, children, ...overlayProps } = props;
-
+function KanbanOverlay({
+  container: containerProp,
+  children,
+  ...props
+}: KanbanOverlayProps) {
   const context = useKanbanContext(OVERLAY_NAME);
 
   const mounted = useIsHydrated();
@@ -1164,7 +1166,7 @@ function KanbanOverlay(props: KanbanOverlayProps) {
       dropAnimation={dropAnimation}
       modifiers={context.modifiers}
       className={cn(!context.flatCursor && "cursor-grabbing")}
-      {...overlayProps}
+      {...props}
     >
       <KanbanOverlayContext.Provider value={true}>
         {context.activeId && children

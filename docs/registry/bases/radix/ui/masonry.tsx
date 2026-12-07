@@ -1197,26 +1197,24 @@ interface MasonryProps extends DivProps {
   asChild?: boolean;
 }
 
-function Masonry(props: MasonryProps) {
-  const {
-    columnWidth = COLUMN_WIDTH,
-    columnCount,
-    maxColumnCount,
-    gap = GAP,
-    itemHeight = ITEM_HEIGHT,
-    defaultWidth,
-    defaultHeight,
-    overscan = OVERSCAN,
-    scrollFps = SCROLL_FPS,
-    fallback,
-    linear = false,
-    asChild,
-    children,
-    style,
-    ref,
-    ...rootProps
-  } = props;
-
+function Masonry({
+  columnWidth = COLUMN_WIDTH,
+  columnCount,
+  maxColumnCount,
+  gap = GAP,
+  itemHeight = ITEM_HEIGHT,
+  defaultWidth,
+  defaultHeight,
+  overscan = OVERSCAN,
+  scrollFps = SCROLL_FPS,
+  fallback,
+  linear = false,
+  asChild,
+  children,
+  style,
+  ref,
+  ...props
+}: MasonryProps) {
   const gapValue = typeof gap === "object" ? gap : { column: gap, row: gap };
   const columnGap = gapValue.column;
   const rowGap = gapValue.row;
@@ -1320,7 +1318,7 @@ function Masonry(props: MasonryProps) {
   return (
     <MasonryContext.Provider value={contextValue}>
       <RootPrimitive
-        {...rootProps}
+        {...props}
         data-slot="masonry"
         ref={composedRef}
         style={{
@@ -1340,8 +1338,7 @@ interface MasonryItemPropsWithRef extends MasonryItemProps {
   ref: React.Ref<ItemElement | null>;
 }
 
-function MasonryViewport(props: DivProps) {
-  const { children, style, ref, ...viewportProps } = props;
+function MasonryViewport({ children, style, ref, ...props }: DivProps) {
   const context = useMasonryContext(VIEWPORT_NAME);
   const [layoutVersion, setLayoutVersion] = React.useState(0);
   const layoutFrame = useAnimationFrame();
@@ -1496,7 +1493,7 @@ function MasonryViewport(props: DivProps) {
 
   return (
     <div
-      {...viewportProps}
+      {...props}
       ref={ref}
       style={containerStyle}
       data-version={mounted ? layoutVersion : undefined}
@@ -1510,12 +1507,10 @@ interface MasonryItemProps extends DivProps {
   asChild?: boolean;
 }
 
-function MasonryItem(props: MasonryItemProps) {
-  const { asChild, ref, ...itemProps } = props;
-
+function MasonryItem({ asChild, ref, ...props }: MasonryItemProps) {
   const ItemPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
-  return <ItemPrimitive data-slot="masonry-item" {...itemProps} ref={ref} />;
+  return <ItemPrimitive data-slot="masonry-item" {...props} ref={ref} />;
 }
 
 export { Masonry, MasonryItem, type MasonryProps };

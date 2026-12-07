@@ -646,35 +646,33 @@ interface TourProps extends DivProps {
   stepFooter?: React.ReactElement;
 }
 
-function Tour(props: TourProps) {
-  const {
-    open: openProp,
-    defaultOpen = false,
-    onOpenChange,
-    value: valueProp,
-    defaultValue = 0,
-    onValueChange,
-    onComplete,
-    onSkip,
-    autoScroll = true,
-    scrollBehavior = getDefaultScrollBehavior(),
-    scrollOffset,
-    onEscapeKeyDown,
-    onPointerDownOutside,
-    onInteractOutside,
-    onOpenAutoFocus,
-    onCloseAutoFocus,
-    dir: dirProp,
-    alignOffset = DEFAULT_ALIGN_OFFSET,
-    sideOffset = DEFAULT_SIDE_OFFSET,
-    spotlightPadding = DEFAULT_SPOTLIGHT_PADDING,
-    dismissible = true,
-    modal = true,
-    stepFooter,
-    render,
-    ...rootProps
-  } = props;
-
+function Tour({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
+  value: valueProp,
+  defaultValue = 0,
+  onValueChange,
+  onComplete,
+  onSkip,
+  autoScroll = true,
+  scrollBehavior = getDefaultScrollBehavior(),
+  scrollOffset,
+  onEscapeKeyDown,
+  onPointerDownOutside,
+  onInteractOutside,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  dir: dirProp,
+  alignOffset = DEFAULT_ALIGN_OFFSET,
+  sideOffset = DEFAULT_SIDE_OFFSET,
+  spotlightPadding = DEFAULT_SPOTLIGHT_PADDING,
+  dismissible = true,
+  modal = true,
+  stepFooter,
+  render,
+  ...props
+}: TourProps) {
   const contextDir = useDirection();
   const dir = dirProp ?? contextDir;
 
@@ -846,7 +844,7 @@ function Tour(props: TourProps) {
 
   const element = useRender({
     defaultTagName: "div",
-    props: mergeProps<"div">({ dir }, rootProps),
+    props: mergeProps<"div">({ dir }, props),
     render,
     state: {
       slot: "tour",
@@ -882,33 +880,31 @@ interface TourStepProps extends DivProps {
   onStepLeave?: () => void;
 }
 
-function TourStep(props: TourStepProps) {
-  const {
-    target,
-    side = "bottom",
-    sideOffset,
-    align = "center",
-    alignOffset,
-    collisionBoundary = [],
-    collisionPadding = 0,
-    arrowPadding = 0,
-    sticky = "partial",
-    hideWhenDetached = false,
-    avoidCollisions = true,
-    required = false,
-    forceMount = false,
-    onStepEnter,
-    onStepLeave,
-    onPointerDownCapture: onPointerDownCaptureProp,
-    onFocusCapture: onFocusCaptureProp,
-    onBlurCapture: onBlurCaptureProp,
-    children,
-    className,
-    style,
-    render,
-    ...stepProps
-  } = props;
-
+function TourStep({
+  target,
+  side = "bottom",
+  sideOffset,
+  align = "center",
+  alignOffset,
+  collisionBoundary = [],
+  collisionPadding = 0,
+  arrowPadding = 0,
+  sticky = "partial",
+  hideWhenDetached = false,
+  avoidCollisions = true,
+  required = false,
+  forceMount = false,
+  onStepEnter,
+  onStepLeave,
+  onPointerDownCapture: onPointerDownCaptureProp,
+  onFocusCapture: onFocusCaptureProp,
+  onBlurCapture: onBlurCaptureProp,
+  children,
+  className,
+  style,
+  render,
+  ...props
+}: TourStepProps) {
   const store = useStoreContext(STEP_NAME);
 
   const [arrow, setArrow] = React.useState<HTMLSpanElement | null>(null);
@@ -1279,7 +1275,7 @@ function TourStep(props: TourStepProps) {
           },
           children: stepChildren,
         },
-        stepProps,
+        props,
       ),
       onPointerDownCapture,
       onFocusCapture,
@@ -1308,15 +1304,13 @@ interface TourSpotlightProps extends DivProps {
   forceMount?: boolean;
 }
 
-function TourSpotlight(props: TourSpotlightProps) {
-  const {
-    render,
-    className,
-    style,
-    forceMount = false,
-    ...backdropProps
-  } = props;
-
+function TourSpotlight({
+  render,
+  className,
+  style,
+  forceMount = false,
+  ...props
+}: TourSpotlightProps) {
   const store = useStoreContext(SPOTLIGHT_NAME);
   const open = useStore(store, selectors.open);
   const maskPath = useStore(store, selectors.maskPath);
@@ -1331,7 +1325,7 @@ function TourSpotlight(props: TourSpotlightProps) {
           ...style,
         },
       },
-      backdropProps,
+      props,
     ),
     render,
     state: {
@@ -1349,9 +1343,13 @@ interface TourSpotlightRingProps extends DivProps {
   forceMount?: boolean;
 }
 
-function TourSpotlightRing(props: TourSpotlightRingProps) {
-  const { render, className, style, forceMount = false, ...ringProps } = props;
-
+function TourSpotlightRing({
+  render,
+  className,
+  style,
+  forceMount = false,
+  ...props
+}: TourSpotlightRingProps) {
   const store = useStoreContext(SPOTLIGHT_RING_NAME);
   const open = useStore(store, selectors.open);
   const spotlightRect = useStore(store, selectors.spotlightRect);
@@ -1371,7 +1369,7 @@ function TourSpotlightRing(props: TourSpotlightRingProps) {
             }
           : style,
       },
-      ringProps,
+      props,
     ),
     render,
     state: {
@@ -1391,9 +1389,7 @@ interface TourPortalProps {
   container?: HTMLElement | null;
 }
 
-function TourPortal(props: TourPortalProps) {
-  const { children, container } = props;
-
+function TourPortal({ children, container }: TourPortalProps) {
   const portalContext = usePortalContext(PORTAL_NAME);
 
   const [mounted, setMounted] = React.useState(false);
@@ -1422,16 +1418,14 @@ interface TourArrowProps extends React.ComponentProps<"svg"> {
   asChild?: boolean;
 }
 
-function TourArrow(props: TourArrowProps) {
-  const {
-    width = 10,
-    height = 5,
-    className,
-    children,
-    asChild,
-    ...arrowProps
-  } = props;
-
+function TourArrow({
+  width = 10,
+  height = 5,
+  className,
+  children,
+  asChild,
+  ...props
+}: TourArrowProps) {
   const { placedSide, arrowX, arrowY, shouldHideArrow, onArrowChange } =
     useStepContext(ARROW_NAME);
   const baseSide = OPPOSITE_SIDE[placedSide];
@@ -1465,7 +1459,7 @@ function TourArrow(props: TourArrowProps) {
         preserveAspectRatio="none"
         width={width}
         height={height}
-        {...arrowProps}
+        {...props}
         className={cn("cn-tour-arrow", className)}
       >
         {asChild ? children : <polygon points="0,0 30,0 15,10" />}
@@ -1474,9 +1468,7 @@ function TourArrow(props: TourArrowProps) {
   );
 }
 
-function TourHeader(props: DivProps) {
-  const { render, className, ...headerProps } = props;
-
+function TourHeader({ render, className, ...props }: DivProps) {
   const context = useTourContext(HEADER_NAME);
 
   return useRender({
@@ -1486,7 +1478,7 @@ function TourHeader(props: DivProps) {
         dir: context.dir,
         className: cn("cn-tour-header", className),
       },
-      headerProps,
+      props,
     ),
     render,
     state: {
@@ -1495,9 +1487,7 @@ function TourHeader(props: DivProps) {
   });
 }
 
-function TourTitle(props: DivProps) {
-  const { render, className, ...titleProps } = props;
-
+function TourTitle({ render, className, ...props }: DivProps) {
   const context = useTourContext(TITLE_NAME);
 
   return useRender({
@@ -1507,7 +1497,7 @@ function TourTitle(props: DivProps) {
         dir: context.dir,
         className: cn("cn-tour-title cn-font-heading", className),
       },
-      titleProps,
+      props,
     ),
     render,
     state: {
@@ -1516,9 +1506,7 @@ function TourTitle(props: DivProps) {
   });
 }
 
-function TourDescription(props: DivProps) {
-  const { render, className, ...descriptionProps } = props;
-
+function TourDescription({ render, className, ...props }: DivProps) {
   const context = useTourContext(DESCRIPTION_NAME);
 
   return useRender({
@@ -1528,7 +1516,7 @@ function TourDescription(props: DivProps) {
         dir: context.dir,
         className: cn("cn-tour-description", className),
       },
-      descriptionProps,
+      props,
     ),
     render,
     state: {
@@ -1542,14 +1530,12 @@ interface TourCloseProps
     Omit<React.ComponentProps<"button">, "children">,
     useRender.ComponentProps<"button"> {}
 
-function TourClose(props: TourCloseProps) {
-  const {
-    render,
-    className,
-    onClick: onClickProp,
-    ...closeButtonProps
-  } = props;
-
+function TourClose({
+  render,
+  className,
+  onClick: onClickProp,
+  ...props
+}: TourCloseProps) {
   const store = useStoreContext(CLOSE_NAME);
 
   const onClick = React.useCallback(
@@ -1581,7 +1567,7 @@ function TourClose(props: TourCloseProps) {
           />
         ),
       },
-      closeButtonProps,
+      props,
     ),
     render,
     state: {},
@@ -1595,9 +1581,7 @@ interface TourPrevProps extends Omit<
   onClick?: (event: React.MouseEvent<PrevElement>) => void;
 }
 
-function TourPrev(props: TourPrevProps) {
-  const { children, onClick: onClickProp, ...prevButtonProps } = props;
-
+function TourPrev({ children, onClick: onClickProp, ...props }: TourPrevProps) {
   const store = useStoreContext(PREV_NAME);
   const value = useStore(store, selectors.value);
 
@@ -1619,7 +1603,7 @@ function TourPrev(props: TourPrevProps) {
       aria-label="Previous step"
       data-slot="tour-prev"
       variant="outline"
-      {...prevButtonProps}
+      {...props}
       onClick={onClick}
       disabled={value === 0}
     >
@@ -1646,8 +1630,7 @@ interface TourNextProps extends Omit<
   onClick?: (event: React.MouseEvent<NextElement>) => void;
 }
 
-function TourNext(props: TourNextProps) {
-  const { children, onClick: onClickProp, ...nextButtonProps } = props;
+function TourNext({ children, onClick: onClickProp, ...props }: TourNextProps) {
   const store = useStoreContext(NEXT_NAME);
   const value = useStore(store, selectors.value);
   const steps = useStore(store, selectors.steps);
@@ -1669,7 +1652,7 @@ function TourNext(props: TourNextProps) {
       type="button"
       aria-label="Next step"
       data-slot="tour-next"
-      {...nextButtonProps}
+      {...props}
       onClick={onClick}
     >
       {children ?? (
@@ -1697,9 +1680,7 @@ interface TourSkipProps extends Omit<
   onClick?: (event: React.MouseEvent<SkipElement>) => void;
 }
 
-function TourSkip(props: TourSkipProps) {
-  const { children, onClick: onClickProp, ...skipButtonProps } = props;
-
+function TourSkip({ children, onClick: onClickProp, ...props }: TourSkipProps) {
   const store = useStoreContext(SKIP_NAME);
 
   const onClick = React.useCallback(
@@ -1718,7 +1699,7 @@ function TourSkip(props: TourSkipProps) {
       aria-label="Skip tour"
       data-slot="tour-skip"
       variant="outline"
-      {...skipButtonProps}
+      {...props}
       onClick={onClick}
     >
       {children ?? "Skip"}
@@ -1730,15 +1711,13 @@ interface TourStepCounterProps extends DivProps {
   format?: (current: number, total: number) => string;
 }
 
-function TourStepCounter(props: TourStepCounterProps) {
-  const {
-    format = (current, total) => `${current} / ${total}`,
-    render,
-    className,
-    children,
-    ...stepCounterProps
-  } = props;
-
+function TourStepCounter({
+  format = (current, total) => `${current} / ${total}`,
+  render,
+  className,
+  children,
+  ...props
+}: TourStepCounterProps) {
   const store = useStoreContext(STEP_COUNTER_NAME);
   const value = useStore(store, selectors.value);
   const steps = useStore(store, selectors.steps);
@@ -1750,7 +1729,7 @@ function TourStepCounter(props: TourStepCounterProps) {
         className: cn("cn-tour-step-counter", className),
         children: children ?? format(value + 1, steps.length),
       },
-      stepCounterProps,
+      props,
     ),
     render,
     state: {
@@ -1759,9 +1738,7 @@ function TourStepCounter(props: TourStepCounterProps) {
   });
 }
 
-function TourFooter(props: DivProps) {
-  const { render, className, ref, ...footerProps } = props;
-
+function TourFooter({ render, className, ref, ...props }: DivProps) {
   const stepContext = useStepContext(FOOTER_NAME);
   const hasDefaultFooter = React.useContext(DefaultFooterContext);
   const context = useTourContext(FOOTER_NAME);
@@ -1779,7 +1756,7 @@ function TourFooter(props: DivProps) {
         dir: context.dir,
         className: cn("cn-tour-footer", className),
       },
-      footerProps,
+      props,
     ),
     render,
     state: {

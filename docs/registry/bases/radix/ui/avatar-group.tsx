@@ -53,20 +53,18 @@ interface AvatarGroupProps
   renderOverflow?: (count: number) => React.ReactNode;
 }
 
-function AvatarGroup(props: AvatarGroupProps) {
-  const {
-    orientation = "horizontal",
-    dir = "ltr",
-    size = 40,
-    max,
-    asChild,
-    reverse = false,
-    renderOverflow,
-    className,
-    children,
-    ...rootProps
-  } = props;
-
+function AvatarGroup({
+  orientation = "horizontal",
+  dir = "ltr",
+  size = 40,
+  max,
+  asChild,
+  reverse = false,
+  renderOverflow,
+  className,
+  children,
+  ...props
+}: AvatarGroupProps) {
   const childrenArray = React.Children.toArray(children).filter(
     React.isValidElement,
   );
@@ -84,7 +82,7 @@ function AvatarGroup(props: AvatarGroupProps) {
     <RootPrimitive
       data-orientation={orientation}
       data-slot="avatar-group"
-      {...rootProps}
+      {...props}
       className={cn(avatarGroupVariants({ orientation, dir }), className)}
     >
       {visibleItems.map((child, index) => (
@@ -132,20 +130,18 @@ interface AvatarGroupItemProps
   reverse: boolean;
 }
 
-function AvatarGroupItem(props: AvatarGroupItemProps) {
-  const {
-    child,
-    index,
-    size,
-    orientation,
-    dir = "ltr",
-    reverse,
-    itemCount,
-    className,
-    style,
-    ...itemProps
-  } = props;
-
+function AvatarGroupItem({
+  child,
+  index,
+  size,
+  orientation,
+  dir = "ltr",
+  reverse,
+  itemCount,
+  className,
+  style,
+  ...props
+}: AvatarGroupItemProps) {
   const maskStyle = React.useMemo<React.CSSProperties>(() => {
     let maskImage = "";
 
@@ -207,7 +203,7 @@ function AvatarGroupItem(props: AvatarGroupItemProps) {
         ...maskStyle,
         ...style,
       }}
-      {...itemProps}
+      {...props}
     >
       {child}
     </SlotPrimitive.Slot>

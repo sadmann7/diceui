@@ -180,22 +180,20 @@ interface GaugeProps extends DivProps {
   endAngle?: number;
 }
 
-function Gauge(props: GaugeProps) {
-  const {
-    value: valueProp = null,
-    getValueText = getDefaultValueText,
-    min: minProp = 0,
-    max: maxProp,
-    size = 120,
-    thickness = 8,
-    startAngle = DEFAULT_START_ANGLE,
-    endAngle = DEFAULT_END_ANGLE,
-    render,
-    className,
-    children,
-    ...rootProps
-  } = props;
-
+function Gauge({
+  value: valueProp = null,
+  getValueText = getDefaultValueText,
+  min: minProp = 0,
+  max: maxProp,
+  size = 120,
+  thickness = 8,
+  startAngle = DEFAULT_START_ANGLE,
+  endAngle = DEFAULT_END_ANGLE,
+  render,
+  className,
+  children,
+  ...props
+}: GaugeProps) {
   if ((maxProp || maxProp === 0) && !getIsValidMaxNumber(maxProp)) {
     if (process.env.NODE_ENV !== "production") {
       console.error(getInvalidMaxError(String(maxProp), GAUGE_NAME));
@@ -332,7 +330,7 @@ function Gauge(props: GaugeProps) {
             className: cn("cn-gauge", className),
             children,
           },
-          rootProps,
+          props,
         ),
         render,
         state: {
@@ -348,9 +346,7 @@ function Gauge(props: GaugeProps) {
   );
 }
 
-function GaugeIndicator(props: React.ComponentProps<"svg">) {
-  const { className, ...indicatorProps } = props;
-
+function GaugeIndicator({ className, ...props }: React.ComponentProps<"svg">) {
   const { size, state, value, max, min, percentage } =
     useGaugeContext(INDICATOR_NAME);
 
@@ -366,15 +362,13 @@ function GaugeIndicator(props: React.ComponentProps<"svg">) {
       data-percentage={percentage}
       width={size}
       height={size}
-      {...indicatorProps}
+      {...props}
       className={cn("cn-gauge-indicator", className)}
     />
   );
 }
 
-function GaugeTrack(props: PathProps) {
-  const { className, ...trackProps } = props;
-
+function GaugeTrack({ className, ...props }: PathProps) {
   const { center, radius, startAngle, endAngle, thickness, state } =
     useGaugeContext(TRACK_NAME);
 
@@ -389,15 +383,13 @@ function GaugeTrack(props: PathProps) {
       strokeWidth={thickness}
       strokeLinecap="round"
       vectorEffect="non-scaling-stroke"
-      {...trackProps}
+      {...props}
       className={cn("cn-gauge-track", className)}
     />
   );
 }
 
-function GaugeRange(props: PathProps) {
-  const { className, ...rangeProps } = props;
-
+function GaugeRange({ className, ...props }: PathProps) {
   const {
     center,
     radius,
@@ -436,15 +428,19 @@ function GaugeRange(props: PathProps) {
       strokeDasharray={strokeDasharray}
       strokeDashoffset={strokeDashoffset}
       vectorEffect="non-scaling-stroke"
-      {...rangeProps}
+      {...props}
       className={cn("cn-gauge-range", className)}
     />
   );
 }
 
-function GaugeValueText(props: DivProps) {
-  const { render, className, children, style, ...valueTextProps } = props;
-
+function GaugeValueText({
+  render,
+  className,
+  children,
+  style,
+  ...props
+}: DivProps) {
   const { valueTextId, state, arcCenterY, valueText } =
     useGaugeContext(VALUE_TEXT_NAME);
 
@@ -460,7 +456,7 @@ function GaugeValueText(props: DivProps) {
         className: cn("cn-gauge-value-text", className),
         children: children ?? valueText,
       },
-      valueTextProps,
+      props,
     ),
     render,
     state: {
@@ -470,9 +466,7 @@ function GaugeValueText(props: DivProps) {
   });
 }
 
-function GaugeLabel(props: DivProps) {
-  const { render, className, ...labelProps } = props;
-
+function GaugeLabel({ render, className, ...props }: DivProps) {
   const { labelId, state } = useGaugeContext(LABEL_NAME);
 
   return useRender({
@@ -482,7 +476,7 @@ function GaugeLabel(props: DivProps) {
         id: labelId,
         className: cn("cn-gauge-label", className),
       },
-      labelProps,
+      props,
     ),
     render,
     state: {

@@ -198,15 +198,13 @@ interface BannersProps {
   container?: Element | DocumentFragment | null;
 }
 
-function Banners(props: BannersProps) {
-  const {
-    children,
-    maxVisible = 1,
-    side = "top",
-    strategy = "fixed",
-    container: containerProp,
-  } = props;
-
+function Banners({
+  children,
+  maxVisible = 1,
+  side = "top",
+  strategy = "fixed",
+  container: containerProp,
+}: BannersProps) {
   const [store] = React.useState<Store>(
     () =>
       new ReactStore<StoreState, StoreController, typeof selectors>(
@@ -313,9 +311,7 @@ interface BannerImplProps {
   index: number;
 }
 
-function BannerImpl(props: BannerImplProps) {
-  const { banner, side, index } = props;
-
+function BannerImpl({ banner, side, index }: BannerImplProps) {
   const store = useStoreContext("BannerImpl");
   const removing = useStore(store, selectors.isRemoving, banner.id);
   const banners = useStore(store, selectors.banners);
@@ -448,22 +444,20 @@ interface BannerProps extends DivProps, VariantProps<typeof bannerVariants> {
   dismissible?: boolean;
 }
 
-function Banner(props: BannerProps) {
-  const {
-    className,
-    variant = "default",
-    open: openProp,
-    defaultOpen = true,
-    onOpenChange,
-    onDismiss,
-    priority,
-    duration,
-    dismissible = DEFAULT_BANNER_DISMISSIBLE,
-    children,
-    asChild,
-    ...rootProps
-  } = props;
-
+function Banner({
+  className,
+  variant = "default",
+  open: openProp,
+  defaultOpen = true,
+  onOpenChange,
+  onDismiss,
+  priority,
+  duration,
+  dismissible = DEFAULT_BANNER_DISMISSIBLE,
+  children,
+  asChild,
+  ...props
+}: BannerProps) {
   const store = React.useContext(StoreContext);
 
   const isInsideStore = store !== null;
@@ -537,7 +531,7 @@ function Banner(props: BannerProps) {
         data-slot="banner"
         data-state="open"
         className={cn(bannerVariants({ variant }), className)}
-        {...rootProps}
+        {...props}
       >
         {children}
       </RootPrimitive>
@@ -545,75 +539,71 @@ function Banner(props: BannerProps) {
   );
 }
 
-function BannerIcon(props: DivProps) {
-  const { className, asChild, ...iconProps } = props;
-
+function BannerIcon({ className, asChild, ...props }: DivProps) {
   const IconPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <IconPrimitive
       data-slot="banner-icon"
       className={cn("cn-banner-icon", className)}
-      {...iconProps}
+      {...props}
     />
   );
 }
 
-function BannerContent(props: DivProps) {
-  const { className, asChild, ...contentProps } = props;
-
+function BannerContent({ className, asChild, ...props }: DivProps) {
   const ContentPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <ContentPrimitive
       data-slot="banner-content"
       className={cn("cn-banner-content", className)}
-      {...contentProps}
+      {...props}
     />
   );
 }
 
-function BannerTitle(props: React.ComponentProps<"div">) {
-  const { className, ...titleProps } = props;
-
+function BannerTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="banner-title"
       className={cn("cn-banner-title cn-font-heading", className)}
-      {...titleProps}
+      {...props}
     />
   );
 }
 
-function BannerDescription(props: React.ComponentProps<"div">) {
-  const { className, ...descriptionProps } = props;
-
+function BannerDescription({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="banner-description"
       className={cn("cn-banner-description", className)}
-      {...descriptionProps}
+      {...props}
     />
   );
 }
 
-function BannerActions(props: DivProps) {
-  const { className, asChild, ...actionsProps } = props;
-
+function BannerActions({ className, asChild, ...props }: DivProps) {
   const ActionsPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <ActionsPrimitive
       data-slot="banner-actions"
       className={cn("cn-banner-actions", className)}
-      {...actionsProps}
+      {...props}
     />
   );
 }
 
-function BannerClose(props: React.ComponentProps<typeof Button>) {
-  const { onClick: onClickProp, disabled, children, ...closeProps } = props;
-
+function BannerClose({
+  onClick: onClickProp,
+  disabled,
+  children,
+  ...props
+}: React.ComponentProps<typeof Button>) {
   const { dismissible = DEFAULT_BANNER_DISMISSIBLE, onClose } =
     useBannerContext("BannerClose");
 
@@ -636,7 +626,7 @@ function BannerClose(props: React.ComponentProps<typeof Button>) {
       size="icon-sm"
       onClick={onClick}
       disabled={isDisabled}
-      {...closeProps}
+      {...props}
     >
       {children ?? (
         <IconPlaceholder

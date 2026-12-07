@@ -733,19 +733,17 @@ interface CropperImplProps extends CropperProps {
   onWheelZoom?: (event: WheelEvent) => void;
 }
 
-function CropperImpl(props: CropperImplProps) {
-  const {
-    onWheelZoom: onWheelZoomProp,
-    onKeyUp: onKeyUpProp,
-    onKeyDown: onKeyDownProp,
-    onMouseDown: onMouseDownProp,
-    onTouchStart: onTouchStartProp,
-    className,
-    render,
-    ref,
-    ...rootImplProps
-  } = props;
-
+function CropperImpl({
+  onWheelZoom: onWheelZoomProp,
+  onKeyUp: onKeyUpProp,
+  onKeyDown: onKeyDownProp,
+  onMouseDown: onMouseDownProp,
+  onTouchStart: onTouchStartProp,
+  className,
+  render,
+  ref,
+  ...props
+}: CropperImplProps) {
   const context = useCropperContext(ROOT_IMPL_NAME);
   const store = useStoreContext(ROOT_IMPL_NAME);
   const crop = useStore(store, selectors.crop);
@@ -1342,7 +1340,7 @@ function CropperImpl(props: CropperImplProps) {
       onKeyDown,
       onMouseDown,
       onTouchStart,
-      ...rootImplProps,
+      ...props,
     },
     render,
     ref: composedRef,
@@ -1497,18 +1495,16 @@ interface CropperImageProps
   snapPixels?: boolean;
 }
 
-function CropperImage(props: CropperImageProps) {
-  const {
-    className,
-    style,
-    render,
-    ref,
-    onLoad,
-    objectFit,
-    snapPixels = false,
-    ...imageProps
-  } = props;
-
+function CropperImage({
+  className,
+  style,
+  render,
+  ref,
+  onLoad,
+  objectFit,
+  snapPixels = false,
+  ...props
+}: CropperImageProps) {
   const context = useCropperContext(IMAGE_NAME);
   const store = useStoreContext(IMAGE_NAME);
   const crop = useStore(store, selectors.crop);
@@ -1605,7 +1601,7 @@ function CropperImage(props: CropperImageProps) {
         ...style,
       },
       onLoad: onMediaLoad,
-      ...imageProps,
+      ...props,
     },
     render,
     ref: composedRef,
@@ -1623,18 +1619,16 @@ interface CropperVideoProps
   snapPixels?: boolean;
 }
 
-function CropperVideo(props: CropperVideoProps) {
-  const {
-    className,
-    style,
-    render,
-    ref,
-    onLoadedMetadata,
-    objectFit,
-    snapPixels = false,
-    ...videoProps
-  } = props;
-
+function CropperVideo({
+  className,
+  style,
+  render,
+  ref,
+  onLoadedMetadata,
+  objectFit,
+  snapPixels = false,
+  ...props
+}: CropperVideoProps) {
   const context = useCropperContext(VIDEO_NAME);
   const store = useStoreContext(VIDEO_NAME);
   const crop = useStore(store, selectors.crop);
@@ -1731,7 +1725,7 @@ function CropperVideo(props: CropperVideoProps) {
         ...style,
       },
       onLoadedMetadata: onMediaLoad,
-      ...videoProps,
+      ...props,
     },
     render,
     ref: composedRef,
@@ -1766,18 +1760,16 @@ interface CropperAreaProps
   snapPixels?: boolean;
 }
 
-function CropperArea(props: CropperAreaProps) {
-  const {
-    className,
-    style,
-    render,
-    ref,
-    snapPixels = false,
-    shape,
-    withGrid,
-    ...areaProps
-  } = props;
-
+function CropperArea({
+  className,
+  style,
+  render,
+  ref,
+  snapPixels = false,
+  shape,
+  withGrid,
+  ...props
+}: CropperAreaProps) {
   const context = useCropperContext(AREA_NAME);
   const store = useStoreContext(AREA_NAME);
   const cropSize = useStore(store, selectors.cropSize);
@@ -1803,7 +1795,7 @@ function CropperArea(props: CropperAreaProps) {
             }
           : style,
       },
-      areaProps,
+      props,
     ),
     render,
     ref,

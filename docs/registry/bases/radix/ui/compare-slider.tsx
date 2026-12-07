@@ -96,26 +96,24 @@ interface CompareSliderProps extends React.ComponentProps<"div"> {
   orientation?: Orientation;
 }
 
-function CompareSlider(props: CompareSliderProps) {
-  const {
-    value: valueProp,
-    defaultValue = 50,
-    onValueChange,
-    step = 1,
-    interaction = "drag",
-    orientation = "horizontal",
-    className,
-    children,
-    ref,
-    onPointerMove: onPointerMoveProp,
-    onPointerUp: onPointerUpProp,
-    onPointerDown: onPointerDownProp,
-    onPointerCancel: onPointerCancelProp,
-    onKeyDown: onKeyDownProp,
-    asChild,
-    ...rootProps
-  } = props;
-
+function CompareSlider({
+  value: valueProp,
+  defaultValue = 50,
+  onValueChange,
+  step = 1,
+  interaction = "drag",
+  orientation = "horizontal",
+  className,
+  children,
+  ref,
+  onPointerMove: onPointerMoveProp,
+  onPointerUp: onPointerUpProp,
+  onPointerDown: onPointerDownProp,
+  onPointerCancel: onPointerCancelProp,
+  onKeyDown: onKeyDownProp,
+  asChild,
+  ...props
+}: CompareSliderProps) {
   const [store] = React.useState(() =>
     createStore({ value: clamp(valueProp ?? defaultValue, 0, 100) }),
   );
@@ -257,7 +255,7 @@ function CompareSlider(props: CompareSliderProps) {
           aria-valuenow={value}
           data-slot="compare-slider"
           data-orientation={orientation}
-          {...rootProps}
+          {...props}
           ref={composedRef}
           tabIndex={0}
           className={cn(
@@ -283,10 +281,15 @@ interface CompareSliderBeforeProps extends React.ComponentProps<"div"> {
   label?: string;
 }
 
-function CompareSliderBefore(props: CompareSliderBeforeProps) {
-  const { className, children, style, label, asChild, ref, ...beforeProps } =
-    props;
-
+function CompareSliderBefore({
+  className,
+  children,
+  style,
+  label,
+  asChild,
+  ref,
+  ...props
+}: CompareSliderBeforeProps) {
   const value = useStore(useStoreContext(BEFORE_NAME), selectors.value);
   const { orientation } = useCompareSliderContext(BEFORE_NAME);
 
@@ -306,7 +309,7 @@ function CompareSliderBefore(props: CompareSliderBeforeProps) {
       aria-hidden={label ? undefined : "true"}
       data-slot="compare-slider-before"
       data-orientation={orientation}
-      {...beforeProps}
+      {...props}
       ref={ref}
       className={cn("cn-compare-slider-before", className)}
       style={{
@@ -329,10 +332,15 @@ interface CompareSliderAfterProps extends React.ComponentProps<"div"> {
   label?: string;
 }
 
-function CompareSliderAfter(props: CompareSliderAfterProps) {
-  const { className, children, style, label, asChild, ref, ...afterProps } =
-    props;
-
+function CompareSliderAfter({
+  className,
+  children,
+  style,
+  label,
+  asChild,
+  ref,
+  ...props
+}: CompareSliderAfterProps) {
   const value = useStore(useStoreContext(AFTER_NAME), selectors.value);
   const { orientation } = useCompareSliderContext(AFTER_NAME);
 
@@ -352,7 +360,7 @@ function CompareSliderAfter(props: CompareSliderAfterProps) {
       aria-hidden={label ? undefined : "true"}
       data-slot="compare-slider-after"
       data-orientation={orientation}
-      {...afterProps}
+      {...props}
       ref={ref}
       className={cn("cn-compare-slider-after", className)}
       style={{
@@ -374,9 +382,14 @@ interface CompareSliderHandleProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function CompareSliderHandle(props: CompareSliderHandleProps) {
-  const { className, children, style, asChild, ref, ...handleProps } = props;
-
+function CompareSliderHandle({
+  className,
+  children,
+  style,
+  asChild,
+  ref,
+  ...props
+}: CompareSliderHandleProps) {
   const value = useStore(useStoreContext(HANDLE_NAME), selectors.value);
   const { interaction, orientation } = useCompareSliderContext(HANDLE_NAME);
 
@@ -390,7 +403,7 @@ function CompareSliderHandle(props: CompareSliderHandleProps) {
       aria-hidden="true"
       data-slot="compare-slider-handle"
       data-orientation={orientation}
-      {...handleProps}
+      {...props}
       ref={ref}
       className={cn(
         "cn-compare-slider-handle",
@@ -465,9 +478,14 @@ interface CompareSliderLabelProps extends React.ComponentProps<"div"> {
   side?: "before" | "after";
 }
 
-function CompareSliderLabel(props: CompareSliderLabelProps) {
-  const { className, children, side, asChild, ref, ...labelProps } = props;
-
+function CompareSliderLabel({
+  className,
+  children,
+  side,
+  asChild,
+  ref,
+  ...props
+}: CompareSliderLabelProps) {
   const { orientation } = useCompareSliderContext(LABEL_NAME);
   const isVertical = orientation === "vertical";
 
@@ -488,7 +506,7 @@ function CompareSliderLabel(props: CompareSliderLabelProps) {
             : "top-2 right-2",
         className,
       )}
-      {...labelProps}
+      {...props}
     >
       {children}
     </LabelPrimitive>

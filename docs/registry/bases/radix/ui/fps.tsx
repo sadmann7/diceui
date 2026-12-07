@@ -44,20 +44,18 @@ interface FpsProps
   enabled?: boolean;
 }
 
-function Fps(props: FpsProps) {
-  const {
-    strategy = "fixed",
-    position = "top-right",
-    label,
-    updateInterval = 500,
-    warningThreshold = 30,
-    errorThreshold = 20,
-    portalContainer: portalContainerProp,
-    enabled = true,
-    className,
-    ...fpsProps
-  } = props;
-
+function Fps({
+  strategy = "fixed",
+  position = "top-right",
+  label,
+  updateInterval = 500,
+  warningThreshold = 30,
+  errorThreshold = 20,
+  portalContainer: portalContainerProp,
+  enabled = true,
+  className,
+  ...props
+}: FpsProps) {
   const mounted = useIsHydrated();
   const frame = useAnimationFrame();
   const [fps, setFps] = React.useState(0);
@@ -105,7 +103,7 @@ function Fps(props: FpsProps) {
     <div
       aria-hidden="true"
       data-slot="fps"
-      {...fpsProps}
+      {...props}
       className={cn(fpsVariants({ strategy, position, status }), className)}
     >
       {label && (

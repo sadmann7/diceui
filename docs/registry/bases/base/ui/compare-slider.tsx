@@ -97,26 +97,24 @@ interface CompareSliderProps
   orientation?: Orientation;
 }
 
-function CompareSlider(props: CompareSliderProps) {
-  const {
-    value: valueProp,
-    defaultValue = 50,
-    onValueChange,
-    step = 1,
-    interaction = "drag",
-    orientation = "horizontal",
-    className,
-    children,
-    render,
-    ref,
-    onPointerMove: onPointerMoveProp,
-    onPointerUp: onPointerUpProp,
-    onPointerDown: onPointerDownProp,
-    onPointerCancel: onPointerCancelProp,
-    onKeyDown: onKeyDownProp,
-    ...rootProps
-  } = props;
-
+function CompareSlider({
+  value: valueProp,
+  defaultValue = 50,
+  onValueChange,
+  step = 1,
+  interaction = "drag",
+  orientation = "horizontal",
+  className,
+  children,
+  render,
+  ref,
+  onPointerMove: onPointerMoveProp,
+  onPointerUp: onPointerUpProp,
+  onPointerDown: onPointerDownProp,
+  onPointerCancel: onPointerCancelProp,
+  onKeyDown: onKeyDownProp,
+  ...props
+}: CompareSliderProps) {
   const [store] = React.useState(() =>
     createStore({ value: clamp(valueProp ?? defaultValue, 0, 100) }),
   );
@@ -264,7 +262,7 @@ function CompareSlider(props: CompareSliderProps) {
           ref: composedRef,
           children,
         },
-        rootProps,
+        props,
       ),
       onPointerDown,
       onPointerMove,
@@ -293,9 +291,14 @@ interface CompareSliderBeforeProps
   label?: string;
 }
 
-function CompareSliderBefore(props: CompareSliderBeforeProps) {
-  const { className, children, style, label, render, ...beforeProps } = props;
-
+function CompareSliderBefore({
+  className,
+  children,
+  style,
+  label,
+  render,
+  ...props
+}: CompareSliderBeforeProps) {
   const value = useStore(useStoreContext(BEFORE_NAME), selectors.value);
   const { orientation } = useCompareSliderContext(BEFORE_NAME);
 
@@ -329,7 +332,7 @@ function CompareSliderBefore(props: CompareSliderBeforeProps) {
           </>
         ),
       },
-      beforeProps,
+      props,
     ),
     render,
     state: {
@@ -344,9 +347,14 @@ interface CompareSliderAfterProps
   label?: string;
 }
 
-function CompareSliderAfter(props: CompareSliderAfterProps) {
-  const { className, children, style, label, render, ...afterProps } = props;
-
+function CompareSliderAfter({
+  className,
+  children,
+  style,
+  label,
+  render,
+  ...props
+}: CompareSliderAfterProps) {
   const value = useStore(useStoreContext(AFTER_NAME), selectors.value);
   const { orientation } = useCompareSliderContext(AFTER_NAME);
 
@@ -380,7 +388,7 @@ function CompareSliderAfter(props: CompareSliderAfterProps) {
           </>
         ),
       },
-      afterProps,
+      props,
     ),
     render,
     state: {
@@ -393,9 +401,13 @@ function CompareSliderAfter(props: CompareSliderAfterProps) {
 interface CompareSliderHandleProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function CompareSliderHandle(props: CompareSliderHandleProps) {
-  const { className, children, style, render, ...handleProps } = props;
-
+function CompareSliderHandle({
+  className,
+  children,
+  style,
+  render,
+  ...props
+}: CompareSliderHandleProps) {
   const value = useStore(useStoreContext(HANDLE_NAME), selectors.value);
   const { interaction, orientation } = useCompareSliderContext(HANDLE_NAME);
 
@@ -473,7 +485,7 @@ function CompareSliderHandle(props: CompareSliderHandleProps) {
             </>
           ))(),
       },
-      handleProps,
+      props,
     ),
     render,
     state: {
@@ -488,9 +500,13 @@ interface CompareSliderLabelProps
   side?: "before" | "after";
 }
 
-function CompareSliderLabel(props: CompareSliderLabelProps) {
-  const { className, children, side, render, ...labelProps } = props;
-
+function CompareSliderLabel({
+  className,
+  children,
+  side,
+  render,
+  ...props
+}: CompareSliderLabelProps) {
   const { orientation } = useCompareSliderContext(LABEL_NAME);
   const isVertical = orientation === "vertical";
 
@@ -511,7 +527,7 @@ function CompareSliderLabel(props: CompareSliderLabelProps) {
         ),
         children,
       },
-      labelProps,
+      props,
     ),
     render,
     state: {

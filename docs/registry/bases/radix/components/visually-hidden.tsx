@@ -7,14 +7,12 @@ interface VisuallyHiddenProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function VisuallyHidden(props: VisuallyHiddenProps) {
-  const { asChild, style, ...visuallyHiddenProps } = props;
-
+function VisuallyHidden({ asChild, style, ...props }: VisuallyHiddenProps) {
   const Comp = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <Comp
-      {...visuallyHiddenProps}
+      {...props}
       style={{
         ...visuallyHidden,
         ...style,

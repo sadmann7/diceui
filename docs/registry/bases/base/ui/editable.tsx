@@ -115,36 +115,34 @@ interface EditableProps extends Omit<
   invalid?: boolean;
 }
 
-function Editable(props: EditableProps) {
-  const {
-    value: valueProp,
-    defaultValue = "",
-    defaultEditing,
-    editing: editingProp,
-    onValueChange,
-    onEditingChange,
-    onCancel: onCancelProp,
-    onEdit: onEditProp,
-    onSubmit: onSubmitProp,
-    onEscapeKeyDown,
-    onEnterKeyDown,
-    dir: dirProp,
-    maxLength,
-    name,
-    placeholder,
-    triggerMode = "click",
-    render,
-    autosize = false,
-    disabled,
-    required,
-    readOnly,
-    invalid,
-    className,
-    id,
-    ref,
-    ...rootProps
-  } = props;
-
+function Editable({
+  value: valueProp,
+  defaultValue = "",
+  defaultEditing,
+  editing: editingProp,
+  onValueChange,
+  onEditingChange,
+  onCancel: onCancelProp,
+  onEdit: onEditProp,
+  onSubmit: onSubmitProp,
+  onEscapeKeyDown,
+  onEnterKeyDown,
+  dir: dirProp,
+  maxLength,
+  name,
+  placeholder,
+  triggerMode = "click",
+  render,
+  autosize = false,
+  disabled,
+  required,
+  readOnly,
+  invalid,
+  className,
+  id,
+  ref,
+  ...props
+}: EditableProps) {
   const instanceId = React.useId();
   const rootId = id ?? instanceId;
 
@@ -271,7 +269,7 @@ function Editable(props: EditableProps) {
         id,
         className: cn("cn-editable", className),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -302,8 +300,13 @@ function Editable(props: EditableProps) {
 interface EditableLabelProps
   extends React.ComponentProps<"label">, useRender.ComponentProps<"label"> {}
 
-function EditableLabel(props: EditableLabelProps) {
-  const { className, children, render, ref, ...labelProps } = props;
+function EditableLabel({
+  className,
+  children,
+  render,
+  ref,
+  ...props
+}: EditableLabelProps) {
   const context = useEditableContext(LABEL_NAME);
 
   return useRender({
@@ -316,7 +319,7 @@ function EditableLabel(props: EditableLabelProps) {
         className: cn("cn-editable-label", className),
         children,
       },
-      labelProps,
+      props,
     ),
     render,
     state: {
@@ -331,8 +334,7 @@ function EditableLabel(props: EditableLabelProps) {
 interface EditableAreaProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function EditableArea(props: EditableAreaProps) {
-  const { className, render, ref, ...areaProps } = props;
+function EditableArea({ className, render, ref, ...props }: EditableAreaProps) {
   const context = useEditableContext(AREA_NAME);
   const editing = useEditable((state) => state.editing);
 
@@ -345,7 +347,7 @@ function EditableArea(props: EditableAreaProps) {
         dir: context.dir,
         className: cn("cn-editable-area", className),
       },
-      areaProps,
+      props,
     ),
     render,
     state: {
@@ -359,19 +361,17 @@ function EditableArea(props: EditableAreaProps) {
 interface EditablePreviewProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function EditablePreview(props: EditablePreviewProps) {
-  const {
-    onClick: onClickProp,
-    onDoubleClick: onDoubleClickProp,
-    onFocus: onFocusProp,
-    onKeyDown: onKeyDownProp,
-    className,
-    children,
-    render,
-    ref,
-    ...previewProps
-  } = props;
-
+function EditablePreview({
+  onClick: onClickProp,
+  onDoubleClick: onDoubleClickProp,
+  onFocus: onFocusProp,
+  onKeyDown: onKeyDownProp,
+  className,
+  children,
+  render,
+  ref,
+  ...props
+}: EditablePreviewProps) {
   const context = useEditableContext(PREVIEW_NAME);
   const value = useEditable((state) => state.value);
   const editing = useEditable((state) => state.editing);
@@ -446,7 +446,7 @@ function EditablePreview(props: EditablePreviewProps) {
           className: cn("cn-editable-preview", className),
           children: children ?? (value || context.placeholder),
         },
-        previewProps,
+        props,
       ),
       onClick,
       onDoubleClick,
@@ -472,21 +472,19 @@ interface EditableInputProps
   maxLength?: number;
 }
 
-function EditableInput(props: EditableInputProps) {
-  const {
-    onBlur: onBlurProp,
-    onChange: onChangeProp,
-    onKeyDown: onKeyDownProp,
-    className,
-    disabled,
-    readOnly,
-    required,
-    maxLength,
-    render,
-    ref,
-    ...inputProps
-  } = props;
-
+function EditableInput({
+  onBlur: onBlurProp,
+  onChange: onChangeProp,
+  onKeyDown: onKeyDownProp,
+  className,
+  disabled,
+  readOnly,
+  required,
+  maxLength,
+  render,
+  ref,
+  ...props
+}: EditableInputProps) {
   const context = useEditableContext(INPUT_NAME);
   const store = useStoreContext(INPUT_NAME);
   const value = useEditable((state) => state.value);
@@ -613,7 +611,7 @@ function EditableInput(props: EditableInputProps) {
             className,
           ),
         },
-        inputProps,
+        props,
       ),
       onBlur,
       onChange,
@@ -635,8 +633,12 @@ interface EditableTriggerProps
   forceMount?: boolean;
 }
 
-function EditableTrigger(props: EditableTriggerProps) {
-  const { forceMount = false, render, ref, ...triggerProps } = props;
+function EditableTrigger({
+  forceMount = false,
+  render,
+  ref,
+  ...props
+}: EditableTriggerProps) {
   const context = useEditableContext(TRIGGER_NAME);
   const editing = useEditable((state) => state.editing);
 
@@ -657,7 +659,7 @@ function EditableTrigger(props: EditableTriggerProps) {
         onDoubleClick:
           context.triggerMode === "dblclick" ? onTrigger : undefined,
       },
-      triggerProps,
+      props,
     ),
     render,
     state: {
@@ -677,14 +679,13 @@ interface EditableToolbarProps
   orientation?: "horizontal" | "vertical";
 }
 
-function EditableToolbar(props: EditableToolbarProps) {
-  const {
-    className,
-    orientation = "horizontal",
-    render,
-    ref,
-    ...toolbarProps
-  } = props;
+function EditableToolbar({
+  className,
+  orientation = "horizontal",
+  render,
+  ref,
+  ...props
+}: EditableToolbarProps) {
   const context = useEditableContext(TOOLBAR_NAME);
 
   return useRender({
@@ -702,7 +703,7 @@ function EditableToolbar(props: EditableToolbarProps) {
           className,
         ),
       },
-      toolbarProps,
+      props,
     ),
     render,
     state: {
@@ -714,8 +715,12 @@ function EditableToolbar(props: EditableToolbarProps) {
 interface EditableCancelProps
   extends React.ComponentProps<"button">, useRender.ComponentProps<"button"> {}
 
-function EditableCancel(props: EditableCancelProps) {
-  const { onClick: onClickProp, render, ref, ...cancelProps } = props;
+function EditableCancel({
+  onClick: onClickProp,
+  render,
+  ref,
+  ...props
+}: EditableCancelProps) {
   const context = useEditableContext(CANCEL_NAME);
   const editing = useEditable((state) => state.editing);
 
@@ -744,7 +749,7 @@ function EditableCancel(props: EditableCancelProps) {
           type: "button",
           "aria-controls": context.rootId,
         },
-        cancelProps,
+        props,
       ),
       onClick,
     },
@@ -762,8 +767,12 @@ function EditableCancel(props: EditableCancelProps) {
 interface EditableSubmitProps
   extends React.ComponentProps<"button">, useRender.ComponentProps<"button"> {}
 
-function EditableSubmit(props: EditableSubmitProps) {
-  const { onClick: onClickProp, render, ref, ...submitProps } = props;
+function EditableSubmit({
+  onClick: onClickProp,
+  render,
+  ref,
+  ...props
+}: EditableSubmitProps) {
   const context = useEditableContext(SUBMIT_NAME);
   const value = useEditable((state) => state.value);
   const editing = useEditable((state) => state.editing);
@@ -793,7 +802,7 @@ function EditableSubmit(props: EditableSubmitProps) {
           type: "button",
           "aria-controls": context.rootId,
         },
-        submitProps,
+        props,
       ),
       onClick,
     },

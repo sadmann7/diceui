@@ -93,25 +93,23 @@ interface MarqueeProps
   reverse?: boolean;
 }
 
-function Marquee(props: MarqueeProps) {
-  const {
-    side = "left",
-    dir: dirProp,
-    speed = 50,
-    delay = 0,
-    loopCount = 0,
-    gap = "1rem",
-    render,
-    autoFill = false,
-    pauseOnHover = false,
-    pauseOnKeyboard = false,
-    reverse = false,
-    className,
-    style: styleProp,
-    ref,
-    ...marqueeProps
-  } = props;
-
+function Marquee({
+  side = "left",
+  dir: dirProp,
+  speed = 50,
+  delay = 0,
+  loopCount = 0,
+  gap = "1rem",
+  render,
+  autoFill = false,
+  pauseOnHover = false,
+  pauseOnKeyboard = false,
+  reverse = false,
+  className,
+  style: styleProp,
+  ref,
+  ...props
+}: MarqueeProps) {
   const orientation: Orientation =
     side === "top" || side === "bottom" ? "vertical" : "horizontal";
 
@@ -230,7 +228,7 @@ function Marquee(props: MarqueeProps) {
         style,
         onKeyDown: pauseOnKeyboard ? onKeyDown : undefined,
       },
-      marqueeProps,
+      props,
     ),
     render,
     state: {
@@ -292,16 +290,14 @@ const marqueeContentVariants = cva("cn-marquee-content", {
 interface MarqueeContentProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function MarqueeContent(props: MarqueeContentProps) {
-  const {
-    className,
-    render,
-    ref,
-    children,
-    style: styleProp,
-    ...contentProps
-  } = props;
-
+function MarqueeContent({
+  className,
+  render,
+  ref,
+  children,
+  style: styleProp,
+  ...props
+}: MarqueeContentProps) {
   const context = useMarqueeContext(CONTENT_NAME);
   const composedRef = useMergedRefs(ref, context.contentRef);
 
@@ -418,7 +414,7 @@ function MarqueeContent(props: MarqueeContentProps) {
         style,
         children: innerContent,
       },
-      contentProps,
+      props,
     ),
     render,
     state: {
@@ -433,7 +429,7 @@ function MarqueeContent(props: MarqueeContentProps) {
       <div
         role="presentation"
         aria-hidden="true"
-        {...contentProps}
+        {...props}
         style={style}
         className={cn(
           marqueeContentVariants({
@@ -454,12 +450,12 @@ function MarqueeContent(props: MarqueeContentProps) {
 interface MarqueeItemProps
   extends React.ComponentProps<"div">, useRender.ComponentProps<"div"> {}
 
-function MarqueeItem({ className, render, ...itemProps }: MarqueeItemProps) {
+function MarqueeItem({ className, render, ...props }: MarqueeItemProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       { className: cn("cn-marquee-item", className) },
-      itemProps,
+      props,
     ),
     render,
     state: { slot: "marquee-item" },
@@ -528,13 +524,13 @@ function MarqueeEdge({
   size,
   className,
   render,
-  ...edgeProps
+  ...props
 }: MarqueeEdgeProps) {
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       { className: cn(marqueeEdgeVariants({ side, size, className })) },
-      edgeProps,
+      props,
     ),
     render,
     state: {

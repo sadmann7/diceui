@@ -16,19 +16,15 @@ interface VisuallyHiddenInputProps<T = InputValue> extends Omit<
   bubbles?: boolean;
 }
 
-function VisuallyHiddenInput<T = InputValue>(
-  props: VisuallyHiddenInputProps<T>,
-) {
-  const {
-    control,
-    value,
-    checked,
-    bubbles = true,
-    type = "hidden",
-    style,
-    ...inputProps
-  } = props;
-
+function VisuallyHiddenInput<T = InputValue>({
+  control,
+  value,
+  checked,
+  bubbles = true,
+  type = "hidden",
+  style,
+  ...props
+}: VisuallyHiddenInputProps<T>) {
   const isCheckInput = React.useMemo(
     () => type === "checkbox" || type === "radio" || type === "switch",
     [type],
@@ -133,7 +129,7 @@ function VisuallyHiddenInput<T = InputValue>(
   return (
     <input
       type={type}
-      {...inputProps}
+      {...props}
       ref={inputRef}
       aria-hidden={isCheckInput}
       tabIndex={-1}

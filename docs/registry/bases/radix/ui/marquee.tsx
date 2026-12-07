@@ -93,26 +93,24 @@ interface MarqueeProps extends React.ComponentProps<"div"> {
   reverse?: boolean;
 }
 
-function Marquee(props: MarqueeProps) {
-  const {
-    side = "left",
-    dir: dirProp,
-    speed = 50,
-    delay = 0,
-    loopCount = 0,
-    gap = "1rem",
-    asChild,
-    autoFill = false,
-    pauseOnHover = false,
-    pauseOnKeyboard = false,
-    reverse = false,
-    onKeyDown: onKeyDownProp,
-    className,
-    style: styleProp,
-    ref,
-    ...marqueeProps
-  } = props;
-
+function Marquee({
+  side = "left",
+  dir: dirProp,
+  speed = 50,
+  delay = 0,
+  loopCount = 0,
+  gap = "1rem",
+  asChild,
+  autoFill = false,
+  pauseOnHover = false,
+  pauseOnKeyboard = false,
+  reverse = false,
+  onKeyDown: onKeyDownProp,
+  className,
+  style: styleProp,
+  ref,
+  ...props
+}: MarqueeProps) {
   const orientation: Orientation =
     side === "top" || side === "bottom" ? "vertical" : "horizontal";
 
@@ -222,7 +220,7 @@ function Marquee(props: MarqueeProps) {
           data-slot="marquee"
           dir={dir}
           tabIndex={pauseOnKeyboard ? 0 : undefined}
-          {...marqueeProps}
+          {...props}
           ref={composedRef}
           className={cn(
             "cn-marquee",
@@ -287,16 +285,14 @@ interface MarqueeContentProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function MarqueeContent(props: MarqueeContentProps) {
-  const {
-    className,
-    asChild,
-    ref,
-    children,
-    style: styleProp,
-    ...contentProps
-  } = props;
-
+function MarqueeContent({
+  className,
+  asChild,
+  ref,
+  children,
+  style: styleProp,
+  ...props
+}: MarqueeContentProps) {
   const context = useMarqueeContext(CONTENT_NAME);
   const composedRef = useMergedRefs(ref, context.contentRef);
 
@@ -384,7 +380,7 @@ function MarqueeContent(props: MarqueeContentProps) {
       <ContentPrimitive
         data-orientation={context.orientation}
         data-slot="marquee-content"
-        {...contentProps}
+        {...props}
         style={style}
         className={cn(
           marqueeContentVariants({
@@ -413,7 +409,7 @@ function MarqueeContent(props: MarqueeContentProps) {
       <ContentPrimitive
         role="presentation"
         aria-hidden="true"
-        {...contentProps}
+        {...props}
         style={style}
         className={cn(
           marqueeContentVariants({
@@ -436,15 +432,13 @@ interface MarqueeItemProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-function MarqueeItem(props: MarqueeItemProps) {
-  const { className, asChild, ...itemProps } = props;
-
+function MarqueeItem({ className, asChild, ...props }: MarqueeItemProps) {
   const ItemPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <ItemPrimitive
       data-slot="marquee-item"
-      {...itemProps}
+      {...props}
       className={cn("cn-marquee-item", className)}
     />
   );
@@ -508,16 +502,20 @@ interface MarqueeEdgeProps
   asChild?: boolean;
 }
 
-function MarqueeEdge(props: MarqueeEdgeProps) {
-  const { side, size, className, asChild, ...edgeProps } = props;
-
+function MarqueeEdge({
+  side,
+  size,
+  className,
+  asChild,
+  ...props
+}: MarqueeEdgeProps) {
   const EdgePrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <EdgePrimitive
       data-size={size}
       data-slot="marquee-edge"
-      {...edgeProps}
+      {...props}
       className={cn(marqueeEdgeVariants({ side, size, className }))}
     />
   );

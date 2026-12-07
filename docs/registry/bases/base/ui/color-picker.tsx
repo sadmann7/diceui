@@ -592,25 +592,23 @@ interface ColorPickerProps
   required?: boolean;
 }
 
-function ColorPicker(props: ColorPickerProps) {
-  const {
-    value: valueProp,
-    defaultValue = "#000000",
-    onValueChange,
-    format: formatProp,
-    defaultFormat = "hex",
-    onFormatChange,
-    defaultOpen,
-    open: openProp,
-    onOpenChange,
-    name,
-    disabled,
-    inline,
-    readOnly,
-    required,
-    ...rootProps
-  } = props;
-
+function ColorPicker({
+  value: valueProp,
+  defaultValue = "#000000",
+  onValueChange,
+  format: formatProp,
+  defaultFormat = "hex",
+  onFormatChange,
+  defaultOpen,
+  open: openProp,
+  onOpenChange,
+  name,
+  disabled,
+  inline,
+  readOnly,
+  required,
+  ...props
+}: ColorPickerProps) {
   const [store] = React.useState(() => {
     const color = parseColorValue(valueProp ?? defaultValue, 1);
 
@@ -655,7 +653,7 @@ function ColorPicker(props: ColorPickerProps) {
   return (
     <StoreContext.Provider value={store}>
       <ColorPickerImpl
-        {...rootProps}
+        {...props}
         defaultOpen={defaultOpen}
         name={name}
         disabled={disabled}
@@ -679,21 +677,19 @@ interface ColorPickerImplProps extends Omit<
   | "onFormatChange"
 > {}
 
-function ColorPickerImpl(props: ColorPickerImplProps) {
-  const {
-    dir: dirProp,
-    defaultOpen,
-    name,
-    ref,
-    render,
-    disabled,
-    inline,
-    modal,
-    readOnly,
-    required,
-    ...rootProps
-  } = props;
-
+function ColorPickerImpl({
+  dir: dirProp,
+  defaultOpen,
+  name,
+  ref,
+  render,
+  disabled,
+  inline,
+  modal,
+  readOnly,
+  required,
+  ...props
+}: ColorPickerImplProps) {
   const store = useStoreContext(ROOT_IMPL_NAME);
 
   const contextDir = useDirection();
@@ -721,7 +717,7 @@ function ColorPickerImpl(props: ColorPickerImplProps) {
 
   const element = useRender({
     defaultTagName: "div",
-    props: mergeProps<"div">({ ref: composedRef }, rootProps),
+    props: mergeProps<"div">({ ref: composedRef }, props),
     render,
     state: {
       slot: "color-picker",
@@ -772,11 +768,12 @@ function ColorPickerImpl(props: ColorPickerImplProps) {
   );
 }
 
-function ColorPickerTrigger(
-  props: React.ComponentProps<typeof PopoverTrigger>,
-) {
-  const { disabled, render, nativeButton, ...triggerProps } = props;
-
+function ColorPickerTrigger({
+  disabled,
+  render,
+  nativeButton,
+  ...props
+}: React.ComponentProps<typeof PopoverTrigger>) {
   const context = useColorPickerContext(TRIGGER_NAME);
 
   const isDisabled = disabled || context.disabled;
@@ -790,23 +787,25 @@ function ColorPickerTrigger(
       nativeButton={nativeButton ?? usesButton}
       data-slot="color-picker-trigger"
       render={render ?? <Button />}
-      {...triggerProps}
+      {...props}
     />
   );
 }
 
-function ColorPickerContent(
-  props: React.ComponentProps<typeof PopoverContent>,
-) {
-  const { className, children, style, render, ...popoverContentProps } = props;
-
+function ColorPickerContent({
+  className,
+  children,
+  style,
+  render,
+  ...props
+}: React.ComponentProps<typeof PopoverContent>) {
   const context = useColorPickerContext(CONTENT_NAME);
 
   if (context.inline) {
     return (
       <div
         data-slot="color-picker-content"
-        {...popoverContentProps}
+        {...props}
         style={typeof style === "function" ? undefined : style}
         className={cn("cn-color-picker-content", className)}
       >
@@ -818,7 +817,7 @@ function ColorPickerContent(
   return (
     <PopoverContent
       data-slot="color-picker-content"
-      {...popoverContentProps}
+      {...props}
       style={style}
       render={render}
       className={cn("cn-color-picker-content-2", className)}
@@ -828,17 +827,15 @@ function ColorPickerContent(
   );
 }
 
-function ColorPickerArea(props: DivProps) {
-  const {
-    onPointerDown: onPointerDownProp,
-    onPointerMove: onPointerMoveProp,
-    onPointerUp: onPointerUpProp,
-    className,
-    ref,
-    render,
-    ...areaProps
-  } = props;
-
+function ColorPickerArea({
+  onPointerDown: onPointerDownProp,
+  onPointerMove: onPointerMoveProp,
+  onPointerUp: onPointerUpProp,
+  className,
+  ref,
+  render,
+  ...props
+}: DivProps) {
   const context = useColorPickerContext(AREA_NAME);
   const store = useStoreContext(AREA_NAME);
 
@@ -950,7 +947,7 @@ function ColorPickerArea(props: DivProps) {
             </>
           ),
         },
-        areaProps,
+        props,
       ),
       onPointerDown,
       onPointerMove,
@@ -963,11 +960,11 @@ function ColorPickerArea(props: DivProps) {
   });
 }
 
-function ColorPickerHueSlider(
-  props: React.ComponentProps<typeof SliderPrimitive.Root>,
-) {
-  const { className, onValueChange: onValueChangeProp, ...sliderProps } = props;
-
+function ColorPickerHueSlider({
+  className,
+  onValueChange: onValueChangeProp,
+  ...props
+}: React.ComponentProps<typeof SliderPrimitive.Root>) {
   const context = useColorPickerContext(HUE_SLIDER_NAME);
   const store = useStoreContext(HUE_SLIDER_NAME);
 
@@ -997,7 +994,7 @@ function ColorPickerHueSlider(
   return (
     <SliderPrimitive.Root
       data-slot="color-picker-hue-slider"
-      {...sliderProps}
+      {...props}
       max={360}
       step={1}
       className={cn("cn-color-picker-hue-slider", className)}
@@ -1013,11 +1010,11 @@ function ColorPickerHueSlider(
   );
 }
 
-function ColorPickerAlphaSlider(
-  props: React.ComponentProps<typeof SliderPrimitive.Root>,
-) {
-  const { className, onValueChange: onValueChangeProp, ...sliderProps } = props;
-
+function ColorPickerAlphaSlider({
+  className,
+  onValueChange: onValueChangeProp,
+  ...props
+}: React.ComponentProps<typeof SliderPrimitive.Root>) {
   const context = useColorPickerContext(ALPHA_SLIDER_NAME);
   const store = useStoreContext(ALPHA_SLIDER_NAME);
 
@@ -1047,7 +1044,7 @@ function ColorPickerAlphaSlider(
   return (
     <SliderPrimitive.Root
       data-slot="color-picker-alpha-slider"
-      {...sliderProps}
+      {...props}
       max={100}
       step={1}
       disabled={context.disabled}
@@ -1078,9 +1075,7 @@ function ColorPickerAlphaSlider(
   );
 }
 
-function ColorPickerSwatch(props: DivProps) {
-  const { className, render, ...swatchProps } = props;
-
+function ColorPickerSwatch({ className, render, ...props }: DivProps) {
   const context = useColorPickerContext(SWATCH_NAME);
   const store = useStoreContext(SWATCH_NAME);
 
@@ -1128,7 +1123,7 @@ function ColorPickerSwatch(props: DivProps) {
           forcedColorAdjust: "none",
         },
       },
-      swatchProps,
+      props,
     ),
     render,
     state: {
@@ -1149,15 +1144,13 @@ function getEyeDropperServerSnapshot() {
   return false;
 }
 
-function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
-  const {
-    size: sizeProp,
-    children,
-    disabled,
-    onClick: onClickProp,
-    ...buttonProps
-  } = props;
-
+function ColorPickerEyeDropper({
+  size: sizeProp,
+  children,
+  disabled,
+  onClick: onClickProp,
+  ...props
+}: React.ComponentProps<typeof Button>) {
   const context = useColorPickerContext(EYE_DROPPER_NAME);
   const store = useStoreContext(EYE_DROPPER_NAME);
 
@@ -1202,7 +1195,7 @@ function ColorPickerEyeDropper(props: React.ComponentProps<typeof Button>) {
   return (
     <Button
       data-slot="color-picker-eye-dropper"
-      {...buttonProps}
+      {...props}
       variant="outline"
       size={size}
       onClick={onEyeDropper}
@@ -1226,9 +1219,12 @@ interface ColorPickerFormatSelectProps
     Omit<React.ComponentProps<typeof Select>, "value" | "onValueChange">,
     Pick<React.ComponentProps<typeof SelectTrigger>, "size" | "className"> {}
 
-function ColorPickerFormatSelect(props: ColorPickerFormatSelectProps) {
-  const { size, disabled, className, ...selectProps } = props;
-
+function ColorPickerFormatSelect({
+  size,
+  disabled,
+  className,
+  ...props
+}: ColorPickerFormatSelectProps) {
   const context = useColorPickerContext(FORMAT_SELECT_NAME);
   const store = useStoreContext(FORMAT_SELECT_NAME);
   const isDisabled = disabled || context.disabled;
@@ -1250,7 +1246,7 @@ function ColorPickerFormatSelect(props: ColorPickerFormatSelectProps) {
   return (
     <Select
       data-slot="color-picker-format-select"
-      {...selectProps}
+      {...props}
       value={format}
       onValueChange={onFormatChange}
       disabled={isDisabled}
@@ -1393,16 +1389,14 @@ interface FormatInputProps extends ColorPickerInputProps {
   context: ColorPickerContextValue;
 }
 
-function HexInput(props: FormatInputProps) {
-  const {
-    color,
-    onColorChange,
-    context,
-    withoutAlpha,
-    className,
-    ...inputProps
-  } = props;
-
+function HexInput({
+  color,
+  onColorChange,
+  context,
+  withoutAlpha,
+  className,
+  ...props
+}: FormatInputProps) {
   const hexValue = rgbToHex(color);
   const alphaValue = Math.round((color?.a ?? 1) * 100);
 
@@ -1432,7 +1426,7 @@ function HexInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Hex color value"
         position="isolated"
-        {...inputProps}
+        {...props}
         placeholder="#000000"
         className={cn("cn-color-picker-hex-input", className)}
         value={hexValue}
@@ -1450,7 +1444,7 @@ function HexInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Hex color value"
         position="first"
-        {...inputProps}
+        {...props}
         placeholder="#000000"
         className="cn-color-picker-hex-input-2"
         value={hexValue}
@@ -1460,7 +1454,7 @@ function HexInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Alpha transparency percentage"
         position="last"
-        {...inputProps}
+        {...props}
         placeholder="100"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1475,16 +1469,14 @@ function HexInput(props: FormatInputProps) {
   );
 }
 
-function RgbInput(props: FormatInputProps) {
-  const {
-    color,
-    onColorChange,
-    context,
-    withoutAlpha,
-    className,
-    ...inputProps
-  } = props;
-
+function RgbInput({
+  color,
+  onColorChange,
+  context,
+  withoutAlpha,
+  className,
+  ...props
+}: FormatInputProps) {
   const rValue = Math.round(color?.r ?? 0);
   const gValue = Math.round(color?.g ?? 0);
   const bValue = Math.round(color?.b ?? 0);
@@ -1510,7 +1502,7 @@ function RgbInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Red color component (0-255)"
         position="first"
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1524,7 +1516,7 @@ function RgbInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Green color component (0-255)"
         position="middle"
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1538,7 +1530,7 @@ function RgbInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Blue color component (0-255)"
         position={withoutAlpha ? "last" : "middle"}
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1553,7 +1545,7 @@ function RgbInput(props: FormatInputProps) {
         <InputGroupItem
           aria-label="Alpha transparency percentage"
           position="last"
-          {...inputProps}
+          {...props}
           placeholder="100"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -1569,16 +1561,14 @@ function RgbInput(props: FormatInputProps) {
   );
 }
 
-function HslInput(props: FormatInputProps) {
-  const {
-    color,
-    onColorChange,
-    context,
-    withoutAlpha,
-    className,
-    ...inputProps
-  } = props;
-
+function HslInput({
+  color,
+  onColorChange,
+  context,
+  withoutAlpha,
+  className,
+  ...props
+}: FormatInputProps) {
   const hsl = React.useMemo(() => rgbToHsl(color), [color]);
   const alphaValue = Math.round((color?.a ?? 1) * 100);
 
@@ -1613,7 +1603,7 @@ function HslInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Hue degree (0-360)"
         position="first"
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1627,7 +1617,7 @@ function HslInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Saturation percentage (0-100)"
         position="middle"
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1641,7 +1631,7 @@ function HslInput(props: FormatInputProps) {
       <InputGroupItem
         aria-label="Lightness percentage (0-100)"
         position={withoutAlpha ? "last" : "middle"}
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1656,7 +1646,7 @@ function HslInput(props: FormatInputProps) {
         <InputGroupItem
           aria-label="Alpha transparency percentage"
           position="last"
-          {...inputProps}
+          {...props}
           placeholder="100"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -1676,16 +1666,14 @@ interface HsbInputProps extends Omit<FormatInputProps, "color"> {
   hsv: HSVColorValue;
 }
 
-function HsbInput(props: HsbInputProps) {
-  const {
-    hsv,
-    onColorChange,
-    context,
-    withoutAlpha,
-    className,
-    ...inputProps
-  } = props;
-
+function HsbInput({
+  hsv,
+  onColorChange,
+  context,
+  withoutAlpha,
+  className,
+  ...props
+}: HsbInputProps) {
   const alphaValue = Math.round((hsv?.a ?? 1) * 100);
 
   const onHsvChannelChange = React.useCallback(
@@ -1719,7 +1707,7 @@ function HsbInput(props: HsbInputProps) {
       <InputGroupItem
         aria-label="Hue degree (0-360)"
         position="first"
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1733,7 +1721,7 @@ function HsbInput(props: HsbInputProps) {
       <InputGroupItem
         aria-label="Saturation percentage (0-100)"
         position="middle"
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1747,7 +1735,7 @@ function HsbInput(props: HsbInputProps) {
       <InputGroupItem
         aria-label="Brightness percentage (0-100)"
         position={withoutAlpha ? "last" : "middle"}
-        {...inputProps}
+        {...props}
         placeholder="0"
         inputMode="numeric"
         pattern="[0-9]*"
@@ -1762,7 +1750,7 @@ function HsbInput(props: HsbInputProps) {
         <InputGroupItem
           aria-label="Alpha transparency percentage"
           position="last"
-          {...inputProps}
+          {...props}
           placeholder="100"
           inputMode="numeric"
           pattern="[0-9]*"

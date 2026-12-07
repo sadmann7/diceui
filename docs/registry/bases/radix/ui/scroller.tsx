@@ -60,22 +60,20 @@ interface ScrollerProps
   scrollTriggerMode?: "press" | "hover" | "click";
 }
 
-function Scroller(props: ScrollerProps) {
-  const {
-    orientation = "vertical",
-    hideScrollbar,
-    className,
-    size = 40,
-    offset = 0,
-    scrollStep = 40,
-    style,
-    asChild,
-    withNavigation = false,
-    scrollTriggerMode = "press",
-    ref,
-    ...scrollerProps
-  } = props;
-
+function Scroller({
+  orientation = "vertical",
+  hideScrollbar,
+  className,
+  size = 40,
+  offset = 0,
+  scrollStep = 40,
+  style,
+  asChild,
+  withNavigation = false,
+  scrollTriggerMode = "press",
+  ref,
+  ...props
+}: ScrollerProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const composedRef = useMergedRefs(ref, containerRef);
   const [scrollVisibility, setScrollVisibility] =
@@ -228,7 +226,7 @@ function Scroller(props: ScrollerProps) {
   const ScrollerImpl = (
     <ScrollerPrimitive
       data-slot="scroller"
-      {...scrollerProps}
+      {...props}
       ref={composedRef}
       style={composedStyle}
       className={cn(
@@ -329,16 +327,14 @@ interface ScrollButtonProps extends React.ComponentProps<"button"> {
   triggerMode?: "press" | "hover" | "click";
 }
 
-function ScrollButton(props: ScrollButtonProps) {
-  const {
-    direction,
-    className,
-    triggerMode = "press",
-    onClick,
-    ref,
-    ...buttonProps
-  } = props;
-
+function ScrollButton({
+  direction,
+  className,
+  triggerMode = "press",
+  onClick,
+  ref,
+  ...props
+}: ScrollButtonProps) {
   const autoScrollInterval = useInterval();
 
   const onAutoScrollStart = React.useCallback(
@@ -385,7 +381,7 @@ function ScrollButton(props: ScrollButtonProps) {
   return (
     <button
       type="button"
-      {...buttonProps}
+      {...props}
       {...eventHandlers}
       ref={ref}
       className={cn(scrollButtonVariants({ direction, className }))}

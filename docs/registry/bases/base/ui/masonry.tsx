@@ -1198,26 +1198,24 @@ interface MasonryProps extends DivProps {
   linear?: boolean;
 }
 
-function Masonry(props: MasonryProps) {
-  const {
-    columnWidth = COLUMN_WIDTH,
-    columnCount,
-    maxColumnCount,
-    gap = GAP,
-    itemHeight = ITEM_HEIGHT,
-    defaultWidth,
-    defaultHeight,
-    overscan = OVERSCAN,
-    scrollFps = SCROLL_FPS,
-    fallback,
-    linear = false,
-    children,
-    style,
-    ref,
-    render,
-    ...rootProps
-  } = props;
-
+function Masonry({
+  columnWidth = COLUMN_WIDTH,
+  columnCount,
+  maxColumnCount,
+  gap = GAP,
+  itemHeight = ITEM_HEIGHT,
+  defaultWidth,
+  defaultHeight,
+  overscan = OVERSCAN,
+  scrollFps = SCROLL_FPS,
+  fallback,
+  linear = false,
+  children,
+  style,
+  ref,
+  render,
+  ...props
+}: MasonryProps) {
   const gapValue = typeof gap === "object" ? gap : { column: gap, row: gap };
   const columnGap = gapValue.column;
   const rowGap = gapValue.row;
@@ -1333,7 +1331,7 @@ function Masonry(props: MasonryProps) {
           </MasonryContext.Provider>
         ),
       },
-      rootProps,
+      props,
     ),
     render,
     state: {
@@ -1346,8 +1344,7 @@ interface MasonryItemPropsWithRef extends MasonryItemProps {
   ref: React.Ref<ItemElement | null>;
 }
 
-function MasonryViewport(props: DivProps) {
-  const { children, style, ref, ...viewportProps } = props;
+function MasonryViewport({ children, style, ref, ...props }: DivProps) {
   const context = useMasonryContext(VIEWPORT_NAME);
   const [layoutVersion, setLayoutVersion] = React.useState(0);
   const layoutFrame = useAnimationFrame();
@@ -1502,7 +1499,7 @@ function MasonryViewport(props: DivProps) {
 
   return (
     <div
-      {...viewportProps}
+      {...props}
       ref={ref}
       style={containerStyle}
       data-version={mounted ? layoutVersion : undefined}
@@ -1514,13 +1511,11 @@ function MasonryViewport(props: DivProps) {
 
 interface MasonryItemProps extends DivProps {}
 
-function MasonryItem(props: MasonryItemProps) {
-  const { ref, render, ...itemProps } = props;
-
+function MasonryItem({ ref, render, ...props }: MasonryItemProps) {
   return useRender({
     defaultTagName: "div",
     ref,
-    props: itemProps,
+    props,
     render,
     state: {
       slot: "masonry-item",
