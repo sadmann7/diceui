@@ -51,7 +51,7 @@ export function rehypeComponent() {
         node.children?.push(
           u("element", {
             tagName: "pre",
-            properties: { __src__: filePath },
+            properties: {},
             children: [
               u("element", {
                 tagName: "code",
