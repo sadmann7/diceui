@@ -11,16 +11,21 @@ const withMDX = createMDX();
 
 const TABLECN_ITEM = `(?:${TABLECN_ITEMS.join("|")})\\.json`;
 
-const COMPONENT_SLUG = [
-  ...new Set(
-    ["base", "radix"].flatMap((base) =>
-      fs
-        .readdirSync(path.join(process.cwd(), "content/docs/components", base))
-        .filter((file) => file.endsWith(".mdx"))
-        .map((file) => file.slice(0, -".mdx".length)),
+function getSlugPattern(section: "components" | "utilities") {
+  return [
+    ...new Set(
+      ["base", "radix"].flatMap((base) =>
+        fs
+          .readdirSync(path.join(process.cwd(), "content/docs", section, base))
+          .filter((file) => file.endsWith(".mdx"))
+          .map((file) => file.slice(0, -".mdx".length)),
+      ),
     ),
-  ),
-].join("|");
+  ].join("|");
+}
+
+const COMPONENT_SLUG = getSlugPattern("components");
+const UTILITY_SLUG = getSlugPattern("utilities");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -57,6 +62,11 @@ const nextConfig: NextConfig = {
       {
         source: `/docs/:name(${COMPONENT_SLUG})`,
         destination: "/docs/components/:name",
+        permanent: true,
+      },
+      {
+        source: `/docs/:name(${UTILITY_SLUG})`,
+        destination: "/docs/utilities/:name",
         permanent: true,
       },
       {
