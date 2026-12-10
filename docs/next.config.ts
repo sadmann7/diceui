@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 import { createMDX } from "fumadocs-mdx/next";
+import fs from "node:fs";
+import path from "node:path";
 
 import { DEFAULT_STYLE_ID } from "./lib/constants";
 import { TABLECN_ITEMS } from "./lib/tablecn";
@@ -8,6 +10,22 @@ import { TABLECN_ITEMS } from "./lib/tablecn";
 const withMDX = createMDX();
 
 const TABLECN_ITEM = `(?:${TABLECN_ITEMS.join("|")})\\.json`;
+
+function getSlugPattern(section: "components" | "utilities") {
+  return [
+    ...new Set(
+      ["base", "radix"].flatMap((base) =>
+        fs
+          .readdirSync(path.join(process.cwd(), "content/docs", section, base))
+          .filter((file) => file.endsWith(".mdx"))
+          .map((file) => file.slice(0, -".mdx".length)),
+      ),
+    ),
+  ].join("|");
+}
+
+const COMPONENT_SLUG = getSlugPattern("components");
+const UTILITY_SLUG = getSlugPattern("utilities");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -40,6 +58,16 @@ const nextConfig: NextConfig = {
         source: "/docs",
         destination: "/docs/introduction",
         permanent: false,
+      },
+      {
+        source: `/docs/:name(${COMPONENT_SLUG})`,
+        destination: "/docs/components/:name",
+        permanent: true,
+      },
+      {
+        source: `/docs/:name(${UTILITY_SLUG})`,
+        destination: "/docs/utilities/:name",
+        permanent: true,
       },
       {
         source: "/docs/components/:name((?!radix|base)[^/]+)",
