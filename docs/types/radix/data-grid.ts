@@ -694,7 +694,17 @@ export interface DataGridPasteDialogProps<TData extends RowData> {
   table: ReactTable<DataGridFeatures, TData>;
 }
 
-export interface DataGridKeyboardShortcutsProps {
+export interface DataGridKeyboardShortcutsProps<TData extends RowData> {
+  /**
+   * The table instance from useDataGrid hook.
+   * When set, each shortcut group follows the grid's options, and the cut and clear shortcuts hide when cells can't be edited.
+   *
+   * ```tsx
+   * <DataGridKeyboardShortcuts table={table} />
+   * ```
+   */
+  table?: ReactTable<DataGridFeatures, TData>;
+
   /**
    * Whether to show the search shortcuts (Ctrl+F, Enter, Shift+Enter).
    * Set it when `enableSearch` is true in useDataGrid.
@@ -703,7 +713,7 @@ export interface DataGridKeyboardShortcutsProps {
    * <DataGridKeyboardShortcuts enableSearch />
    * ```
    *
-   * @default false
+   * @default Read from `table`, or false without it.
    */
   enableSearch?: boolean;
 
@@ -715,7 +725,7 @@ export interface DataGridKeyboardShortcutsProps {
    * <DataGridKeyboardShortcuts enableUndoRedo />
    * ```
    *
-   * @default false
+   * @default Read from `table`, or false without it.
    */
   enableUndoRedo?: boolean;
 
@@ -727,7 +737,7 @@ export interface DataGridKeyboardShortcutsProps {
    * <DataGridKeyboardShortcuts enablePaste />
    * ```
    *
-   * @default false
+   * @default Read from `table`, or false without it.
    */
   enablePaste?: boolean;
 
@@ -739,7 +749,7 @@ export interface DataGridKeyboardShortcutsProps {
    * <DataGridKeyboardShortcuts enableRowCreation />
    * ```
    *
-   * @default false
+   * @default Read from `table`, or false without it.
    */
   enableRowCreation?: boolean;
 
@@ -751,7 +761,7 @@ export interface DataGridKeyboardShortcutsProps {
    * <DataGridKeyboardShortcuts enableRowDeletion />
    * ```
    *
-   * @default false
+   * @default Read from `table`, or false without it.
    */
   enableRowDeletion?: boolean;
 }

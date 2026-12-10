@@ -255,7 +255,7 @@ export type DataGridDocs = [
   >,
   Expect<
     Drift<
-      Grid.DataGridKeyboardShortcutsProps,
+      Grid.DataGridKeyboardShortcutsProps<RowData>,
       Props<typeof DataGridKeyboardShortcuts>
     >
   >,
