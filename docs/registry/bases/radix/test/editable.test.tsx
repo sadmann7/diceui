@@ -6,10 +6,13 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import * as React from "react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
+import * as BaseDialog from "@/registry/bases/base/ui/dialog";
 import * as BaseEditable from "@/registry/bases/base/ui/editable";
+import * as RadixDialog from "@/registry/bases/radix/ui/dialog";
 import {
   Editable,
   EditableArea,
@@ -752,5 +755,296 @@ describe.each([
     } finally {
       errorSpy.mockRestore();
     }
+  });
+});
+
+describe.each([
+  {
+    base: "radix" as const,
+    Editable: {
+      Editable,
+      EditableArea,
+      EditableCancel,
+      EditableInput,
+      EditableLabel,
+      EditablePreview,
+      EditableSubmit,
+      EditableToolbar,
+      EditableTrigger,
+    },
+    Dialog: RadixDialog,
+  },
+  {
+    base: "base" as const,
+    Editable: BaseEditable,
+    Dialog: BaseDialog,
+  },
+])("Editable ($base) in dialog", ({ Editable: Parts, Dialog: DialogParts }) => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  function renderInDialog(
+    props: Partial<React.ComponentProps<typeof Parts.Editable>> = {},
+    dialogProps: {
+      defaultOpen?: boolean;
+      onOpenChange?: (open: boolean) => void;
+    } = {},
+  ) {
+    return render(
+      <DialogParts.Dialog
+        defaultOpen={dialogProps.defaultOpen ?? true}
+        onOpenChange={dialogProps.onOpenChange}
+      >
+        <DialogParts.DialogContent>
+          <DialogParts.DialogHeader>
+            <DialogParts.DialogTitle>Edit profile</DialogParts.DialogTitle>
+            <DialogParts.DialogDescription>
+              Update your profile name.
+            </DialogParts.DialogDescription>
+          </DialogParts.DialogHeader>
+          <Parts.Editable defaultValue="Rodney Mullen" {...props}>
+            <Parts.EditableLabel>Display name</Parts.EditableLabel>
+            <Parts.EditableArea>
+              <Parts.EditablePreview />
+              <Parts.EditableInput />
+            </Parts.EditableArea>
+            <Parts.EditableTrigger data-testid="dialog-edit-trigger">
+              Edit
+            </Parts.EditableTrigger>
+            <Parts.EditableToolbar>
+              <Parts.EditableSubmit data-testid="dialog-save">
+                Save
+              </Parts.EditableSubmit>
+              <Parts.EditableCancel data-testid="dialog-cancel">
+                Cancel
+              </Parts.EditableCancel>
+            </Parts.EditableToolbar>
+          </Parts.Editable>
+          <button type="button" data-testid="dialog-other-button">
+            Other action
+          </button>
+        </DialogParts.DialogContent>
+      </DialogParts.Dialog>,
+    );
+  }
+
+  test("enters edit mode, accepts typing, and submits with Enter inside a dialog", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    renderInDialog({ onSubmit });
+
+    const preview = screen.getByRole("button", { name: "Rodney Mullen" });
+    await user.click(preview);
+
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveFocus();
+
+    await user.clear(input);
+    await user.type(input, "Tony Hawk");
+    expect(input).toHaveValue("Tony Hawk");
+
+    await user.keyboard("{Enter}");
+
+    expect(onSubmit).toHaveBeenCalledWith("Tony Hawk");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    const updatedPreview = screen.getByRole("button", { name: "Tony Hawk" });
+    expect(updatedPreview).toHaveFocus();
+  });
+
+  test("cancels editing on first Escape without closing the dialog, then closes dialog on second Escape", async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+
+    renderInDialog({ onCancel });
+
+    const preview = screen.getByRole("button", { name: "Rodney Mullen" });
+    await user.click(preview);
+
+    const input = screen.getByRole("textbox");
+    await user.clear(input);
+    await user.type(input, "Unsaved Name");
+    expect(input).toHaveValue("Unsaved Name");
+
+    await user.keyboard("{Escape}");
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    const revertedPreview = screen.getByRole("button", {
+      name: "Rodney Mullen",
+    });
+    expect(revertedPreview).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  test("keeps editing and dialog open when onEscapeKeyDown calls preventDefault", async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+
+    renderInDialog({
+      onCancel,
+      onEscapeKeyDown: (event) => event.preventDefault(),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Rodney Mullen" }));
+    const input = screen.getByRole("textbox");
+    await user.keyboard("{Escape}");
+
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(input).toBeInTheDocument();
+  });
+
+  test("submits on clicking another control inside the dialog without stealing focus or closing the dialog", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    renderInDialog({ onSubmit });
+
+    await user.click(screen.getByRole("button", { name: "Rodney Mullen" }));
+    const input = screen.getByRole("textbox");
+    await user.clear(input);
+    await user.type(input, "Daewon Song");
+
+    const otherButton = screen.getByTestId("dialog-other-button");
+    await user.click(otherButton);
+
+    expect(onSubmit).toHaveBeenCalledWith("Daewon Song");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(otherButton).toHaveFocus();
+  });
+
+  test("supports Save and Cancel toolbar buttons inside a dialog", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onCancel = vi.fn();
+
+    renderInDialog({ onSubmit, onCancel });
+
+    await user.click(screen.getByTestId("dialog-edit-trigger"));
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveFocus();
+
+    await user.clear(input);
+    await user.type(input, "Discarded");
+    await user.click(screen.getByTestId("dialog-cancel"));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rodney Mullen" })).toHaveFocus();
+
+    await user.click(screen.getByTestId("dialog-edit-trigger"));
+    const secondInput = screen.getByRole("textbox");
+    await user.clear(secondInput);
+    await user.type(secondInput, "Saved Name");
+    await user.click(screen.getByTestId("dialog-save"));
+
+    expect(onSubmit).toHaveBeenCalledWith("Saved Name");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Saved Name" })).toHaveFocus();
+  });
+
+  test("calls EditableInput onKeyDown on Escape and respects preventDefault", async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    const onKeyDown = vi.fn((event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+      }
+    });
+
+    render(
+      <DialogParts.Dialog defaultOpen>
+        <DialogParts.DialogContent>
+          <DialogParts.DialogHeader>
+            <DialogParts.DialogTitle>Edit profile</DialogParts.DialogTitle>
+          </DialogParts.DialogHeader>
+          <Parts.Editable defaultValue="Rodney Mullen" onCancel={onCancel}>
+            <Parts.EditableLabel>Display name</Parts.EditableLabel>
+            <Parts.EditableArea>
+              <Parts.EditablePreview />
+              <Parts.EditableInput onKeyDown={onKeyDown} />
+            </Parts.EditableArea>
+          </Parts.Editable>
+        </DialogParts.DialogContent>
+      </DialogParts.Dialog>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Rodney Mullen" }));
+    const input = screen.getByRole("textbox");
+    await user.keyboard("{Escape}");
+
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(input).toBeInTheDocument();
+  });
+
+  test("does not steal focus later when controlled editing rejects closing", async () => {
+    const user = userEvent.setup();
+
+    function ControlledDialog() {
+      const [editing, setEditing] = React.useState(true);
+      const rejectCloseRef = React.useRef(true);
+
+      return (
+        <DialogParts.Dialog defaultOpen>
+          <DialogParts.DialogContent>
+            <DialogParts.DialogHeader>
+              <DialogParts.DialogTitle>Edit profile</DialogParts.DialogTitle>
+            </DialogParts.DialogHeader>
+            <Parts.Editable
+              defaultValue="Rodney Mullen"
+              editing={editing}
+              onEditingChange={(next) => {
+                if (!next && rejectCloseRef.current) return;
+                setEditing(next);
+              }}
+            >
+              <Parts.EditableLabel>Display name</Parts.EditableLabel>
+              <Parts.EditableArea>
+                <Parts.EditablePreview />
+                <Parts.EditableInput />
+              </Parts.EditableArea>
+            </Parts.Editable>
+            <button
+              type="button"
+              data-testid="force-close-edit"
+              onClick={() => {
+                rejectCloseRef.current = false;
+                setEditing(false);
+              }}
+            >
+              Force close edit
+            </button>
+          </DialogParts.DialogContent>
+        </DialogParts.Dialog>
+      );
+    }
+
+    render(<ControlledDialog />);
+
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const forceCloseButton = screen.getByTestId("force-close-edit");
+    await user.click(forceCloseButton);
+
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(forceCloseButton).toHaveFocus();
   });
 });

@@ -1,10 +1,10 @@
 "use client";
 
-import { useAnimationFrame } from "@base-ui/utils/useAnimationFrame";
 import { useControlled } from "@base-ui/utils/useControlled";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { useStableCallback } from "@base-ui/utils/useStableCallback";
+import { useTimeout } from "@base-ui/utils/useTimeout";
 import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
 import { cn } from "cn";
 import {
@@ -36,6 +36,75 @@ type PreviewElement = HTMLDivElement;
 type SubmitElement = HTMLButtonElement;
 type InputElement = HTMLInputElement;
 
+function isEditableControl(
+  root: RootElement | null,
+  target: EventTarget | null,
+) {
+  return (
+    target instanceof HTMLElement &&
+    Boolean(root?.contains(target)) &&
+    Boolean(
+      target.closest(`[data-slot="editable-input"]`) ||
+      target.closest(`[data-slot="editable-trigger"]`) ||
+      target.closest(`[data-slot="editable-cancel"]`) ||
+      target.closest(`[data-slot="editable-submit"]`),
+    )
+  );
+}
+
+function createSyntheticKeyboardEvent(
+  target: InputElement,
+  nativeEvent: KeyboardEvent,
+): React.KeyboardEvent<InputElement> {
+  let propagationStopped = false;
+
+  return {
+    nativeEvent,
+    currentTarget: target,
+    target,
+    bubbles: nativeEvent.bubbles,
+    cancelable: nativeEvent.cancelable,
+    get defaultPrevented() {
+      return nativeEvent.defaultPrevented;
+    },
+    eventPhase: nativeEvent.eventPhase,
+    isTrusted: nativeEvent.isTrusted,
+    preventDefault() {
+      nativeEvent.preventDefault();
+    },
+    isDefaultPrevented() {
+      return nativeEvent.defaultPrevented;
+    },
+    stopPropagation() {
+      propagationStopped = true;
+      nativeEvent.stopPropagation();
+    },
+    isPropagationStopped() {
+      return propagationStopped;
+    },
+    persist() {},
+    timeStamp: nativeEvent.timeStamp,
+    type: nativeEvent.type,
+    detail: nativeEvent.detail,
+    view: (nativeEvent.view ??
+      target.ownerDocument.defaultView ??
+      window) as unknown as React.AbstractView,
+    altKey: nativeEvent.altKey,
+    charCode: nativeEvent.charCode,
+    ctrlKey: nativeEvent.ctrlKey,
+    code: nativeEvent.code,
+    getModifierState: (key) => nativeEvent.getModifierState(key),
+    key: nativeEvent.key,
+    keyCode: nativeEvent.keyCode,
+    locale: "",
+    location: nativeEvent.location,
+    metaKey: nativeEvent.metaKey,
+    repeat: nativeEvent.repeat,
+    shiftKey: nativeEvent.shiftKey,
+    which: nativeEvent.which,
+  };
+}
+
 interface StoreState {
   value: string;
   editing: boolean;
@@ -65,10 +134,14 @@ interface EditableContextValue {
   rootId: string;
   inputId: string;
   labelId: string;
+  rootRef: React.RefObject<RootElement | null>;
+  previewRef: React.RefObject<PreviewElement | null>;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  skipNextFocusTriggerRef: React.RefObject<boolean>;
   defaultValue: string;
-  onCancel: () => void;
+  onCancel: (options?: { restoreFocus?: boolean }) => void;
   onEdit: () => void;
-  onSubmit: (value: string) => void;
+  onSubmit: (value: string, options?: { restoreFocus?: boolean }) => void;
   onEnterKeyDown?: (event: KeyboardEvent) => void;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   dir?: Direction;
@@ -154,11 +227,19 @@ function Editable({
   const dir = DirectionPrimitive.useDirection(dirProp);
 
   const previousValueRef = React.useRef(valueProp ?? defaultValue);
+  const rootRef = React.useRef<RootElement>(null);
+  const previewRef = React.useRef<PreviewElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = React.useRef(false);
+  const skipNextFocusTriggerRef = React.useRef(false);
+  const clearRestoreFocusTimeout = useTimeout();
 
   const [formTrigger, setFormTrigger] = React.useState<RootElement | null>(
     null,
   );
-  const composedRef = useMergedRefs(ref, (node) => setFormTrigger(node));
+  const composedRef = useMergedRefs(ref, rootRef, (node) =>
+    setFormTrigger(node),
+  );
   const isFormControl = formTrigger ? !!formTrigger.closest("form") : true;
 
   const [value, setValueState] = useControlled({
@@ -198,11 +279,29 @@ function Editable({
     [value, editing, setValue, setEditing],
   );
 
-  const onCancel = React.useCallback(() => {
-    setValue(previousValueRef.current);
-    setEditing(false);
-    propsRef.current.onCancel?.();
-  }, [setValue, setEditing, propsRef]);
+  const scheduleRestoreFocus = React.useCallback(
+    (shouldRestore: boolean) => {
+      restoreFocusRef.current = shouldRestore;
+      if (shouldRestore) {
+        clearRestoreFocusTimeout.start(0, () => {
+          restoreFocusRef.current = false;
+        });
+      } else {
+        clearRestoreFocusTimeout.clear();
+      }
+    },
+    [clearRestoreFocusTimeout],
+  );
+
+  const onCancel = React.useCallback(
+    (options?: { restoreFocus?: boolean }) => {
+      scheduleRestoreFocus(Boolean(options?.restoreFocus));
+      setValue(previousValueRef.current);
+      setEditing(false);
+      propsRef.current.onCancel?.();
+    },
+    [scheduleRestoreFocus, setValue, setEditing, propsRef],
+  );
 
   const onEdit = React.useCallback(() => {
     setEditing(true);
@@ -210,20 +309,43 @@ function Editable({
   }, [setEditing, propsRef]);
 
   const onSubmit = React.useCallback(
-    (newValue: string) => {
+    (newValue: string, options?: { restoreFocus?: boolean }) => {
+      scheduleRestoreFocus(Boolean(options?.restoreFocus));
       setValue(newValue);
       setEditing(false);
       if (newValue === previousValueRef.current) return;
       propsRef.current.onSubmit?.(newValue);
     },
-    [setValue, setEditing, propsRef],
+    [scheduleRestoreFocus, setValue, setEditing, propsRef],
   );
+
+  useIsoLayoutEffect(() => {
+    if (editing) {
+      restoreFocusRef.current = false;
+      clearRestoreFocusTimeout.clear();
+      return;
+    }
+    if (!restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    clearRestoreFocusTimeout.clear();
+
+    const target = previewRef.current ?? triggerRef.current;
+    if (!target) return;
+
+    skipNextFocusTriggerRef.current = true;
+    target.focus();
+    skipNextFocusTriggerRef.current = false;
+  }, [editing, clearRestoreFocusTimeout]);
 
   const contextValue = React.useMemo<EditableContextValue>(
     () => ({
       rootId,
       inputId,
       labelId,
+      rootRef,
+      previewRef,
+      triggerRef,
+      skipNextFocusTriggerRef,
       defaultValue,
       onSubmit,
       onEdit,
@@ -369,6 +491,7 @@ function EditablePreview({
   const context = useEditableContext(PREVIEW_NAME);
   const value = useEditable((state) => state.value);
   const editing = useEditable((state) => state.editing);
+  const composedRef = useMergedRefs(ref, context.previewRef);
 
   const propsRef = useValueAsRef({
     onClick: onClickProp,
@@ -405,11 +528,17 @@ function EditablePreview({
   const onFocus = React.useCallback(
     (event: React.FocusEvent<PreviewElement>) => {
       propsRef.current.onFocus?.(event);
-      if (event.defaultPrevented || context.triggerMode !== "focus") return;
+      if (
+        event.defaultPrevented ||
+        context.skipNextFocusTriggerRef.current ||
+        context.triggerMode !== "focus"
+      ) {
+        return;
+      }
 
       onTrigger();
     },
-    [propsRef, onTrigger, context.triggerMode],
+    [propsRef, onTrigger, context.skipNextFocusTriggerRef, context.triggerMode],
   );
 
   const onKeyDown = React.useCallback(
@@ -443,7 +572,7 @@ function EditablePreview({
       data-slot="editable-preview"
       tabIndex={context.disabled || context.readOnly ? undefined : 0}
       {...props}
-      ref={ref}
+      ref={composedRef}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onFocus={onFocus}
@@ -518,14 +647,7 @@ function EditableInput({
       propsRef.current.onBlur?.(event);
       if (event.defaultPrevented) return;
 
-      const relatedTarget = event.relatedTarget;
-
-      const isAction =
-        relatedTarget instanceof HTMLElement &&
-        (relatedTarget.closest(`[data-slot="editable-trigger"]`) ||
-          relatedTarget.closest(`[data-slot="editable-cancel"]`));
-
-      if (!isAction) {
+      if (!isEditableControl(context.rootRef.current, event.relatedTarget)) {
         context.onSubmit(value);
       }
     },
@@ -552,35 +674,76 @@ function EditableInput({
       propsRef.current.onKeyDown?.(event);
       if (event.defaultPrevented) return;
 
-      if (event.key === "Escape") {
-        const nativeEvent = event.nativeEvent;
-        if (context.onEscapeKeyDown) {
-          context.onEscapeKeyDown(nativeEvent);
-          if (nativeEvent.defaultPrevented) return;
-        }
-        context.onCancel();
-      } else if (event.key === "Enter") {
-        context.onSubmit(value);
+      if (event.key === "Enter") {
+        context.onSubmit(value, { restoreFocus: true });
       }
     },
     [value, context, propsRef, isDisabled, isReadOnly],
   );
 
-  const focusFrame = useAnimationFrame();
+  // Capture Escape on window so outer dialogs do not dismiss before edit mode cancels.
+  React.useEffect(() => {
+    if (!editing || isDisabled || isReadOnly) return;
+    const input = inputRef.current;
+    if (!input) return;
+    const ownerWindow = input.ownerDocument.defaultView ?? window;
+
+    function onWindowKeyDown(event: KeyboardEvent) {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        event.isComposing
+      ) {
+        return;
+      }
+
+      const target = event.target;
+      const isInputTarget = target === inputRef.current;
+      if (
+        !isInputTarget &&
+        !(target instanceof Node && context.rootRef.current?.contains(target))
+      ) {
+        return;
+      }
+
+      if (isInputTarget && inputRef.current && propsRef.current.onKeyDown) {
+        propsRef.current.onKeyDown(
+          createSyntheticKeyboardEvent(inputRef.current, event),
+        );
+        if (event.defaultPrevented) {
+          event.stopPropagation();
+          return;
+        }
+      }
+
+      if (context.onEscapeKeyDown) {
+        context.onEscapeKeyDown(event);
+        if (event.defaultPrevented) {
+          event.stopPropagation();
+          return;
+        }
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      context.onCancel({ restoreFocus: true });
+    }
+
+    ownerWindow.addEventListener("keydown", onWindowKeyDown, { capture: true });
+    return () => {
+      ownerWindow.removeEventListener("keydown", onWindowKeyDown, {
+        capture: true,
+      });
+    };
+  }, [editing, isDisabled, isReadOnly, context, propsRef]);
 
   useIsoLayoutEffect(() => {
     if (!editing || isDisabled || isReadOnly || !inputRef.current) return;
 
-    focusFrame.request(() => {
-      if (!inputRef.current) return;
-
-      inputRef.current.focus();
-      inputRef.current.select();
-      onAutosize(inputRef.current);
-    });
-
-    return focusFrame.cancel;
-  }, [editing, onAutosize, isDisabled, isReadOnly, focusFrame]);
+    inputRef.current.focus();
+    inputRef.current.select();
+    onAutosize(inputRef.current);
+  }, [editing, onAutosize, isDisabled, isReadOnly]);
 
   const InputPrimitive = asChild ? SlotPrimitive.Slot : "input";
 
@@ -629,6 +792,7 @@ function EditableTrigger({
 }: EditableTriggerProps) {
   const context = useEditableContext(TRIGGER_NAME);
   const editing = useEditable((state) => state.editing);
+  const composedRef = useMergedRefs(ref, context.triggerRef);
 
   const onTrigger = React.useCallback(() => {
     if (context.disabled || context.readOnly) return;
@@ -666,7 +830,7 @@ function EditableTrigger({
       data-readonly={context.readOnly ? "" : undefined}
       data-slot="editable-trigger"
       {...props}
-      ref={ref}
+      ref={composedRef}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     />
@@ -712,17 +876,46 @@ interface EditableCancelProps extends React.ComponentProps<"button"> {
 }
 
 function EditableCancel({
+  onBlur: onBlurProp,
   onClick: onClickProp,
+  onMouseDown: onMouseDownProp,
   asChild,
   ref,
   ...props
 }: EditableCancelProps) {
   const context = useEditableContext(CANCEL_NAME);
+  const value = useEditable((state) => state.value);
   const editing = useEditable((state) => state.editing);
 
   const propsRef = useValueAsRef({
+    onBlur: onBlurProp,
     onClick: onClickProp,
+    onMouseDown: onMouseDownProp,
   });
+
+  const onBlur = React.useCallback(
+    (event: React.FocusEvent<HTMLButtonElement>) => {
+      if (context.disabled || context.readOnly) return;
+
+      propsRef.current.onBlur?.(event);
+      if (event.defaultPrevented) return;
+
+      if (!isEditableControl(context.rootRef.current, event.relatedTarget)) {
+        context.onSubmit(value);
+      }
+    },
+    [propsRef, context, value],
+  );
+
+  const onMouseDown = React.useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      propsRef.current.onMouseDown?.(event);
+      if (event.defaultPrevented) return;
+
+      event.preventDefault();
+    },
+    [propsRef],
+  );
 
   const onClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -731,7 +924,7 @@ function EditableCancel({
       propsRef.current.onClick?.(event);
       if (event.defaultPrevented) return;
 
-      context.onCancel();
+      context.onCancel({ restoreFocus: true });
     },
     [propsRef, context],
   );
@@ -746,7 +939,9 @@ function EditableCancel({
       aria-controls={context.rootId}
       data-slot="editable-cancel"
       {...props}
+      onBlur={onBlur}
       onClick={onClick}
+      onMouseDown={onMouseDown}
       ref={ref}
     />
   );
@@ -757,7 +952,9 @@ interface EditableSubmitProps extends React.ComponentProps<"button"> {
 }
 
 function EditableSubmit({
+  onBlur: onBlurProp,
   onClick: onClickProp,
+  onMouseDown: onMouseDownProp,
   asChild,
   ref,
   ...props
@@ -767,8 +964,34 @@ function EditableSubmit({
   const editing = useEditable((state) => state.editing);
 
   const propsRef = useValueAsRef({
+    onBlur: onBlurProp,
     onClick: onClickProp,
+    onMouseDown: onMouseDownProp,
   });
+
+  const onBlur = React.useCallback(
+    (event: React.FocusEvent<SubmitElement>) => {
+      if (context.disabled || context.readOnly) return;
+
+      propsRef.current.onBlur?.(event);
+      if (event.defaultPrevented) return;
+
+      if (!isEditableControl(context.rootRef.current, event.relatedTarget)) {
+        context.onSubmit(value);
+      }
+    },
+    [propsRef, context, value],
+  );
+
+  const onMouseDown = React.useCallback(
+    (event: React.MouseEvent<SubmitElement>) => {
+      propsRef.current.onMouseDown?.(event);
+      if (event.defaultPrevented) return;
+
+      event.preventDefault();
+    },
+    [propsRef],
+  );
 
   const onClick = React.useCallback(
     (event: React.MouseEvent<SubmitElement>) => {
@@ -777,7 +1000,7 @@ function EditableSubmit({
       propsRef.current.onClick?.(event);
       if (event.defaultPrevented) return;
 
-      context.onSubmit(value);
+      context.onSubmit(value, { restoreFocus: true });
     },
     [propsRef, context, value],
   );
@@ -793,7 +1016,9 @@ function EditableSubmit({
       data-slot="editable-submit"
       {...props}
       ref={ref}
+      onBlur={onBlur}
       onClick={onClick}
+      onMouseDown={onMouseDown}
     />
   );
 }
