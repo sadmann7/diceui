@@ -813,6 +813,15 @@ function fromUnmaskedIndex(opts: {
 }): number {
   const { masked, pattern, unmaskedIndex } = opts;
 
+  if (unmaskedIndex <= 0) {
+    for (let i = 0; i < masked.length && i < pattern.length; i++) {
+      if (pattern[i] === "#") {
+        return i;
+      }
+    }
+    return 0;
+  }
+
   let seen = 0;
   for (let i = 0; i < masked.length && i < pattern.length; i++) {
     if (pattern[i] === "#") {
@@ -899,65 +908,46 @@ function getPatternCaretPosition(opts: {
   newValue: string;
   maskPattern: MaskPattern;
   currentUnmasked: string;
+  transformOpts: TransformOptions;
   oldCursorPosition?: number;
   oldValue?: string;
-  previousUnmasked?: string;
 }): number {
   const {
     newValue,
     maskPattern,
     currentUnmasked,
+    transformOpts,
     oldCursorPosition,
     oldValue,
-    previousUnmasked,
   } = opts;
-  let position = 0;
-  let unmaskedCount = 0;
 
   if (
     oldCursorPosition !== undefined &&
     oldValue &&
-    previousUnmasked !== undefined
+    oldCursorPosition < oldValue.length
   ) {
-    const oldUnmaskedIndex = toUnmaskedIndex({
-      masked: oldValue,
+    const oldUnmaskedIndex = getUnmaskedValue({
+      value: oldValue.slice(0, oldCursorPosition),
+      transform: maskPattern.transform,
+      ...transformOpts,
+    }).length;
+    const targetUnmaskedIndex = Math.min(
+      oldUnmaskedIndex,
+      currentUnmasked.length,
+    );
+
+    return fromUnmaskedIndex({
+      masked: newValue,
       pattern: maskPattern.pattern,
-      caret: oldCursorPosition,
+      unmaskedIndex: targetUnmaskedIndex,
     });
-
-    if (oldCursorPosition < oldValue.length) {
-      const targetUnmaskedIndex = Math.min(
-        oldUnmaskedIndex,
-        currentUnmasked.length,
-      );
-
-      for (
-        let i = 0;
-        i < maskPattern.pattern.length && i < newValue.length;
-        i++
-      ) {
-        if (maskPattern.pattern[i] === "#") {
-          unmaskedCount++;
-          if (unmaskedCount <= targetUnmaskedIndex) {
-            position = i + 1;
-          }
-        }
-      }
-
-      return position;
-    }
   }
 
-  for (let i = 0; i < maskPattern.pattern.length && i < newValue.length; i++) {
-    if (maskPattern.pattern[i] === "#") {
-      unmaskedCount++;
-      if (unmaskedCount <= currentUnmasked.length) {
-        position = i + 1;
-      }
-    }
-  }
-
-  return position;
+  return fromUnmaskedIndex({
+    masked: newValue,
+    pattern: maskPattern.pattern,
+    unmaskedIndex: currentUnmasked.length,
+  });
 }
 
 type InputElement = React.ComponentRef<"input">;
@@ -1311,13 +1301,12 @@ function MaskInput({
 
           let newCursorPosition: number;
 
-          const previousUnmasked = getUnmaskedValue({
-            value,
-            transform: maskPattern.transform,
-            ...transformOpts,
-          });
-
           if (CURRENCY_PERCENTAGE_SYMBOLS.test(maskPattern.pattern)) {
+            const previousUnmasked = getUnmaskedValue({
+              value,
+              transform: maskPattern.transform,
+              ...transformOpts,
+            });
             newCursorPosition = getCurrencyCaretPosition({
               newValue,
               mask,
@@ -1331,9 +1320,9 @@ function MaskInput({
               newValue,
               maskPattern,
               currentUnmasked,
+              transformOpts,
               oldCursorPosition,
               oldValue: inputValue,
-              previousUnmasked,
             });
 
             if (hasTrailingSlash && oldCursorPosition >= inputValue.length) {
@@ -1351,9 +1340,9 @@ function MaskInput({
               Math.min(end, newCursorPosition),
             );
           } else if (maskPattern.pattern.includes("%")) {
-            newCursorPosition = Math.min(
-              newValue.length - 1,
-              newCursorPosition,
+            newCursorPosition = Math.max(
+              0,
+              Math.min(newValue.length - 1, newCursorPosition),
             );
           }
 
@@ -1813,10 +1802,38 @@ function MaskInput({
         }
 
         if (mask === "percentage" || maskPattern.pattern.includes("%")) {
+          if (
+            readOnly ||
+            disabled ||
+            composing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            cursorPosition !== selectionEnd ||
+            !currentValue
+          ) {
+            return;
+          }
+
+          const percentIndex = currentValue.indexOf("%");
+          if (percentIndex !== -1 && cursorPosition > percentIndex) {
+            if (percentIndex === 0) {
+              event.preventDefault();
+              return;
+            }
+            target.setSelectionRange(percentIndex, percentIndex);
+          }
           return;
         }
 
-        if (readOnly || disabled || composing) {
+        if (
+          readOnly ||
+          disabled ||
+          composing ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey
+        ) {
           return;
         }
 
@@ -1939,10 +1956,34 @@ function MaskInput({
         }
 
         if (mask === "percentage" || maskPattern.pattern.includes("%")) {
+          if (
+            readOnly ||
+            disabled ||
+            composing ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.altKey ||
+            cursorPosition !== selectionEnd ||
+            !currentValue
+          ) {
+            return;
+          }
+
+          const percentIndex = currentValue.indexOf("%");
+          if (percentIndex !== -1 && cursorPosition >= percentIndex) {
+            event.preventDefault();
+          }
           return;
         }
 
-        if (readOnly || disabled || composing) {
+        if (
+          readOnly ||
+          disabled ||
+          composing ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.altKey
+        ) {
           return;
         }
 
