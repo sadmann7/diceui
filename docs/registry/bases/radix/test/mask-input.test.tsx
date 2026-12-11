@@ -2689,4 +2689,169 @@ describe("MaskInput", () => {
       });
     },
   );
+
+  describe.each([
+    ["radix", MaskInput],
+    ["base", BaseMaskInput],
+  ])(
+    "Caret and backspacing around literals (%s)",
+    (_baseName, MaskInputComponent) => {
+      test("keeps caret at first slot when backspacing or deleting first digit", async () => {
+        const user = userEvent.setup();
+
+        const { unmount } = render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            data-testid="mask-input"
+          />,
+        );
+
+        const phoneInput = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(phoneInput);
+        phoneInput.setSelectionRange(2, 2);
+        await user.keyboard("{Backspace}");
+
+        expect(phoneInput).toHaveValue("(234) 567-890");
+        expect(phoneInput.selectionStart).toBe(1);
+        expect(phoneInput.selectionEnd).toBe(1);
+
+        phoneInput.setSelectionRange(0, 0);
+        await user.keyboard("{Delete}");
+        expect(phoneInput).toHaveValue("(345) 678-90");
+        expect(phoneInput.selectionStart).toBe(1);
+        expect(phoneInput.selectionEnd).toBe(1);
+
+        unmount();
+
+        render(
+          <MaskInputComponent
+            mask="creditCard"
+            defaultValue="12345678"
+            data-testid="mask-input"
+          />,
+        );
+
+        const cardInput = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(cardInput);
+        cardInput.setSelectionRange(1, 1);
+        await user.keyboard("{Backspace}");
+
+        expect(cardInput).toHaveValue("2345 678");
+        expect(cardInput.selectionStart).toBe(0);
+        expect(cardInput.selectionEnd).toBe(0);
+      });
+
+      test("keeps typed digits in order before literals in partial masks", async () => {
+        const user = userEvent.setup();
+
+        const { unmount } = render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="123456"
+            data-testid="mask-input"
+          />,
+        );
+
+        const phoneInput = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(phoneInput);
+        phoneInput.setSelectionRange(4, 4);
+        await user.keyboard("987");
+
+        expect(phoneInput).toHaveValue("(123) 987-456");
+        expect(phoneInput.selectionStart).toBe(9);
+        expect(phoneInput.selectionEnd).toBe(9);
+
+        unmount();
+
+        render(
+          <MaskInputComponent
+            mask="creditCard"
+            defaultValue="12345678"
+            data-testid="mask-input"
+          />,
+        );
+
+        const cardInput = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(cardInput);
+        cardInput.setSelectionRange(4, 4);
+        await user.keyboard("98");
+
+        expect(cardInput).toHaveValue("1234 9856 78");
+        expect(cardInput.selectionStart).toBe(7);
+        expect(cardInput.selectionEnd).toBe(7);
+      });
+
+      test("deletes value characters around % on backspace and delete in percentage mask", async () => {
+        const user = userEvent.setup();
+
+        render(
+          <MaskInputComponent
+            mask="percentage"
+            defaultValue="25"
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        await user.click(input);
+        input.setSelectionRange(3, 3);
+        await user.keyboard("{Backspace}");
+
+        expect(input).toHaveValue("2%");
+        expect(input.selectionStart).toBe(1);
+        expect(input.selectionEnd).toBe(1);
+
+        await user.keyboard("{Delete}");
+        expect(input).toHaveValue("2%");
+        expect(input.selectionStart).toBe(1);
+
+        await user.keyboard("{Backspace}");
+        expect(input).toHaveValue("");
+        expect(input.selectionStart).toBe(0);
+      });
+
+      test("does not intercept modifier backspace or delete on pattern masks", () => {
+        render(
+          <MaskInputComponent
+            mask="phone"
+            defaultValue="1234567890"
+            data-testid="mask-input"
+          />,
+        );
+
+        const input = screen.getByTestId("mask-input") as HTMLInputElement;
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+
+        const ctrlBackspace = new KeyboardEvent("keydown", {
+          key: "Backspace",
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        });
+        input.dispatchEvent(ctrlBackspace);
+        expect(ctrlBackspace.defaultPrevented).toBe(false);
+
+        const altBackspace = new KeyboardEvent("keydown", {
+          key: "Backspace",
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+        });
+        input.dispatchEvent(altBackspace);
+        expect(altBackspace.defaultPrevented).toBe(false);
+
+        input.setSelectionRange(1, 1);
+        const ctrlDelete = new KeyboardEvent("keydown", {
+          key: "Delete",
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        });
+        input.dispatchEvent(ctrlDelete);
+        expect(ctrlDelete.defaultPrevented).toBe(false);
+      });
+    },
+  );
 });
