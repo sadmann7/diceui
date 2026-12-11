@@ -587,5 +587,71 @@ describe.each(BASES)(
 
       expect(onSelect).not.toHaveBeenCalled();
     });
+
+    it("hides the toolbar while measuring and disables CSS transitions on the root", async () => {
+      const measuringSnapshots: {
+        visibility: string;
+        opacity: string;
+        pointerEvents: string;
+      }[] = [];
+
+      const observer = new MutationObserver(() => {
+        const measuring = document.querySelector<HTMLElement>(
+          '[data-state="measuring"]',
+        );
+        if (measuring) {
+          measuringSnapshots.push({
+            visibility: measuring.style.visibility,
+            opacity: measuring.style.opacity,
+            pointerEvents: measuring.style.pointerEvents,
+          });
+        }
+      });
+
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+      });
+
+      try {
+        render(
+          <SelectionToolbar>
+            <SelectionToolbarItem aria-label="Bold">B</SelectionToolbarItem>
+            <SelectionToolbarItem aria-label="Italic">I</SelectionToolbarItem>
+          </SelectionToolbar>,
+        );
+
+        fireEvent.mouseUp(document);
+
+        const toolbar = await screen.findByRole("toolbar");
+        const wrapper = toolbar.parentElement;
+        expect(wrapper).not.toBeNull();
+
+        await waitFor(() => {
+          expect(wrapper).toHaveAttribute("data-state", "positioned");
+        });
+
+        expect(measuringSnapshots.length).toBeGreaterThan(0);
+        for (const snap of measuringSnapshots) {
+          expect(snap).toEqual({
+            visibility: "hidden",
+            opacity: "0",
+            pointerEvents: "none",
+          });
+        }
+
+        expect(wrapper?.style.visibility).toBe("");
+        expect(wrapper?.style.opacity).toBe("");
+        expect(wrapper?.style.pointerEvents).toBe("");
+        expect(toolbar).toHaveClass("transition-none");
+        expect(toolbar).toHaveClass("animate-in");
+        expect(screen.getByRole("button", { name: "Bold" })).toHaveClass(
+          "transition-[color,background-color,border-color,box-shadow,translate]",
+        );
+      } finally {
+        observer.disconnect();
+      }
+    });
   },
 );
