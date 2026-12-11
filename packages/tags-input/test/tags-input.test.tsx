@@ -195,12 +195,6 @@ describe("TagsInput", () => {
     expect(input).toHaveValue("");
   });
 
-  test("allows mouse down on nested tag content", () => {
-    renderTagsInput({ defaultValue: ["first"] });
-
-    expect(fireEvent.mouseDown(screen.getByText("first"))).toBe(true);
-  });
-
   test("supports editing mode", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

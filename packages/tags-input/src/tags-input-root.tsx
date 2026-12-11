@@ -501,7 +501,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
     const getIsClickedInEmptyRoot = React.useCallback((target: HTMLElement) => {
       return (
         collectionRef.current?.contains(target) &&
-        !target.closest(`[${DATA_ITEM_ATTR}]`) &&
+        !target.hasAttribute(DATA_ITEM_ATTR) &&
         target.tagName !== "INPUT"
       );
     }, []);
