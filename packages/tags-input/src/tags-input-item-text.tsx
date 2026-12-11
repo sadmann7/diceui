@@ -105,6 +105,8 @@ function TagsInputEditableItemText() {
       value={editValue}
       onChange={onChange}
       onKeyDown={onKeyDown}
+      onMouseDown={(event) => event.stopPropagation()}
+      onTouchStart={(event) => event.stopPropagation()}
       onFocus={onFocus}
       onBlur={onBlur}
       style={{

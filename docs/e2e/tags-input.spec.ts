@@ -22,6 +22,25 @@ for (const base of ["radix", "base"]) {
       ]);
     });
 
+    test("selects text without dragging the edited tag", async ({ page }) => {
+      const demo = page.locator("#with-sortable ~ div").first();
+      await demo.getByText("FS 540", { exact: true }).hover();
+      await demo.getByText("The 900", { exact: true }).dblclick();
+      const editor = demo.locator("[data-editing] input");
+      await expect(editor).toBeFocused();
+      await editor.dragTo(demo.getByText("FS 540", { exact: true }), {
+        sourcePosition: { x: 1, y: 5 },
+        steps: 12,
+      });
+      await expect(editor).toBeFocused();
+      await page.keyboard.type("Kickflip");
+      await page.keyboard.press("Enter");
+      await expect(demo.locator("[data-dice-collection-item]")).toHaveText([
+        "Kickflip",
+        "FS 540",
+      ]);
+    });
+
     test("keeps the editor focused when the pointer moves between tags", async ({
       page,
     }) => {
