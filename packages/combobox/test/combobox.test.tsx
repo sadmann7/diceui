@@ -380,6 +380,38 @@ describe("Combobox", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  test("allows a portaled list to scroll past a dialog's document scroll lock", () => {
+    const onWheel = vi.fn();
+    const onTouchMove = vi.fn();
+    render(
+      <div role="dialog" style={{ overflowY: "auto" }}>
+        <Combobox.Root defaultOpen>
+          <Combobox.Input />
+          <Combobox.Portal>
+            <Combobox.Content onWheel={onWheel} onTouchMove={onTouchMove} />
+          </Combobox.Portal>
+        </Combobox.Root>
+      </div>,
+    );
+
+    const list = screen.getByRole("listbox");
+    expect(screen.getByRole("dialog")).not.toContainElement(list);
+    Object.defineProperty(list, "scrollHeight", { value: 500 });
+    const onScrollLock = (event: Event) => event.preventDefault();
+    document.addEventListener("wheel", onScrollLock, { passive: false });
+    document.addEventListener("touchmove", onScrollLock, { passive: false });
+    try {
+      expect(fireEvent.wheel(list, { deltaY: 40 })).toBe(true);
+      expect(fireEvent.touchMove(list)).toBe(true);
+      expect(onWheel).toHaveBeenCalledOnce();
+      expect(onTouchMove).toHaveBeenCalledOnce();
+      expect(fireEvent.wheel(document.body)).toBe(false);
+    } finally {
+      document.removeEventListener("wheel", onScrollLock);
+      document.removeEventListener("touchmove", onScrollLock);
+    }
+  });
+
   test("supports RTL direction", async () => {
     renderCombobox({ dir: "rtl" });
     const input = screen.getByPlaceholderText(getInputPlaceholder());

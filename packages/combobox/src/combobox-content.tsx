@@ -1,6 +1,7 @@
 import {
   type Align,
   type AnchorPositionerProps,
+  composeEventHandlers,
   createContext,
   type PointerDownOutsideEvent,
   Presence,
@@ -62,11 +63,30 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
       trackAnchor = true,
       onEscapeKeyDown,
       onPointerDownOutside,
+      onWheel,
+      onTouchMove,
       style,
       ...contentProps
     } = props;
 
     const context = useComboboxContext(CONTENT_NAME);
+
+    function onListScroll(
+      event:
+        | React.WheelEvent<ContentElement>
+        | React.TouchEvent<ContentElement>,
+    ) {
+      const list = event.currentTarget;
+      if (list.scrollHeight <= list.clientHeight) return;
+
+      const dialog = context.inputRef.current?.closest(
+        'dialog, [role="dialog"], [role="alertdialog"]',
+      );
+      if (dialog && !dialog.contains(list)) {
+        // Dialog scroll locks cancel wheel and touch events outside their DOM subtree at the document.
+        event.nativeEvent.stopPropagation();
+      }
+    }
 
     const positionerContext = useAnchorPositioner({
       open: context.open,
@@ -137,7 +157,11 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
               data-state={getDataState(context.open)}
               role="listbox"
               dir={context.dir}
-              {...positionerContext.getFloatingProps(contentProps)}
+              {...positionerContext.getFloatingProps({
+                ...contentProps,
+                onWheel: composeEventHandlers(onWheel, onListScroll),
+                onTouchMove: composeEventHandlers(onTouchMove, onListScroll),
+              })}
               ref={composedRef}
               style={composedStyle}
             />
