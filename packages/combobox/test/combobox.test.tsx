@@ -363,6 +363,67 @@ describe("Combobox", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  test("shows the default item's text before opening and after blur", async () => {
+    const user = userEvent.setup();
+    const onInputValueChange = vi.fn();
+    render(
+      <Combobox.Root
+        defaultValue="tre-flip"
+        onInputValueChange={onInputValueChange}
+      >
+        <Combobox.Input />
+        <Combobox.Portal>
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Portal>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("Tre Flip");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue("Tre Flip");
+    expect(onInputValueChange).not.toHaveBeenCalled();
+  });
+
+  test("uses an explicit item label and restores it after editing", async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox.Root defaultValue="tre-flip">
+        <Combobox.Input />
+        <Combobox.Content>
+          <Combobox.Item value="tre-flip" label="Tre Flip">
+            <Combobox.ItemText>360° Flip</Combobox.ItemText>
+          </Combobox.Item>
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("Tre Flip");
+    fireEvent.change(input, { target: { value: "other" } });
+    await waitFor(() => expect(input).toHaveValue("other"));
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue("Tre Flip");
+  });
+
+  test("keeps the fallback value without retaining hidden options", () => {
+    renderCombobox({ defaultValue: "unknown" });
+    expect(screen.getByRole("combobox")).toHaveValue("unknown");
+    expect(screen.queryByText("Kickflip")).not.toBeInTheDocument();
+  });
+
+  test("gives a controlled value precedence over a default", () => {
+    renderCombobox({ value: "", defaultValue: "kickflip" });
+    expect(screen.getByRole("combobox")).toHaveValue("");
+  });
+
   test("handles read only state", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();

@@ -9,6 +9,7 @@ import {
   useAnchorPositioner,
   useComposedRefs,
   useDismiss,
+  useMounted,
   useScrollLock,
 } from "@diceui/shared";
 import { FloatingFocusManager } from "@floating-ui/react";
@@ -67,6 +68,7 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
     } = props;
 
     const context = useComboboxContext(CONTENT_NAME);
+    const isMounted = useMounted();
 
     const positionerContext = useAnchorPositioner({
       open: context.open,
@@ -124,6 +126,10 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
         arrowStyles={positionerContext.arrowStyles}
         forceMount={forceMount}
       >
+        {!isMounted &&
+          context.isResolvingDefault &&
+          !context.open &&
+          !forceMount && <div hidden>{contentProps.children}</div>}
         <FloatingFocusManager
           context={positionerContext.context}
           modal={false}

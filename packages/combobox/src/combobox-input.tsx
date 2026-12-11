@@ -92,7 +92,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
 
     const onBlur = React.useCallback(() => {
       if (!multiple && contextValue) {
-        onInputValueChange(selectedText);
+        if (inputValue !== selectedText) onInputValueChange(selectedText);
         return;
       }
 

@@ -78,7 +78,6 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       defaultValue: labelProp,
     });
     const itemRef = React.useRef<ItemElement | null>(null);
-    const composedRef = useComposedRefs(forwardedRef, itemRef);
     const isPointerDownRef = React.useRef(false);
 
     const id = useId();
@@ -88,6 +87,22 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       ? context.value.includes(value)
       : context.value === value;
     const isDisabled = disabled || context.disabled || false;
+
+    const onDefaultItem = React.useCallback(
+      (node: ItemElement | null) => {
+        if (!node) return;
+        const text = node
+          .querySelector(`[id="${textId}"]`)
+          ?.textContent?.trim();
+        onSelectedTextChange(labelProp ?? text ?? value);
+      },
+      [labelProp, onSelectedTextChange, textId, value],
+    );
+    const composedRef = useComposedRefs(
+      forwardedRef,
+      itemRef,
+      context.isResolvingDefault && isSelected ? onDefaultItem : null,
+    );
 
     const onItemSelect = React.useCallback(() => {
       const itemElement = itemRef.current;
