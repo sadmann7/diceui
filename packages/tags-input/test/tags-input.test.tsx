@@ -195,6 +195,12 @@ describe("TagsInput", () => {
     expect(input).toHaveValue("");
   });
 
+  test("allows mouse down on nested tag content", () => {
+    renderTagsInput({ defaultValue: ["first"] });
+
+    expect(fireEvent.mouseDown(screen.getByText("first"))).toBe(true);
+  });
+
   test("supports editing mode", async () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
@@ -222,15 +228,11 @@ describe("TagsInput", () => {
 
     await screen.findByText("edited tag");
 
-    // The component appends the edited tag rather than replacing.
-    expect(onValueChange).toHaveBeenLastCalledWith([
-      "initial tag",
-      "edited tag",
-    ]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["edited tag"]);
 
     expect(screen.queryByDisplayValue("edited tag")).not.toBeInTheDocument();
 
-    expect(screen.getByText("initial tag")).toBeInTheDocument();
+    expect(screen.queryByText("initial tag")).not.toBeInTheDocument();
     expect(screen.getByText("edited tag")).toBeInTheDocument();
   });
 

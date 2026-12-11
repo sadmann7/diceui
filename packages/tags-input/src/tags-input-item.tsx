@@ -79,12 +79,12 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
     const onPointerUp = React.useCallback(
       (event: React.PointerEvent<HTMLDivElement>) => {
         onPointerUpProp?.(event);
-        if (event.defaultPrevented) return;
+        if (event.defaultPrevented || isEditing) return;
 
         // A mouse can press, drag through the list, and release over an item to select it.
         if (pointerTypeRef.current === "mouse") onItemSelect();
       },
-      [onPointerUpProp, onItemSelect],
+      [onPointerUpProp, isEditing, onItemSelect],
     );
 
     const onPointerDown = React.useCallback(
@@ -100,7 +100,7 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
     const onPointerMove = React.useCallback(
       (event: React.PointerEvent<HTMLDivElement>) => {
         onPointerMoveProp?.(event);
-        if (event.defaultPrevented) return;
+        if (event.defaultPrevented || context.editingIndex !== null) return;
 
         pointerTypeRef.current = event.pointerType;
         if (disabled) {
