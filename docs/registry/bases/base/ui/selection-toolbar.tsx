@@ -32,6 +32,7 @@ import { useDirection } from "@/registry/bases/base/ui/direction";
 
 const ROOT_NAME = "SelectionToolbar";
 const ITEM_NAME = "SelectionToolbarItem";
+const EMPTY_BOUNDARY: Boundary[] = [];
 
 type Side = "top" | "right" | "bottom" | "left";
 type Align = "start" | "center" | "end";
@@ -312,7 +313,7 @@ function SelectionToolbar({
   align = "center",
   alignOffset = 0,
   avoidCollisions = true,
-  collisionBoundary = [],
+  collisionBoundary = EMPTY_BOUNDARY,
   collisionPadding: collisionPaddingProp = 0,
   sticky = "partial",
   hideWhenDetached = false,
@@ -660,6 +661,7 @@ function SelectionToolbar({
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
       updateFrame.cancel();
+      mouseUpFrame.cancel();
     };
   }, [
     getContainer,
@@ -732,7 +734,7 @@ function SelectionToolbar({
         "aria-orientation": "horizontal",
         dir,
         className: cn(
-          "cn-selection-toolbar",
+          "cn-selection-toolbar transition-none",
           isPositioned &&
             "animate-in duration-200 fade-in-0 zoom-in-95 [animation-timing-function:cubic-bezier(0.16,1,0.3,1)]",
           className,
@@ -759,6 +761,9 @@ function SelectionToolbar({
 
   if (!portalContainer || !open) return null;
 
+  const isMeasuring = Boolean(virtualElement) && !isPositioned;
+  const isHidden = isMeasuring || Boolean(middlewareData.hide?.referenceHidden);
+
   return (
     <StoreContext.Provider value={store}>
       <FocusContext.Provider value={focusContextValue}>
@@ -771,8 +776,9 @@ function SelectionToolbar({
                 ? floatingStyles.transform
                 : "translate(0, -200%)",
               minWidth: "max-content",
-              ...(middlewareData.hide?.referenceHidden && {
+              ...(isHidden && {
                 visibility: "hidden",
+                opacity: 0,
                 pointerEvents: "none",
               }),
             }}
@@ -968,7 +974,10 @@ function SelectionToolbarItem({
       disabled={disabled}
       tabIndex={isTabStop && !disabled ? 0 : -1}
       {...props}
-      className={cn("cn-selection-toolbar-item", className)}
+      className={cn(
+        "cn-selection-toolbar-item transition-[color,background-color,border-color,box-shadow,translate]",
+        className,
+      )}
       ref={composedRef}
       onPointerDown={onPointerDown}
       onClick={onClick}
