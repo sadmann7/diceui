@@ -25,7 +25,6 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
     const {
       disabled,
       filterStore,
-      getIsListEmpty,
       hasBadgeList,
       highlightedBadgeIndex,
       highlightedItem,
@@ -215,7 +214,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
               return;
             }
 
-            if (!highlightedItem || getIsListEmpty()) {
+            if (!highlightedItem?.ref.current) {
               if (!multiple && contextValue) {
                 onInputValueChange(selectedText);
               } else {
@@ -367,7 +366,6 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
         onSelectedTextChange,
         onValueChange,
         filterStore,
-        getIsListEmpty,
         disabled,
         hasBadgeList,
         modal,
