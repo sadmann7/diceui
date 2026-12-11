@@ -54,6 +54,7 @@ interface ComboboxContextValue<Multiple extends boolean = false> {
   inputValue: string;
   onInputValueChange: (value: string) => void;
   selectedText: string;
+  isResolvingDefault: boolean;
   onSelectedTextChange: (value: string) => void;
   filterStore: FilterStore;
   onFilter?: (options: string[], term: string) => string[];
@@ -288,7 +289,9 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     onTriggerChange(node),
   );
 
-  const [selectedText, setSelectedText] = React.useState("");
+  const [itemText, setSelectedText] = React.useState(() =>
+    !multiple && valueProp === undefined && defaultValue ? undefined : "",
+  );
   const [highlightedItem, setHighlightedItem] = React.useState<CollectionItem<
     ItemElement,
     ItemData
@@ -306,10 +309,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       onOpenChange?.(newOpen);
       if (multiple) {
         setHighlightedBadgeIndex(-1);
-        return;
-      }
-      if (defaultValue && !Array.isArray(defaultValue) && selectedText === "") {
-        setSelectedText(defaultValue);
       }
     },
   });
@@ -319,8 +318,10 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       defaultProp: defaultValue,
       onChange: onValueChangeProp,
     });
-  const [inputValue = "", setInputValue] = useControllableState({
-    defaultProp: !multiple && defaultValue ? String(defaultValue) : "",
+  const isResolvingDefault = itemText === undefined && !!value;
+  const selectedText = itemText ?? String(value);
+  const [inputValue = selectedText, setInputValue] = useControllableState({
+    defaultProp: itemText,
     prop: inputValueProp,
     onChange: (payload) => {
       if (disabled || readOnly) return;
@@ -394,6 +395,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       inputValue={inputValue}
       onInputValueChange={setInputValue}
       selectedText={selectedText}
+      isResolvingDefault={isResolvingDefault}
       onSelectedTextChange={setSelectedText}
       filterStore={filterStore}
       onFilter={onFilter}
