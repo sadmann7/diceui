@@ -9,20 +9,26 @@ interface ComboboxEmptyProps extends React.ComponentPropsWithoutRef<
   typeof Primitive.div
 > {
   /**
-   * Whether to render the empty state even while filtering, as `manualFiltering` comboboxes need.
-   * @default false
+   * Controls the empty state during manual filtering and forces it visible otherwise when true.
    */
   keepVisible?: boolean;
 }
 
 const ComboboxEmpty = React.forwardRef<HTMLDivElement, ComboboxEmptyProps>(
   (props, forwardedRef) => {
-    const { keepVisible = false, ...emptyProps } = props;
+    const { keepVisible, ...emptyProps } = props;
     const context = useComboboxContext(EMPTY_NAME);
 
-    const isVisible = context.open && context.getIsListEmpty(keepVisible);
+    const hasItems = React.useSyncExternalStore(
+      context.subscribeToItems,
+      context.getHasItems,
+      context.getHasItems,
+    );
+    const isVisible = context.manualFiltering
+      ? (keepVisible ?? (!hasItems && context.inputValue.trim() !== ""))
+      : context.getIsListEmpty(keepVisible);
 
-    if (!isVisible) return null;
+    if (!context.open || !isVisible) return null;
 
     return (
       <Primitive.div

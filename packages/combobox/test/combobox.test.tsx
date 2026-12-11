@@ -86,6 +86,50 @@ describe("Combobox", () => {
     );
   }
 
+  test.each([true, false])(
+    "replaces an empty manual search with selectable results (explicit visibility: %s)",
+    async (isExplicit) => {
+      const onValueChange = vi.fn();
+
+      function results(hasMatch: boolean) {
+        return (
+          <Combobox.Root
+            defaultOpen
+            manualFiltering
+            onValueChange={onValueChange}
+          >
+            <Combobox.Input />
+            <Combobox.Content>
+              <Combobox.Empty keepVisible={isExplicit ? !hasMatch : undefined}>
+                No tricks
+              </Combobox.Empty>
+              {hasMatch && (
+                <Combobox.Item value="mctwist" label="McTwist">
+                  McTwist
+                </Combobox.Item>
+              )}
+            </Combobox.Content>
+          </Combobox.Root>
+        );
+      }
+
+      const { rerender } = render(results(false));
+      const input = screen.getByRole("combobox");
+      fireEvent.change(input, { target: { value: "M123" } });
+      await waitFor(() => expect(input).toHaveValue("M123"));
+      expect(screen.getByRole("status")).toBeInTheDocument();
+
+      fireEvent.change(input, { target: { value: "M" } });
+      await waitFor(() => expect(input).toHaveValue("M"));
+      rerender(results(true));
+
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(onValueChange).toHaveBeenCalledWith("mctwist");
+    },
+  );
+
   test("handles controlled state", async () => {
     const onOpenChange = vi.fn();
     const onValueChange = vi.fn();

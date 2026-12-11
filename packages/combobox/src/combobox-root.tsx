@@ -72,6 +72,8 @@ interface ComboboxContextValue<Multiple extends boolean = false> {
   onHighlightMove: (direction: HighlightingDirection) => void;
   getIsItemVisible: (value: string) => boolean;
   getIsListEmpty: (manual?: boolean) => boolean;
+  subscribeToItems: (listener: () => void) => () => void;
+  getHasItems: () => boolean;
   hasAnchor: boolean;
   onHasAnchorChange: (value: boolean) => void;
   hasBadgeList: boolean;
@@ -243,10 +245,41 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   const listId = useId();
 
   const dir = useDirection(dirProp);
-  const { collectionRef, getItems, itemMap, groupMap, onItemRegister } =
-    useCollection<ItemElement, ItemData>({
-      grouped: true,
-    });
+  const {
+    collectionRef,
+    getItems,
+    itemMap,
+    groupMap,
+    onItemRegister: registerItem,
+  } = useCollection<ItemElement, ItemData>({
+    grouped: true,
+  });
+  const [itemListeners] = React.useState(() => new Set<() => void>());
+  const subscribeToItems = React.useCallback(
+    (listener: () => void) => {
+      itemListeners.add(listener);
+      return () => itemListeners.delete(listener);
+    },
+    [itemListeners],
+  );
+  const onItemRegister = React.useCallback<
+    ComboboxContextValue["onItemRegister"]
+  >(
+    (item, groupId) => {
+      const unregister = registerItem(item, groupId);
+      if (itemMap.size === 1) {
+        for (const listener of itemListeners) listener();
+      }
+      return () => {
+        unregister();
+        if (itemMap.size === 0) {
+          for (const listener of itemListeners) listener();
+        }
+      };
+    },
+    [registerItem, itemMap, itemListeners],
+  );
+
   const { anchorRef, hasAnchor, onHasAnchorChange } =
     useAnchor<AnchorElement>();
   const { isFormControl, trigger, onTriggerChange } =
@@ -369,7 +402,9 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       onHighlightedItemChange={setHighlightedItem}
       highlightedBadgeIndex={highlightedBadgeIndex}
       onHighlightedBadgeIndexChange={setHighlightedBadgeIndex}
-      onItemRegister={onItemRegister}
+      onItemRegister={manualFiltering ? onItemRegister : registerItem}
+      subscribeToItems={subscribeToItems}
+      getHasItems={() => itemMap.size > 0}
       onItemRemove={onItemRemove}
       onHighlightMove={onHighlightMove}
       getIsItemVisible={getIsItemVisible}
