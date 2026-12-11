@@ -581,6 +581,17 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "editable-dialog-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "dialog", "editable"],
+    files: [
+      {
+        path: "examples/editable-dialog-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "editor-demo",
     type: "registry:example",
     registryDependencies: ["editor"],
