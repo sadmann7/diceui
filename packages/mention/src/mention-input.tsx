@@ -2,6 +2,7 @@ import {
   composeEventHandlers,
   Primitive,
   setFilterSearch,
+  useCallbackRef,
   useComposedRefs,
   useIsomorphicLayoutEffect,
 } from "@diceui/shared";
@@ -351,10 +352,8 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       ],
     );
 
-    const onChange = React.useCallback(
-      (event: React.ChangeEvent<InputElement>) => {
-        if (disabled || readonly) return;
-        const input = event.target;
+    const onInputEdit = React.useCallback(
+      (input: InputElement) => {
         const newValue = input.value;
         const cursorPosition =
           input.selectionEnd ?? input.selectionStart ?? newValue.length;
@@ -387,8 +386,6 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         onMentionsChange,
         onMentionUpdate,
         onValueChange,
-        disabled,
-        readonly,
       ],
     );
 
@@ -1030,6 +1027,37 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
     const [initialInputValue] = React.useState(inputValue);
     const prevInputValueRef = React.useRef("");
 
+    const onRefClear = useCallbackRef(onInputEdit);
+
+    useIsomorphicLayoutEffect(() => {
+      const input = inputRef.current;
+      if (!input) return;
+
+      // Assigning value through a ref fires no input event. Preserve React's value tracker.
+      const descriptor = Object.getOwnPropertyDescriptor(input, "value");
+      const setValue = descriptor?.set;
+      if (!descriptor?.configurable || !setValue) return;
+
+      let frame: number | undefined;
+      Object.defineProperty(input, "value", {
+        ...descriptor,
+        set(value: string) {
+          setValue.call(input, value);
+          if (input.value || frame !== undefined) return;
+
+          frame = requestAnimationFrame(() => {
+            frame = undefined;
+            if (!input.value && prevInputValueRef.current) onRefClear(input);
+          });
+        },
+      });
+
+      return () => {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        Object.defineProperty(input, "value", descriptor);
+      };
+    }, [onRefClear]);
+
     useIsomorphicLayoutEffect(() => {
       const prevInputValue = prevInputValueRef.current;
       if (prevInputValue === inputValue) return;
@@ -1079,7 +1107,9 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
             props.onBeforeInput,
             onBeforeInput,
           )}
-          onChange={composeEventHandlers(props.onChange, onChange)}
+          onChange={composeEventHandlers(props.onChange, (event) => {
+            if (!disabled && !readonly) onInputEdit(event.currentTarget);
+          })}
           onClick={composeEventHandlers(props.onClick, onClick)}
           onFocus={composeEventHandlers(props.onFocus, onFocus)}
           onKeyDown={composeEventHandlers(props.onKeyDown, onKeyDown)}

@@ -421,6 +421,20 @@ describe("Mention", () => {
       return { input, onValueChange, getTags };
     }
 
+    test("drops highlights and values when clearing through the input ref", async () => {
+      const { input, getTags, onValueChange } = await renderTwoMentions("and ");
+
+      input.value = "";
+
+      await waitFor(() => expect(getTags()).toEqual([]));
+      expect(onValueChange).toHaveBeenLastCalledWith([]);
+
+      await addMention(input, "@kick", "Kickflip");
+      expect(input.value).toBe("@kickflip ");
+      expect(getTags()).toEqual(["@kickflip"]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+    });
+
     test("keeps highlighters synced while backspacing between two mentions", async () => {
       const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
 
