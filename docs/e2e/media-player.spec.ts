@@ -138,9 +138,9 @@ async function openPage(page: Page, base: string, theme: string) {
 
 async function getDemo(page: Page, heading: string | null) {
   const demo = heading ? page.locator(`h3#${heading} ~ div`).first() : null;
-  await demo?.scrollIntoViewIfNeeded();
   const player = (demo ?? page).locator("[data-slot=media-player]").first();
   await expect(async () => {
+    await demo?.scrollIntoViewIfNeeded();
     await player.scrollIntoViewIfNeeded({ timeout: 2_000 });
     await expect(player).toBeInViewport();
   }).toPass();
