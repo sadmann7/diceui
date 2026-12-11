@@ -248,6 +248,36 @@ async function expectRegion(page: Page, regions: Locator[], name: string) {
 }
 
 for (const base of ["radix", "base"]) {
+  for (const style of ["nova", "maia"]) {
+    test(`${base} ${style} keeps controls over video in a fixed-height preview`, async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await routeMedia(context, baseURL ?? "");
+      await page.route("**/assets/nonexistent-video.mp4", (route) =>
+        fulfillFixture(route, "video.mp4"),
+      );
+      await page.addInitScript((value) => {
+        localStorage.setItem("diceui-style", value);
+      }, style);
+      await openPage(page, base, "light");
+
+      const player = await getDemo(page, "with-error-handling");
+      await settleMedia(player);
+      const video = await player.locator("video").boundingBox();
+      const controls = await player
+        .locator("[data-slot=media-player-controls]")
+        .boundingBox();
+      if (!video || !controls) throw new Error("Missing video or controls");
+      expect(controls.y + controls.height).toBeCloseTo(
+        video.y + video.height,
+        0,
+      );
+    });
+  }
+
   for (const theme of ["light", "dark"]) {
     for (const width of [1280, 390]) {
       const variant = `${base}-${theme}-${width}`;

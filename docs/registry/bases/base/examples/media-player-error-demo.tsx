@@ -19,6 +19,7 @@ export default function MediaPlayerErrorDemo() {
   return (
     <MediaPlayer>
       <MediaPlayerVideo
+        className="aspect-video"
         src="/assets/nonexistent-video.mp4"
         playsInline
         crossOrigin=""
