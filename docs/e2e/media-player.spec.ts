@@ -264,17 +264,19 @@ for (const base of ["radix", "base"]) {
       }, style);
       await openPage(page, base, "light");
 
-      const player = await getDemo(page, "with-error-handling");
-      await settleMedia(player);
-      const video = await player.locator("video").boundingBox();
-      const controls = await player
-        .locator("[data-slot=media-player-controls]")
-        .boundingBox();
-      if (!video || !controls) throw new Error("Missing video or controls");
-      expect(controls.y + controls.height).toBeCloseTo(
-        video.y + video.height,
-        0,
-      );
+      for (const heading of [null, "with-error-handling"]) {
+        const player = await getDemo(page, heading);
+        await settleMedia(player);
+        const video = await player.locator("video").boundingBox();
+        const controls = await player
+          .locator("[data-slot=media-player-controls]")
+          .boundingBox();
+        if (!video || !controls) throw new Error("Missing video or controls");
+        expect(controls.y + controls.height).toBeCloseTo(
+          video.y + video.height,
+          0,
+        );
+      }
     });
   }
 
