@@ -222,15 +222,11 @@ describe("TagsInput", () => {
 
     await screen.findByText("edited tag");
 
-    // The component appends the edited tag rather than replacing.
-    expect(onValueChange).toHaveBeenLastCalledWith([
-      "initial tag",
-      "edited tag",
-    ]);
+    expect(onValueChange).toHaveBeenLastCalledWith(["edited tag"]);
 
     expect(screen.queryByDisplayValue("edited tag")).not.toBeInTheDocument();
 
-    expect(screen.getByText("initial tag")).toBeInTheDocument();
+    expect(screen.queryByText("initial tag")).not.toBeInTheDocument();
     expect(screen.getByText("edited tag")).toBeInTheDocument();
   });
 

@@ -72,7 +72,7 @@ interface MentionContextValue {
   onHighlightMove: (direction: HighlightingDirection) => void;
   mentions: Mention[];
   onMentionsChange: React.Dispatch<React.SetStateAction<Mention[]>>;
-  onMentionAdd: (value: string, triggerIndex: number) => void;
+  onMentionAdd: (value: string) => void;
   isPasting: boolean;
   onIsPastingChange: (isPasting: boolean) => void;
   dir: Direction;
@@ -286,16 +286,20 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
     });
 
     const onMentionAdd = React.useCallback(
-      (payloadValue: string, triggerIndex: number) => {
+      (payloadValue: string) => {
         const input = inputRef.current;
         if (!input) return;
+
+        const insertionPoint = input.selectionStart ?? 0;
+        const beforeCursor = input.value.slice(0, insertionPoint);
+        const triggerIndex = beforeCursor.lastIndexOf(trigger);
+        if (triggerIndex === -1) return;
 
         const mentionLabel =
           getEnabledItems().find((item) => item.value === payloadValue)
             ?.label ?? payloadValue;
         const mentionText = `${trigger}${mentionLabel}`;
-        const beforeTrigger = input.value.slice(0, triggerIndex);
-        const insertionPoint = input.selectionStart ?? triggerIndex;
+        const beforeTrigger = beforeCursor.slice(0, triggerIndex);
         const afterSearchText = input.value.slice(insertionPoint);
         const newValue = `${beforeTrigger}${mentionText} ${afterSearchText}`;
 
