@@ -138,9 +138,9 @@ async function openPage(page: Page, base: string, theme: string) {
 
 async function getDemo(page: Page, heading: string | null) {
   const demo = heading ? page.locator(`h3#${heading} ~ div`).first() : null;
-  await demo?.scrollIntoViewIfNeeded();
   const player = (demo ?? page).locator("[data-slot=media-player]").first();
   await expect(async () => {
+    await demo?.scrollIntoViewIfNeeded();
     await player.scrollIntoViewIfNeeded({ timeout: 2_000 });
     await expect(player).toBeInViewport();
   }).toPass();
@@ -248,6 +248,44 @@ async function expectRegion(page: Page, regions: Locator[], name: string) {
 }
 
 for (const base of ["radix", "base"]) {
+  for (const style of ["nova", "maia"]) {
+    for (const width of [375, 1280]) {
+      test(`${base} ${style} keeps demo controls over video at ${width}px`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await routeMedia(context, baseURL ?? "");
+        await page.addInitScript((value) => {
+          localStorage.setItem("diceui-style", value);
+        }, style);
+        await openPage(page, base, "light");
+
+        for (const heading of [
+          null,
+          "custom-skin",
+          "remote-playback",
+          "saved-preferences",
+          "with-error-handling",
+        ]) {
+          const player = await getDemo(page, heading);
+          await settleMedia(player, {
+            canError: heading === "with-error-handling",
+          });
+          const video = await player.locator("video").boundingBox();
+          const controls = await player
+            .locator("[data-slot=media-player-controls]")
+            .boundingBox();
+          if (!video || !controls) throw new Error("Missing video or controls");
+          const gap = controls.y + controls.height - (video.y + video.height);
+          const inset = heading === "custom-skin" ? 12 : 0;
+          expect(gap, heading ?? "default").toBeCloseTo(-inset, 0);
+        }
+      });
+    }
+  }
+
   for (const theme of ["light", "dark"]) {
     for (const width of [1280, 390]) {
       const variant = `${base}-${theme}-${width}`;
