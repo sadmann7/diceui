@@ -1,5 +1,17 @@
 # @diceui/combobox
 
+## 2.0.3
+
+### Patch Changes
+
+- 28830b2: Track manual search results as they mount and let Enter select a highlighted result. An explicit `keepVisible` now controls the empty message during manual filtering.
+- 4d56776: Show the default item's label before the combobox opens and keep it when the input loses focus.
+- 6a358f7: Keep portaled combobox options scrollable inside dialogs while respecting an explicit portal container.
+- 0534b23: Lock page scroll in Safari while a modal Combobox or Mention is open, unless the page is pinch-zoomed.
+- Updated dependencies [cae9fd5]
+- Updated dependencies [0534b23]
+  - @diceui/shared@1.0.2
+
 ## 2.0.2
 
 ### Patch Changes
