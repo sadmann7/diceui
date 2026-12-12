@@ -23,6 +23,7 @@ export default function MediaPlayerStorageDemo() {
     <div className="w-full">
       <MediaPlayer storageKey="media-player-storage-demo">
         <MediaPlayerVideo
+          className="aspect-video"
           render={
             <MuxVideo
               source={{ playbackId: PLAYBACK_ID }}

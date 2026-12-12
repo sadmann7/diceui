@@ -249,35 +249,41 @@ async function expectRegion(page: Page, regions: Locator[], name: string) {
 
 for (const base of ["radix", "base"]) {
   for (const style of ["nova", "maia"]) {
-    test(`${base} ${style} keeps controls over video in a fixed-height preview`, async ({
-      page,
-      context,
-      baseURL,
-    }) => {
-      await page.setViewportSize({ width: 375, height: 812 });
-      await routeMedia(context, baseURL ?? "");
-      await page.route("**/assets/nonexistent-video.mp4", (route) =>
-        fulfillFixture(route, "video.mp4"),
-      );
-      await page.addInitScript((value) => {
-        localStorage.setItem("diceui-style", value);
-      }, style);
-      await openPage(page, base, "light");
+    for (const width of [375, 1280]) {
+      test(`${base} ${style} keeps demo controls over video at ${width}px`, async ({
+        page,
+        context,
+        baseURL,
+      }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await routeMedia(context, baseURL ?? "");
+        await page.addInitScript((value) => {
+          localStorage.setItem("diceui-style", value);
+        }, style);
+        await openPage(page, base, "light");
 
-      for (const heading of [null, "with-error-handling"]) {
-        const player = await getDemo(page, heading);
-        await settleMedia(player);
-        const video = await player.locator("video").boundingBox();
-        const controls = await player
-          .locator("[data-slot=media-player-controls]")
-          .boundingBox();
-        if (!video || !controls) throw new Error("Missing video or controls");
-        expect(controls.y + controls.height).toBeCloseTo(
-          video.y + video.height,
-          0,
-        );
-      }
-    });
+        for (const heading of [
+          null,
+          "custom-skin",
+          "remote-playback",
+          "saved-preferences",
+          "with-error-handling",
+        ]) {
+          const player = await getDemo(page, heading);
+          await settleMedia(player, {
+            canError: heading === "with-error-handling",
+          });
+          const video = await player.locator("video").boundingBox();
+          const controls = await player
+            .locator("[data-slot=media-player-controls]")
+            .boundingBox();
+          if (!video || !controls) throw new Error("Missing video or controls");
+          const gap = controls.y + controls.height - (video.y + video.height);
+          const inset = heading === "custom-skin" ? 12 : 0;
+          expect(gap, heading ?? "default").toBeCloseTo(-inset, 0);
+        }
+      });
+    }
   }
 
   for (const theme of ["light", "dark"]) {

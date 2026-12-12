@@ -24,6 +24,7 @@ export default function MediaPlayerCustomDemo() {
     <div className="w-full">
       <MediaPlayer className="rounded-2xl bg-black" autoHide>
         <MediaPlayerVideo
+          className="aspect-video"
           src={VIDEO_SRC}
           poster={POSTER_SRC}
           preload="metadata"

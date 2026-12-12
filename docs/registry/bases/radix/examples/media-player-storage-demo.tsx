@@ -22,7 +22,7 @@ export default function MediaPlayerStorageDemo() {
   return (
     <div className="w-full">
       <MediaPlayer storageKey="media-player-storage-demo">
-        <MediaPlayerVideo asChild>
+        <MediaPlayerVideo asChild className="aspect-video">
           <MuxVideo
             source={{ playbackId: PLAYBACK_ID }}
             poster={`https://image.mux.com/${PLAYBACK_ID}/thumbnail.webp?width=1280&time=75`}

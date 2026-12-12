@@ -1069,7 +1069,7 @@
 
   /* MARK: Media Player */
   .cn-media-player {
-    @apply relative isolate flex w-full flex-col overflow-hidden rounded-2xl bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_video]:object-contain [&:fullscreen_video]:size-full [&_video::-webkit-media-text-track-display]:transition-transform has-[[data-slot=media-player-controls][data-visible]]:[&_video::-webkit-media-text-track-display]:-translate-y-14 [&_video::cue]:bg-black/70;
+    @apply relative isolate flex size-full flex-col overflow-hidden rounded-2xl bg-background outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 text-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_video]:object-contain [&:fullscreen_video]:size-full [&_video::-webkit-media-text-track-display]:transition-transform has-[[data-slot=media-player-controls][data-visible]]:[&_video::-webkit-media-text-track-display]:-translate-y-14 [&_video::cue]:bg-black/70;
   }
 
   .cn-media-player-video {
