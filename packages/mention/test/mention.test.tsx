@@ -500,6 +500,31 @@ describe("Mention", () => {
       ).toEqual(["@kickflip", "@heelflip"]);
     });
 
+    test.each(["click", "Enter"])(
+      "inserts directly before an existing mention with %s",
+      async (action) => {
+        const { input, getTags } = await renderTwoMentions("and ");
+        input.setSelectionRange(0, 0);
+        await userEvent.keyboard("@heel");
+
+        const option = await screen.findByRole("option", { name: "Heelflip" });
+        if (action === "click") {
+          await userEvent.click(option);
+        } else {
+          await waitFor(() =>
+            expect(option).toHaveAttribute("data-highlighted"),
+          );
+          await userEvent.keyboard("{Enter}");
+        }
+
+        expect(input.value).toBe("@heelflip @kickflip and @heelflip ");
+        expect(getTags()).toEqual(["@heelflip", "@kickflip", "@heelflip"]);
+        expect(input.selectionStart).toBe(10);
+        await userEvent.keyboard("{ArrowRight}");
+        expect(input.selectionStart).toBe(19);
+      },
+    );
+
     test("deletes a whole mention on forward delete", async () => {
       const { input, onValueChange, getTags } = await renderTwoMentions("hi ");
 

@@ -81,16 +81,7 @@ const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
             const inputElement = context.inputRef.current;
             if (!inputElement) return;
 
-            const selectionStart = inputElement.selectionStart ?? 0;
-            const lastTriggerIndex = inputElement.value.lastIndexOf(
-              context.trigger,
-              selectionStart,
-            );
-
-            if (lastTriggerIndex !== -1) {
-              context.onMentionAdd(value, lastTriggerIndex);
-            }
-
+            context.onMentionAdd(value);
             inputElement.focus();
           })}
           onPointerDown={composeEventHandlers(
