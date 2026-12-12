@@ -235,7 +235,9 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         if (currentPosition === null) return false;
 
         const value = element.value;
-        const lastTriggerIndex = value.lastIndexOf(trigger, currentPosition);
+        const lastTriggerIndex = value
+          .slice(0, currentPosition)
+          .lastIndexOf(trigger);
 
         if (lastTriggerIndex === -1) {
           if (open) {
@@ -668,14 +670,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           const value = highlightedItem.value;
           if (!value) return;
 
-          const lastTriggerIndex = input.value.lastIndexOf(
-            trigger,
-            cursorPosition,
-          );
-
-          if (lastTriggerIndex !== -1) {
-            onMentionAdd(value, lastTriggerIndex);
-          }
+          onMentionAdd(value);
         }
 
         switch (event.key) {
@@ -733,7 +728,6 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         contextValue,
         onValueChange,
         onInputValueChange,
-        trigger,
         highlightedItem,
         onHighlightedItemChange,
         onHighlightMove,
