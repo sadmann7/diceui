@@ -23,6 +23,7 @@ export default function MediaPlayerRemotePlaybackDemo() {
     <div className="w-full">
       <MediaPlayer>
         <MediaPlayerVideo
+          className="aspect-video"
           src={VIDEO_SRC}
           poster={POSTER_SRC}
           preload="metadata"
