@@ -1423,6 +1423,17 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "mention-multiple-triggers-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/mention", "textarea"],
+    files: [
+      {
+        path: "examples/mention-multiple-triggers-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "phone-input-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/phone-input"],

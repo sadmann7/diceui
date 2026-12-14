@@ -36,7 +36,10 @@ const [MentionContentProvider, useMentionContentContext] =
 interface MentionContentProps
   extends
     AnchorPositionerProps,
-    React.ComponentPropsWithoutRef<typeof Primitive.div> {
+    Omit<React.ComponentPropsWithoutRef<typeof Primitive.div>, "children"> {
+  /** The items to show, or a function that returns them for the trigger that opened the menu. */
+  children?: React.ReactNode | ((trigger: string) => React.ReactNode);
+
   /** Event handler called when the `Escape` key is pressed, which can prevent the popover from closing. */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
 
@@ -64,6 +67,7 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
       onEscapeKeyDown,
       onPointerDownOutside,
       style,
+      children,
       ...contentProps
     } = props;
 
@@ -149,13 +153,18 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
           <Presence present={forceMount || context.open}>
             <Primitive.div
               ref={composedRef}
+              id={context.listId}
               role="listbox"
               aria-orientation="vertical"
               data-state={getDataState(context.open)}
               dir={context.dir}
               {...positionerContext.getFloatingProps(contentProps)}
               style={composedStyle}
-            />
+            >
+              {typeof children === "function"
+                ? children(context.trigger)
+                : children}
+            </Primitive.div>
           </Presence>
         </FloatingFocusManager>
       </MentionContentProvider>

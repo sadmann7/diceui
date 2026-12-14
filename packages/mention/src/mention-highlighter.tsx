@@ -132,7 +132,7 @@ const MentionHighlighter = React.memo(
         const segments: React.ReactNode[] = [];
         let lastIndex = 0;
 
-        for (const { start, end } of context.mentions) {
+        for (const { trigger, start, end } of context.mentions) {
           if (start > lastIndex) {
             segments.push(
               <span key={`text-${lastIndex}`}>
@@ -142,7 +142,7 @@ const MentionHighlighter = React.memo(
           }
 
           segments.push(
-            <span key={`mention-${start}`} data-tag="">
+            <span key={`mention-${start}`} data-tag="" data-trigger={trigger}>
               {value.slice(start, end)}
             </span>,
           );

@@ -24,7 +24,7 @@ export type InputProps = Omit<
 
 export type ContentProps = Omit<
   MentionContentProps,
-  keyof React.ComponentProps<"div">
+  Exclude<keyof React.ComponentProps<"div">, "children">
 >;
 
 export type ItemProps = Omit<
