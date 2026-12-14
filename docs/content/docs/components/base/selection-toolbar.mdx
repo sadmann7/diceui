@@ -80,6 +80,8 @@ Track selection information with the `onSelectionChange` callback to display wor
 
 The root component that manages the toolbar's visibility and positioning.
 
+Set `focusShortcut` to a single key combination such as `"Control+Shift+F8"`, or pass `false` to disable it. Separate modifiers (`Alt`, `Control`, `Meta`, `Shift`) and the key name with `+`.
+
 <AutoTypeTable
   path="./types/base/selection-toolbar.ts"
   name="SelectionToolbarProps"
@@ -143,12 +145,19 @@ A visual separator between toolbar items.
 
 The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/) for keyboard navigation.
 
+Select text and press **Alt+F10** to focus the first enabled item or the last item you focused. Press **Escape** to return to the text with the selection intact. If you entered the toolbar with **Tab**, Escape restores focus and clears the selection.
+
 <KeyboardShortcutsTable
   data={[
     {
+      keys: ["Alt", "F10"],
+      description:
+        "Moves focus from the selected text to the current toolbar item.",
+    },
+    {
       keys: ["Tab"],
       description:
-        "Moves focus out of the toolbar. By default the toolbar renders at the end of the `<body>`, so Tab from the selected text reaches it only after every other focusable element.",
+        "Moves to the next tab stop. The toolbar counts as one stop.",
     },
     {
       keys: ["Shift", "Tab"],
@@ -177,7 +186,7 @@ The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/
     {
       keys: ["Escape"],
       description:
-        "Closes the toolbar and clears the text selection. When focus is in the toolbar, it returns to where it was before entering the toolbar, or to the `container`.",
+        "Closes the toolbar and keeps the selection after a shortcut jump.",
     },
   ]}
 />

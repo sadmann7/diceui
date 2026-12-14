@@ -72,6 +72,22 @@ function getDirectionAwareKey(key: string, dir?: Direction) {
       : key;
 }
 
+function matchesShortcut(event: KeyboardEvent, shortcut: string) {
+  const keys = shortcut.toLowerCase().split("+");
+  const key = keys.pop();
+  const eventKey = event.key === " " ? "space" : event.key.toLowerCase();
+  return (
+    key === eventKey &&
+    keys.every((modifier) =>
+      ["alt", "control", "meta", "shift"].includes(modifier),
+    ) &&
+    event.altKey === keys.includes("alt") &&
+    event.ctrlKey === keys.includes("control") &&
+    event.metaKey === keys.includes("meta") &&
+    event.shiftKey === keys.includes("shift")
+  );
+}
+
 function getFocusIntent(
   event: React.KeyboardEvent<ItemElement>,
   dir?: Direction,
@@ -148,6 +164,11 @@ function createFocusStore() {
     store.set("tabStopId", enabledItems[0]?.id ?? null);
   }
 
+  function getTabStop() {
+    const { tabStopId } = store.state;
+    return tabStopId ? items.get(tabStopId)?.ref.current : null;
+  }
+
   function setTabStopId(id: string | null) {
     store.set("tabStopId", id);
   }
@@ -164,6 +185,7 @@ function createFocusStore() {
 
   return Object.assign(store, {
     getItems,
+    getTabStop,
     setTabStopId,
     registerItem,
     unregisterItem,
@@ -242,16 +264,25 @@ function createStore(state: StoreState) {
     if (!context.isOpenControlled) store.set("open", true);
   }
 
-  function closeSelection() {
+  function dismissToolbar() {
     const { state, context } = store;
     if (state.open) context.onOpenChange(false);
-    if (state.selectedText) context.onSelectionChange("");
     context.hasRequestedOpen = false;
-    store.update({ selectedText: "", selectionRect: null });
     if (!context.isOpenControlled) store.set("open", false);
   }
 
-  return Object.assign(store, { setContext, openSelection, closeSelection });
+  function closeSelection() {
+    dismissToolbar();
+    if (store.state.selectedText) store.context.onSelectionChange("");
+    store.update({ selectedText: "", selectionRect: null });
+  }
+
+  return Object.assign(store, {
+    setContext,
+    openSelection,
+    closeSelection,
+    dismissToolbar,
+  });
 }
 
 const StoreContext = React.createContext<Store | null>(null);
@@ -289,6 +320,7 @@ interface SelectionToolbarProps extends DivProps {
   portalContainer?: Element | DocumentFragment | null;
   dir?: Direction;
   loop?: boolean;
+  focusShortcut?: string | false;
   side?: Side;
   sideOffset?: number;
   align?: Align;
@@ -309,6 +341,7 @@ function SelectionToolbar({
   portalContainer: portalContainerProp,
   dir: dirProp,
   loop = true,
+  focusShortcut = "Alt+F10",
   side = "top",
   sideOffset = 8,
   align = "center",
@@ -372,7 +405,7 @@ function SelectionToolbar({
   const selectionRect = useStore(store, selectors.selectionRect);
 
   const updateFrame = useAnimationFrame();
-  const mouseUpFrame = useAnimationFrame();
+  const selectionFrame = useAnimationFrame();
 
   const mounted = useIsHydrated();
 
@@ -536,10 +569,12 @@ function SelectionToolbar({
   });
 
   const returnFocusRef = React.useRef<HTMLElement | null>(null);
+  const didJumpRef = React.useRef(false);
 
   const restoreFocus = React.useCallback(() => {
     const returnFocus = returnFocusRef.current;
     returnFocusRef.current = null;
+    didJumpRef.current = false;
 
     const floating = elements.floating;
     if (
@@ -567,6 +602,7 @@ function SelectionToolbar({
           restoreFocus();
         } else {
           returnFocusRef.current = null;
+          didJumpRef.current = false;
         }
         store.closeSelection();
       }
@@ -640,7 +676,19 @@ function SelectionToolbar({
     const container = getContainer() ?? document;
 
     function onMouseUp() {
-      mouseUpFrame.request(updateSelection);
+      selectionFrame.request(updateSelection);
+    }
+
+    function onSelectionKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing) return;
+
+      const isSelecting =
+        event.shiftKey &&
+        (event.key.startsWith("Arrow") ||
+          ["Home", "End", "PageUp", "PageDown"].includes(event.key));
+      const isSelectAll =
+        (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a";
+      if (isSelecting || isSelectAll) selectionFrame.request(updateSelection);
     }
 
     function onSelectionChange() {
@@ -651,17 +699,19 @@ function SelectionToolbar({
     }
 
     container.addEventListener("mouseup", onMouseUp);
+    document.addEventListener("keydown", onSelectionKeyDown);
     document.addEventListener("selectionchange", onSelectionChange);
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
     window.addEventListener("resize", scheduleUpdate, { passive: true });
 
     return () => {
       container.removeEventListener("mouseup", onMouseUp);
+      document.removeEventListener("keydown", onSelectionKeyDown);
       document.removeEventListener("selectionchange", onSelectionChange);
       window.removeEventListener("scroll", scheduleUpdate);
       window.removeEventListener("resize", scheduleUpdate);
       updateFrame.cancel();
-      mouseUpFrame.cancel();
+      selectionFrame.cancel();
     };
   }, [
     getContainer,
@@ -669,7 +719,7 @@ function SelectionToolbar({
     closeToolbar,
     scheduleUpdate,
     updateFrame,
-    mouseUpFrame,
+    selectionFrame,
   ]);
 
   const clearSelection = React.useCallback(
@@ -695,13 +745,42 @@ function SelectionToolbar({
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        clearSelection();
+        if (didJumpRef.current) {
+          event.preventDefault();
+          restoreFocus();
+          store.dismissToolbar();
+        } else {
+          clearSelection();
+        }
+        return;
+      }
+
+      if (
+        !focusShortcut ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        !matchesShortcut(event, focusShortcut) ||
+        contains(elements.floating, event.target as Element)
+      )
+        return;
+
+      const item = focusStore.getTabStop();
+      if (!item) return;
+
+      item.focus({ preventScroll: true, focusVisible: true });
+      if (activeElement(ownerDocument(item)) === item) {
+        didJumpRef.current = true;
+        event.preventDefault();
       }
     }
 
     function onFocusIn(event: FocusEvent) {
       const floating = elements.floating;
-      if (!floating || !contains(floating, event.target as Element)) return;
+      if (!floating || !contains(floating, event.target as Element)) {
+        didJumpRef.current = false;
+        returnFocusRef.current = null;
+        return;
+      }
 
       if (returnFocusRef.current?.isConnected) return;
 
@@ -723,7 +802,15 @@ function SelectionToolbar({
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("focusin", onFocusIn);
     };
-  }, [open, elements.floating, clearSelection]);
+  }, [
+    open,
+    elements.floating,
+    clearSelection,
+    restoreFocus,
+    store,
+    focusShortcut,
+    focusStore,
+  ]);
 
   const portalContainer =
     portalContainerProp ?? (mounted ? globalThis.document?.body : null);
@@ -757,6 +844,7 @@ function SelectionToolbar({
             <RootPrimitive
               role="toolbar"
               aria-label="Text formatting toolbar"
+              aria-keyshortcuts={focusShortcut || undefined}
               aria-orientation="horizontal"
               dir={dir}
               data-slot="selection-toolbar"
