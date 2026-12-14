@@ -688,6 +688,9 @@ describe("Mention", () => {
 
       await userEvent.type(input, "#");
       expect(getOptions()).toEqual(["general channel", "design channel"]);
+      expect(screen.getByRole("listbox").id).toBe(
+        input.getAttribute("aria-controls"),
+      );
       expect(
         screen.getByRole("option", { name: "general channel" }),
       ).toHaveAttribute("aria-selected", "false");

@@ -153,6 +153,7 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
           <Presence present={forceMount || context.open}>
             <Primitive.div
               ref={composedRef}
+              id={context.listId}
               role="listbox"
               aria-orientation="vertical"
               data-state={getDataState(context.open)}
