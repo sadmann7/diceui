@@ -4,7 +4,7 @@ export const examples: Registry["items"] = [
   {
     name: "action-bar-demo",
     type: "registry:example",
-    registryDependencies: ["action-bar", "checkbox"],
+    registryDependencies: ["@diceui/action-bar", "checkbox", "label"],
     files: [
       {
         path: "examples/action-bar-demo.tsx",
@@ -15,7 +15,7 @@ export const examples: Registry["items"] = [
   {
     name: "action-bar-position-demo",
     type: "registry:example",
-    registryDependencies: ["action-bar", "label", "select", "switch"],
+    registryDependencies: ["@diceui/action-bar", "label", "select", "switch"],
     files: [
       {
         path: "examples/action-bar-position-demo.tsx",
@@ -26,7 +26,7 @@ export const examples: Registry["items"] = [
   {
     name: "angle-slider-demo",
     type: "registry:example",
-    registryDependencies: ["angle-slider"],
+    registryDependencies: ["@diceui/angle-slider"],
     files: [
       {
         path: "examples/angle-slider-demo.tsx",
@@ -38,7 +38,7 @@ export const examples: Registry["items"] = [
     name: "angle-slider-controlled-demo",
     type: "registry:example",
     dependencies: ["motion"],
-    registryDependencies: ["angle-slider", "button"],
+    registryDependencies: ["@diceui/angle-slider", "button"],
     files: [
       {
         path: "examples/angle-slider-controlled-demo.tsx",
@@ -49,7 +49,7 @@ export const examples: Registry["items"] = [
   {
     name: "angle-slider-range-demo",
     type: "registry:example",
-    registryDependencies: ["angle-slider"],
+    registryDependencies: ["@diceui/angle-slider"],
     files: [
       {
         path: "examples/angle-slider-range-demo.tsx",
@@ -60,7 +60,7 @@ export const examples: Registry["items"] = [
   {
     name: "angle-slider-themes-demo",
     type: "registry:example",
-    registryDependencies: ["angle-slider"],
+    registryDependencies: ["@diceui/angle-slider"],
     files: [
       {
         path: "examples/angle-slider-themes-demo.tsx",
@@ -72,7 +72,7 @@ export const examples: Registry["items"] = [
     name: "angle-slider-form-demo",
     type: "registry:example",
     dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
-    registryDependencies: ["angle-slider", "button", "form"],
+    registryDependencies: ["@diceui/angle-slider", "button", "@diceui/form"],
     files: [
       {
         path: "examples/angle-slider-form-demo.tsx",
@@ -83,7 +83,7 @@ export const examples: Registry["items"] = [
   {
     name: "avatar-group-demo",
     type: "registry:example",
-    registryDependencies: ["avatar", "avatar-group"],
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
     files: [
       {
         path: "examples/avatar-group-demo.tsx",
@@ -94,7 +94,7 @@ export const examples: Registry["items"] = [
   {
     name: "avatar-group-truncation-demo",
     type: "registry:example",
-    registryDependencies: ["avatar", "avatar-group"],
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
     files: [
       {
         path: "examples/avatar-group-truncation-demo.tsx",
@@ -105,7 +105,7 @@ export const examples: Registry["items"] = [
   {
     name: "avatar-group-rtl-demo",
     type: "registry:example",
-    registryDependencies: ["avatar", "avatar-group"],
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
     files: [
       {
         path: "examples/avatar-group-rtl-demo.tsx",
@@ -116,7 +116,7 @@ export const examples: Registry["items"] = [
   {
     name: "avatar-group-icons-demo",
     type: "registry:example",
-    registryDependencies: ["avatar-group"],
+    registryDependencies: ["@diceui/avatar-group"],
     files: [
       {
         path: "examples/avatar-group-icons-demo.tsx",
@@ -127,7 +127,7 @@ export const examples: Registry["items"] = [
   {
     name: "avatar-group-custom-overflow-demo",
     type: "registry:example",
-    registryDependencies: ["avatar", "avatar-group"],
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
     files: [
       {
         path: "examples/avatar-group-custom-overflow-demo.tsx",
@@ -138,7 +138,7 @@ export const examples: Registry["items"] = [
   {
     name: "badge-overflow-demo",
     type: "registry:example",
-    registryDependencies: ["badge", "badge-overflow"],
+    registryDependencies: ["badge", "@diceui/badge-overflow"],
     files: [
       {
         path: "examples/badge-overflow-demo.tsx",
@@ -149,7 +149,7 @@ export const examples: Registry["items"] = [
   {
     name: "badge-overflow-multiline-demo",
     type: "registry:example",
-    registryDependencies: ["badge", "badge-overflow"],
+    registryDependencies: ["badge", "@diceui/badge-overflow"],
     files: [
       {
         path: "examples/badge-overflow-multiline-demo.tsx",
@@ -160,7 +160,12 @@ export const examples: Registry["items"] = [
   {
     name: "badge-overflow-interactive-demo",
     type: "registry:example",
-    registryDependencies: ["badge", "badge-overflow", "button", "input"],
+    registryDependencies: [
+      "badge",
+      "@diceui/badge-overflow",
+      "button",
+      "input",
+    ],
     files: [
       {
         path: "examples/badge-overflow-interactive-demo.tsx",
@@ -171,7 +176,7 @@ export const examples: Registry["items"] = [
   {
     name: "banner-demo",
     type: "registry:example",
-    registryDependencies: ["banner", "button"],
+    registryDependencies: ["@diceui/banner", "button"],
     files: [
       {
         path: "examples/banner-demo.tsx",
@@ -182,7 +187,7 @@ export const examples: Registry["items"] = [
   {
     name: "banner-stacked-demo",
     type: "registry:example",
-    registryDependencies: ["banner", "button"],
+    registryDependencies: ["@diceui/banner", "button"],
     files: [
       {
         path: "examples/banner-stacked-demo.tsx",
@@ -193,7 +198,7 @@ export const examples: Registry["items"] = [
   {
     name: "checkbox-group-demo",
     type: "registry:example",
-    registryDependencies: ["checkbox-group"],
+    registryDependencies: ["@diceui/checkbox-group"],
     files: [
       {
         path: "examples/checkbox-group-demo.tsx",
@@ -205,7 +210,6 @@ export const examples: Registry["items"] = [
     name: "checkbox-group-animated-demo",
     type: "registry:example",
     dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
     files: [
       {
         path: "examples/checkbox-group-animated-demo.tsx",
@@ -216,8 +220,7 @@ export const examples: Registry["items"] = [
   {
     name: "checkbox-group-horizontal-demo",
     type: "registry:example",
-    dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
+    registryDependencies: ["@diceui/checkbox-group"],
     files: [
       {
         path: "examples/checkbox-group-horizontal-demo.tsx",
@@ -228,8 +231,7 @@ export const examples: Registry["items"] = [
   {
     name: "checkbox-group-multi-selection-demo",
     type: "registry:example",
-    dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
+    registryDependencies: ["@diceui/checkbox-group"],
     files: [
       {
         path: "examples/checkbox-group-multi-selection-demo.tsx",
@@ -240,8 +242,7 @@ export const examples: Registry["items"] = [
   {
     name: "checkbox-group-validation-demo",
     type: "registry:example",
-    dependencies: ["@diceui/checkbox-group"],
-    registryDependencies: ["checkbox-group"],
+    registryDependencies: ["@diceui/checkbox-group"],
     files: [
       {
         path: "examples/checkbox-group-validation-demo.tsx",
@@ -252,7 +253,7 @@ export const examples: Registry["items"] = [
   {
     name: "circular-progress-demo",
     type: "registry:example",
-    registryDependencies: ["circular-progress"],
+    registryDependencies: ["@diceui/circular-progress"],
     files: [
       {
         path: "examples/circular-progress-demo.tsx",
@@ -263,7 +264,7 @@ export const examples: Registry["items"] = [
   {
     name: "circular-progress-interactive-demo",
     type: "registry:example",
-    registryDependencies: ["button", "circular-progress"],
+    registryDependencies: ["button", "@diceui/circular-progress"],
     files: [
       {
         path: "examples/circular-progress-interactive-demo.tsx",
@@ -275,7 +276,7 @@ export const examples: Registry["items"] = [
     name: "circular-progress-colors-demo",
     type: "registry:example",
     dependencies: ["motion"],
-    registryDependencies: ["circular-progress"],
+    registryDependencies: ["@diceui/circular-progress"],
     files: [
       {
         path: "examples/circular-progress-colors-demo.tsx",
@@ -286,7 +287,7 @@ export const examples: Registry["items"] = [
   {
     name: "color-picker-demo",
     type: "registry:example",
-    registryDependencies: ["color-picker"],
+    registryDependencies: ["@diceui/color-picker"],
     files: [
       {
         path: "examples/color-picker-demo.tsx",
@@ -297,7 +298,7 @@ export const examples: Registry["items"] = [
   {
     name: "color-picker-controlled-demo",
     type: "registry:example",
-    registryDependencies: ["color-picker", "button"],
+    registryDependencies: ["@diceui/color-picker", "button"],
     files: [
       {
         path: "examples/color-picker-controlled-demo.tsx",
@@ -308,8 +309,8 @@ export const examples: Registry["items"] = [
   {
     name: "color-picker-form-demo",
     type: "registry:example",
-    dependencies: ["@hookform/resolvers/zod", "react-hook-form", "zod"],
-    registryDependencies: ["color-picker", "button", "form"],
+    dependencies: ["react-hook-form", "zod", "@hookform/resolvers", "sonner"],
+    registryDependencies: ["@diceui/color-picker", "button", "@diceui/form"],
     files: [
       {
         path: "examples/color-picker-form-demo.tsx",
@@ -320,7 +321,7 @@ export const examples: Registry["items"] = [
   {
     name: "color-picker-inline-demo",
     type: "registry:example",
-    registryDependencies: ["color-picker"],
+    registryDependencies: ["@diceui/color-picker"],
     files: [
       {
         path: "examples/color-picker-inline-demo.tsx",
@@ -331,7 +332,7 @@ export const examples: Registry["items"] = [
   {
     name: "color-swatch-demo",
     type: "registry:example",
-    registryDependencies: ["color-swatch"],
+    registryDependencies: ["@diceui/color-swatch"],
     files: [
       {
         path: "examples/color-swatch-demo.tsx",
@@ -342,7 +343,7 @@ export const examples: Registry["items"] = [
   {
     name: "color-swatch-sizes-demo",
     type: "registry:example",
-    registryDependencies: ["color-swatch"],
+    registryDependencies: ["@diceui/color-swatch"],
     files: [
       {
         path: "examples/color-swatch-sizes-demo.tsx",
@@ -353,7 +354,7 @@ export const examples: Registry["items"] = [
   {
     name: "color-swatch-transparency-demo",
     type: "registry:example",
-    registryDependencies: ["color-swatch"],
+    registryDependencies: ["@diceui/color-swatch"],
     files: [
       {
         path: "examples/color-swatch-transparency-demo.tsx",
@@ -364,7 +365,7 @@ export const examples: Registry["items"] = [
   {
     name: "combobox-demo",
     type: "registry:example",
-    registryDependencies: ["combobox"],
+    registryDependencies: ["@diceui/combobox"],
     files: [
       {
         path: "examples/combobox-demo.tsx",
@@ -375,7 +376,8 @@ export const examples: Registry["items"] = [
   {
     name: "combobox-custom-filter-demo",
     type: "registry:example",
-    registryDependencies: ["combobox"],
+    dependencies: ["match-sorter"],
+    registryDependencies: ["@diceui/combobox"],
     files: [
       {
         path: "examples/combobox-custom-filter-demo.tsx",
@@ -386,7 +388,7 @@ export const examples: Registry["items"] = [
   {
     name: "combobox-debounced-demo",
     type: "registry:example",
-    registryDependencies: ["combobox"],
+    registryDependencies: ["@diceui/combobox"],
     files: [
       {
         path: "examples/combobox-debounced-demo.tsx",
@@ -397,7 +399,7 @@ export const examples: Registry["items"] = [
   {
     name: "combobox-groups-demo",
     type: "registry:example",
-    registryDependencies: ["combobox"],
+    registryDependencies: ["@diceui/combobox"],
     files: [
       {
         path: "examples/combobox-groups-demo.tsx",
@@ -408,7 +410,7 @@ export const examples: Registry["items"] = [
   {
     name: "combobox-multiple-demo",
     type: "registry:example",
-    registryDependencies: ["combobox"],
+    registryDependencies: ["@diceui/combobox"],
     files: [
       {
         path: "examples/combobox-multiple-demo.tsx",
@@ -419,7 +421,7 @@ export const examples: Registry["items"] = [
   {
     name: "combobox-tags-demo",
     type: "registry:example",
-    registryDependencies: ["combobox", "tags-input"],
+    registryDependencies: ["@diceui/combobox", "@diceui/tags-input"],
     files: [
       {
         path: "examples/combobox-tags-demo.tsx",
@@ -431,7 +433,7 @@ export const examples: Registry["items"] = [
     name: "combobox-virtualized-demo",
     type: "registry:example",
     dependencies: ["@tanstack/react-virtual"],
-    registryDependencies: ["combobox"],
+    registryDependencies: ["@diceui/combobox"],
     files: [
       {
         path: "examples/combobox-virtualized-demo.tsx",
@@ -442,7 +444,7 @@ export const examples: Registry["items"] = [
   {
     name: "compare-slider-demo",
     type: "registry:example",
-    registryDependencies: ["compare-slider"],
+    registryDependencies: ["@diceui/compare-slider"],
     files: [
       {
         path: "examples/compare-slider-demo.tsx",
@@ -453,7 +455,7 @@ export const examples: Registry["items"] = [
   {
     name: "compare-slider-controlled-demo",
     type: "registry:example",
-    registryDependencies: ["compare-slider", "button", "label", "slider"],
+    registryDependencies: ["@diceui/compare-slider"],
     files: [
       {
         path: "examples/compare-slider-controlled-demo.tsx",
@@ -464,7 +466,7 @@ export const examples: Registry["items"] = [
   {
     name: "compare-slider-customization-demo",
     type: "registry:example",
-    registryDependencies: ["compare-slider"],
+    registryDependencies: ["@diceui/compare-slider"],
     files: [
       {
         path: "examples/compare-slider-customization-demo.tsx",
@@ -475,7 +477,7 @@ export const examples: Registry["items"] = [
   {
     name: "compare-slider-vertical-demo",
     type: "registry:example",
-    registryDependencies: ["compare-slider"],
+    registryDependencies: ["@diceui/compare-slider"],
     files: [
       {
         path: "examples/compare-slider-vertical-demo.tsx",
@@ -486,7 +488,7 @@ export const examples: Registry["items"] = [
   {
     name: "cropper-demo",
     type: "registry:example",
-    registryDependencies: ["cropper"],
+    registryDependencies: ["@diceui/cropper"],
     files: [
       {
         path: "examples/cropper-demo.tsx",
@@ -497,7 +499,7 @@ export const examples: Registry["items"] = [
   {
     name: "cropper-controlled-demo",
     type: "registry:example",
-    registryDependencies: ["cropper", "button", "label", "slider"],
+    registryDependencies: ["@diceui/cropper", "button", "label", "slider"],
     files: [
       {
         path: "examples/cropper-controlled-demo.tsx",
@@ -508,8 +510,15 @@ export const examples: Registry["items"] = [
   {
     name: "cropper-file-upload-demo",
     type: "registry:example",
-    dependencies: ["@hookform/resolvers", "react-hook-form", "zod"],
-    registryDependencies: ["cropper", "button", "dialog", "label", "slider"],
+    dependencies: ["sonner"],
+    registryDependencies: [
+      "@diceui/cropper",
+      "button",
+      "dialog",
+      "label",
+      "slider",
+      "@diceui/file-upload",
+    ],
     files: [
       {
         path: "examples/cropper-file-upload-demo.tsx",
@@ -520,7 +529,7 @@ export const examples: Registry["items"] = [
   {
     name: "cropper-shapes-demo",
     type: "registry:example",
-    registryDependencies: ["cropper", "label", "select", "switch"],
+    registryDependencies: ["@diceui/cropper", "label", "select", "switch"],
     files: [
       {
         path: "examples/cropper-shapes-demo.tsx",
@@ -531,7 +540,7 @@ export const examples: Registry["items"] = [
   {
     name: "cropper-video-demo",
     type: "registry:example",
-    registryDependencies: ["cropper", "button", "label", "select"],
+    registryDependencies: ["@diceui/cropper", "button"],
     files: [
       {
         path: "examples/cropper-video-demo.tsx",
@@ -542,13 +551,11 @@ export const examples: Registry["items"] = [
   {
     name: "data-grid-demo",
     type: "registry:example",
-    dependencies: [
-      "@tanstack/react-table",
-      "@tanstack/react-virtual",
-      "sonner",
+    dependencies: ["@tanstack/react-table", "@faker-js/faker"],
+    registryDependencies: [
+      "@diceui/data-grid",
+      "@diceui/data-grid-keyboard-shortcuts",
     ],
-    devDependencies: ["@faker-js/faker"],
-    registryDependencies: ["data-grid"],
     files: [
       {
         path: "examples/data-grid-demo.tsx",
@@ -559,7 +566,14 @@ export const examples: Registry["items"] = [
   {
     name: "data-table-demo",
     type: "registry:example",
-    registryDependencies: ["data-table"],
+    dependencies: ["@tanstack/react-table"],
+    registryDependencies: [
+      "@diceui/data-table",
+      "@diceui/data-table-select-column",
+      "badge",
+      "button",
+      "dropdown-menu",
+    ],
     files: [
       {
         path: "examples/data-table-demo.tsx",
@@ -570,7 +584,7 @@ export const examples: Registry["items"] = [
   {
     name: "editable-demo",
     type: "registry:example",
-    registryDependencies: ["button", "editable"],
+    registryDependencies: ["button", "@diceui/editable"],
     files: [
       {
         path: "examples/editable-demo.tsx",
@@ -581,7 +595,7 @@ export const examples: Registry["items"] = [
   {
     name: "editable-autosize-demo",
     type: "registry:example",
-    registryDependencies: ["button", "editable"],
+    registryDependencies: ["button", "@diceui/editable"],
     files: [
       {
         path: "examples/editable-autosize-demo.tsx",
@@ -592,7 +606,7 @@ export const examples: Registry["items"] = [
   {
     name: "editable-dialog-demo",
     type: "registry:example",
-    registryDependencies: ["button", "dialog", "editable"],
+    registryDependencies: ["button", "dialog", "@diceui/editable"],
     files: [
       {
         path: "examples/editable-dialog-demo.tsx",
@@ -603,7 +617,7 @@ export const examples: Registry["items"] = [
   {
     name: "editable-double-click-demo",
     type: "registry:example",
-    registryDependencies: ["button", "editable"],
+    registryDependencies: ["button", "@diceui/editable"],
     files: [
       {
         path: "examples/editable-double-click-demo.tsx",
@@ -614,7 +628,8 @@ export const examples: Registry["items"] = [
   {
     name: "editable-form-demo",
     type: "registry:example",
-    registryDependencies: ["button", "editable", "form"],
+    dependencies: ["@hookform/resolvers", "react-hook-form", "sonner", "zod"],
+    registryDependencies: ["button", "@diceui/editable", "@diceui/form"],
     files: [
       {
         path: "examples/editable-form-demo.tsx",
@@ -625,7 +640,7 @@ export const examples: Registry["items"] = [
   {
     name: "editable-todo-list-demo",
     type: "registry:example",
-    registryDependencies: ["button", "checkbox", "editable"],
+    registryDependencies: ["button", "checkbox", "@diceui/editable"],
     files: [
       {
         path: "examples/editable-todo-list-demo.tsx",
@@ -636,7 +651,7 @@ export const examples: Registry["items"] = [
   {
     name: "editor-demo",
     type: "registry:example",
-    registryDependencies: ["editor"],
+    registryDependencies: ["@diceui/editor"],
     files: [
       {
         path: "examples/editor-demo.tsx",
@@ -647,7 +662,7 @@ export const examples: Registry["items"] = [
   {
     name: "editor-minimal-demo",
     type: "registry:example",
-    registryDependencies: ["editor"],
+    registryDependencies: ["@diceui/editor"],
     files: [
       {
         path: "examples/editor-minimal-demo.tsx",
@@ -658,7 +673,7 @@ export const examples: Registry["items"] = [
   {
     name: "editor-markdown-demo",
     type: "registry:example",
-    registryDependencies: ["editor"],
+    registryDependencies: ["@diceui/editor"],
     files: [
       {
         path: "examples/editor-markdown-demo.tsx",
@@ -669,7 +684,7 @@ export const examples: Registry["items"] = [
   {
     name: "editor-character-count-demo",
     type: "registry:example",
-    registryDependencies: ["editor"],
+    registryDependencies: ["@diceui/editor"],
     files: [
       {
         path: "examples/editor-character-count-demo.tsx",
@@ -681,7 +696,7 @@ export const examples: Registry["items"] = [
     name: "file-upload-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["button", "file-upload"],
+    registryDependencies: ["button", "@diceui/file-upload"],
     files: [
       {
         path: "examples/file-upload-demo.tsx",
@@ -692,8 +707,8 @@ export const examples: Registry["items"] = [
   {
     name: "file-upload-chat-input-demo",
     type: "registry:example",
-    dependencies: ["sonner", "uploadthing", "@uploadthing/react"],
-    registryDependencies: ["button", "file-upload", "textarea"],
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload", "textarea"],
     files: [
       {
         path: "examples/file-upload-chat-input-demo.tsx",
@@ -704,7 +719,8 @@ export const examples: Registry["items"] = [
   {
     name: "file-upload-circular-progress-demo",
     type: "registry:example",
-    registryDependencies: ["button", "file-upload"],
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
     files: [
       {
         path: "examples/file-upload-circular-progress-demo.tsx",
@@ -716,7 +732,7 @@ export const examples: Registry["items"] = [
     name: "file-upload-direct-upload-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["button", "file-upload"],
+    registryDependencies: ["button", "@diceui/file-upload"],
     files: [
       {
         path: "examples/file-upload-direct-upload-demo.tsx",
@@ -727,7 +743,8 @@ export const examples: Registry["items"] = [
   {
     name: "file-upload-fill-progress-demo",
     type: "registry:example",
-    registryDependencies: ["button", "file-upload"],
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
     files: [
       {
         path: "examples/file-upload-fill-progress-demo.tsx",
@@ -738,8 +755,8 @@ export const examples: Registry["items"] = [
   {
     name: "file-upload-form-demo",
     type: "registry:example",
-    dependencies: ["@hookform/resolvers/zod", "zod"],
-    registryDependencies: ["button", "file-upload", "form"],
+    dependencies: ["zod", "@hookform/resolvers", "react-hook-form", "sonner"],
+    registryDependencies: ["button", "@diceui/file-upload", "@diceui/form"],
     files: [
       {
         path: "examples/file-upload-form-demo.tsx",
@@ -750,8 +767,8 @@ export const examples: Registry["items"] = [
   {
     name: "file-upload-uploadthing-demo",
     type: "registry:example",
-    dependencies: ["uploadthing", "@uploadthing/react"],
-    registryDependencies: ["button", "file-upload"],
+    dependencies: ["uploadthing", "@uploadthing/react", "sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
     files: [
       {
         path: "examples/file-upload-uploadthing-demo.tsx",
@@ -763,7 +780,7 @@ export const examples: Registry["items"] = [
     name: "file-upload-validation-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["button", "file-upload"],
+    registryDependencies: ["button", "@diceui/file-upload"],
     files: [
       {
         path: "examples/file-upload-validation-demo.tsx",
@@ -774,7 +791,7 @@ export const examples: Registry["items"] = [
   {
     name: "fps-demo",
     type: "registry:example",
-    registryDependencies: ["fps"],
+    registryDependencies: ["@diceui/fps"],
     files: [
       {
         path: "examples/fps-demo.tsx",
@@ -785,7 +802,7 @@ export const examples: Registry["items"] = [
   {
     name: "fps-strategy-demo",
     type: "registry:example",
-    registryDependencies: ["fps"],
+    registryDependencies: ["@diceui/fps"],
     files: [
       {
         path: "examples/fps-strategy-demo.tsx",
@@ -796,7 +813,7 @@ export const examples: Registry["items"] = [
   {
     name: "gauge-demo",
     type: "registry:example",
-    registryDependencies: ["gauge"],
+    registryDependencies: ["@diceui/gauge"],
     files: [
       {
         path: "examples/gauge-demo.tsx",
@@ -807,7 +824,8 @@ export const examples: Registry["items"] = [
   {
     name: "gauge-sizes-demo",
     type: "registry:example",
-    registryDependencies: ["gauge"],
+    dependencies: ["motion"],
+    registryDependencies: ["@diceui/gauge"],
     files: [
       {
         path: "examples/gauge-sizes-demo.tsx",
@@ -818,7 +836,7 @@ export const examples: Registry["items"] = [
   {
     name: "gauge-colors-demo",
     type: "registry:example",
-    registryDependencies: ["gauge"],
+    registryDependencies: ["@diceui/gauge"],
     files: [
       {
         path: "examples/gauge-colors-demo.tsx",
@@ -829,7 +847,7 @@ export const examples: Registry["items"] = [
   {
     name: "gauge-variants-demo",
     type: "registry:example",
-    registryDependencies: ["gauge"],
+    registryDependencies: ["@diceui/gauge"],
     files: [
       {
         path: "examples/gauge-variants-demo.tsx",
@@ -840,7 +858,7 @@ export const examples: Registry["items"] = [
   {
     name: "hitbox-demo",
     type: "registry:example",
-    registryDependencies: ["checkbox", "hitbox"],
+    registryDependencies: ["checkbox", "@diceui/hitbox"],
     files: [
       {
         path: "examples/hitbox-demo.tsx",
@@ -851,7 +869,7 @@ export const examples: Registry["items"] = [
   {
     name: "hitbox-sizes-demo",
     type: "registry:example",
-    registryDependencies: ["checkbox", "hitbox"],
+    registryDependencies: ["checkbox", "@diceui/hitbox"],
     files: [
       {
         path: "examples/hitbox-sizes-demo.tsx",
@@ -862,7 +880,7 @@ export const examples: Registry["items"] = [
   {
     name: "hitbox-positions-demo",
     type: "registry:example",
-    registryDependencies: ["checkbox", "hitbox"],
+    registryDependencies: ["checkbox", "@diceui/hitbox"],
     files: [
       {
         path: "examples/hitbox-positions-demo.tsx",
@@ -873,7 +891,7 @@ export const examples: Registry["items"] = [
   {
     name: "hitbox-radii-demo",
     type: "registry:example",
-    registryDependencies: ["checkbox", "hitbox"],
+    registryDependencies: ["checkbox", "@diceui/hitbox"],
     files: [
       {
         path: "examples/hitbox-radii-demo.tsx",
@@ -884,7 +902,7 @@ export const examples: Registry["items"] = [
   {
     name: "hitbox-debug-demo",
     type: "registry:example",
-    registryDependencies: ["checkbox", "hitbox"],
+    registryDependencies: ["checkbox", "@diceui/hitbox"],
     files: [
       {
         path: "examples/hitbox-debug-demo.tsx",
@@ -895,7 +913,7 @@ export const examples: Registry["items"] = [
   {
     name: "segmented-input-demo",
     type: "registry:example",
-    registryDependencies: ["segmented-input"],
+    registryDependencies: ["@diceui/segmented-input"],
     files: [
       {
         path: "examples/segmented-input-demo.tsx",
@@ -906,7 +924,7 @@ export const examples: Registry["items"] = [
   {
     name: "selection-toolbar-demo",
     type: "registry:example",
-    registryDependencies: ["selection-toolbar"],
+    registryDependencies: ["@diceui/selection-toolbar"],
     files: [
       {
         path: "examples/selection-toolbar-demo.tsx",
@@ -917,7 +935,7 @@ export const examples: Registry["items"] = [
   {
     name: "selection-toolbar-info-demo",
     type: "registry:example",
-    registryDependencies: ["selection-toolbar"],
+    registryDependencies: ["@diceui/selection-toolbar"],
     files: [
       {
         path: "examples/selection-toolbar-info-demo.tsx",
@@ -928,7 +946,7 @@ export const examples: Registry["items"] = [
   {
     name: "segmented-input-form-demo",
     type: "registry:example",
-    registryDependencies: ["button", "segmented-input"],
+    registryDependencies: ["button", "@diceui/segmented-input"],
     files: [
       {
         path: "examples/segmented-input-form-demo.tsx",
@@ -939,7 +957,7 @@ export const examples: Registry["items"] = [
   {
     name: "segmented-input-rgb-demo",
     type: "registry:example",
-    registryDependencies: ["segmented-input"],
+    registryDependencies: ["@diceui/segmented-input"],
     files: [
       {
         path: "examples/segmented-input-rgb-demo.tsx",
@@ -950,7 +968,7 @@ export const examples: Registry["items"] = [
   {
     name: "segmented-input-vertical-demo",
     type: "registry:example",
-    registryDependencies: ["segmented-input"],
+    registryDependencies: ["@diceui/segmented-input"],
     files: [
       {
         path: "examples/segmented-input-vertical-demo.tsx",
@@ -961,7 +979,7 @@ export const examples: Registry["items"] = [
   {
     name: "marquee-demo",
     type: "registry:example",
-    registryDependencies: ["marquee"],
+    registryDependencies: ["@diceui/marquee"],
     files: [
       {
         path: "examples/marquee-demo.tsx",
@@ -972,7 +990,7 @@ export const examples: Registry["items"] = [
   {
     name: "marquee-logo-demo",
     type: "registry:example",
-    registryDependencies: ["marquee"],
+    registryDependencies: ["@diceui/marquee"],
     files: [
       {
         path: "examples/marquee-logo-demo.tsx",
@@ -983,7 +1001,7 @@ export const examples: Registry["items"] = [
   {
     name: "marquee-vertical-demo",
     type: "registry:example",
-    registryDependencies: ["marquee"],
+    registryDependencies: ["@diceui/marquee"],
     files: [
       {
         path: "examples/marquee-vertical-demo.tsx",
@@ -994,7 +1012,7 @@ export const examples: Registry["items"] = [
   {
     name: "marquee-rtl-demo",
     type: "registry:example",
-    registryDependencies: ["marquee"],
+    registryDependencies: ["@diceui/marquee"],
     files: [
       {
         path: "examples/marquee-rtl-demo.tsx",
@@ -1005,7 +1023,7 @@ export const examples: Registry["items"] = [
   {
     name: "mask-input-demo",
     type: "registry:example",
-    registryDependencies: ["mask-input"],
+    registryDependencies: ["@diceui/mask-input", "label"],
     files: [
       {
         path: "examples/mask-input-demo.tsx",
@@ -1016,7 +1034,7 @@ export const examples: Registry["items"] = [
   {
     name: "mask-input-custom-pattern-demo",
     type: "registry:example",
-    registryDependencies: ["label", "mask-input"],
+    registryDependencies: ["label", "@diceui/mask-input"],
     files: [
       {
         path: "examples/mask-input-custom-pattern-demo.tsx",
@@ -1027,7 +1045,7 @@ export const examples: Registry["items"] = [
   {
     name: "mask-input-validation-modes-demo",
     type: "registry:example",
-    registryDependencies: ["badge", "card", "label", "mask-input"],
+    registryDependencies: ["badge", "label", "@diceui/mask-input", "button"],
     files: [
       {
         path: "examples/mask-input-validation-modes-demo.tsx",
@@ -1038,7 +1056,8 @@ export const examples: Registry["items"] = [
   {
     name: "mask-input-card-information-demo",
     type: "registry:example",
-    registryDependencies: ["card", "label", "mask-input"],
+    dependencies: ["sonner"],
+    registryDependencies: ["card", "label", "@diceui/mask-input", "button"],
     files: [
       {
         path: "examples/mask-input-card-information-demo.tsx",
@@ -1049,8 +1068,8 @@ export const examples: Registry["items"] = [
   {
     name: "mask-input-form-demo",
     type: "registry:example",
-    dependencies: ["@hookform/resolvers/zod", "react-hook-form", "zod"],
-    registryDependencies: ["button", "form", "mask-input"],
+    dependencies: ["react-hook-form", "zod", "@hookform/resolvers", "sonner"],
+    registryDependencies: ["button", "@diceui/form", "@diceui/mask-input"],
     files: [
       {
         path: "examples/mask-input-form-demo.tsx",
@@ -1061,13 +1080,7 @@ export const examples: Registry["items"] = [
   {
     name: "kanban-demo",
     type: "registry:example",
-    dependencies: [
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-    registryDependencies: ["badge", "button", "kanban"],
+    registryDependencies: ["badge", "button", "@diceui/kanban"],
     files: [
       {
         path: "examples/kanban-demo.tsx",
@@ -1078,13 +1091,7 @@ export const examples: Registry["items"] = [
   {
     name: "kanban-placeholder-overlay-demo",
     type: "registry:example",
-    dependencies: [
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-    registryDependencies: ["badge", "button", "kanban"],
+    registryDependencies: ["badge", "button", "@diceui/kanban"],
     files: [
       {
         path: "examples/kanban-placeholder-overlay-demo.tsx",
@@ -1095,7 +1102,7 @@ export const examples: Registry["items"] = [
   {
     name: "key-value-demo",
     type: "registry:example",
-    registryDependencies: ["key-value"],
+    registryDependencies: ["@diceui/key-value"],
     files: [
       {
         path: "examples/key-value-demo.tsx",
@@ -1107,7 +1114,12 @@ export const examples: Registry["items"] = [
     name: "key-value-form-demo",
     type: "registry:example",
     dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
-    registryDependencies: ["key-value", "button", "form", "input"],
+    registryDependencies: [
+      "@diceui/key-value",
+      "button",
+      "@diceui/form",
+      "input",
+    ],
     files: [
       {
         path: "examples/key-value-form-demo.tsx",
@@ -1118,7 +1130,7 @@ export const examples: Registry["items"] = [
   {
     name: "key-value-validation-demo",
     type: "registry:example",
-    registryDependencies: ["key-value"],
+    registryDependencies: ["@diceui/key-value"],
     files: [
       {
         path: "examples/key-value-validation-demo.tsx",
@@ -1129,7 +1141,7 @@ export const examples: Registry["items"] = [
   {
     name: "key-value-paste-demo",
     type: "registry:example",
-    registryDependencies: ["key-value"],
+    registryDependencies: ["@diceui/key-value"],
     files: [
       {
         path: "examples/key-value-paste-demo.tsx",
@@ -1140,7 +1152,7 @@ export const examples: Registry["items"] = [
   {
     name: "listbox-demo",
     type: "registry:example",
-    registryDependencies: ["listbox"],
+    registryDependencies: ["@diceui/listbox"],
     files: [
       {
         path: "examples/listbox-demo.tsx",
@@ -1151,7 +1163,7 @@ export const examples: Registry["items"] = [
   {
     name: "listbox-grid-demo",
     type: "registry:example",
-    registryDependencies: ["listbox"],
+    registryDependencies: ["@diceui/listbox"],
     files: [
       {
         path: "examples/listbox-grid-demo.tsx",
@@ -1162,7 +1174,7 @@ export const examples: Registry["items"] = [
   {
     name: "listbox-group-demo",
     type: "registry:example",
-    registryDependencies: ["listbox"],
+    registryDependencies: ["@diceui/listbox"],
     files: [
       {
         path: "examples/listbox-group-demo.tsx",
@@ -1173,7 +1185,7 @@ export const examples: Registry["items"] = [
   {
     name: "listbox-horizontal-demo",
     type: "registry:example",
-    registryDependencies: ["listbox"],
+    registryDependencies: ["@diceui/listbox"],
     files: [
       {
         path: "examples/listbox-horizontal-demo.tsx",
@@ -1184,7 +1196,7 @@ export const examples: Registry["items"] = [
   {
     name: "masonry-demo",
     type: "registry:example",
-    registryDependencies: ["masonry"],
+    registryDependencies: ["@diceui/masonry", "skeleton"],
     files: [
       {
         path: "examples/masonry-demo.tsx",
@@ -1195,7 +1207,7 @@ export const examples: Registry["items"] = [
   {
     name: "masonry-linear-demo",
     type: "registry:example",
-    registryDependencies: ["masonry", "skeleton"],
+    registryDependencies: ["@diceui/masonry", "skeleton"],
     files: [
       {
         path: "examples/masonry-linear-demo.tsx",
@@ -1206,7 +1218,7 @@ export const examples: Registry["items"] = [
   {
     name: "masonry-ssr-demo",
     type: "registry:example",
-    registryDependencies: ["masonry", "skeleton"],
+    registryDependencies: ["@diceui/masonry", "skeleton"],
     files: [
       {
         path: "examples/masonry-ssr-demo.tsx",
@@ -1217,8 +1229,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-demo.tsx",
@@ -1230,7 +1241,7 @@ export const examples: Registry["items"] = [
     name: "media-player-audio-track-demo",
     type: "registry:example",
     dependencies: ["@videojs/react"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-audio-track-demo.tsx",
@@ -1241,8 +1252,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-custom-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react"],
-    registryDependencies: ["button", "media-player"],
+    registryDependencies: ["button", "@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-custom-demo.tsx",
@@ -1254,7 +1264,7 @@ export const examples: Registry["items"] = [
     name: "media-player-drm-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/shaka-video"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-drm-demo.tsx",
@@ -1265,8 +1275,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-audio-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-audio-demo.tsx",
@@ -1277,8 +1286,7 @@ export const examples: Registry["items"] = [
   {
     name: "media-player-error-demo",
     type: "registry:example",
-    dependencies: ["@videojs/react"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-error-demo.tsx",
@@ -1290,7 +1298,7 @@ export const examples: Registry["items"] = [
     name: "media-player-hls-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-hls-demo.tsx",
@@ -1302,7 +1310,7 @@ export const examples: Registry["items"] = [
     name: "media-player-playlist-demo",
     type: "registry:example",
     dependencies: ["@videojs/react"],
-    registryDependencies: ["button", "media-player", "scroll-area"],
+    registryDependencies: ["button", "@diceui/media-player", "scroll-area"],
     files: [
       {
         path: "examples/media-player-playlist-demo.tsx",
@@ -1314,7 +1322,7 @@ export const examples: Registry["items"] = [
     name: "media-player-remote-playback-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/google-cast"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-remote-playback-demo.tsx",
@@ -1326,7 +1334,7 @@ export const examples: Registry["items"] = [
     name: "media-player-settings-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-settings-demo.tsx",
@@ -1338,7 +1346,7 @@ export const examples: Registry["items"] = [
     name: "media-player-storage-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/mux-video"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-storage-demo.tsx",
@@ -1350,7 +1358,7 @@ export const examples: Registry["items"] = [
     name: "media-player-vimeo-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/vimeo-video"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-vimeo-demo.tsx",
@@ -1362,7 +1370,7 @@ export const examples: Registry["items"] = [
     name: "media-player-youtube-demo",
     type: "registry:example",
     dependencies: ["@videojs/react", "@videojs/youtube-video"],
-    registryDependencies: ["media-player"],
+    registryDependencies: ["@diceui/media-player"],
     files: [
       {
         path: "examples/media-player-youtube-demo.tsx",
@@ -1373,7 +1381,7 @@ export const examples: Registry["items"] = [
   {
     name: "mention-demo",
     type: "registry:example",
-    registryDependencies: ["mention", "textarea"],
+    registryDependencies: ["@diceui/mention", "textarea"],
     files: [
       {
         path: "examples/mention-demo.tsx",
@@ -1384,7 +1392,7 @@ export const examples: Registry["items"] = [
   {
     name: "mention-custom-filter-demo",
     type: "registry:example",
-    dependencies: ["@diceui/mention"],
+    registryDependencies: ["@diceui/mention", "textarea"],
     files: [
       {
         path: "examples/mention-custom-filter-demo.tsx",
@@ -1395,8 +1403,7 @@ export const examples: Registry["items"] = [
   {
     name: "mention-controlled-demo",
     type: "registry:example",
-    dependencies: ["@diceui/mention"],
-    registryDependencies: ["button", "mention", "textarea"],
+    registryDependencies: ["button", "@diceui/mention", "textarea"],
     files: [
       {
         path: "examples/mention-controlled-demo.tsx",
@@ -1407,7 +1414,7 @@ export const examples: Registry["items"] = [
   {
     name: "mention-custom-trigger-demo",
     type: "registry:example",
-    dependencies: ["@diceui/mention"],
+    registryDependencies: ["@diceui/mention", "textarea"],
     files: [
       {
         path: "examples/mention-custom-trigger-demo.tsx",
@@ -1418,7 +1425,7 @@ export const examples: Registry["items"] = [
   {
     name: "phone-input-demo",
     type: "registry:example",
-    registryDependencies: ["phone-input"],
+    registryDependencies: ["@diceui/phone-input"],
     files: [
       {
         path: "examples/phone-input-demo.tsx",
@@ -1430,7 +1437,7 @@ export const examples: Registry["items"] = [
     name: "phone-input-form-demo",
     type: "registry:example",
     dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
-    registryDependencies: ["phone-input", "button", "form"],
+    registryDependencies: ["@diceui/phone-input", "button", "@diceui/form"],
     files: [
       {
         path: "examples/phone-input-form-demo.tsx",
@@ -1441,7 +1448,7 @@ export const examples: Registry["items"] = [
   {
     name: "phone-input-custom-countries-demo",
     type: "registry:example",
-    registryDependencies: ["phone-input"],
+    registryDependencies: ["@diceui/phone-input"],
     files: [
       {
         path: "examples/phone-input-custom-countries-demo.tsx",
@@ -1453,7 +1460,7 @@ export const examples: Registry["items"] = [
     name: "presentation-demo",
     type: "registry:example",
     dependencies: ["@diceui/pptx"],
-    registryDependencies: ["presentation", "input"],
+    registryDependencies: ["@diceui/presentation", "input"],
     files: [
       {
         path: "examples/presentation-demo.tsx",
@@ -1473,8 +1480,8 @@ export const examples: Registry["items"] = [
       "sonner",
     ],
     registryDependencies: [
-      "presentation",
-      "presentation-zoom-select",
+      "@diceui/presentation",
+      "@diceui/presentation-zoom-select",
       "button",
       "dropdown-menu",
       "input",
@@ -1491,7 +1498,7 @@ export const examples: Registry["items"] = [
   {
     name: "qr-code-demo",
     type: "registry:example",
-    registryDependencies: ["qr-code"],
+    registryDependencies: ["@diceui/qr-code"],
     files: [
       {
         path: "examples/qr-code-demo.tsx",
@@ -1502,7 +1509,7 @@ export const examples: Registry["items"] = [
   {
     name: "qr-code-customization-demo",
     type: "registry:example",
-    registryDependencies: ["qr-code"],
+    registryDependencies: ["@diceui/qr-code"],
     files: [
       {
         path: "examples/qr-code-customization-demo.tsx",
@@ -1513,7 +1520,7 @@ export const examples: Registry["items"] = [
   {
     name: "qr-code-formats-demo",
     type: "registry:example",
-    registryDependencies: ["button", "qr-code"],
+    registryDependencies: ["button", "@diceui/qr-code"],
     files: [
       {
         path: "examples/qr-code-formats-demo.tsx",
@@ -1524,7 +1531,7 @@ export const examples: Registry["items"] = [
   {
     name: "qr-code-overlay-demo",
     type: "registry:example",
-    registryDependencies: ["qr-code"],
+    registryDependencies: ["@diceui/qr-code"],
     files: [
       {
         path: "examples/qr-code-overlay-demo.tsx",
@@ -1536,10 +1543,10 @@ export const examples: Registry["items"] = [
     name: "query-builder-command-filter-demo",
     type: "registry:example",
     registryDependencies: [
-      "query-builder",
+      "@diceui/query-builder",
       "button",
       "button-group",
-      "command-stack",
+      "@diceui/command-stack",
       "popover",
     ],
     files: [
@@ -1552,7 +1559,7 @@ export const examples: Registry["items"] = [
   {
     name: "query-builder-demo",
     type: "registry:example",
-    registryDependencies: ["query-builder", "button-group"],
+    registryDependencies: ["@diceui/query-builder", "button-group"],
     files: [
       {
         path: "examples/query-builder-demo.tsx",
@@ -1563,7 +1570,7 @@ export const examples: Registry["items"] = [
   {
     name: "query-builder-sql-demo",
     type: "registry:example",
-    registryDependencies: ["query-builder", "button-group"],
+    registryDependencies: ["@diceui/query-builder", "button-group", "select"],
     files: [
       {
         path: "examples/query-builder-sql-demo.tsx",
@@ -1575,7 +1582,12 @@ export const examples: Registry["items"] = [
     name: "query-builder-sortable-demo",
     type: "registry:example",
     dependencies: ["@dnd-kit/core", "@dnd-kit/sortable"],
-    registryDependencies: ["query-builder", "button-group", "sortable"],
+    registryDependencies: [
+      "@diceui/query-builder",
+      "button-group",
+      "@diceui/sortable",
+      "button",
+    ],
     files: [
       {
         path: "examples/query-builder-sortable-demo.tsx",
@@ -1586,7 +1598,7 @@ export const examples: Registry["items"] = [
   {
     name: "query-builder-filter-demo",
     type: "registry:example",
-    registryDependencies: ["query-builder", "button-group", "table"],
+    registryDependencies: ["@diceui/query-builder", "button-group", "table"],
     files: [
       {
         path: "examples/query-builder-filter-demo.tsx",
@@ -1597,7 +1609,7 @@ export const examples: Registry["items"] = [
   {
     name: "rating-demo",
     type: "registry:example",
-    registryDependencies: ["rating"],
+    registryDependencies: ["@diceui/rating"],
     files: [
       {
         path: "examples/rating-demo.tsx",
@@ -1608,7 +1620,7 @@ export const examples: Registry["items"] = [
   {
     name: "rating-themes-demo",
     type: "registry:example",
-    registryDependencies: ["rating"],
+    registryDependencies: ["@diceui/rating"],
     files: [
       {
         path: "examples/rating-themes-demo.tsx",
@@ -1619,7 +1631,7 @@ export const examples: Registry["items"] = [
   {
     name: "rating-controlled-demo",
     type: "registry:example",
-    registryDependencies: ["rating", "button"],
+    registryDependencies: ["@diceui/rating", "button"],
     files: [
       {
         path: "examples/rating-controlled-demo.tsx",
@@ -1630,13 +1642,8 @@ export const examples: Registry["items"] = [
   {
     name: "rating-form-demo",
     type: "registry:example",
-    dependencies: [
-      "@hookform/resolvers/zod",
-      "react-hook-form",
-      "zod",
-      "sonner",
-    ],
-    registryDependencies: ["rating", "button", "form"],
+    dependencies: ["react-hook-form", "zod", "sonner", "@hookform/resolvers"],
+    registryDependencies: ["@diceui/rating", "button", "@diceui/form"],
     files: [
       {
         path: "examples/rating-form-demo.tsx",
@@ -1647,7 +1654,7 @@ export const examples: Registry["items"] = [
   {
     name: "relative-time-card-demo",
     type: "registry:example",
-    registryDependencies: ["button", "hover-card"],
+    registryDependencies: ["button", "@diceui/relative-time-card"],
     files: [
       {
         path: "examples/relative-time-card-demo.tsx",
@@ -1658,7 +1665,7 @@ export const examples: Registry["items"] = [
   {
     name: "relative-time-card-timezones-demo",
     type: "registry:example",
-    registryDependencies: ["hover-card", "relative-time-card"],
+    registryDependencies: ["@diceui/relative-time-card"],
     files: [
       {
         path: "examples/relative-time-card-timezones-demo.tsx",
@@ -1669,7 +1676,7 @@ export const examples: Registry["items"] = [
   {
     name: "relative-time-card-variants-demo",
     type: "registry:example",
-    registryDependencies: ["button", "hover-card"],
+    registryDependencies: ["button", "@diceui/relative-time-card"],
     files: [
       {
         path: "examples/relative-time-card-variants-demo.tsx",
@@ -1680,7 +1687,12 @@ export const examples: Registry["items"] = [
   {
     name: "responsive-dialog-demo",
     type: "registry:example",
-    registryDependencies: ["button", "input", "label", "responsive-dialog"],
+    registryDependencies: [
+      "button",
+      "input",
+      "label",
+      "@diceui/responsive-dialog",
+    ],
     files: [
       {
         path: "examples/responsive-dialog-demo.tsx",
@@ -1691,7 +1703,7 @@ export const examples: Registry["items"] = [
   {
     name: "responsive-dialog-confirm-demo",
     type: "registry:example",
-    registryDependencies: ["button", "responsive-dialog"],
+    registryDependencies: ["button", "@diceui/responsive-dialog"],
     files: [
       {
         path: "examples/responsive-dialog-confirm-demo.tsx",
@@ -1702,7 +1714,7 @@ export const examples: Registry["items"] = [
   {
     name: "scroller-demo",
     type: "registry:example",
-    registryDependencies: ["scroller"],
+    registryDependencies: ["@diceui/scroller"],
     files: [
       {
         path: "examples/scroller-demo.tsx",
@@ -1713,7 +1725,7 @@ export const examples: Registry["items"] = [
   {
     name: "scroller-hidden-demo",
     type: "registry:example",
-    registryDependencies: ["scroller"],
+    registryDependencies: ["@diceui/scroller"],
     files: [
       {
         path: "examples/scroller-hidden-demo.tsx",
@@ -1724,7 +1736,7 @@ export const examples: Registry["items"] = [
   {
     name: "scroller-horizontal-demo",
     type: "registry:example",
-    registryDependencies: ["scroller"],
+    registryDependencies: ["@diceui/scroller"],
     files: [
       {
         path: "examples/scroller-horizontal-demo.tsx",
@@ -1735,7 +1747,7 @@ export const examples: Registry["items"] = [
   {
     name: "scroller-navigation-demo",
     type: "registry:example",
-    registryDependencies: ["scroller"],
+    registryDependencies: ["@diceui/scroller"],
     files: [
       {
         path: "examples/scroller-navigation-demo.tsx",
@@ -1746,7 +1758,7 @@ export const examples: Registry["items"] = [
   {
     name: "scroll-spy-demo",
     type: "registry:example",
-    registryDependencies: ["scroll-spy"],
+    registryDependencies: ["@diceui/scroll-spy"],
     files: [
       {
         path: "examples/scroll-spy-demo.tsx",
@@ -1757,7 +1769,7 @@ export const examples: Registry["items"] = [
   {
     name: "scroll-spy-controlled-demo",
     type: "registry:example",
-    registryDependencies: ["scroll-spy", "button"],
+    registryDependencies: ["@diceui/scroll-spy"],
     files: [
       {
         path: "examples/scroll-spy-controlled-demo.tsx",
@@ -1768,7 +1780,7 @@ export const examples: Registry["items"] = [
   {
     name: "scroll-spy-vertical-demo",
     type: "registry:example",
-    registryDependencies: ["scroll-spy"],
+    registryDependencies: ["@diceui/scroll-spy"],
     files: [
       {
         path: "examples/scroll-spy-vertical-demo.tsx",
@@ -1779,7 +1791,7 @@ export const examples: Registry["items"] = [
   {
     name: "skip-nav-demo",
     type: "registry:example",
-    registryDependencies: ["skip-nav"],
+    registryDependencies: ["@diceui/skip-nav"],
     files: [
       {
         path: "examples/skip-nav-demo.tsx",
@@ -1790,13 +1802,7 @@ export const examples: Registry["items"] = [
   {
     name: "sortable-demo",
     type: "registry:example",
-    dependencies: [
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-    registryDependencies: ["sortable"],
+    registryDependencies: ["@diceui/sortable"],
     files: [
       {
         path: "examples/sortable-demo.tsx",
@@ -1807,13 +1813,7 @@ export const examples: Registry["items"] = [
   {
     name: "sortable-placeholder-overlay-demo",
     type: "registry:example",
-    dependencies: [
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-    registryDependencies: ["sortable"],
+    registryDependencies: ["@diceui/sortable"],
     files: [
       {
         path: "examples/sortable-placeholder-overlay-demo.tsx",
@@ -1824,13 +1824,7 @@ export const examples: Registry["items"] = [
   {
     name: "sortable-handle-demo",
     type: "registry:example",
-    dependencies: [
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-    registryDependencies: ["button", "sortable", "table"],
+    registryDependencies: ["button", "@diceui/sortable", "table"],
     files: [
       {
         path: "examples/sortable-handle-demo.tsx",
@@ -1841,13 +1835,7 @@ export const examples: Registry["items"] = [
   {
     name: "sortable-primitive-values-demo",
     type: "registry:example",
-    dependencies: [
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-    registryDependencies: ["sortable"],
+    registryDependencies: ["@diceui/sortable"],
     files: [
       {
         path: "examples/sortable-primitive-values-demo.tsx",
@@ -1859,7 +1847,7 @@ export const examples: Registry["items"] = [
     name: "speed-dial-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["speed-dial"],
+    registryDependencies: ["@diceui/speed-dial"],
     files: [
       {
         path: "examples/speed-dial-demo.tsx",
@@ -1871,7 +1859,7 @@ export const examples: Registry["items"] = [
     name: "speed-dial-controlled-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["button", "speed-dial"],
+    registryDependencies: ["button", "@diceui/speed-dial"],
     files: [
       {
         path: "examples/speed-dial-controlled-demo.tsx",
@@ -1883,7 +1871,7 @@ export const examples: Registry["items"] = [
     name: "speed-dial-side-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["speed-dial"],
+    registryDependencies: ["@diceui/speed-dial"],
     files: [
       {
         path: "examples/speed-dial-side-demo.tsx",
@@ -1895,7 +1883,7 @@ export const examples: Registry["items"] = [
     name: "speed-dial-labels-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["speed-dial"],
+    registryDependencies: ["@diceui/speed-dial"],
     files: [
       {
         path: "examples/speed-dial-labels-demo.tsx",
@@ -1907,7 +1895,7 @@ export const examples: Registry["items"] = [
     name: "speed-dial-hover-demo",
     type: "registry:example",
     dependencies: ["sonner"],
-    registryDependencies: ["speed-dial"],
+    registryDependencies: ["@diceui/speed-dial"],
     files: [
       {
         path: "examples/speed-dial-hover-demo.tsx",
@@ -1918,7 +1906,7 @@ export const examples: Registry["items"] = [
   {
     name: "stack-demo",
     type: "registry:example",
-    registryDependencies: ["stack"],
+    registryDependencies: ["@diceui/stack"],
     files: [
       {
         path: "examples/stack-demo.tsx",
@@ -1929,7 +1917,7 @@ export const examples: Registry["items"] = [
   {
     name: "stack-no-expand-demo",
     type: "registry:example",
-    registryDependencies: ["stack"],
+    registryDependencies: ["@diceui/stack"],
     files: [
       {
         path: "examples/stack-no-expand-demo.tsx",
@@ -1940,7 +1928,7 @@ export const examples: Registry["items"] = [
   {
     name: "stack-side-demo",
     type: "registry:example",
-    registryDependencies: ["stack"],
+    registryDependencies: ["@diceui/stack"],
     files: [
       {
         path: "examples/stack-side-demo.tsx",
@@ -1951,7 +1939,7 @@ export const examples: Registry["items"] = [
   {
     name: "stat-demo",
     type: "registry:example",
-    registryDependencies: ["stat", "dropdown-menu"],
+    registryDependencies: ["@diceui/stat", "dropdown-menu"],
     files: [
       {
         path: "examples/stat-demo.tsx",
@@ -1962,7 +1950,7 @@ export const examples: Registry["items"] = [
   {
     name: "stat-variants-demo",
     type: "registry:example",
-    registryDependencies: ["stat"],
+    registryDependencies: ["@diceui/stat"],
     files: [
       {
         path: "examples/stat-variants-demo.tsx",
@@ -1973,7 +1961,7 @@ export const examples: Registry["items"] = [
   {
     name: "stat-layout-demo",
     type: "registry:example",
-    registryDependencies: ["stat"],
+    registryDependencies: ["@diceui/stat"],
     files: [
       {
         path: "examples/stat-layout-demo.tsx",
@@ -1984,7 +1972,7 @@ export const examples: Registry["items"] = [
   {
     name: "pending-demo",
     type: "registry:example",
-    registryDependencies: ["pending", "button"],
+    registryDependencies: ["@diceui/pending", "button"],
     files: [
       {
         path: "examples/pending-demo.tsx",
@@ -1995,7 +1983,7 @@ export const examples: Registry["items"] = [
   {
     name: "pending-wrapper-demo",
     type: "registry:example",
-    registryDependencies: ["pending", "button"],
+    registryDependencies: ["@diceui/pending", "button"],
     files: [
       {
         path: "examples/pending-wrapper-demo.tsx",
@@ -2006,7 +1994,7 @@ export const examples: Registry["items"] = [
   {
     name: "pending-form-demo",
     type: "registry:example",
-    registryDependencies: ["pending", "button", "input", "label"],
+    registryDependencies: ["@diceui/pending", "button", "input", "label"],
     files: [
       {
         path: "examples/pending-form-demo.tsx",
@@ -2017,7 +2005,7 @@ export const examples: Registry["items"] = [
   {
     name: "pending-link-demo",
     type: "registry:example",
-    registryDependencies: ["pending"],
+    registryDependencies: ["@diceui/pending"],
     files: [
       {
         path: "examples/pending-link-demo.tsx",
@@ -2028,7 +2016,7 @@ export const examples: Registry["items"] = [
   {
     name: "pending-switch-demo",
     type: "registry:example",
-    registryDependencies: ["pending", "switch", "label"],
+    registryDependencies: ["@diceui/pending", "switch", "label"],
     files: [
       {
         path: "examples/pending-switch-demo.tsx",
@@ -2039,7 +2027,7 @@ export const examples: Registry["items"] = [
   {
     name: "status-demo",
     type: "registry:example",
-    registryDependencies: ["status"],
+    registryDependencies: ["@diceui/status"],
     files: [
       {
         path: "examples/status-demo.tsx",
@@ -2050,7 +2038,7 @@ export const examples: Registry["items"] = [
   {
     name: "status-variants-demo",
     type: "registry:example",
-    registryDependencies: ["status"],
+    registryDependencies: ["@diceui/status"],
     files: [
       {
         path: "examples/status-variants-demo.tsx",
@@ -2061,7 +2049,7 @@ export const examples: Registry["items"] = [
   {
     name: "status-text-only-demo",
     type: "registry:example",
-    registryDependencies: ["status"],
+    registryDependencies: ["@diceui/status"],
     files: [
       {
         path: "examples/status-text-only-demo.tsx",
@@ -2072,7 +2060,7 @@ export const examples: Registry["items"] = [
   {
     name: "status-list-demo",
     type: "registry:example",
-    registryDependencies: ["status"],
+    registryDependencies: ["@diceui/status"],
     files: [
       {
         path: "examples/status-list-demo.tsx",
@@ -2083,7 +2071,7 @@ export const examples: Registry["items"] = [
   {
     name: "stepper-demo",
     type: "registry:example",
-    registryDependencies: ["stepper"],
+    registryDependencies: ["@diceui/stepper"],
     files: [
       {
         path: "examples/stepper-demo.tsx",
@@ -2094,7 +2082,7 @@ export const examples: Registry["items"] = [
   {
     name: "swap-demo",
     type: "registry:example",
-    registryDependencies: ["swap"],
+    registryDependencies: ["@diceui/swap"],
     files: [
       {
         path: "examples/swap-demo.tsx",
@@ -2105,7 +2093,7 @@ export const examples: Registry["items"] = [
   {
     name: "swap-animations-demo",
     type: "registry:example",
-    registryDependencies: ["swap"],
+    registryDependencies: ["@diceui/swap"],
     files: [
       {
         path: "examples/swap-animations-demo.tsx",
@@ -2116,8 +2104,14 @@ export const examples: Registry["items"] = [
   {
     name: "stepper-form-demo",
     type: "registry:example",
-    dependencies: ["@hookform/resolvers/zod", "react-hook-form", "zod"],
-    registryDependencies: ["stepper", "button", "form", "input", "textarea"],
+    dependencies: ["react-hook-form", "zod", "@hookform/resolvers", "sonner"],
+    registryDependencies: [
+      "@diceui/stepper",
+      "button",
+      "@diceui/form",
+      "input",
+      "textarea",
+    ],
     files: [
       {
         path: "examples/stepper-form-demo.tsx",
@@ -2129,7 +2123,13 @@ export const examples: Registry["items"] = [
     name: "stepper-validation-demo",
     type: "registry:example",
     dependencies: ["@hookform/resolvers", "react-hook-form", "sonner", "zod"],
-    registryDependencies: ["stepper", "form"],
+    registryDependencies: [
+      "@diceui/stepper",
+      "@diceui/form",
+      "button",
+      "input",
+      "textarea",
+    ],
     files: [
       {
         path: "examples/stepper-validation-demo.tsx",
@@ -2140,7 +2140,7 @@ export const examples: Registry["items"] = [
   {
     name: "stepper-vertical-demo",
     type: "registry:example",
-    registryDependencies: ["stepper"],
+    registryDependencies: ["@diceui/stepper"],
     files: [
       {
         path: "examples/stepper-vertical-demo.tsx",
@@ -2151,7 +2151,7 @@ export const examples: Registry["items"] = [
   {
     name: "tags-input-demo",
     type: "registry:example",
-    registryDependencies: ["button", "tags-input"],
+    registryDependencies: ["button", "@diceui/tags-input"],
     files: [
       {
         path: "examples/tags-input-demo.tsx",
@@ -2162,8 +2162,7 @@ export const examples: Registry["items"] = [
   {
     name: "tags-input-editable-demo",
     type: "registry:example",
-    dependencies: ["@diceui/tags-input"],
-    registryDependencies: ["button", "tags-input"],
+    registryDependencies: ["button", "@diceui/tags-input"],
     files: [
       {
         path: "examples/tags-input-editable-demo.tsx",
@@ -2174,14 +2173,8 @@ export const examples: Registry["items"] = [
   {
     name: "tags-input-sortable-demo",
     type: "registry:example",
-    dependencies: [
-      "@diceui/tags-input",
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-    registryDependencies: ["button", "tags-input"],
+    dependencies: ["@dnd-kit/core"],
+    registryDependencies: ["@diceui/tags-input", "@diceui/sortable"],
     files: [
       {
         path: "examples/tags-input-sortable-demo.tsx",
@@ -2192,8 +2185,8 @@ export const examples: Registry["items"] = [
   {
     name: "tags-input-validation-demo",
     type: "registry:example",
-    dependencies: ["@diceui/tags-input"],
-    registryDependencies: ["button", "tags-input"],
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/tags-input"],
     files: [
       {
         path: "examples/tags-input-validation-demo.tsx",
@@ -2204,6 +2197,7 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-demo.tsx",
@@ -2214,6 +2208,7 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-step-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-step-demo.tsx",
@@ -2224,6 +2219,7 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-seconds-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-seconds-demo.tsx",
@@ -2234,7 +2230,7 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-placeholder-demo",
     type: "registry:example",
-    registryDependencies: ["time-picker"],
+    registryDependencies: ["@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-placeholder-demo.tsx",
@@ -2245,7 +2241,7 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-open-on-focus-demo",
     type: "registry:example",
-    registryDependencies: ["time-picker"],
+    registryDependencies: ["@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-open-on-focus-demo.tsx",
@@ -2256,7 +2252,7 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-input-group-click-action-demo",
     type: "registry:example",
-    registryDependencies: ["time-picker"],
+    registryDependencies: ["@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-input-group-click-action-demo.tsx",
@@ -2267,6 +2263,7 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-controlled-demo",
     type: "registry:example",
+    registryDependencies: ["button", "@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-controlled-demo.tsx",
@@ -2277,7 +2274,8 @@ export const examples: Registry["items"] = [
   {
     name: "time-picker-form-demo",
     type: "registry:example",
-    registryDependencies: ["button", "form", "sonner"],
+    dependencies: ["@hookform/resolvers", "react-hook-form", "sonner", "zod"],
+    registryDependencies: ["button", "@diceui/form", "@diceui/time-picker"],
     files: [
       {
         path: "examples/time-picker-form-demo.tsx",
@@ -2288,6 +2286,7 @@ export const examples: Registry["items"] = [
   {
     name: "timeline-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
     files: [
       {
         path: "examples/timeline-demo.tsx",
@@ -2298,7 +2297,7 @@ export const examples: Registry["items"] = [
   {
     name: "timeline-horizontal-demo",
     type: "registry:example",
-    registryDependencies: ["timeline"],
+    registryDependencies: ["@diceui/timeline"],
     files: [
       {
         path: "examples/timeline-horizontal-demo.tsx",
@@ -2309,6 +2308,7 @@ export const examples: Registry["items"] = [
   {
     name: "timeline-rtl-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
     files: [
       {
         path: "examples/timeline-rtl-demo.tsx",
@@ -2319,6 +2319,7 @@ export const examples: Registry["items"] = [
   {
     name: "timeline-alternate-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
     files: [
       {
         path: "examples/timeline-alternate-demo.tsx",
@@ -2329,6 +2330,7 @@ export const examples: Registry["items"] = [
   {
     name: "timeline-horizontal-alternate-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
     files: [
       {
         path: "examples/timeline-horizontal-alternate-demo.tsx",
@@ -2339,6 +2341,7 @@ export const examples: Registry["items"] = [
   {
     name: "timeline-custom-dot-demo",
     type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
     files: [
       {
         path: "examples/timeline-custom-dot-demo.tsx",
@@ -2349,8 +2352,7 @@ export const examples: Registry["items"] = [
   {
     name: "tour-demo",
     type: "registry:example",
-    dependencies: ["radix-ui"],
-    registryDependencies: ["button", "tour"],
+    registryDependencies: ["button", "@diceui/tour"],
     files: [
       {
         path: "examples/tour-demo.tsx",
@@ -2361,8 +2363,7 @@ export const examples: Registry["items"] = [
   {
     name: "tour-controlled-demo",
     type: "registry:example",
-    dependencies: ["radix-ui"],
-    registryDependencies: ["button", "tour"],
+    registryDependencies: ["button", "@diceui/tour"],
     files: [
       {
         path: "examples/tour-controlled-demo.tsx",
@@ -2373,7 +2374,7 @@ export const examples: Registry["items"] = [
   {
     name: "faceted-demo",
     type: "registry:example",
-    registryDependencies: ["button", "faceted"],
+    registryDependencies: ["button", "@diceui/faceted"],
     files: [
       {
         path: "examples/faceted-demo.tsx",
@@ -2384,7 +2385,7 @@ export const examples: Registry["items"] = [
   {
     name: "faceted-multiple-demo",
     type: "registry:example",
-    registryDependencies: ["button", "faceted"],
+    registryDependencies: ["button", "@diceui/faceted"],
     files: [
       {
         path: "examples/faceted-multiple-demo.tsx",
@@ -2395,7 +2396,7 @@ export const examples: Registry["items"] = [
   {
     name: "faceted-groups-demo",
     type: "registry:example",
-    registryDependencies: ["button", "faceted"],
+    registryDependencies: ["button", "@diceui/faceted"],
     files: [
       {
         path: "examples/faceted-groups-demo.tsx",
@@ -2406,7 +2407,7 @@ export const examples: Registry["items"] = [
   {
     name: "faceted-async-demo",
     type: "registry:example",
-    registryDependencies: ["button", "faceted"],
+    registryDependencies: ["button", "@diceui/faceted"],
     files: [
       {
         path: "examples/faceted-async-demo.tsx",
@@ -2417,7 +2418,7 @@ export const examples: Registry["items"] = [
   {
     name: "faceted-controlled-demo",
     type: "registry:example",
-    registryDependencies: ["button", "faceted"],
+    registryDependencies: ["button", "@diceui/faceted"],
     files: [
       {
         path: "examples/faceted-controlled-demo.tsx",
@@ -2428,7 +2429,7 @@ export const examples: Registry["items"] = [
   {
     name: "command-stack-demo",
     type: "registry:example",
-    registryDependencies: ["command-stack"],
+    registryDependencies: ["@diceui/command-stack"],
     files: [
       {
         path: "examples/command-stack-demo.tsx",
@@ -2439,7 +2440,7 @@ export const examples: Registry["items"] = [
   {
     name: "command-stack-dialog-demo",
     type: "registry:example",
-    registryDependencies: ["button", "command", "command-stack"],
+    registryDependencies: ["button", "command", "@diceui/command-stack"],
     files: [
       {
         path: "examples/command-stack-dialog-demo.tsx",
@@ -2450,7 +2451,7 @@ export const examples: Registry["items"] = [
   {
     name: "command-stack-popover-demo",
     type: "registry:example",
-    registryDependencies: ["button", "command-stack", "popover"],
+    registryDependencies: ["button", "@diceui/command-stack", "popover"],
     files: [
       {
         path: "examples/command-stack-popover-demo.tsx",
@@ -2461,7 +2462,7 @@ export const examples: Registry["items"] = [
   {
     name: "command-stack-async-demo",
     type: "registry:example",
-    registryDependencies: ["command-stack"],
+    registryDependencies: ["@diceui/command-stack"],
     files: [
       {
         path: "examples/command-stack-async-demo.tsx",
@@ -2472,7 +2473,7 @@ export const examples: Registry["items"] = [
   {
     name: "command-stack-workspace-demo",
     type: "registry:example",
-    registryDependencies: ["command-stack"],
+    registryDependencies: ["@diceui/command-stack"],
     files: [
       {
         path: "examples/command-stack-workspace-demo.tsx",
