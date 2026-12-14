@@ -145,14 +145,12 @@ A visual separator between toolbar items.
 
 The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/) for keyboard navigation.
 
-Select text and press **Alt+F10** to focus the first enabled item or the last item you focused. Press **Escape** to return to the text with the selection intact. If you entered the toolbar with **Tab**, Escape restores focus and clears the selection.
-
 <KeyboardShortcutsTable
   data={[
     {
       keys: ["Alt", "F10"],
       description:
-        "Moves focus from the selected text to the current toolbar item.",
+        "Moves focus from the selected text to the first enabled item, or to the last item you focused.",
     },
     {
       keys: ["Tab"],
@@ -186,7 +184,7 @@ Select text and press **Alt+F10** to focus the first enabled item or the last it
     {
       keys: ["Escape"],
       description:
-        "Closes the toolbar and keeps the selection after a shortcut jump.",
+        "Closes the toolbar and returns focus to where it was before entering the toolbar, or to the `container`. Keeps the text selection after a jump with Alt+F10, and clears it otherwise.",
     },
   ]}
 />
