@@ -8,5 +8,5 @@ export type { MentionLabelProps } from "./mention-label";
 export { Label, MentionLabel } from "./mention-label";
 export type { MentionPortalProps } from "./mention-portal";
 export { MentionPortal, Portal } from "./mention-portal";
-export type { MentionRootProps } from "./mention-root";
+export type { Mention as MentionData, MentionRootProps } from "./mention-root";
 export { MentionRoot, Root } from "./mention-root";

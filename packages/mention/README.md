@@ -1,6 +1,6 @@
 # Mention
 
-Mention is a component that allows to mention items in a list by a trigger character.
+Mention is a component that allows to mention items in a list by one or more trigger characters.
 
 ## Installation
 

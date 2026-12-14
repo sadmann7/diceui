@@ -10,8 +10,10 @@ import * as React from "react";
 
 import { MentionHighlighter } from "./mention-highlighter";
 import {
+  findActiveTrigger,
   getEditRange,
   removeMentionValues,
+  splitByTrigger,
   syncMentionsForEdit,
 } from "./mention-range";
 import { type Mention, useMentionContext } from "./mention-root";
@@ -167,10 +169,12 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       onMentionAdd,
       onMentionsChange,
       onOpenChange,
+      onTriggerChange,
       onValueChange,
       open,
       readonly,
       trigger,
+      triggers,
       value: contextValue,
     } = context;
     const inputRef = React.useRef<InputElement>(null);
@@ -236,47 +240,13 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         if (currentPosition === null) return false;
 
         const value = element.value;
-        const lastTriggerIndex = value
-          .slice(0, currentPosition)
-          .lastIndexOf(trigger);
-
-        if (lastTriggerIndex === -1) {
-          if (open) {
-            onOpenChange(false);
-            onHighlightedItemChange(null);
-            setFilterSearch(filterStore, "");
-          }
-          return false;
-        }
-
-        const isPartOfExistingMention = currentMentions.some(
-          (mention) =>
-            mention.start <= lastTriggerIndex && mention.end > lastTriggerIndex,
+        const activeTrigger = findActiveTrigger(
+          value.slice(0, currentPosition),
+          triggers,
+          currentMentions,
         );
 
-        if (isPartOfExistingMention) {
-          if (open) {
-            onOpenChange(false);
-            onHighlightedItemChange(null);
-            setFilterSearch(filterStore, "");
-          }
-          return false;
-        }
-
-        // A trigger inside a word, like `user@domain`, doesn't start a mention.
-        function getIsTriggerPartOfText() {
-          const textBeforeTrigger = value.slice(0, lastTriggerIndex);
-          const hasTextBeforeTrigger = /\S/.test(textBeforeTrigger);
-
-          if (!hasTextBeforeTrigger) return false;
-
-          const lastCharBeforeTrigger = textBeforeTrigger.slice(-1);
-          return (
-            lastCharBeforeTrigger !== " " && lastCharBeforeTrigger !== "\n"
-          );
-        }
-
-        if (getIsTriggerPartOfText()) {
+        if (!activeTrigger) {
           if (open) {
             onOpenChange(false);
             onHighlightedItemChange(null);
@@ -286,13 +256,10 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         }
 
         const textAfterTrigger = value.slice(
-          lastTriggerIndex + 1,
+          activeTrigger.end,
           currentPosition,
         );
         const isValidMention = !textAfterTrigger.includes(" ");
-        const isCursorAfterTrigger = currentPosition > lastTriggerIndex;
-        const isImmediatelyAfterTrigger =
-          currentPosition === lastTriggerIndex + 1;
 
         const textAfterCursor = value.slice(currentPosition);
         const firstCharAfterCursor = textAfterCursor[0];
@@ -300,7 +267,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           !firstCharAfterCursor ||
           firstCharAfterCursor === " " ||
           firstCharAfterCursor === "\n" ||
-          firstCharAfterCursor === trigger;
+          triggers.some((item) => textAfterCursor.startsWith(item));
         const isTextAfterCursorPartOfMention = currentMentions.some(
           (mention) =>
             currentPosition >= mention.start && currentPosition < mention.end,
@@ -319,16 +286,13 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           return false;
         }
 
-        if (
-          isValidMention &&
-          (isCursorAfterTrigger || isImmediatelyAfterTrigger)
-        ) {
-          createVirtualElement(element, lastTriggerIndex);
+        if (isValidMention) {
+          if (activeTrigger.trigger !== trigger) {
+            onTriggerChange(activeTrigger.trigger);
+          }
+          createVirtualElement(element, activeTrigger.start);
           onOpenChange(true);
-          setFilterSearch(
-            filterStore,
-            isImmediatelyAfterTrigger ? "" : textAfterTrigger,
-          );
+          setFilterSearch(filterStore, textAfterTrigger);
           onItemsFilter();
           return true;
         }
@@ -344,6 +308,8 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         open,
         onOpenChange,
         trigger,
+        triggers,
+        onTriggerChange,
         createVirtualElement,
         filterStore,
         onItemsFilter,
@@ -840,18 +806,12 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         const cursorPosition = inputElement.selectionStart ?? 0;
         const selectionEnd = inputElement.selectionEnd ?? cursorPosition;
 
-        const triggerIndex = pastedText.indexOf(trigger);
-        if (triggerIndex === -1) return;
+        const parts = splitByTrigger(pastedText, triggers);
+        if (parts.length === 1) return;
 
         event.preventDefault();
 
-        const parts = pastedText.split(trigger);
-
-        let newText = "";
-
-        if (parts[0]) {
-          newText += parts[0];
-        }
+        let newText = parts[0]?.text ?? "";
 
         function normalizeWithGaps(str: string) {
           if (!str) return "";
@@ -885,16 +845,25 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           // Waits a frame for the items to mount, otherwise they're empty.
           await new Promise((resolve) => requestAnimationFrame(resolve));
 
-          const items = getEnabledItems();
-          const newMentions: Mention[] = [];
+          const triggerItems = new Map<
+            string,
+            ReturnType<typeof getEnabledItems>
+          >();
+          for (const { trigger: partTrigger } of parts.slice(1)) {
+            if (triggerItems.has(partTrigger)) continue;
+            onTriggerChange(partTrigger);
+            triggerItems.set(partTrigger, getEnabledItems());
+          }
 
-          const trailingSpaces = pastedText.match(/\s+$/)?.[0] ?? "";
+          const newMentions: Mention[] = [];
 
           for (let i = 1; i < parts.length; i++) {
             const part = parts[i];
             if (!part) continue;
 
-            const words = part.split(/(\s+)/);
+            const { trigger: partTrigger, text } = part;
+            const items = triggerItems.get(partTrigger) ?? [];
+            const words = text.split(/(\s+)/);
             let mentionText = "";
             let spaces = "";
             let remainingText = "";
@@ -946,28 +915,23 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
               );
 
               if (mentionItem) {
-                const mentionLabel = `${trigger}${mentionItem.label}`;
-                const shouldAddTrailingSpaces =
-                  i === parts.length - 1 && !remainingText;
+                const mentionLabel = `${partTrigger}${mentionItem.label}`;
+                const trailingSpaces = text.match(/\s+$/)?.[0] ?? "";
                 newText +=
                   mentionLabel +
                   spaces +
                   remainingText +
-                  (shouldAddTrailingSpaces ? trailingSpaces : "");
+                  (remainingText ? "" : trailingSpaces);
 
                 newMentions.push({
                   value: mentionItem.value,
+                  trigger: partTrigger,
                   start: mentionStartPosition,
                   end: mentionStartPosition + mentionLabel.length,
                 });
               }
             } else {
-              const firstWord = words[0] ?? "";
-              const spaceSegment = words[1] ?? "";
-              spaces = spaceSegment?.match(/^\s+/) ? spaceSegment : "";
-              remainingText = words.slice(2).join("");
-              const shouldAddTrailingSpaces = i === parts.length - 1;
-              newText += `${trigger}${firstWord}${spaces}${remainingText}${shouldAddTrailingSpaces ? trailingSpaces : ""}`;
+              newText += partTrigger + text;
             }
           }
 
@@ -1004,7 +968,8 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         });
       },
       [
-        trigger,
+        triggers,
+        onTriggerChange,
         onOpenChange,
         onInputValueChange,
         contextValue,

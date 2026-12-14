@@ -43,7 +43,7 @@ const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
 
     const label = labelProp ?? value;
     const isDisabled = disabled || context.disabled;
-    const isSelected = context.value.includes(value);
+    const isSelected = context.getIsItemSelected(value);
 
     useIsomorphicLayoutEffect(() => {
       if (value === "") {

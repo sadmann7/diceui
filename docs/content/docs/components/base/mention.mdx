@@ -1,7 +1,7 @@
 ---
 base: base
 title: Mention
-description: A component that allows to mention items in a list by a trigger character.
+description: A component that allows to mention items in a list by one or more trigger characters.
 links:
   api: /docs/components/base/mention#api-reference
 ---
@@ -90,6 +90,12 @@ Control `inputValue` and `value` to read or reset the text and mentions from out
 
 <ComponentTabs name="mention-custom-trigger-demo" />
 
+### Multiple Triggers
+
+Pass an array to `trigger` to open a different list for each character. Give `MentionContent` a function to render the items for the active trigger, and use `onMentionsChange` to read which trigger each mention was added with.
+
+<ComponentTabs name="mention-multiple-triggers-demo" />
+
 ### With Custom Filter
 
 <ComponentTabs name="mention-custom-filter-demo" />
@@ -98,7 +104,7 @@ Control `inputValue` and `value` to read or reset the text and mentions from out
 
 ### Mention
 
-The container for all mention parts. Mention tags can be styled using the `data-tag` attribute within the root.
+The container for all mention parts. Mention tags can be styled using the `data-tag` attribute within the root, and by trigger with `data-trigger`, such as `[data-trigger="#"]`.
 
 <AutoTypeTable
   path="./types/base/mention.ts"

@@ -64,6 +64,59 @@ function getEditRange(
   };
 }
 
+function findActiveTrigger(
+  text: string,
+  triggers: readonly string[],
+  mentions: Mention[],
+) {
+  let active: { trigger: string; start: number; end: number } | null = null;
+
+  for (const trigger of triggers) {
+    const start = text.lastIndexOf(trigger);
+    if (start === -1) continue;
+
+    const end = start + trigger.length;
+    const isInMention = mentions.some(
+      (mention) => mention.start <= start && mention.end > start,
+    );
+    // A trigger inside a word, like `user@domain`, doesn't start a mention.
+    const isInWord =
+      /\S/.test(text.slice(0, start)) && !/[ \n]/.test(text.charAt(start - 1));
+    if (isInMention || isInWord) continue;
+
+    if (
+      !active ||
+      end > active.end ||
+      (end === active.end && start < active.start)
+    ) {
+      active = { trigger, start, end };
+    }
+  }
+
+  return active;
+}
+
+function splitByTrigger(text: string, triggers: readonly string[]) {
+  const parts = [{ trigger: "", text: "" }];
+  const longestFirst = triggers
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+
+  let index = 0;
+  while (index < text.length) {
+    const trigger = longestFirst.find((item) => text.startsWith(item, index));
+    const part = parts.at(-1);
+    if (trigger) {
+      parts.push({ trigger, text: "" });
+    } else if (part) {
+      part.text += text.charAt(index);
+    }
+    index += trigger?.length ?? 1;
+  }
+
+  return parts;
+}
+
 function syncMentionsForEdit(
   mentions: Mention[],
   replaceStart: number,
@@ -71,6 +124,13 @@ function syncMentionsForEdit(
   delta: number,
   insertedMentions: Mention[] = [],
 ): { mentions: Mention[]; removed: Mention[] } {
+  if (
+    insertedMentions.length === 0 &&
+    mentions.every((mention) => mention.end <= replaceStart)
+  ) {
+    return { mentions, removed: [] };
+  }
+
   const nextMentions: Mention[] = [];
   const removed: Mention[] = [];
 
@@ -117,4 +177,10 @@ function removeMentionValues(
   });
 }
 
-export { getEditRange, removeMentionValues, syncMentionsForEdit };
+export {
+  findActiveTrigger,
+  getEditRange,
+  removeMentionValues,
+  splitByTrigger,
+  syncMentionsForEdit,
+};

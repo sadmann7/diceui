@@ -18,6 +18,7 @@ import {
   VisuallyHiddenInput,
 } from "@diceui/shared";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import type { ContentElement } from "./mention-content";
 import type { InputElement } from "./mention-input";
@@ -40,6 +41,7 @@ interface ItemData {
 }
 
 interface Mention extends Omit<ItemData, "label" | "disabled"> {
+  trigger: string;
   start: number;
   end: number;
 }
@@ -53,8 +55,9 @@ interface MentionContextValue {
   onInputValueChange: (value: string) => void;
   virtualAnchor: VirtualElement | null;
   onVirtualAnchorChange: (element: VirtualElement | null) => void;
+  triggers: readonly string[];
   trigger: string;
-  onTriggerChange: (character: string) => void;
+  onTriggerChange: (trigger: string) => void;
   getEnabledItems: () => CollectionItem<ItemElement, ItemData>[];
   onItemRegister: (item: CollectionItem<ItemElement, ItemData>) => void;
   filterStore: {
@@ -65,13 +68,14 @@ interface MentionContextValue {
   onFilter?: (options: string[], term: string) => string[];
   onItemsFilter: () => void;
   getIsItemVisible: (value: string) => boolean;
+  getIsItemSelected: (value: string) => boolean;
   highlightedItem: CollectionItem<ItemElement, ItemData> | null;
   onHighlightedItemChange: (
     item: CollectionItem<ItemElement, ItemData> | null,
   ) => void;
   onHighlightMove: (direction: HighlightingDirection) => void;
   mentions: Mention[];
-  onMentionsChange: React.Dispatch<React.SetStateAction<Mention[]>>;
+  onMentionsChange: (mentions: Mention[]) => void;
   onMentionAdd: (value: string) => void;
   isPasting: boolean;
   onIsPastingChange: (isPasting: boolean) => void;
@@ -118,8 +122,14 @@ interface MentionRootProps extends Omit<
   /** Event handler called when the input value changes. */
   onInputValueChange?: (value: string) => void;
 
-  /** The character that activates the mention menu when typed. */
-  trigger?: string;
+  /** Event handler called when mentions are added, removed, or moved, with the trigger each one was added with. */
+  onMentionsChange?: (mentions: Mention[]) => void;
+
+  /**
+   * The character that activates the mention menu when typed, or an array of them for different item types.
+   * @default "@"
+   */
+  trigger?: string | readonly string[];
 
   /** The direction the mention should open. */
   dir?: Direction;
@@ -176,6 +186,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       value: valueProp,
       defaultValue,
       onValueChange,
+      onMentionsChange,
       onFilter,
       trigger: triggerProp = "@",
       dir: dirProp,
@@ -203,10 +214,10 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
     const {
       isFormControl,
       trigger: formTrigger,
-      onTriggerChange,
+      onTriggerChange: onFormTriggerChange,
     } = useFormControl<RootElement>();
     const composedRef = composeRefs(forwardedRef, collectionRef, (node) =>
-      onTriggerChange(node),
+      onFormTriggerChange(node),
     );
 
     const dir = useDirection(dirProp);
@@ -225,15 +236,22 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       defaultProp: "",
       onChange: onInputValueChange,
     });
-    const [trigger, setTrigger] =
-      React.useState<MentionContextValue["trigger"]>(triggerProp);
+    const triggers =
+      typeof triggerProp === "string" ? [triggerProp] : triggerProp;
+    const [activeTrigger, setActiveTrigger] = React.useState(triggers[0] ?? "");
+    const trigger = triggers.includes(activeTrigger)
+      ? activeTrigger
+      : (triggers[0] ?? "");
     const [virtualAnchor, setVirtualAnchor] =
       React.useState<VirtualElement | null>(null);
     const [highlightedItem, setHighlightedItem] = React.useState<CollectionItem<
       ItemElement,
       ItemData
     > | null>(null);
-    const [mentions, setMentions] = React.useState<Mention[]>([]);
+    const [mentions = [], setMentions] = useControllableState<Mention[]>({
+      defaultProp: [],
+      onChange: onMentionsChange,
+    });
     const [isPasting, setIsPasting] = React.useState(false);
 
     const { filterStore, onItemsFilter, getIsItemVisible } = useFilterStore({
@@ -248,6 +266,29 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         }
       },
     });
+
+    const onTriggerChange = React.useCallback((nextTrigger: string) => {
+      // Filtering reads the registered items, so the new trigger's items have to mount first.
+      flushSync(() => {
+        setActiveTrigger(nextTrigger);
+        setHighlightedItem(null);
+      });
+    }, []);
+
+    const getIsItemSelected = React.useCallback(
+      (itemValue: string) => {
+        if (!value.includes(itemValue)) return false;
+
+        const itemMentions = mentions.filter(
+          (mention) => mention.value === itemValue,
+        );
+        return (
+          itemMentions.length === 0 ||
+          itemMentions.some((mention) => mention.trigger === trigger)
+        );
+      },
+      [value, mentions, trigger],
+    );
 
     const getEnabledItems = React.useCallback(() => {
       return getItems().filter((item) => !item.disabled);
@@ -281,7 +322,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
           (item) => !item.disabled && getIsItemVisible(item.value),
         );
       }, [getItems, getIsItemVisible]),
-      getIsItemSelected: (item) => value.includes(item.value),
+      getIsItemSelected: (item) => getIsItemSelected(item.value),
       loop,
     });
 
@@ -307,15 +348,20 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
 
         const newMention: Mention = {
           value: payloadValue,
+          trigger,
           start: triggerIndex,
           end: triggerIndex + mentionText.length,
         };
 
         setMentions(
           (prev) =>
-            syncMentionsForEdit(prev, triggerIndex, insertionPoint, delta, [
-              newMention,
-            ]).mentions,
+            syncMentionsForEdit(
+              prev ?? [],
+              triggerIndex,
+              insertionPoint,
+              delta,
+              [newMention],
+            ).mentions,
         );
 
         input.value = newValue;
@@ -329,7 +375,15 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         setHighlightedItem(null);
         setFilterSearch(filterStore, "");
       },
-      [trigger, setInputValue, setValue, setOpen, getEnabledItems, filterStore],
+      [
+        trigger,
+        setMentions,
+        setInputValue,
+        setValue,
+        setOpen,
+        getEnabledItems,
+        filterStore,
+      ],
     );
 
     return (
@@ -342,14 +396,16 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         onValueChange={setValue}
         virtualAnchor={virtualAnchor}
         onVirtualAnchorChange={setVirtualAnchor}
+        triggers={triggers}
         trigger={trigger}
-        onTriggerChange={setTrigger}
+        onTriggerChange={onTriggerChange}
         getEnabledItems={getEnabledItems}
         onItemRegister={onItemRegister}
         filterStore={filterStore}
         onFilter={onFilter}
         onItemsFilter={onItemsFilter}
         getIsItemVisible={getIsItemVisible}
+        getIsItemSelected={getIsItemSelected}
         highlightedItem={highlightedItem}
         onHighlightedItemChange={setHighlightedItem}
         onHighlightMove={onHighlightMove}

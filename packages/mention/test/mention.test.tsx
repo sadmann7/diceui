@@ -622,6 +622,154 @@ describe("Mention", () => {
     });
   });
 
+  describe("multiple triggers", () => {
+    const onMentionsChange = vi.fn<(mentions: Mention.MentionData[]) => void>();
+
+    function renderTriggers(forceMount = false) {
+      onMentionsChange.mockClear();
+      const onValueChange = vi.fn();
+      const { container } = render(
+        <Mention.Root
+          trigger={["@", "#"]}
+          onMentionsChange={onMentionsChange}
+          onValueChange={onValueChange}
+        >
+          <Mention.Input placeholder={placeholder} />
+          <Mention.Portal>
+            <Mention.Content forceMount={forceMount}>
+              {(trigger) =>
+                trigger === "#" ? (
+                  <>
+                    <Mention.Item value="general">general channel</Mention.Item>
+                    <Mention.Item value="design">design channel</Mention.Item>
+                  </>
+                ) : (
+                  <>
+                    <Mention.Item value="general">General Lee</Mention.Item>
+                    <Mention.Item value="olivia" label="C# Olivia #1">
+                      Olivia
+                    </Mention.Item>
+                  </>
+                )
+              }
+            </Mention.Content>
+          </Mention.Portal>
+        </Mention.Root>,
+      );
+      const input = screen.getByPlaceholderText(placeholder);
+
+      if (!(input instanceof HTMLInputElement)) {
+        throw new Error("Input element not found");
+      }
+
+      function getTags() {
+        return Array.from(
+          container.querySelectorAll<HTMLElement>("[data-tag]"),
+        ).map((node) => [node.dataset.trigger, node.textContent]);
+      }
+
+      return { input, onValueChange, getTags };
+    }
+
+    function getOptions() {
+      return screen.queryAllByRole("option").map((node) => node.textContent);
+    }
+
+    async function pick(name: string) {
+      await userEvent.click(await screen.findByRole("option", { name }));
+    }
+
+    test("shows the items of the typed trigger and remembers it on each mention", async () => {
+      const { input, onValueChange, getTags } = renderTriggers();
+
+      await userEvent.type(input, "@");
+      expect(getOptions()).toEqual(["General Lee", "Olivia"]);
+      await pick("General Lee");
+
+      await userEvent.type(input, "#");
+      expect(getOptions()).toEqual(["general channel", "design channel"]);
+      expect(
+        screen.getByRole("option", { name: "general channel" }),
+      ).toHaveAttribute("aria-selected", "false");
+      await pick("general channel");
+
+      expect(input.value).toBe("@general #general ");
+      expect(getTags()).toEqual([
+        ["@", "@general"],
+        ["#", "#general"],
+      ]);
+      expect(onValueChange).toHaveBeenLastCalledWith(["general", "general"]);
+      expect(onMentionsChange).toHaveBeenLastCalledWith([
+        { value: "general", trigger: "@", start: 0, end: 8 },
+        { value: "general", trigger: "#", start: 9, end: 17 },
+      ]);
+
+      onMentionsChange.mockClear();
+      await userEvent.type(input, "hi");
+      expect(onMentionsChange).not.toHaveBeenCalled();
+    });
+
+    test("inserts a channel directly before a user mention", async () => {
+      const { input, getTags } = renderTriggers();
+      await userEvent.type(input, "@");
+      await pick("General Lee");
+
+      input.setSelectionRange(0, 0);
+      await userEvent.keyboard("#des");
+      expect(getOptions()).toEqual(["design channel"]);
+      await pick("design channel");
+
+      expect(input.value).toBe("#design @general ");
+      expect(getTags()).toEqual([
+        ["#", "#design"],
+        ["@", "@general"],
+      ]);
+    });
+
+    test.each([false, true])(
+      "filters the new items when the caret moves to another trigger with forceMount %s",
+      async (forceMount) => {
+        const { input } = renderTriggers(forceMount);
+        await userEvent.type(input, "#des @");
+        expect(getOptions()).toEqual(["General Lee", "Olivia"]);
+
+        input.setSelectionRange(4, 4);
+        fireEvent.select(input);
+
+        await waitFor(() => expect(getOptions()).toEqual(["design channel"]));
+      },
+    );
+
+    test("treats another trigger inside a word as search text", async () => {
+      const { input } = renderTriggers();
+      await userEvent.type(input, "@gen#");
+      await userEvent.keyboard("{Backspace}");
+      expect(getOptions()).toEqual(["General Lee"]);
+    });
+
+    test("ignores triggers inside an inserted label", async () => {
+      const { input } = renderTriggers();
+      await userEvent.type(input, "@");
+      await pick("Olivia");
+      expect(input.value).toBe("@C# Olivia #1 ");
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    });
+
+    test("matches pasted mentions against the items of their own trigger", async () => {
+      const { input, getTags } = renderTriggers();
+      await userEvent.click(input);
+      await userEvent.paste("@general ## #design @design");
+
+      await waitFor(() =>
+        expect(input.value).toBe("@general ## #design @design"),
+      );
+      expect(getTags()).toEqual([
+        ["@", "@general"],
+        ["#", "#design"],
+      ]);
+    });
+  });
+
   describe("controlled input value", () => {
     function renderControlled(initialInputValue = "", inForm = false) {
       const onValueChange = vi.fn();
