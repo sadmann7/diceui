@@ -122,7 +122,7 @@ interface MentionRootProps extends Omit<
   /** Event handler called when the input value changes. */
   onInputValueChange?: (value: string) => void;
 
-  /** Event handler called when mentions are added, removed, or moved, with the trigger each one was added with. */
+  /** Event handler called with the `value`, `trigger`, `start`, and `end` of each mention when mentions are added, removed, or moved. */
   onMentionsChange?: (mentions: Mention[]) => void;
 
   /**
