@@ -7,6 +7,7 @@ import path from "node:path";
 import ts from "typescript-5";
 import { describe, expect, it } from "vitest";
 
+import { TABLECN_ITEMS } from "@/lib/tablecn";
 import { registries, type RegistryBase } from "@/registry/registry";
 
 type RegistryItem = Registry["items"][number];
@@ -15,9 +16,9 @@ const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const LOCAL_IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*["']@\/([^"']+)["']/g;
 const ICONS = "registry/icons/icon-placeholder";
 const INIT_FILES = new Set(["lib/utils.ts"]);
-const TABLECN_ITEM = /^(?:use-)?data-(?:table|grid)/;
+const tablecnItems = new Set<string>(TABLECN_ITEMS);
 const TABLECN_IMPORT =
-  /^(?:lib\/data-(?:table|grid)-|hooks\/use-data-(?:table|grid)|components\/data-(?:table|grid)\/)/;
+  /^(?:lib|hooks|components)\/(?:use-)?(data-(?:table|grid))\b/;
 const EXTENSIONS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"];
 const IMPLICIT_PACKAGES = new Set([
   "class-variance-authority",
@@ -34,10 +35,15 @@ const FORBIDDEN_DEPENDENCIES = new Set([
   "lucide-react",
   "react-dom",
 ]);
-// TODO: https://linear.app/gamepad/issue/BASE-504 Examples name dice items
-// without `@diceui/` and skip the components they import, so only their own
-// files and `@diceui/` dependencies are checked until they're fixed.
-const PARTLY_CHECKED_TYPES = new Set(["registry:example"]);
+// Video.js adapters load optional peer packages only for these entry points.
+const VIDEOJS_PEERS = new Map([
+  ["@videojs/react/extensions/google-cast", "@videojs/google-cast"],
+  ["@videojs/react/media/hlsjs-video", "@videojs/hlsjs-video"],
+  ["@videojs/react/media/mux-video/spf", "@videojs/mux-video"],
+  ["@videojs/react/media/shaka-video", "@videojs/shaka-video"],
+  ["@videojs/react/media/vimeo-video", "@videojs/vimeo-video"],
+  ["@videojs/react/media/youtube-video", "@videojs/youtube-video"],
+]);
 
 const bases = Object.keys(registries) as RegistryBase[];
 
@@ -47,22 +53,11 @@ describe.each(bases)("%s registry", (base) => {
   it.each(items.map((item) => [item.name, item] as const))(
     "%s ships or depends on every file it imports",
     (_, item) => {
-      const problems = findUnresolvedImports(base, item).filter(
-        (problem) =>
-          !PARTLY_CHECKED_TYPES.has(item.type) ||
-          problem.startsWith("@diceui/") ||
-          problem.endsWith("doesn't exist"),
-      );
-      expect(problems).toEqual([]);
+      expect(findUnresolvedImports(base, item)).toEqual([]);
     },
   );
 
-  const nonExampleItems = items.filter(
-    (item) =>
-      !PARTLY_CHECKED_TYPES.has(item.type) && !TABLECN_ITEM.test(item.name),
-  );
-
-  it.each(nonExampleItems.map((item) => [item.name, item] as const))(
+  it.each(items.map((item) => [item.name, item] as const))(
     "%s declares every npm dependency its files import and no unused ones",
     (_, item) => {
       expect(findDependencyMismatches(base, item)).toEqual([]);
@@ -74,7 +69,7 @@ describe("registry base parity", () => {
   it("registers the same non-example items in every base", () => {
     const getNames = (base: RegistryBase) =>
       registries[base].items
-        .filter((item) => !PARTLY_CHECKED_TYPES.has(item.type))
+        .filter((item) => item.type !== "registry:example")
         .map((item) => `${item.type}:${item.name}`)
         .sort();
 
@@ -105,6 +100,30 @@ describe("findUnresolvedImports", () => {
     };
     expect(findUnresolvedImports("radix", trimmed)).toEqual([
       "components/visually-hidden-input.tsx is imported but not shipped",
+    ]);
+  });
+
+  it("flags a bare Dice UI dependency in an example", () => {
+    const item = getItem("mask-input-demo");
+    expect(
+      findUnresolvedImports("radix", {
+        ...item,
+        registryDependencies: ["mask-input"],
+      }),
+    ).toContain(
+      "mask-input resolves against shadcn's registry; use @diceui/mask-input",
+    );
+  });
+
+  it("requires tablecn add-ons separately from the main component", () => {
+    const item = getItem("data-grid-demo");
+    expect(
+      findUnresolvedImports("radix", {
+        ...item,
+        registryDependencies: ["@diceui/data-grid"],
+      }),
+    ).toEqual([
+      "components/data-grid/data-grid-keyboard-shortcuts requires @diceui/data-grid-keyboard-shortcuts",
     ]);
   });
 
@@ -144,6 +163,18 @@ describe("findDependencyMismatches", () => {
     ]);
   });
 
+  it("requires the optional peer loaded by a Video.js adapter", () => {
+    const item = getItem("media-player-drm-demo");
+    expect(
+      findDependencyMismatches("radix", {
+        ...item,
+        dependencies: ["@videojs/react"],
+      }),
+    ).toEqual([
+      "@videojs/shaka-video is imported but missing from dependencies",
+    ]);
+  });
+
   it("flags an unused npm package left in dependencies", () => {
     const item = getItem("rating");
     const withUnused = {
@@ -174,6 +205,19 @@ function findDependencyMismatches(base: RegistryBase, item: RegistryItem) {
   const runtimeImports = new Set<string>();
   const typeOnlyImports = new Set<string>();
 
+  function addImport(specifier: string, isTypeOnly = false) {
+    const pkg = getPackageName(specifier);
+    if (!pkg) return;
+    if (isTypeOnly) {
+      typeOnlyImports.add(pkg);
+      return;
+    }
+
+    runtimeImports.add(pkg);
+    const peer = VIDEOJS_PEERS.get(specifier);
+    if (peer) runtimeImports.add(peer);
+  }
+
   for (const file of item.files ?? []) {
     const sourcePath = path.join(ROOT, "registry", "bases", base, file.path);
     if (!existsSync(sourcePath)) continue;
@@ -191,37 +235,28 @@ function findDependencyMismatches(base: RegistryBase, item: RegistryItem) {
         ts.isImportDeclaration(node) &&
         ts.isStringLiteral(node.moduleSpecifier)
       ) {
-        const pkg = getPackageName(node.moduleSpecifier.text);
-        if (pkg) {
-          const bindings = node.importClause?.namedBindings;
-          const allTypeOnly =
-            Boolean(node.importClause?.isTypeOnly) ||
-            (!node.importClause?.name &&
-              Boolean(bindings) &&
-              ts.isNamedImports(bindings!) &&
-              bindings!.elements.length > 0 &&
-              bindings!.elements.every((el) => el.isTypeOnly));
-          if (allTypeOnly) typeOnlyImports.add(pkg);
-          else runtimeImports.add(pkg);
-        }
+        const bindings = node.importClause?.namedBindings;
+        const allTypeOnly =
+          Boolean(node.importClause?.isTypeOnly) ||
+          (!node.importClause?.name &&
+            !!bindings &&
+            ts.isNamedImports(bindings) &&
+            bindings.elements.length > 0 &&
+            bindings.elements.every((el) => el.isTypeOnly));
+        addImport(node.moduleSpecifier.text, allTypeOnly);
       } else if (
         ts.isExportDeclaration(node) &&
         node.moduleSpecifier &&
         ts.isStringLiteral(node.moduleSpecifier)
       ) {
-        const pkg = getPackageName(node.moduleSpecifier.text);
-        if (pkg) {
-          if (node.isTypeOnly) typeOnlyImports.add(pkg);
-          else runtimeImports.add(pkg);
-        }
+        addImport(node.moduleSpecifier.text, node.isTypeOnly);
       } else if (
         ts.isCallExpression(node) &&
         node.expression.kind === ts.SyntaxKind.ImportKeyword &&
         node.arguments[0] &&
         ts.isStringLiteral(node.arguments[0])
       ) {
-        const pkg = getPackageName(node.arguments[0].text);
-        if (pkg) runtimeImports.add(pkg);
+        addImport(node.arguments[0].text);
       }
       ts.forEachChild(node, visit);
     };
@@ -277,7 +312,6 @@ function findUnresolvedImports(base: RegistryBase, item: RegistryItem) {
   const shadcnNames = getShadcnNames(base, items);
   const problems = new Set<string>();
   const provided = new Set(INIT_FILES);
-  let hasTablecn = false;
 
   for (const file of item.files ?? []) provided.add(file.path);
 
@@ -290,10 +324,7 @@ function findUnresolvedImports(base: RegistryBase, item: RegistryItem) {
 
     if (dependency.startsWith("@diceui/")) {
       const name = dependency.slice("@diceui/".length);
-      if (TABLECN_ITEM.test(name)) {
-        hasTablecn = true;
-        continue;
-      }
+      if (tablecnItems.has(name)) continue;
       const target = items.get(name);
       if (!target) {
         problems.add(`${dependency} is not a ${base} registry item`);
@@ -324,12 +355,20 @@ function findUnresolvedImports(base: RegistryBase, item: RegistryItem) {
     )) {
       if (specifier === ICONS) continue;
       const local = getLocalPath(base, specifier);
+      const relative = local ?? specifier;
+      const group = TABLECN_IMPORT.exec(relative)?.[1];
+      if (group) {
+        const name = path.parse(relative).name;
+        const dependency = tablecnItems.has(name) ? name : group;
+        if (!seen.has(`@diceui/${dependency}`)) {
+          problems.add(`${relative} requires @diceui/${dependency}`);
+        }
+        continue;
+      }
       if (local === null) {
-        if (hasTablecn && TABLECN_IMPORT.test(specifier)) continue;
         problems.add(`@/${specifier} is outside the ${base} registry`);
         continue;
       }
-      if (hasTablecn && TABLECN_IMPORT.test(local)) continue;
       if (!provided.has(local)) {
         problems.add(`${local} is imported but not shipped`);
       }
@@ -353,7 +392,7 @@ function getShadcnNames(base: RegistryBase, items: Map<string, RegistryItem>) {
   for (const dir of ["ui", "hooks"]) {
     const files = readdirNames(path.join(ROOT, "registry", "bases", base, dir));
     for (const name of files)
-      if (!items.has(name) && !TABLECN_ITEM.test(name)) names.add(name);
+      if (!items.has(name) && !tablecnItems.has(name)) names.add(name);
   }
   return names;
 }

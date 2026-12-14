@@ -1,11 +1,11 @@
 "use client";
 
+import { generateReactHelpers } from "@uploadthing/react";
 import { Upload, X } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 import { UploadThingError } from "uploadthing/server";
 
-import { uploadFiles } from "@/lib/uploadthing";
 import { Button } from "@/registry/bases/base/ui/button";
 import {
   FileUpload,
@@ -19,6 +19,8 @@ import {
   type FileUploadProps,
   FileUploadTrigger,
 } from "@/registry/bases/base/ui/file-upload";
+
+const { uploadFiles } = generateReactHelpers();
 
 export default function FileUploadUploadThingDemo() {
   const [isUploading, setIsUploading] = React.useState(false);
