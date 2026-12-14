@@ -76,13 +76,13 @@ function findActiveTrigger(
     if (start === -1) continue;
 
     const end = start + trigger.length;
-    const isInMention = mentions.some(
-      (mention) => mention.start <= start && mention.end > start,
+    const isBehindMention = mentions.some(
+      (mention) => mention.start < text.length && mention.end > start,
     );
     // A trigger inside a word, like `user@domain`, doesn't start a mention.
     const isInWord =
       /\S/.test(text.slice(0, start)) && !/[ \n]/.test(text.charAt(start - 1));
-    if (isInMention || isInWord) continue;
+    if (isBehindMention || isInWord) continue;
 
     if (
       !active ||

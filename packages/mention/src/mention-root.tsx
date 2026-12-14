@@ -302,16 +302,17 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         setOpen(nextOpen);
         if (nextOpen) {
           requestAnimationFrame(() => {
-            const items = getEnabledItems();
-            const firstItem = items[0] ?? null;
-            setHighlightedItem(firstItem);
+            const firstItem = getEnabledItems().find((item) =>
+              getIsItemVisible(item.value),
+            );
+            setHighlightedItem(firstItem ?? null);
           });
         } else {
           setHighlightedItem(null);
           setVirtualAnchor(null);
         }
       },
-      [setOpen, getEnabledItems, filterStore],
+      [setOpen, getEnabledItems, getIsItemVisible, filterStore],
     );
 
     const { onHighlightMove } = useListHighlighting({

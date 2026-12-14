@@ -733,15 +733,38 @@ describe("Mention", () => {
       "filters the new items when the caret moves to another trigger with forceMount %s",
       async (forceMount) => {
         const { input } = renderTriggers(forceMount);
-        await userEvent.type(input, "#des @");
-        expect(getOptions()).toEqual(["General Lee", "Olivia"]);
+        await userEvent.type(input, "#des @oli");
+        expect(getOptions()).toEqual(["Olivia"]);
 
         input.setSelectionRange(4, 4);
         fireEvent.select(input);
 
         await waitFor(() => expect(getOptions()).toEqual(["design channel"]));
+        await waitFor(() =>
+          expect(screen.getByRole("option")).toHaveAttribute(
+            "data-highlighted",
+          ),
+        );
+        await userEvent.keyboard("{Enter}");
+        expect(input.value).toBe("#design  @oli");
       },
     );
+
+    test("closes when the caret moves past a mention after an unfinished trigger", async () => {
+      const { input } = renderTriggers();
+      await userEvent.type(input, "@");
+      await pick("General Lee");
+
+      input.setSelectionRange(0, 0);
+      await userEvent.keyboard("#");
+      expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+      input.setSelectionRange(9, 9);
+      fireEvent.select(input);
+      await waitFor(() =>
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument(),
+      );
+    });
 
     test("treats another trigger inside a word as search text", async () => {
       const { input } = renderTriggers();
