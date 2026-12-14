@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import * as React from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseTour from "@/registry/bases/base/ui/tour";
 import * as RadixTour from "@/registry/bases/radix/ui/tour";
@@ -28,9 +29,28 @@ describe.each([
     interface TourTestProps {
       open?: boolean;
       value?: number;
+      autoScroll?: boolean;
+      scrollBehavior?: ScrollBehavior;
+      scrollOffset?: { top: number };
       onOpenChange?: (open: boolean) => void;
       onValueChange?: (value: number) => void;
     }
+
+    beforeEach(() => {
+      vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const SecondStep = React.memo(function SecondStep() {
+      return (
+        <TourStep target="#second">
+          <TourTitle>Second step</TourTitle>
+        </TourStep>
+      );
+    });
 
     function TourTest({ open = true, ...props }: TourTestProps) {
       return (
@@ -43,9 +63,7 @@ describe.each([
                 <TourTitle>First step</TourTitle>
                 <TourNext />
               </TourStep>
-              <TourStep target="#second">
-                <TourTitle>Second step</TourTitle>
-              </TourStep>
+              <SecondStep />
             </TourPortal>
           </Tour>
         </>
@@ -60,11 +78,12 @@ describe.each([
       fireEvent.click(screen.getByRole("button", { name: /next/i }));
 
       expect(onValueChange).toHaveBeenCalledExactlyOnceWith(1);
+      expect(window.scrollTo).not.toHaveBeenCalled();
       expect(screen.getByText("First step")).toBeInTheDocument();
       expect(screen.queryByText("Second step")).not.toBeInTheDocument();
     });
 
-    test("doesn't call onValueChange when the value prop changes", async () => {
+    test("updates a memoized step without echoing the controlled value", async () => {
       const onValueChange = vi.fn();
       const { rerender } = render(
         <TourTest value={0} onValueChange={onValueChange} />,
@@ -75,6 +94,38 @@ describe.each([
 
       expect(await screen.findByText("Second step")).toBeInTheDocument();
       expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("scrolls to the memoized step with the latest scroll options", async () => {
+      const { rerender } = render(<TourTest value={0} />);
+      expect(await screen.findByText("First step")).toBeInTheDocument();
+      vi.spyOn(
+        screen.getByText("Second"),
+        "getBoundingClientRect",
+      ).mockReturnValue(new DOMRect(0, 1200, 100, 50));
+
+      rerender(
+        <TourTest
+          value={1}
+          scrollBehavior="instant"
+          scrollOffset={{ top: 80 }}
+        />,
+      );
+
+      expect(await screen.findByText("Second step")).toBeInTheDocument();
+      expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith({
+        top: 1120,
+        behavior: "instant",
+      });
+    });
+
+    test("skips scrolling when disabled or closed", () => {
+      const { rerender } = render(<TourTest value={0} />);
+
+      rerender(<TourTest value={1} autoScroll={false} />);
+      rerender(<TourTest value={0} open={false} />);
+
+      expect(window.scrollTo).not.toHaveBeenCalled();
     });
 
     test("stays open when the parent rejects closing", async () => {

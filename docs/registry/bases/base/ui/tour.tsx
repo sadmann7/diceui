@@ -315,9 +315,6 @@ interface StoreState {
   stepIds: string[];
   maskPath: string;
   spotlightRect: { x: number; y: number; width: number; height: number } | null;
-  autoScroll: boolean;
-  scrollBehavior: ScrollBehavior;
-  scrollOffset: ScrollOffset | undefined;
 }
 
 interface TourStoreContext {
@@ -382,20 +379,7 @@ function createTourStore(state: StoreState) {
     }
 
     context.onValueChange(value);
-    if (context.isValueControlled) return;
-    store.set("value", value);
-
-    const nextStep = state.steps[value];
-    if (nextStep && state.autoScroll) {
-      const targetElement = getTargetElement(nextStep.target);
-      if (targetElement) {
-        onScrollToElement(
-          targetElement,
-          state.scrollBehavior,
-          state.scrollOffset,
-        );
-      }
-    }
+    if (!context.isValueControlled) store.set("value", value);
   }
 
   function addStep(id: string, stepData: StepData) {
@@ -688,9 +672,6 @@ function Tour({
       stepIds: [],
       maskPath: "",
       spotlightRect: null,
-      autoScroll,
-      scrollBehavior,
-      scrollOffset,
     }),
   );
 
@@ -718,10 +699,6 @@ function Tour({
     store.set("value", valueProp);
   }, [store, valueProp]);
 
-  useIsoLayoutEffect(() => {
-    store.update({ autoScroll, scrollBehavior, scrollOffset });
-  }, [store, autoScroll, scrollBehavior, scrollOffset]);
-
   const propsRef = useValueAsRef({
     onEscapeKeyDown,
     onCloseAutoFocus,
@@ -738,9 +715,15 @@ function Tour({
     prevValueRef.current = value;
 
     const { steps } = store.state;
+    const nextStep = steps[value];
+    if (open && autoScroll && nextStep) {
+      const target = getTargetElement(nextStep.target);
+      if (target) onScrollToElement(target, scrollBehavior, scrollOffset);
+    }
+
     steps[prevValue]?.onStepLeave?.();
-    steps[value]?.onStepEnter?.();
-  }, [store, value]);
+    nextStep?.onStepEnter?.();
+  }, [store, value, open, autoScroll, scrollBehavior, scrollOffset]);
 
   useIsoLayoutEffect(() => {
     if (!open) return;

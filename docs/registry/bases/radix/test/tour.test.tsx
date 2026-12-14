@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   Tour,
@@ -75,6 +75,24 @@ function TourTest({
 }
 
 describe("Tour", () => {
+  beforeEach(() => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("updates memoized steps when the parent jumps ahead", async () => {
+    const { rerender } = render(<TourTest sideOffset={8} value={0} />);
+    expect(await screen.findByText("First step")).toBeInTheDocument();
+
+    rerender(<TourTest sideOffset={8} value={2} />);
+
+    expect(await screen.findByText("Third step")).toBeInTheDocument();
+    expect(screen.queryByText("First step")).not.toBeInTheDocument();
+  });
+
   it("keeps step order when one step's options change", async () => {
     const { rerender } = render(<TourTest sideOffset={8} value={1} />);
     expect(await screen.findByText("Second step")).toBeInTheDocument();
@@ -98,6 +116,7 @@ describe("Tour", () => {
     await user.click(screen.getByRole("button", { name: /next/i }));
 
     expect(await screen.findByText("Second step")).toBeInTheDocument();
+    expect(window.scrollTo).toHaveBeenCalledTimes(1);
     expect(onStepEnter).not.toHaveBeenCalled();
     expect(nextOnStepEnter).toHaveBeenCalledTimes(1);
   });
