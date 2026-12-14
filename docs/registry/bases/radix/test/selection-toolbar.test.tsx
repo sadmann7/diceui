@@ -1,5 +1,7 @@
 import "@testing-library/jest-dom/vitest";
+import { virtual } from "@guidepup/virtual-screen-reader";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -147,6 +149,115 @@ describe.each(BASES)(
       expect(italic).toHaveAttribute("tabindex", "-1");
       expect(link).toHaveAttribute("tabindex", "-1");
       expect(copy).toHaveAttribute("tabindex", "-1");
+    });
+
+    it("jumps from a keyboard selection and returns to it on Escape", async () => {
+      const user = userEvent.setup();
+      const container = React.createRef<HTMLDivElement>();
+      const onSelectionChange = vi.fn();
+      render(
+        <>
+          <div
+            ref={container}
+            contentEditable
+            suppressContentEditableWarning
+            role="textbox"
+            aria-label="Editor"
+            tabIndex={0}
+          >
+            Selected text
+          </div>
+          <button type="button">Between</button>
+          <SelectionToolbar
+            container={container}
+            onSelectionChange={onSelectionChange}
+          >
+            <SelectionToolbarItem disabled>Link</SelectionToolbarItem>
+            <SelectionToolbarItem>Bold</SelectionToolbarItem>
+            <SelectionToolbarItem>Italic</SelectionToolbarItem>
+          </SelectionToolbar>
+        </>,
+      );
+      const editor = screen.getByText("Selected text");
+      selectionAnchor = editor;
+      editor.focus();
+      await user.keyboard("{Shift>}{End>}{/Shift}{/End}");
+      expect(await screen.findByRole("toolbar")).toHaveAttribute(
+        "aria-keyshortcuts",
+        "Alt+F10",
+      );
+      expect(editor).toHaveFocus();
+
+      await virtual.start({ container: document.body });
+      try {
+        expect(fireEvent.keyDown(editor, { key: "F10", altKey: true })).toBe(
+          false,
+        );
+        expect(screen.getByRole("button", { name: "Bold" })).toHaveFocus();
+        await user.keyboard("{ArrowRight}");
+        expect(screen.getByRole("button", { name: "Italic" })).toHaveFocus();
+        await user.keyboard("{Escape}");
+        expect(await virtual.spokenPhraseLog()).toEqual(
+          expect.arrayContaining([
+            "button, Bold",
+            "button, Italic",
+            expect.stringContaining("Editor"),
+          ]),
+        );
+        expect(editor).toHaveFocus();
+        expect(window.getSelection()?.toString()).toBe("Selected text");
+        expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+        expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith(
+          "Selected text",
+        );
+        window.getSelection()?.removeAllRanges();
+        fireEvent(document, new Event("selectionchange"));
+        expect(onSelectionChange).toHaveBeenLastCalledWith("");
+      } finally {
+        await virtual.stop();
+      }
+    });
+
+    it("uses the current tab stop and an exact custom shortcut", async () => {
+      const user = userEvent.setup();
+      renderToolbar({ focusShortcut: "Control+Shift+F8" });
+      expect(screen.getByRole("toolbar")).toHaveAttribute(
+        "aria-keyshortcuts",
+        "Control+Shift+F8",
+      );
+      const before = screen.getByRole("button", { name: "Before" });
+      const italic = screen.getByRole("button", { name: "Italic" });
+      act(() => italic.focus());
+      before.focus();
+      await user.keyboard("{Alt>}{F10}{/Alt}");
+      await user.keyboard("{Control>}{F8}{Shift>}{Alt>}{F8}{/Alt}");
+      expect(before).toHaveFocus();
+      await user.keyboard("{F8}{/Shift}{/Control}");
+      expect(italic).toHaveFocus();
+    });
+
+    it("leaves the shortcut available when disabled or no item can take focus", () => {
+      renderToolbar({ focusShortcut: false });
+      expect(screen.getByRole("toolbar")).not.toHaveAttribute(
+        "aria-keyshortcuts",
+      );
+      expect(fireEvent.keyDown(document, { key: "F10", altKey: true })).toBe(
+        true,
+      );
+      cleanup();
+      renderToolbar({}, { disabledItems: [0, 1, 2, 3] });
+      expect(fireEvent.keyDown(document, { key: "F10", altKey: true })).toBe(
+        true,
+      );
+    });
+
+    it("respects a shortcut handled by the editor", () => {
+      renderToolbar();
+      const before = screen.getByRole("button", { name: "Before" });
+      before.focus();
+      before.addEventListener("keydown", (event) => event.preventDefault());
+      fireEvent.keyDown(before, { key: "F10", altKey: true });
+      expect(before).toHaveFocus();
     });
 
     it("moves focus with ArrowRight, ArrowLeft, Home, and End and loops by default", async () => {

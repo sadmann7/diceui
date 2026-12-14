@@ -58,6 +58,9 @@ export default function SelectionToolbarInfoDemo() {
     <div className="flex min-h-[400px] w-full flex-col items-center justify-center gap-4">
       <div
         ref={containerRef}
+        role="textbox"
+        aria-label="Selection info editor"
+        aria-multiline="true"
         contentEditable
         suppressContentEditableWarning
         className="w-full max-w-2xl space-y-4 rounded-lg border bg-card p-8 text-card-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -78,14 +81,14 @@ export default function SelectionToolbarInfoDemo() {
           container={containerRef}
           onSelectionChange={onSelectionChange}
         >
-          <SelectionToolbarItem onSelect={onBold}>
+          <SelectionToolbarItem aria-label="Bold" onSelect={onBold}>
             <Bold />
           </SelectionToolbarItem>
-          <SelectionToolbarItem onSelect={onItalic}>
+          <SelectionToolbarItem aria-label="Italic" onSelect={onItalic}>
             <Italic />
           </SelectionToolbarItem>
           <SelectionToolbarSeparator />
-          <SelectionToolbarItem onSelect={onCopy}>
+          <SelectionToolbarItem aria-label="Copy" onSelect={onCopy}>
             <Copy />
           </SelectionToolbarItem>
         </SelectionToolbar>

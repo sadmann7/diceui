@@ -74,6 +74,13 @@ export interface SelectionToolbarProps
   loop?: boolean;
 
   /**
+   * The key combination that focuses the current toolbar item, or `false` to disable the shortcut.
+   *
+   * @default "Alt+F10"
+   */
+  focusShortcut?: string | false;
+
+  /**
    * The preferred side of the selection to place the toolbar.
    *
    * ```tsx

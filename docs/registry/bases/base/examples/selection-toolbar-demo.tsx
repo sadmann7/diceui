@@ -109,6 +109,9 @@ export default function SelectionToolbarDemo() {
     <div className="flex min-h-[400px] w-full items-center justify-center">
       <div
         ref={containerRef}
+        role="textbox"
+        aria-label="Text editor"
+        aria-multiline="true"
         contentEditable
         suppressContentEditableWarning
         className="max-w-2xl space-y-4 rounded-lg border bg-card p-8 text-card-foreground outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -128,20 +131,20 @@ export default function SelectionToolbarDemo() {
         </p>
 
         <SelectionToolbar container={containerRef}>
-          <SelectionToolbarItem onSelect={onBold}>
+          <SelectionToolbarItem aria-label="Bold" onSelect={onBold}>
             <Bold />
           </SelectionToolbarItem>
-          <SelectionToolbarItem onSelect={onItalic}>
+          <SelectionToolbarItem aria-label="Italic" onSelect={onItalic}>
             <Italic />
           </SelectionToolbarItem>
-          <SelectionToolbarItem onSelect={onLink}>
+          <SelectionToolbarItem aria-label="Link" onSelect={onLink}>
             <Link />
           </SelectionToolbarItem>
           <SelectionToolbarSeparator />
-          <SelectionToolbarItem onSelect={onCopy}>
+          <SelectionToolbarItem aria-label="Copy" onSelect={onCopy}>
             <Copy />
           </SelectionToolbarItem>
-          <SelectionToolbarItem onSelect={onShare}>
+          <SelectionToolbarItem aria-label="Share" onSelect={onShare}>
             <Share2 />
           </SelectionToolbarItem>
         </SelectionToolbar>
