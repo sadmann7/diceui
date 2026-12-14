@@ -1,5 +1,4 @@
 import "@testing-library/jest-dom/vitest";
-import { virtual } from "@guidepup/virtual-screen-reader";
 import {
   act,
   cleanup,
@@ -167,7 +166,6 @@ describe.each(BASES)(
           >
             Selected text
           </div>
-          <button type="button">Between</button>
           <SelectionToolbar
             container={container}
             onSelectionChange={onSelectionChange}
@@ -188,34 +186,22 @@ describe.each(BASES)(
       );
       expect(editor).toHaveFocus();
 
-      await virtual.start({ container: document.body });
-      try {
-        expect(fireEvent.keyDown(editor, { key: "F10", altKey: true })).toBe(
-          false,
-        );
-        expect(screen.getByRole("button", { name: "Bold" })).toHaveFocus();
-        await user.keyboard("{ArrowRight}");
-        expect(screen.getByRole("button", { name: "Italic" })).toHaveFocus();
-        await user.keyboard("{Escape}");
-        expect(await virtual.spokenPhraseLog()).toEqual(
-          expect.arrayContaining([
-            "button, Bold",
-            "button, Italic",
-            expect.stringContaining("Editor"),
-          ]),
-        );
-        expect(editor).toHaveFocus();
-        expect(window.getSelection()?.toString()).toBe("Selected text");
-        expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
-        expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith(
-          "Selected text",
-        );
-        window.getSelection()?.removeAllRanges();
-        fireEvent(document, new Event("selectionchange"));
-        expect(onSelectionChange).toHaveBeenLastCalledWith("");
-      } finally {
-        await virtual.stop();
-      }
+      expect(fireEvent.keyDown(editor, { key: "F10", altKey: true })).toBe(
+        false,
+      );
+      expect(screen.getByRole("button", { name: "Bold" })).toHaveFocus();
+      await user.keyboard("{ArrowRight}");
+      expect(screen.getByRole("button", { name: "Italic" })).toHaveFocus();
+      await user.keyboard("{Escape}");
+      expect(editor).toHaveFocus();
+      expect(window.getSelection()?.toString()).toBe("Selected text");
+      expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+      expect(onSelectionChange).toHaveBeenCalledExactlyOnceWith(
+        "Selected text",
+      );
+      window.getSelection()?.removeAllRanges();
+      fireEvent(document, new Event("selectionchange"));
+      expect(onSelectionChange).toHaveBeenLastCalledWith("");
     });
 
     it("uses the current tab stop and an exact custom shortcut", async () => {

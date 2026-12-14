@@ -73,18 +73,17 @@ function getDirectionAwareKey(key: string, dir?: Direction) {
 }
 
 function matchesShortcut(event: KeyboardEvent, shortcut: string) {
-  const keys = shortcut.toLowerCase().split("+");
-  const key = keys.pop();
-  const eventKey = event.key === " " ? "space" : event.key.toLowerCase();
+  const pressedKeys = [
+    event.altKey && "alt",
+    event.ctrlKey && "control",
+    event.metaKey && "meta",
+    event.shiftKey && "shift",
+    event.key === " " ? "space" : event.key.toLowerCase(),
+  ].filter(Boolean);
+  const shortcutKeys = shortcut.toLowerCase().split("+");
   return (
-    key === eventKey &&
-    keys.every((modifier) =>
-      ["alt", "control", "meta", "shift"].includes(modifier),
-    ) &&
-    event.altKey === keys.includes("alt") &&
-    event.ctrlKey === keys.includes("control") &&
-    event.metaKey === keys.includes("meta") &&
-    event.shiftKey === keys.includes("shift")
+    pressedKeys.length === shortcutKeys.length &&
+    shortcutKeys.every((key) => pressedKeys.includes(key))
   );
 }
 
@@ -781,8 +780,6 @@ function SelectionToolbar({
         returnFocusRef.current = null;
         return;
       }
-
-      if (returnFocusRef.current?.isConnected) return;
 
       const relatedTarget = event.relatedTarget;
       if (
