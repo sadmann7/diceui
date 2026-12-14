@@ -16,8 +16,8 @@ global.ResizeObserver = ResizeObserver;
 const placeholder = "Add tag...";
 
 describe("TagsInput", () => {
-  function renderTagsInput(props: TagsInput.TagsInputRootProps = {}) {
-    return render(
+  function TestTagsInput(props: TagsInput.TagsInputRootProps) {
+    return (
       <TagsInput.Root {...props}>
         {({ value }) => (
           <>
@@ -30,8 +30,12 @@ describe("TagsInput", () => {
             <TagsInput.Input placeholder={placeholder} />
           </>
         )}
-      </TagsInput.Root>,
+      </TagsInput.Root>
     );
+  }
+
+  function renderTagsInput(props: TagsInput.TagsInputRootProps = {}) {
+    return render(<TestTagsInput {...props} />);
   }
 
   test("renders without crashing", () => {
@@ -245,16 +249,41 @@ describe("TagsInput", () => {
     expect(screen.getByText("tag1")).toBeInTheDocument();
   });
 
-  test("handles tab key behavior", async () => {
-    const user = userEvent.setup();
-    renderTagsInput({ addOnTab: true });
+  test.each(["controlled", "uncontrolled"])(
+    "appends each tag on Tab in %s mode",
+    async (mode) => {
+      const user = userEvent.setup({ delay: null });
 
-    const input = screen.getByPlaceholderText(placeholder);
-    await user.type(input, "new tag");
-    await user.tab();
+      function ControlledTagsInput() {
+        const [value, setValue] = React.useState<string[]>([]);
+        return (
+          <TestTagsInput addOnTab value={value} onValueChange={setValue} />
+        );
+      }
 
-    expect(screen.getByText("new tag")).toBeInTheDocument();
-  });
+      function getTags() {
+        return Array.from(
+          document.querySelectorAll("[data-dice-collection-item]"),
+          (item) => item.textContent,
+        );
+      }
+
+      if (mode === "controlled") {
+        render(<ControlledTagsInput />);
+      } else {
+        renderTagsInput({ addOnTab: true });
+      }
+
+      const input = screen.getByPlaceholderText(placeholder);
+      await user.type(input, "a@b.com{Tab}");
+      expect(getTags()).toEqual(["a@b.com"]);
+      expect(input).toHaveValue("");
+
+      await user.keyboard("c@d.com{Tab}");
+      expect(getTags()).toEqual(["a@b.com", "c@d.com"]);
+      expect(input).toHaveValue("");
+    },
+  );
 
   test("handles custom validation", async () => {
     const user = userEvent.setup();
