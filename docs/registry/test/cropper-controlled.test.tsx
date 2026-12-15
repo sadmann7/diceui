@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseCropper from "@/registry/bases/base/ui/cropper";
 import * as RadixCropper from "@/registry/bases/radix/ui/cropper";
+import * as UiSdkCropper from "@/registry/bases/ui-sdk/ui/cropper";
 
 function rotate(rotation: number) {
   const cropper = document.querySelector("[data-slot='cropper']");
@@ -24,6 +25,7 @@ function rotate(rotation: number) {
 describe.each([
   ["radix", RadixCropper],
   ["base", BaseCropper],
+  ["ui-sdk", UiSdkCropper],
 ])("Cropper (%s) controlled", (_, { Cropper, CropperImage }) => {
   interface TransformProps {
     crop?: { x: number; y: number };

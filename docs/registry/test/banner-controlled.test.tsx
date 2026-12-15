@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseBanner from "@/registry/bases/base/ui/banner";
 import * as RadixBanner from "@/registry/bases/radix/ui/banner";
+import * as UiSdkBanner from "@/registry/bases/ui-sdk/ui/banner";
 
 describe.each([
   ["radix", RadixBanner],
   ["base", BaseBanner],
+  ["ui-sdk", UiSdkBanner],
 ])("Banner (%s) controlled", (_, { Banner, BannerClose, Banners }) => {
   function renderBanner(open: boolean, onOpenChange = vi.fn()) {
     function getBanner(nextOpen: boolean) {

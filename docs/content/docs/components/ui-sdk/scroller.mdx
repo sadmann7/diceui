@@ -1,0 +1,89 @@
+---
+base: ui-sdk
+title: Scroller
+description: A scrollable container with customizable scroll shadows and navigation buttons.
+links:
+  api: /docs/components/ui-sdk/scroller#api-reference
+---
+
+<ComponentTabs name="scroller-demo" />
+
+## Installation
+
+<CodeTabs>
+
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
+
+```package-install
+npx shadcn@latest add @diceui/scroller
+```
+
+</TabsContent>
+
+<TabsContent value="manual">
+
+<Steps className="pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```package-install
+@base-ui/utils @ui-sdk/react
+```
+
+<Step>Copy and paste the following code into your project.</Step>
+
+<ComponentSource name="scroller" />
+
+</Steps>
+
+</TabsContent>
+
+</CodeTabs>
+
+## Layout
+
+Import the parts, and compose them together.
+
+```tsx
+import { Scroller } from "@/components/ui/scroller"
+
+<Scroller>
+   {/* Scrollable content */}
+</Scroller>
+```
+
+## Examples
+
+### Horizontal Scroll
+
+Set the `orientation` to `horizontal` to enable horizontal scrolling.
+
+<ComponentTabs name="scroller-horizontal-demo" />
+
+### Hidden Scrollbar
+
+Set the `hideScrollbar` to `true` to hide the scrollbar while maintaining scroll functionality.
+
+<ComponentTabs name="scroller-hidden-demo" />
+
+### Navigation Buttons
+
+Set the `withNavigation` to `true` to enable navigation buttons.
+
+<ComponentTabs name="scroller-navigation-demo" />
+
+## API Reference
+
+### Scroller
+
+The main scrollable container component.
+
+<AutoTypeTable
+  path="./types/ui-sdk/scroller.ts"
+  name="ScrollerProps"
+/>

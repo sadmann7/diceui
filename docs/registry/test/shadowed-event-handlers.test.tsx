@@ -9,6 +9,7 @@ import * as RadixColorPicker from "@/registry/bases/radix/ui/color-picker";
 import * as RadixEditable from "@/registry/bases/radix/ui/editable";
 import * as RadixMarquee from "@/registry/bases/radix/ui/marquee";
 import * as UiSdkColorPicker from "@/registry/bases/ui-sdk/ui/color-picker";
+import * as UiSdkEditable from "@/registry/bases/ui-sdk/ui/editable";
 
 const originalEyeDropper = window.EyeDropper;
 
@@ -19,6 +20,7 @@ afterEach(() => {
 describe.each([
   ["radix", RadixEditable],
   ["base", BaseEditable],
+  ["ui-sdk", UiSdkEditable],
 ])("EditableTrigger consumer event handlers (%s)", (_, editable) => {
   test("calls consumer onClick and onDoubleClick without dropping them", () => {
     const onClick = vi.fn();

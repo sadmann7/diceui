@@ -6,11 +6,6 @@ export const internal: Registry["items"] = [
     type: "registry:internal",
     dependencies: ["@ui-sdk/react", "react-hook-form"],
     registryDependencies: ["label"],
-    files: [
-      {
-        path: "ui/form.tsx",
-        type: "registry:ui",
-      },
-    ],
+    files: [{ path: "ui/form.tsx", type: "registry:ui" }],
   },
 ];
