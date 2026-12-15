@@ -65,6 +65,12 @@ describe.each([
     ["FR", "33 6 12 34 56 78", "+33612345678"],
     ["JM", "1 876 555 1234", "+18765551234"],
     ["GB", "44 20 7946 0018", "+442079460018"],
+    ["NL", "31 6 12345678", "+31612345678"],
+    ["IL", "972 50 123 4567", "+972501234567"],
+    ["DE", "49 30 1234567", "+49301234567"],
+    ["AT", "43 1 234567", "+431234567"],
+    ["RS", "381 64 1234567", "+381641234567"],
+    ["ID", "62 21 1234567", "+62211234567"],
   ])(
     "doesn't repeat the dial code of a pasted %s number",
     async (country, number, expected) => {
@@ -97,6 +103,7 @@ describe.each([
     ["JM", "876 555 1234", "+18765551234"],
     ["JM", "555 1234", "+18765551234"],
     ["GB", "20 7946 0018", "+442079460018"],
+    ["IT", "392 123 4567", "+393921234567"],
   ])(
     "adds the dial code to a typed %s national number",
     async (country, number, expected) => {
@@ -117,6 +124,20 @@ describe.each([
     );
 
     expect(onValueChange).toHaveBeenLastCalledWith("+44");
+  });
+
+  test("keeps the number when deleting after the country changes", async () => {
+    const { onValueChange, onCountryChange } = renderPhoneInput("US");
+    const input = screen.getByRole("textbox");
+
+    await userEvent.type(input, "8765551234");
+
+    expect(onValueChange).toHaveBeenLastCalledWith("+18765551234");
+    expect(onCountryChange).toHaveBeenLastCalledWith("JM");
+
+    await userEvent.type(input, "{Backspace}");
+
+    expect(onValueChange).toHaveBeenLastCalledWith("+1876555123");
   });
 
   test("keeps the number when the + is deleted", () => {
