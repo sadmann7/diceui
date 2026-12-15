@@ -3,6 +3,7 @@
   "description": "Components built on top of UI SDK primitives.",
   "pages": [
     "checkbox-group",
+    "color-picker",
     "color-swatch",
     "combobox",
     "data-grid",
@@ -10,12 +11,15 @@
     "faceted",
     "listbox",
     "mention",
+    "phone-input",
+    "query-builder",
     "relative-time-card",
     "responsive-dialog",
     "sortable",
     "stat",
     "status",
     "swap",
-    "tags-input"
+    "tags-input",
+    "time-picker"
   ]
 }

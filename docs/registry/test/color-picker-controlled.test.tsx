@@ -5,16 +5,21 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseColorPicker from "@/registry/bases/base/ui/color-picker";
 import * as RadixColorPicker from "@/registry/bases/radix/ui/color-picker";
+import * as UiSdkColorPicker from "@/registry/bases/ui-sdk/ui/color-picker";
 
 global.ResizeObserver = class {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
+Element.prototype.getAnimations ??= () => [];
+HTMLElement.prototype.showPopover ??= function () {};
+HTMLElement.prototype.hidePopover ??= function () {};
 
 describe.each([
   ["radix", RadixColorPicker],
   ["base", BaseColorPicker],
+  ["ui-sdk", UiSdkColorPicker],
 ])(
   "ColorPicker (%s) controlled",
   (
@@ -98,7 +103,7 @@ describe.each([
       ).not.toBeInTheDocument();
     });
 
-    test("doesn't call onOpenChange when the open prop changes", () => {
+    test("doesn't call onOpenChange when the open prop changes", async () => {
       const onOpenChange = vi.fn();
       function getColorPicker(open: boolean) {
         return (
@@ -114,8 +119,10 @@ describe.each([
 
       rerender(getColorPicker(true));
 
+      expect(
+        await screen.findByLabelText("Hex color value"),
+      ).toBeInTheDocument();
       expect(onOpenChange).not.toHaveBeenCalled();
-      expect(getHexInput()).toBeInTheDocument();
     });
   },
 );

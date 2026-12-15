@@ -8,6 +8,7 @@ import * as BaseMarquee from "@/registry/bases/base/ui/marquee";
 import * as RadixColorPicker from "@/registry/bases/radix/ui/color-picker";
 import * as RadixEditable from "@/registry/bases/radix/ui/editable";
 import * as RadixMarquee from "@/registry/bases/radix/ui/marquee";
+import * as UiSdkColorPicker from "@/registry/bases/ui-sdk/ui/color-picker";
 
 const originalEyeDropper = window.EyeDropper;
 
@@ -77,6 +78,7 @@ describe.each([
 describe.each([
   ["radix", RadixColorPicker],
   ["base", BaseColorPicker],
+  ["ui-sdk", UiSdkColorPicker],
 ])("ColorPickerEyeDropper consumer event handlers (%s)", (_, colorPicker) => {
   test("calls consumer onClick and respects defaultPrevented", () => {
     const open = vi.fn(async () => ({ sRGBHex: "#ff0000" }));
@@ -84,7 +86,7 @@ describe.each([
       open = open;
     };
 
-    const onClick = vi.fn((event: React.MouseEvent<HTMLButtonElement>) => {
+    const onClick = vi.fn((event: React.MouseEvent) => {
       event.preventDefault();
     });
 

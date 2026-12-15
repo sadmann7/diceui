@@ -4,12 +4,17 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseTimePicker from "@/registry/bases/base/ui/time-picker";
 import * as RadixTimePicker from "@/registry/bases/radix/ui/time-picker";
+import * as UiSdkTimePicker from "@/registry/bases/ui-sdk/ui/time-picker";
 
 Element.prototype.scrollIntoView = vi.fn();
+Element.prototype.getAnimations ??= () => [];
+HTMLElement.prototype.showPopover ??= function () {};
+HTMLElement.prototype.hidePopover ??= function () {};
 
 describe.each([
   ["radix", RadixTimePicker],
   ["base", BaseTimePicker],
+  ["ui-sdk", UiSdkTimePicker],
 ])(
   "TimePicker (%s) openOnFocus",
   (

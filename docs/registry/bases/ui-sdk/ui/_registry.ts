@@ -13,6 +13,22 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "color-picker",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/color-picker.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    registryDependencies: ["button", "input", "popover", "select", "direction"],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
     name: "color-swatch",
     type: "registry:ui",
     files: [
@@ -66,6 +82,38 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
+  },
+  {
+    name: "phone-input",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/phone-input.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    registryDependencies: ["popover", "command", "input"],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "query-builder",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/query-builder.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "lib/query-builder.ts",
+        type: "registry:lib",
+      },
+    ],
+    registryDependencies: ["button", "input", "select", "@diceui/faceted"],
+    dependencies: ["@base-ui/utils@0.5.0", "@ui-sdk/react"],
   },
   {
     name: "relative-time-card",
@@ -153,5 +201,29 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
+  },
+  {
+    name: "time-picker",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/time-picker.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    registryDependencies: ["popover"],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+    css: {
+      "@utility scrollbar-none": {
+        "scrollbar-width": "none",
+        "&::-webkit-scrollbar": {
+          display: "none",
+        },
+      },
+    },
   },
 ];
