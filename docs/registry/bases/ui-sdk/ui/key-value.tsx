@@ -894,6 +894,7 @@ function KeyValueError({
   field,
   className,
   render,
+  children: _children,
   ...props
 }: KeyValueErrorProps) {
   const context = useKeyValueContext(ERROR_NAME);
