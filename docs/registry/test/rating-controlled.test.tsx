@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseRating from "@/registry/bases/base/ui/rating";
 import * as RadixRating from "@/registry/bases/radix/ui/rating";
+import * as UiSdkRating from "@/registry/bases/ui-sdk/ui/rating";
 
 describe.each([
   ["radix", RadixRating],
   ["base", BaseRating],
+  ["ui-sdk", UiSdkRating],
 ])("Rating (%s) controlled", (_, { Rating, RatingItem }) => {
   function renderRating(value: number, onValueChange = vi.fn()) {
     const items = Array.from({ length: 5 }, (_, index) => (

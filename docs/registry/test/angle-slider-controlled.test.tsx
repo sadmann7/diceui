@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseAngleSlider from "@/registry/bases/base/ui/angle-slider";
 import * as RadixAngleSlider from "@/registry/bases/radix/ui/angle-slider";
+import * as UiSdkAngleSlider from "@/registry/bases/ui-sdk/ui/angle-slider";
 
 describe.each([
   ["radix", RadixAngleSlider],
   ["base", BaseAngleSlider],
+  ["ui-sdk", UiSdkAngleSlider],
 ])("AngleSlider (%s) controlled", (_, { AngleSlider, AngleSliderThumb }) => {
   function renderAngleSlider(value: number[], onValueChange = vi.fn()) {
     function getAngleSlider(nextValue: number[]) {
