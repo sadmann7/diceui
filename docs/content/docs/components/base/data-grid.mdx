@@ -175,15 +175,14 @@ return (
 );
 ```
 
-You can also add and delete rows from your own code with `table.addRows` and `table.deleteRows`. `addRows` returns the new row ids and takes `afterRowId` or `beforeRowId` to place the rows:
+You can also add and delete rows from your own code with `table.addRows` and `table.deleteRows`. `addRows` returns the new row ids and takes `afterRowId` or `beforeRowId` to place the rows. Pass an array of these, one per row, to place each row on its own in a single undo step:
 
 ```tsx
 function duplicateRows(rows: Row<DataGridFeatures, Person>[]) {
-  for (const row of rows) {
-    table.addRows([{ ...row.original, id: generateId() }], {
-      afterRowId: row.id,
-    });
-  }
+  table.addRows(
+    rows.map((row) => ({ ...row.original, id: generateId() })),
+    rows.map((row) => ({ afterRowId: row.id })),
+  );
 }
 
 table.deleteRows(["row-1", "row-2"]);
