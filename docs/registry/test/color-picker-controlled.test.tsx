@@ -140,9 +140,9 @@ describe.each([
       const input = await screen.findByLabelText("Hex color value");
       const isSubmittable = fireEvent.keyDown(input, { key: "Enter" });
 
-      expect(
-        isSubmittable && screen.getByRole("form").contains(input),
-      ).toBe(false);
+      expect(isSubmittable && screen.getByRole("form").contains(input)).toBe(
+        false,
+      );
     });
   },
 );
