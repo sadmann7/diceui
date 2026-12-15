@@ -122,6 +122,7 @@ function ComboboxBadgeItem({
     >
       <span className="cn-combobox-badge-item-2">{children}</span>
       <ComboboxPrimitive.BadgeItemDelete
+        aria-label={`Remove ${typeof children === "string" ? children : props.value}`}
         data-slot="combobox-badge-item-delete"
         className="cn-combobox-badge-item-delete"
       >

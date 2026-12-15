@@ -29,7 +29,9 @@ for (const url of pages) {
       await page.evaluate((top) => window.scrollTo(0, top), y);
       await page.waitForTimeout(100);
     }
-    await page.waitForTimeout(1000);
+    await expect(
+      page.locator('[role="tabpanel"] > div > [data-slot="skeleton"]'),
+    ).toHaveCount(0, { timeout: 30_000 });
 
     const results = await new AxeBuilder({ page })
       .withRules(["button-name"])

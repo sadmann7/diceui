@@ -52,7 +52,7 @@ export default function RatingThemesDemo() {
             className={cn("gap-1", theme.className)}
           >
             {Array.from({ length: 5 }, (_, i) => (
-              <RatingItem key={i}>
+              <RatingItem key={i} aria-label={`Rate ${i + 1}`}>
                 <theme.icon />
               </RatingItem>
             ))}
