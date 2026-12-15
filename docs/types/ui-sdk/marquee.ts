@@ -1,4 +1,4 @@
-import type { RenderProps } from "@/types";
+import type { Direction, RenderProps } from "@/types";
 
 type Side = "top" | "right" | "bottom" | "left";
 
@@ -8,6 +8,13 @@ export interface MarqueeProps extends RenderProps {
    * @default "left"
    */
   side?: Side;
+
+  /**
+   * The reading direction of the marquee.
+   *
+   * @default inherited from the page
+   */
+  dir?: Direction;
 
   /**
    * The speed of the animation in pixels per second.

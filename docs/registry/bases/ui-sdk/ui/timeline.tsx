@@ -3,7 +3,6 @@
 import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
-import { isRTL } from "@ui-sdk/core";
 import {
   mergeProps,
   renderElement,
@@ -107,7 +106,7 @@ function useStoreContext(consumerName: string) {
 }
 
 interface TimelineContextValue {
-  dir: Direction;
+  dir: Direction | undefined;
   orientation: Orientation;
   variant: Variant;
   activeIndex?: number;
@@ -173,24 +172,12 @@ interface TimelineProps extends React.ComponentProps<"div"> {
 function Timeline({
   orientation = "vertical",
   variant = "default",
-  dir: dirProp,
+  dir,
   activeIndex,
   render,
   className,
-  ref,
   ...props
 }: TimelineProps) {
-  const rootRef = React.useRef<HTMLDivElement>(null);
-  const composedRef = useMergedRefs(ref, rootRef);
-
-  const [inheritedDir, setInheritedDir] = React.useState<Direction>("ltr");
-  const dir = dirProp ?? inheritedDir;
-
-  useIsoLayoutEffect(() => {
-    if (dirProp || !rootRef.current) return;
-    setInheritedDir(isRTL(rootRef.current) ? "rtl" : "ltr");
-  }, [dirProp]);
-
   const [store] = React.useState(createStore);
 
   const contextValue = React.useMemo<TimelineContextValue>(
@@ -212,8 +199,7 @@ function Timeline({
         "data-variant": variant,
         role: "list",
         "aria-orientation": orientation,
-        dir: dirProp,
-        ref: composedRef,
+        dir,
         className: cn(timelineVariants({ orientation, variant, className })),
       },
       props,

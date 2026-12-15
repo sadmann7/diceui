@@ -74,6 +74,11 @@ function useStoreContext(consumerName: string) {
   return context;
 }
 
+interface CompareSliderState {
+  slot: string;
+  orientation: Orientation;
+}
+
 interface CompareSliderContextValue {
   interaction: Interaction;
   orientation: Orientation;
@@ -91,7 +96,7 @@ function useCompareSliderContext(consumerName: string) {
 }
 
 interface CompareSliderProps extends React.ComponentProps<"div"> {
-  render?: RenderProp;
+  render?: RenderProp<CompareSliderState>;
   value?: number;
   defaultValue?: number;
   onValueChange?: (value: number) => void;
@@ -277,6 +282,7 @@ function CompareSlider({
       onKeyDown,
     },
     render,
+    { slot: "compare-slider", orientation },
   );
 
   return (
@@ -289,7 +295,7 @@ function CompareSlider({
 }
 
 interface CompareSliderBeforeProps extends React.ComponentProps<"div"> {
-  render?: RenderProp;
+  render?: RenderProp<CompareSliderState>;
   label?: string;
 }
 
@@ -339,11 +345,12 @@ function CompareSliderBefore({
       props,
     ),
     render,
+    { slot: "compare-slider-before", orientation },
   );
 }
 
 interface CompareSliderAfterProps extends React.ComponentProps<"div"> {
-  render?: RenderProp;
+  render?: RenderProp<CompareSliderState>;
   label?: string;
 }
 
@@ -393,11 +400,12 @@ function CompareSliderAfter({
       props,
     ),
     render,
+    { slot: "compare-slider-after", orientation },
   );
 }
 
 interface CompareSliderHandleProps extends React.ComponentProps<"div"> {
-  render?: RenderProp;
+  render?: RenderProp<CompareSliderState>;
 }
 
 function CompareSliderHandle({
@@ -489,11 +497,12 @@ function CompareSliderHandle({
       props,
     ),
     render,
+    { slot: "compare-slider-handle", orientation },
   );
 }
 
 interface CompareSliderLabelProps extends React.ComponentProps<"div"> {
-  render?: RenderProp;
+  render?: RenderProp<{ slot: string }>;
   side?: "before" | "after";
 }
 
@@ -528,6 +537,7 @@ function CompareSliderLabel({
       props,
     ),
     render,
+    { slot: "compare-slider-label" },
   );
 }
 

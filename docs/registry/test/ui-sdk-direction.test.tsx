@@ -50,11 +50,11 @@ describe("UI SDK direction", () => {
     ).not.toHaveClass("animate-marquee-left-rtl");
   });
 
-  test("timeline items follow the page direction without a dir prop", () => {
+  test("timeline inherits the page direction without a dir prop", () => {
     renderTimeline();
 
     expect(screen.getByRole("list")).not.toHaveAttribute("dir");
-    expect(screen.getByRole("listitem")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByRole("listitem")).not.toHaveAttribute("dir");
   });
 
   test("timeline dir prop overrides the page direction", () => {

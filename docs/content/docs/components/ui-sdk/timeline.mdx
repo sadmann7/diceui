@@ -33,7 +33,7 @@ npx shadcn@latest add @diceui/timeline
 <Step>Install the following dependencies:</Step>
 
 ```package-install
-@base-ui/utils @ui-sdk/core @ui-sdk/react
+@base-ui/utils @ui-sdk/react
 ```
 
 <Step>Copy and paste the following code into your project.</Step>
@@ -318,7 +318,7 @@ The timeline supports an alternate variant where content alternates on both side
 
 ### RTL Support
 
-The timeline fully supports right-to-left (RTL) layouts. Without a `dir` prop, it follows the direction of the page, as UI SDK components do. Set `dir` to `"rtl"` or `"ltr"` to override it.
+The timeline fully supports right-to-left (RTL) layouts. Without a `dir` prop, it inherits the direction of the page. Set `dir` to `"rtl"` or `"ltr"` to override it.
 
 ### Active Index
 
@@ -341,7 +341,7 @@ Replace the default dot marker with custom icons or React components by passing 
 
 ### Composition Pattern
 
-Built with Base UI's `useRender` hook for flexible composition. All components accept a `render` prop for custom rendering, giving you complete control over the structure and styling of your timeline.
+Built with UI SDK's `renderElement` for flexible composition. All components accept a `render` prop for custom rendering, giving you complete control over the structure and styling of your timeline.
 
 ## Accessibility
 
