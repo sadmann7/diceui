@@ -61,13 +61,62 @@ describe.each([
     expect(onValueChange).toHaveBeenLastCalledWith("+919123456789");
   });
 
-  test("doesn't repeat the dial code of a pasted full number", async () => {
+  test.each([
+    ["FR", "33 6 12 34 56 78", "+33612345678"],
+    ["JM", "1 876 555 1234", "+18765551234"],
+    ["GB", "44 20 7946 0018", "+442079460018"],
+  ])(
+    "doesn't repeat the dial code of a pasted %s number",
+    async (country, number, expected) => {
+      const { onValueChange } = renderPhoneInput(country);
+
+      await userEvent.click(screen.getByRole("textbox"));
+      await userEvent.paste(number);
+
+      expect(onValueChange).toHaveBeenLastCalledWith(expected);
+    },
+  );
+
+  test.each([
+    ["FR", "33 6 12 34 56 78", "+33612345678"],
+    ["JM", "1 876 555 1234", "+18765551234"],
+    ["GB", "44 20 7946 0018", "+442079460018"],
+  ])(
+    "doesn't repeat the dial code of a typed %s number",
+    async (country, number, expected) => {
+      const { onValueChange } = renderPhoneInput(country);
+
+      await userEvent.type(screen.getByRole("textbox"), number);
+
+      expect(onValueChange).toHaveBeenLastCalledWith(expected);
+    },
+  );
+
+  test.each([
+    ["FR", "6 12 34 56 78", "+33612345678"],
+    ["JM", "876 555 1234", "+18765551234"],
+    ["JM", "555 1234", "+18765551234"],
+    ["GB", "20 7946 0018", "+442079460018"],
+  ])(
+    "adds the dial code to a typed %s national number",
+    async (country, number, expected) => {
+      const { onValueChange } = renderPhoneInput(country);
+
+      await userEvent.type(screen.getByRole("textbox"), number);
+
+      expect(onValueChange).toHaveBeenLastCalledWith(expected);
+    },
+  );
+
+  test("keeps the dial code when a national number is deleted", async () => {
     const { onValueChange } = renderPhoneInput("GB");
 
-    await userEvent.click(screen.getByRole("textbox"));
-    await userEvent.paste("44 20 7946 0018");
+    await userEvent.type(
+      screen.getByRole("textbox"),
+      "20{Backspace}{Backspace}",
+    );
 
-    expect(onValueChange).toHaveBeenLastCalledWith("+442079460018");
+    expect(onValueChange).toHaveBeenLastCalledWith("+44");
   });
 
   test("keeps the number when the + is deleted", () => {
