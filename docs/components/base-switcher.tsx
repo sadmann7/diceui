@@ -32,10 +32,7 @@ export function BaseSwitcher({
       {...props}
     >
       {bases.map((baseItem) => {
-        const href = pathname.replace(
-          `/${base}/`,
-          `/${baseItem.value}/`,
-        );
+        const href = pathname.replace(`/${base}/`, `/${baseItem.value}/`);
         const isActive = base === baseItem.value;
         const isAvailable = availableBases.includes(baseItem.value);
         const tabClassName = cn(

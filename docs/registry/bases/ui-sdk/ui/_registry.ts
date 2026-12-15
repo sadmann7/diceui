@@ -2,196 +2,156 @@ import type { Registry } from "shadcn/schema";
 
 export const ui: Registry["items"] = [
   {
-    "name": "checkbox-group",
-    "type": "registry:ui",
-    "dependencies": [
-      "@diceui/checkbox-group"
-    ],
-    "files": [
+    name: "checkbox-group",
+    type: "registry:ui",
+    dependencies: ["@diceui/checkbox-group"],
+    files: [
       {
-        "path": "ui/checkbox-group.tsx",
-        "type": "registry:ui"
-      }
-    ]
+        path: "ui/checkbox-group.tsx",
+        type: "registry:ui",
+      },
+    ],
   },
   {
-    "name": "color-swatch",
-    "type": "registry:ui",
-    "files": [
+    name: "color-swatch",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/color-swatch.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/color-swatch.tsx",
+        type: "registry:ui",
+      },
     ],
-    "dependencies": [
-      "@ui-sdk/core",
-      "@ui-sdk/react"
-    ]
+    dependencies: ["@ui-sdk/react"],
   },
   {
-    "name": "combobox",
-    "type": "registry:ui",
-    "dependencies": [
-      "@diceui/combobox"
-    ],
-    "files": [
+    name: "combobox",
+    type: "registry:ui",
+    dependencies: ["@diceui/combobox"],
+    files: [
       {
-        "path": "ui/combobox.tsx",
-        "type": "registry:ui"
-      }
-    ]
+        path: "ui/combobox.tsx",
+        type: "registry:ui",
+      },
+    ],
   },
   {
-    "name": "faceted",
-    "type": "registry:ui",
-    "files": [
+    name: "faceted",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/faceted.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/faceted.tsx",
+        type: "registry:ui",
+      },
     ],
-    "registryDependencies": [
-      "command",
-      "popover"
-    ],
-    "dependencies": [
-      "@ui-sdk/core",
-      "@ui-sdk/react",
-      "@base-ui/utils",
-      "cmdk"
-    ]
+    dependencies: ["@ui-sdk/react"],
   },
   {
-    "name": "listbox",
-    "type": "registry:ui",
-    "dependencies": [
-      "@diceui/listbox"
-    ],
-    "files": [
+    name: "listbox",
+    type: "registry:ui",
+    dependencies: ["@diceui/listbox"],
+    files: [
       {
-        "path": "ui/listbox.tsx",
-        "type": "registry:ui"
-      }
-    ]
+        path: "ui/listbox.tsx",
+        type: "registry:ui",
+      },
+    ],
   },
   {
-    "name": "mention",
-    "type": "registry:ui",
-    "dependencies": [
-      "@diceui/mention"
-    ],
-    "files": [
+    name: "mention",
+    type: "registry:ui",
+    dependencies: ["@diceui/mention"],
+    files: [
       {
-        "path": "ui/mention.tsx",
-        "type": "registry:ui"
-      }
-    ]
+        path: "ui/mention.tsx",
+        type: "registry:ui",
+      },
+    ],
   },
   {
-    "name": "relative-time-card",
-    "type": "registry:ui",
-    "files": [
+    name: "relative-time-card",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/relative-time-card.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/relative-time-card.tsx",
+        type: "registry:ui",
+      },
     ],
-    "registryDependencies": [
-      "hover-card"
-    ],
-    "dependencies": [
-      "@base-ui/utils@0.5.0"
-    ]
+    registryDependencies: ["hover-card"],
+    dependencies: ["@base-ui/utils@0.5.0"],
   },
   {
-    "name": "responsive-dialog",
-    "type": "registry:ui",
-    "files": [
+    name: "responsive-dialog",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/responsive-dialog.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/responsive-dialog.tsx",
+        type: "registry:ui",
+      },
     ],
-    "registryDependencies": [
-      "dialog",
-      "drawer"
-    ],
-    "dependencies": [
-      "@base-ui/utils"
-    ]
+    registryDependencies: ["dialog", "drawer"],
+    dependencies: ["@base-ui/utils"],
   },
   {
-    "name": "sortable",
-    "type": "registry:ui",
-    "files": [
+    name: "sortable",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/sortable.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/sortable.tsx",
+        type: "registry:ui",
+      },
     ],
-    "dependencies": [
+    dependencies: [
       "@ui-sdk/core",
       "@ui-sdk/react",
       "@base-ui/utils",
       "@dnd-kit/core",
       "@dnd-kit/modifiers",
       "@dnd-kit/sortable",
-      "@dnd-kit/utilities"
-    ]
+      "@dnd-kit/utilities",
+    ],
   },
   {
-    "name": "stat",
-    "type": "registry:ui",
-    "files": [
+    name: "stat",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/stat.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/stat.tsx",
+        type: "registry:ui",
+      },
     ],
-    "registryDependencies": [
-      "separator"
-    ]
+    registryDependencies: ["separator"],
   },
   {
-    "name": "status",
-    "type": "registry:ui",
-    "files": [
+    name: "status",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/status.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/status.tsx",
+        type: "registry:ui",
+      },
     ],
-    "dependencies": [
-      "@ui-sdk/core",
-      "@ui-sdk/react"
-    ]
+    dependencies: ["@ui-sdk/react"],
   },
   {
-    "name": "swap",
-    "type": "registry:ui",
-    "files": [
+    name: "swap",
+    type: "registry:ui",
+    files: [
       {
-        "path": "ui/swap.tsx",
-        "type": "registry:ui"
-      }
+        path: "ui/swap.tsx",
+        type: "registry:ui",
+      },
     ],
-    "dependencies": [
-      "@ui-sdk/core",
-      "@ui-sdk/react",
-      "@base-ui/utils"
-    ]
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
-    "name": "tags-input",
-    "type": "registry:ui",
-    "dependencies": [
-      "@diceui/tags-input"
-    ],
-    "files": [
+    name: "tags-input",
+    type: "registry:ui",
+    dependencies: ["@diceui/tags-input"],
+    files: [
       {
-        "path": "ui/tags-input.tsx",
-        "type": "registry:ui"
-      }
-    ]
-  }
+        path: "ui/tags-input.tsx",
+        type: "registry:ui",
+      },
+    ],
+  },
 ];

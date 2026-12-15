@@ -379,7 +379,6 @@ function FacetedInput({
   ...props
 }: FacetedInputProps) {
   const { setInputLabel } = useFacetedContext("FacetedInput");
-  const isLine = variant === "line";
   const label = props["aria-label"] ?? props.placeholder;
 
   React.useLayoutEffect(() => {
@@ -387,19 +386,24 @@ function FacetedInput({
     return () => setInputLabel(undefined);
   }, [setInputLabel, label]);
 
-  return (
-    <div
-      data-slot="faceted-input-wrapper"
-      data-variant={isLine ? "line" : undefined}
-      className={
-        isLine ? "cn-faceted-input-wrapper" : "cn-command-input-wrapper"
-      }
-    >
+  const input = (
+    <ComboboxInput
+      autoFocus
+      aria-label={label}
+      render={(inputProps) => (
+        <input {...inputProps} data-slot="faceted-input" />
+      )}
+      className={cn("cn-faceted-input-2 min-w-0", className)}
+      {...props}
+    />
+  );
+
+  if (variant === "line") {
+    return (
       <div
-        className={cn(
-          "flex size-full min-w-0 items-center gap-2",
-          !isLine && "cn-command-input-group gap-1.5 border ps-2",
-        )}
+        data-slot="faceted-input-wrapper"
+        data-variant="line"
+        className="cn-faceted-input-wrapper"
       >
         <IconPlaceholder
           lucide="SearchIcon"
@@ -407,17 +411,25 @@ function FacetedInput({
           hugeicons="Search01Icon"
           phosphor="MagnifyingGlassIcon"
           remixicon="RiSearchLine"
-          className={isLine ? "cn-faceted-input" : "cn-command-input-icon"}
+          className="cn-faceted-input"
         />
-        <ComboboxInput
-          autoFocus
-          aria-label={label}
-          render={(inputProps) => (
-            <input {...inputProps} data-slot="faceted-input" />
-          )}
-          className={cn("cn-faceted-input-2 min-w-0", className)}
-          {...props}
+        {input}
+      </div>
+    );
+  }
+
+  return (
+    <div data-slot="faceted-input-wrapper" className="cn-command-input-wrapper">
+      <div className="cn-command-input-group flex size-full min-w-0 items-center gap-1.5 border ps-2">
+        <IconPlaceholder
+          lucide="SearchIcon"
+          tabler="IconSearch"
+          hugeicons="Search01Icon"
+          phosphor="MagnifyingGlassIcon"
+          remixicon="RiSearchLine"
+          className="cn-command-input-icon"
         />
+        {input}
       </div>
     </div>
   );
@@ -488,9 +500,6 @@ function FacetedGroup({
   );
 }
 
-const facetedItemClassName =
-  "cn-faceted-command-item cn-command-item-ui-sdk group/faceted-item data-disabled:pointer-events-none data-disabled:opacity-50";
-
 interface FacetedItemProps extends Omit<
   React.ComponentProps<typeof ComboboxItem<string>>,
   "value" | "onSelect"
@@ -524,7 +533,10 @@ function FacetedItem({
       label={label ?? labels.get(value)}
       keywords={[value, ...(keywords ?? [])]}
       render={renderSlot("faceted-item")}
-      className={cn(facetedItemClassName, className)}
+      className={cn(
+        "cn-faceted-command-item cn-command-item-ui-sdk group/faceted-item data-disabled:pointer-events-none data-disabled:opacity-50",
+        className,
+      )}
       onClick={(event) => {
         onClick?.(event);
         onItemPress(value);
@@ -590,8 +602,7 @@ function FacetedClear({
           label={typeof children === "string" ? children : "Clear"}
           render={renderSlot("faceted-clear")}
           className={cn(
-            facetedItemClassName,
-            "cn-faceted-clear",
+            "cn-faceted-command-item cn-command-item-ui-sdk cn-faceted-clear group/faceted-item data-disabled:pointer-events-none data-disabled:opacity-50",
             className,
           )}
           {...props}

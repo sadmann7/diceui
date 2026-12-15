@@ -1,11 +1,11 @@
 import type * as React from "react";
 
-import { cva, type VariantProps } from "class-variance-authority";
 import {
   mergeProps,
-  type RenderProp,
   renderElement,
+  type RenderProp,
 } from "@ui-sdk/react/primitive";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const statusVariants = cva("cn-status", {
@@ -24,9 +24,7 @@ const statusVariants = cva("cn-status", {
 });
 
 interface StatusProps
-  extends
-    VariantProps<typeof statusVariants>,
-    React.ComponentProps<"div"> {
+  extends VariantProps<typeof statusVariants>, React.ComponentProps<"div"> {
   render?: RenderProp;
 }
 

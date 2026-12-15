@@ -1,11 +1,11 @@
 "use client";
 
-import { cva, type VariantProps } from "class-variance-authority";
 import {
   mergeProps,
-  type RenderProp,
   renderElement,
+  type RenderProp,
 } from "@ui-sdk/react/primitive";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
 

@@ -173,9 +173,7 @@ function ResponsiveDialogClose({
   );
 }
 
-function ResponsiveDialogOverlay({
-  ...props
-}: React.ComponentProps<"div">) {
+function ResponsiveDialogOverlay({ ...props }: React.ComponentProps<"div">) {
   const isMobile = useIsMobileContext();
 
   if (isMobile) {

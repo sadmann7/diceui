@@ -3,8 +3,8 @@
 import { useControlled } from "@base-ui/utils/useControlled";
 import {
   mergeProps,
-  type RenderProp,
   renderElement,
+  type RenderProp,
 } from "@ui-sdk/react/primitive";
 import { cn } from "cn";
 import * as React from "react";

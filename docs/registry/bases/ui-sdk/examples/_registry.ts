@@ -2,538 +2,439 @@ import type { Registry } from "shadcn/schema";
 
 export const examples: Registry["items"] = [
   {
-    "name": "data-grid-demo",
-    "type": "registry:example",
-    "dependencies": [
-      "@tanstack/react-table",
-      "@faker-js/faker"
-    ],
-    "registryDependencies": [
+    name: "data-grid-demo",
+    type: "registry:example",
+    dependencies: ["@tanstack/react-table", "@faker-js/faker"],
+    registryDependencies: [
       "@diceui/data-grid",
-      "@diceui/data-grid-keyboard-shortcuts"
+      "@diceui/data-grid-keyboard-shortcuts",
     ],
-    "files": [
+    files: [
       {
-        "path": "examples/data-grid-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/data-grid-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "data-table-demo",
-    "type": "registry:example",
-    "dependencies": [
-      "@tanstack/react-table"
-    ],
-    "registryDependencies": [
+    name: "data-table-demo",
+    type: "registry:example",
+    dependencies: ["@tanstack/react-table"],
+    registryDependencies: [
       "@diceui/data-table",
       "@diceui/data-table-select-column",
       "badge",
       "button",
-      "dropdown-menu"
+      "dropdown-menu",
     ],
-    "files": [
+    files: [
       {
-        "path": "examples/data-table-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/data-table-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "color-swatch-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/color-swatch"
-    ],
-    "files": [
+    name: "color-swatch-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/color-swatch"],
+    files: [
       {
-        "path": "examples/color-swatch-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/color-swatch-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "color-swatch-sizes-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/color-swatch"
-    ],
-    "files": [
+    name: "color-swatch-sizes-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/color-swatch"],
+    files: [
       {
-        "path": "examples/color-swatch-sizes-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/color-swatch-sizes-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "color-swatch-transparency-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/color-swatch"
-    ],
-    "files": [
+    name: "color-swatch-transparency-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/color-swatch"],
+    files: [
       {
-        "path": "examples/color-swatch-transparency-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/color-swatch-transparency-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "sortable-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/sortable"
-    ],
-    "files": [
+    name: "sortable-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/sortable"],
+    files: [
       {
-        "path": "examples/sortable-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/sortable-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "sortable-placeholder-overlay-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/sortable"
-    ],
-    "files": [
+    name: "sortable-placeholder-overlay-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/sortable"],
+    files: [
       {
-        "path": "examples/sortable-placeholder-overlay-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/sortable-placeholder-overlay-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "sortable-handle-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/sortable",
-      "table"
-    ],
-    "files": [
+    name: "sortable-handle-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/sortable", "table"],
+    files: [
       {
-        "path": "examples/sortable-handle-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/sortable-handle-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "sortable-primitive-values-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/sortable"
-    ],
-    "files": [
+    name: "sortable-primitive-values-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/sortable"],
+    files: [
       {
-        "path": "examples/sortable-primitive-values-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/sortable-primitive-values-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "stat-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/stat",
-      "dropdown-menu"
-    ],
-    "files": [
+    name: "stat-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stat", "dropdown-menu"],
+    files: [
       {
-        "path": "examples/stat-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/stat-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "stat-variants-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/stat"
-    ],
-    "files": [
+    name: "stat-variants-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stat"],
+    files: [
       {
-        "path": "examples/stat-variants-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/stat-variants-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "stat-layout-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/stat"
-    ],
-    "files": [
+    name: "stat-layout-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stat"],
+    files: [
       {
-        "path": "examples/stat-layout-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/stat-layout-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "status-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/status"
-    ],
-    "files": [
+    name: "status-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/status"],
+    files: [
       {
-        "path": "examples/status-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/status-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "status-variants-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/status"
-    ],
-    "files": [
+    name: "status-variants-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/status"],
+    files: [
       {
-        "path": "examples/status-variants-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/status-variants-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "status-text-only-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/status"
-    ],
-    "files": [
+    name: "status-text-only-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/status"],
+    files: [
       {
-        "path": "examples/status-text-only-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/status-text-only-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "status-list-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/status"
-    ],
-    "files": [
+    name: "status-list-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/status"],
+    files: [
       {
-        "path": "examples/status-list-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/status-list-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "swap-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/swap"
-    ],
-    "files": [
+    name: "swap-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/swap"],
+    files: [
       {
-        "path": "examples/swap-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/swap-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "swap-animations-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/swap"
-    ],
-    "files": [
+    name: "swap-animations-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/swap"],
+    files: [
       {
-        "path": "examples/swap-animations-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/swap-animations-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "relative-time-card-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/relative-time-card"
-    ],
-    "files": [
+    name: "relative-time-card-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/relative-time-card"],
+    files: [
       {
-        "path": "examples/relative-time-card-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/relative-time-card-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "relative-time-card-basic-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/relative-time-card"
-    ],
-    "files": [
+    name: "relative-time-card-basic-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/relative-time-card"],
+    files: [
       {
-        "path": "examples/relative-time-card-basic-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/relative-time-card-basic-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "relative-time-card-variants-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/relative-time-card"
-    ],
-    "files": [
+    name: "relative-time-card-variants-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/relative-time-card"],
+    files: [
       {
-        "path": "examples/relative-time-card-variants-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/relative-time-card-variants-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "relative-time-card-timezones-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/relative-time-card"
-    ],
-    "files": [
+    name: "relative-time-card-timezones-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/relative-time-card"],
+    files: [
       {
-        "path": "examples/relative-time-card-timezones-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/relative-time-card-timezones-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "responsive-dialog-demo",
-    "type": "registry:example",
-    "registryDependencies": [
+    name: "responsive-dialog-demo",
+    type: "registry:example",
+    registryDependencies: [
       "button",
       "input",
       "label",
-      "@diceui/responsive-dialog"
+      "@diceui/responsive-dialog",
     ],
-    "files": [
+    files: [
       {
-        "path": "examples/responsive-dialog-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/responsive-dialog-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "responsive-dialog-confirm-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/responsive-dialog"
-    ],
-    "files": [
+    name: "responsive-dialog-confirm-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/responsive-dialog"],
+    files: [
       {
-        "path": "examples/responsive-dialog-confirm-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/responsive-dialog-confirm-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "mention-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/mention",
-      "textarea"
-    ],
-    "files": [
+    name: "mention-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/mention", "textarea"],
+    files: [
       {
-        "path": "examples/mention-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/mention-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "mention-custom-filter-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/mention",
-      "textarea"
-    ],
-    "files": [
+    name: "mention-custom-filter-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/mention", "textarea"],
+    files: [
       {
-        "path": "examples/mention-custom-filter-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/mention-custom-filter-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "mention-controlled-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/mention",
-      "textarea"
-    ],
-    "files": [
+    name: "mention-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/mention", "textarea"],
+    files: [
       {
-        "path": "examples/mention-controlled-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/mention-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "mention-custom-trigger-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/mention",
-      "textarea"
-    ],
-    "files": [
+    name: "mention-custom-trigger-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/mention", "textarea"],
+    files: [
       {
-        "path": "examples/mention-custom-trigger-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/mention-custom-trigger-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "mention-multiple-triggers-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "@diceui/mention",
-      "textarea"
-    ],
-    "files": [
+    name: "mention-multiple-triggers-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/mention", "textarea"],
+    files: [
       {
-        "path": "examples/mention-multiple-triggers-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/mention-multiple-triggers-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "tags-input-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/tags-input"
-    ],
-    "files": [
+    name: "tags-input-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tags-input"],
+    files: [
       {
-        "path": "examples/tags-input-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/tags-input-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "tags-input-editable-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/tags-input"
-    ],
-    "files": [
+    name: "tags-input-editable-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tags-input"],
+    files: [
       {
-        "path": "examples/tags-input-editable-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/tags-input-editable-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "tags-input-sortable-demo",
-    "type": "registry:example",
-    "dependencies": [
-      "@dnd-kit/core"
-    ],
-    "registryDependencies": [
-      "@diceui/sortable",
-      "@diceui/tags-input"
-    ],
-    "files": [
+    name: "tags-input-sortable-demo",
+    type: "registry:example",
+    dependencies: ["@dnd-kit/core"],
+    registryDependencies: ["@diceui/sortable", "@diceui/tags-input"],
+    files: [
       {
-        "path": "examples/tags-input-sortable-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/tags-input-sortable-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "tags-input-validation-demo",
-    "type": "registry:example",
-    "dependencies": [
-      "sonner"
-    ],
-    "registryDependencies": [
-      "@diceui/tags-input"
-    ],
-    "files": [
+    name: "tags-input-validation-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/tags-input"],
+    files: [
       {
-        "path": "examples/tags-input-validation-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/tags-input-validation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "faceted-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/faceted"
-    ],
-    "files": [
+    name: "faceted-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/faceted"],
+    files: [
       {
-        "path": "examples/faceted-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/faceted-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "faceted-multiple-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/faceted"
-    ],
-    "files": [
+    name: "faceted-multiple-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/faceted"],
+    files: [
       {
-        "path": "examples/faceted-multiple-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/faceted-multiple-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "faceted-groups-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/faceted"
-    ],
-    "files": [
+    name: "faceted-groups-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/faceted"],
+    files: [
       {
-        "path": "examples/faceted-groups-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/faceted-groups-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "faceted-async-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/faceted"
-    ],
-    "files": [
+    name: "faceted-async-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/faceted"],
+    files: [
       {
-        "path": "examples/faceted-async-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
+        path: "examples/faceted-async-demo.tsx",
+        type: "registry:example",
+      },
+    ],
   },
   {
-    "name": "faceted-controlled-demo",
-    "type": "registry:example",
-    "registryDependencies": [
-      "button",
-      "@diceui/faceted"
-    ],
-    "files": [
+    name: "faceted-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/faceted"],
+    files: [
       {
-        "path": "examples/faceted-controlled-demo.tsx",
-        "type": "registry:example"
-      }
-    ]
-  }
+        path: "examples/faceted-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
 ];
