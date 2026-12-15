@@ -2,6 +2,10 @@
   "title": "UI SDK",
   "description": "Components built on top of UI SDK primitives.",
   "pages": [
+    "action-bar",
+    "avatar-group",
+    "badge-overflow",
+    "banner",
     "checkbox-group",
     "color-swatch",
     "combobox",
@@ -12,10 +16,16 @@
     "mention",
     "relative-time-card",
     "responsive-dialog",
+    "scroll-spy",
+    "scroller",
+    "selection-toolbar",
     "sortable",
+    "speed-dial",
     "stat",
     "status",
+    "stepper",
     "swap",
-    "tags-input"
+    "tags-input",
+    "tour"
   ]
 }

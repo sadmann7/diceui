@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseStepper from "@/registry/bases/base/ui/stepper";
 import * as RadixStepper from "@/registry/bases/radix/ui/stepper";
+import * as UiSdkStepper from "@/registry/bases/ui-sdk/ui/stepper";
 
 describe.each([
   ["radix", RadixStepper],
   ["base", BaseStepper],
+  ["ui-sdk", UiSdkStepper],
 ])(
   "Stepper (%s) manual activation",
   (_, { Stepper, StepperItem, StepperList, StepperTitle, StepperTrigger }) => {

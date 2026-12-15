@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseSpeedDial from "@/registry/bases/base/ui/speed-dial";
 import * as RadixSpeedDial from "@/registry/bases/radix/ui/speed-dial";
+import * as UiSdkSpeedDial from "@/registry/bases/ui-sdk/ui/speed-dial";
 
 describe.each([
   ["radix", RadixSpeedDial],
   ["base", BaseSpeedDial],
+  ["ui-sdk", UiSdkSpeedDial],
 ])(
   "SpeedDial (%s) controlled",
   (

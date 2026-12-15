@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseActionBar from "@/registry/bases/base/ui/action-bar";
 import * as RadixActionBar from "@/registry/bases/radix/ui/action-bar";
+import * as UiSdkActionBar from "@/registry/bases/ui-sdk/ui/action-bar";
 
 describe.each([
   ["radix", RadixActionBar],
   ["base", BaseActionBar],
+  ["ui-sdk", UiSdkActionBar],
 ])("ActionBar (%s) controlled", (_, { ActionBar, ActionBarClose }) => {
   function renderActionBar(open: boolean, onOpenChange = vi.fn()) {
     function getActionBar(nextOpen: boolean) {
