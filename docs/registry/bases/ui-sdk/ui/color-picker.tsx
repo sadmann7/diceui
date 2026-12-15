@@ -823,6 +823,7 @@ function ColorPickerContent({
   children,
   style,
   render,
+  onKeyDown,
   ...props
 }: React.ComponentProps<typeof PopoverContent>) {
   const context = useColorPickerContext(CONTENT_NAME);
@@ -831,6 +832,7 @@ function ColorPickerContent({
     return (
       <div
         data-slot="color-picker-content"
+        onKeyDown={onKeyDown}
         {...props}
         style={typeof style === "function" ? undefined : style}
         className={cn("cn-color-picker-content", className)}
@@ -843,6 +845,13 @@ function ColorPickerContent({
   return (
     <PopoverContent
       {...props}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        // The popup stays inside any surrounding form, so Enter in its inputs would submit it.
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+          event.preventDefault();
+        }
+      }}
       style={style}
       render={renderWithSlot("color-picker-content", render, <div />)}
       className={cn("cn-color-picker-content-2", className)}

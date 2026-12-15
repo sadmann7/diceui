@@ -124,5 +124,25 @@ describe.each([
       ).toBeInTheDocument();
       expect(onOpenChange).not.toHaveBeenCalled();
     });
+
+    test("doesn't submit a surrounding form on Enter in the popover", async () => {
+      render(
+        <form aria-label="Theme">
+          <ColorPicker defaultOpen defaultValue="#ff0000">
+            <ColorPickerTrigger>Pick</ColorPickerTrigger>
+            <ColorPickerContent>
+              <ColorPickerInput withoutAlpha />
+            </ColorPickerContent>
+          </ColorPicker>
+        </form>,
+      );
+
+      const input = await screen.findByLabelText("Hex color value");
+      const isSubmittable = fireEvent.keyDown(input, { key: "Enter" });
+
+      expect(
+        isSubmittable && screen.getByRole("form").contains(input),
+      ).toBe(false);
+    });
   },
 );
