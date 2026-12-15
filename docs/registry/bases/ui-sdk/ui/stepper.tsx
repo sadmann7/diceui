@@ -714,7 +714,7 @@ function StepperItem({
     mergeProps(
       {
         "data-slot": "stepper-item",
-        "data-disabled": !!stepState?.disabled ? "" : undefined,
+        "data-disabled": stepState?.disabled ? "" : undefined,
         "data-orientation": orientation,
         "data-state": dataState,
         ref,

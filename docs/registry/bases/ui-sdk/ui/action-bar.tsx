@@ -458,8 +458,8 @@ function ActionBarItem({
   }, [focusContext, itemId, disabled]);
 
   const onClick: ActionBarItemProps["onClick"] = React.useCallback(
-    (event) => {
-      onClickProp?.(event);
+    (event, details) => {
+      onClickProp?.(event, details);
       if (event.defaultPrevented) return;
 
       const item = itemRef.current;

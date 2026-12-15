@@ -73,15 +73,15 @@ interface ScrollOffset {
 
 type Boundary = Element | null;
 
-interface DivProps extends Omit<React.ComponentProps<"div">, "children"> {
+interface DivProps extends React.ComponentProps<"div"> {
   render?: RenderProp;
 }
 
 type StepElement = HTMLDivElement;
 type CloseElement = HTMLButtonElement;
-type PrevElement = HTMLButtonElement;
-type NextElement = HTMLButtonElement;
-type SkipElement = HTMLButtonElement;
+type PrevElement = HTMLElement;
+type NextElement = HTMLElement;
+type SkipElement = HTMLElement;
 type FooterElement = HTMLDivElement;
 
 const OPPOSITE_SIDE: Record<Side, Side> = {

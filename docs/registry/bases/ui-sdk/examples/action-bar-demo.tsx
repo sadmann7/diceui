@@ -82,7 +82,9 @@ export default function ActionBarDemo() {
           >
             <Checkbox
               checked={selectedTaskIds.has(task.id)}
-              onCheckedChange={(checked) => onItemSelect(task.id, checked)}
+              onCheckedChange={(checked) =>
+                onItemSelect(task.id, checked === true)
+              }
             />
             <span className="truncate text-sm font-medium">{task.name}</span>
           </Label>

@@ -626,8 +626,8 @@ function BannerClose({
 
   const onClick: React.ComponentProps<typeof BannerClose>["onClick"] =
     React.useCallback(
-      (event) => {
-        onClickProp?.(event);
+      (event, details) => {
+        onClickProp?.(event, details);
         if (event.defaultPrevented || isDisabled) return;
         onClose?.();
       },

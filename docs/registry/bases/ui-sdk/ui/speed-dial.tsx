@@ -41,14 +41,14 @@ const DEFAULT_ANIMATION_DURATION = 200;
 type Side = "top" | "right" | "bottom" | "left";
 type ActivationMode = "click" | "hover";
 
-interface DivProps extends Omit<React.ComponentProps<"div">, "children"> {
+interface DivProps extends React.ComponentProps<"div"> {
   render?: RenderProp;
 }
 
 type RootElement = HTMLDivElement;
 type ContentElement = HTMLDivElement;
 type TriggerElement = HTMLButtonElement;
-type ActionElement = HTMLButtonElement;
+type ActionElement = HTMLElement;
 
 interface InteractOutsideEvent extends CustomEvent {
   detail: {
@@ -311,7 +311,7 @@ interface SpeedDialTriggerProps extends Omit<
   React.ComponentProps<typeof Button>,
   "onClick" | "onMouseEnter" | "onMouseLeave"
 > {
-  onClick?: (event: React.MouseEvent<TriggerElement>) => void;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   onMouseEnter?: (event: React.MouseEvent<TriggerElement>) => void;
   onMouseLeave?: (event: React.MouseEvent<TriggerElement>) => void;
 }
@@ -361,7 +361,7 @@ function SpeedDialTrigger({
   }, [onNodeRegister, onNodeUnregister, triggerId, triggerRef, isDisabled]);
 
   const onClick = React.useCallback(
-    (event: React.MouseEvent<TriggerElement>) => {
+    (event: React.MouseEvent<HTMLElement>) => {
       onClickProp?.(event);
       if (event.defaultPrevented) return;
 

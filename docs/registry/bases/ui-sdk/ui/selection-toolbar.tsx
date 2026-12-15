@@ -881,7 +881,7 @@ interface SelectionToolbarItemProps extends Omit<
   "onSelect" | "onClick" | "onPointerDown" | "onPointerUp"
 > {
   onSelect?: (text: string, event: Event) => void;
-  onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
   onPointerDown?: (event: React.PointerEvent<HTMLButtonElement>) => void;
   onPointerUp?: (event: React.PointerEvent<HTMLButtonElement>) => void;
 }
@@ -969,7 +969,7 @@ function SelectionToolbarItem({
   );
 
   const onClick = React.useCallback(
-    (event: React.MouseEvent<ItemElement>) => {
+    (event: React.MouseEvent<HTMLElement>) => {
       propsRef.current.onClick?.(event);
       if (event.defaultPrevented) return;
 
