@@ -86,6 +86,12 @@ function focusFirst(
   }
 }
 
+function getFocusDestination(event: Event) {
+  if (event.type === "focusin") return event.target;
+  if (event.type === "focusout") return (event as FocusEvent).relatedTarget;
+  return null;
+}
+
 function sortNodes<T extends { ref: React.RefObject<Element | null> }>(
   items: T[],
 ): T[] {
@@ -429,11 +435,15 @@ function TimePicker({
     ) => {
       if (
         !newOpen &&
-        eventDetails.reason === "outside-press" &&
         openOnFocus &&
+        (eventDetails.reason === "outside-press" ||
+          eventDetails.reason === "focus-out") &&
+        eventDetails.event &&
         contains(
           inputGroupRef.current,
-          getTarget(eventDetails.event) as Element,
+          (eventDetails.reason === "focus-out"
+            ? getFocusDestination(eventDetails.event)
+            : getTarget(eventDetails.event)) as Element | null,
         )
       ) {
         eventDetails.cancel();
@@ -814,6 +824,7 @@ function TimePickerInput({
     readOnly,
     segmentPlaceholder,
     openOnFocus,
+    triggerRef,
   } = useTimePickerContext(INPUT_NAME);
   const store = useStoreContext(INPUT_NAME);
   const inputGroupContext = useTimePickerInputGroupContext(INPUT_NAME);
@@ -1264,6 +1275,64 @@ function TimePickerInput({
         }
       }
 
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setEditValue(getSegmentValue());
+        const trigger = store.state.open ? triggerRef.current : null;
+        store.setOpen(false);
+        trigger?.focus();
+        if (document.activeElement === inputRef.current) {
+          inputRef.current?.blur();
+        }
+        return;
+      }
+
+      if (event.key === "Tab") {
+        const placeholder = segment
+          ? segmentPlaceholder[segment]
+          : DEFAULT_SEGMENT_PLACEHOLDER;
+        if (
+          segment !== "period" &&
+          editValue &&
+          editValue.length > 0 &&
+          editValue !== placeholder
+        ) {
+          if (editValue.length === 2) {
+            updateTimeValue(editValue, true);
+          } else if (editValue.length === 1) {
+            const numValue = Number.parseInt(editValue, 10);
+            if (!Number.isNaN(numValue)) {
+              const paddedValue = numValue.toString().padStart(2, "0");
+              updateTimeValue(paddedValue, true);
+            }
+          }
+        }
+
+        const trigger = triggerRef.current;
+        const input = inputRef.current;
+        const inputGroup = input?.closest(
+          '[data-slot="time-picker-input-group"]',
+        );
+        if (
+          !event.shiftKey &&
+          store.state.open &&
+          trigger &&
+          !trigger.disabled &&
+          input &&
+          inputGroup?.contains(trigger) &&
+          input.compareDocumentPosition(trigger) &
+            Node.DOCUMENT_POSITION_FOLLOWING &&
+          Array.from(inputGroup.querySelectorAll('input[type="text"]')).at(
+            -1,
+          ) === input
+        ) {
+          // Base UI's guard before an open trigger sends a forward Tab back here.
+          event.preventDefault();
+          trigger.focus();
+        }
+        return;
+      }
+
       if (segment === "period") {
         const key = event.key.toLowerCase();
         if (key === "a" || key === "p" || key === "1" || key === "2") {
@@ -1295,24 +1364,6 @@ function TimePickerInput({
         return;
       }
 
-      if (event.key === "Tab") {
-        const placeholder = segment
-          ? segmentPlaceholder[segment]
-          : DEFAULT_SEGMENT_PLACEHOLDER;
-        if (editValue && editValue.length > 0 && editValue !== placeholder) {
-          if (editValue.length === 2) {
-            updateTimeValue(editValue, true);
-          } else if (editValue.length === 1) {
-            const numValue = Number.parseInt(editValue, 10);
-            if (!Number.isNaN(numValue)) {
-              const paddedValue = numValue.toString().padStart(2, "0");
-              updateTimeValue(paddedValue, true);
-            }
-          }
-        }
-        return;
-      }
-
       if (event.key === "Enter") {
         event.preventDefault();
         const placeholder = segment
@@ -1332,12 +1383,6 @@ function TimePickerInput({
         queueMicrotask(() => {
           inputRef.current?.select();
         });
-      }
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setEditValue(getSegmentValue());
-        inputRef.current?.blur();
       }
 
       if (event.key === "ArrowUp") {
@@ -1435,6 +1480,7 @@ function TimePickerInput({
       timeValue,
       store,
       segmentPlaceholder,
+      triggerRef,
     ],
   );
 
@@ -1541,7 +1587,7 @@ function TimePickerContent({
   ...props
 }: TimePickerContentProps) {
   const store = useStoreContext(CONTENT_NAME);
-  const { inputGroupRef } = useTimePickerContext(CONTENT_NAME);
+  const { inputGroupRef, triggerRef } = useTimePickerContext(CONTENT_NAME);
   const columnsRef = React.useRef<Map<string, Omit<ColumnData, "id">>>(
     new Map(),
   );
@@ -1627,6 +1673,9 @@ function TimePickerContent({
           <PopoverPrimitive.Popup
             data-slot="time-picker-content"
             initialFocus={resolvedInitialFocus}
+            finalFocus={(closeType) =>
+              closeType === "keyboard" ? (triggerRef.current ?? true) : false
+            }
             {...props}
             className={cn(
               "cn-time-picker-content-2 cn-menu-target cn-menu-translucent",
