@@ -997,4 +997,52 @@ describe("Mention", () => {
       expect(onValueChange).not.toHaveBeenCalled();
     });
   });
+  describe("search with no matches", () => {
+    test("reopens the list after backspacing to a search that matches", async () => {
+      renderMention();
+      const input = screen.getByPlaceholderText(placeholder);
+
+      await userEvent.type(input, "@kzzz");
+      await waitFor(() =>
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument(),
+      );
+
+      await userEvent.type(input, "{Backspace}{Backspace}", {
+        skipClick: true,
+      });
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+      await userEvent.type(input, "{Backspace}", { skipClick: true });
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("option").map((option) => option.textContent),
+        ).toEqual(["Kickflip"]),
+      );
+    });
+
+    test("creates mentions from pasted text afterwards", async () => {
+      const onValueChange = vi.fn();
+      const { container } = renderMention({ onValueChange });
+      const input = screen.getByPlaceholderText(
+        placeholder,
+      ) as HTMLInputElement;
+
+      await userEvent.type(input, "@zzz ");
+      await waitFor(() =>
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument(),
+      );
+
+      await userEvent.paste("@kickflip ");
+
+      await waitFor(() => {
+        expect(input.value).toBe("@zzz @kickflip ");
+        expect(
+          Array.from(container.querySelectorAll("[data-tag]")).map(
+            (node) => node.textContent,
+          ),
+        ).toEqual(["@kickflip"]);
+      });
+      expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+    });
+  });
 });

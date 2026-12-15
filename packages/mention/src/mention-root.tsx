@@ -253,21 +253,32 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       onChange: onMentionsChange,
     });
     const [isPasting, setIsPasting] = React.useState(false);
+    const noMatchSearchRef = React.useRef<string | null>(null);
 
     const { filterStore, onItemsFilter, getIsItemVisible } = useFilterStore({
       itemMap,
       onFilter,
       exactMatch,
       onCallback: (itemCount) => {
-        if (itemCount === 0) {
-          setOpen(false);
-          setHighlightedItem(null);
-          setVirtualAnchor(null);
+        if (itemCount > 0) {
+          noMatchSearchRef.current = null;
+          return;
         }
+        const noMatchSearch = noMatchSearchRef.current;
+        if (
+          noMatchSearch === null ||
+          !filterStore.search.startsWith(noMatchSearch)
+        ) {
+          noMatchSearchRef.current = filterStore.search;
+        }
+        setOpen(false);
+        setHighlightedItem(null);
+        setVirtualAnchor(null);
       },
     });
 
     const onTriggerChange = React.useCallback((nextTrigger: string) => {
+      noMatchSearchRef.current = null;
       // Filtering reads the registered items, so the new trigger's items have to mount first.
       flushSync(() => {
         setActiveTrigger(nextTrigger);
@@ -296,7 +307,13 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
 
     const onOpenChange = React.useCallback(
       (nextOpen: boolean) => {
-        if (nextOpen && filterStore.search && filterStore.itemCount === 0) {
+        const noMatchSearch = noMatchSearchRef.current;
+        // A search that extends one without matches can't match either.
+        if (
+          nextOpen &&
+          noMatchSearch !== null &&
+          filterStore.search.startsWith(noMatchSearch)
+        ) {
           return;
         }
         setOpen(nextOpen);

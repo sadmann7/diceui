@@ -7,6 +7,7 @@ import {
   useIsomorphicLayoutEffect,
 } from "@diceui/shared";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { MentionHighlighter } from "./mention-highlighter";
 import {
@@ -291,8 +292,13 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
             onTriggerChange(activeTrigger.trigger);
           }
           createVirtualElement(element, activeTrigger.start);
-          onOpenChange(true);
           setFilterSearch(filterStore, textAfterTrigger);
+          if (open) {
+            onOpenChange(true);
+          } else {
+            // Items only register while the list is open, so it opens before filtering.
+            flushSync(() => onOpenChange(true));
+          }
           onItemsFilter();
           return true;
         }
@@ -840,6 +846,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
 
         requestAnimationFrame(async () => {
           onIsPastingChange(true);
+          setFilterSearch(filterStore, "");
           onOpenChange(true);
 
           // Waits a frame for the items to mount, otherwise they're empty.
@@ -971,6 +978,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         triggers,
         onTriggerChange,
         onOpenChange,
+        filterStore,
         onInputValueChange,
         contextValue,
         onValueChange,
