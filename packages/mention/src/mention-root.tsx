@@ -67,6 +67,8 @@ interface MentionContextValue {
   };
   onFilter?: (options: string[], term: string) => string[];
   onItemsFilter: () => void;
+  onItemsProbe: () => boolean;
+  isProbing: boolean;
   getIsItemVisible: (value: string) => boolean;
   getIsItemSelected: (value: string) => boolean;
   highlightedItem: CollectionItem<ItemElement, ItemData> | null;
@@ -253,38 +255,36 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       onChange: onMentionsChange,
     });
     const [isPasting, setIsPasting] = React.useState(false);
-    const noMatchSearchRef = React.useRef<string | null>(null);
+    const [isProbing, setIsProbing] = React.useState(false);
 
     const { filterStore, onItemsFilter, getIsItemVisible } = useFilterStore({
       itemMap,
       onFilter,
       exactMatch,
       onCallback: (itemCount) => {
-        if (itemCount > 0) {
-          noMatchSearchRef.current = null;
-          return;
+        if (itemCount === 0) {
+          setOpen(false);
+          setHighlightedItem(null);
+          setVirtualAnchor(null);
         }
-        const noMatchSearch = noMatchSearchRef.current;
-        if (
-          noMatchSearch === null ||
-          !filterStore.search.startsWith(noMatchSearch)
-        ) {
-          noMatchSearchRef.current = filterStore.search;
-        }
-        setOpen(false);
-        setHighlightedItem(null);
-        setVirtualAnchor(null);
       },
     });
 
     const onTriggerChange = React.useCallback((nextTrigger: string) => {
-      noMatchSearchRef.current = null;
       // Filtering reads the registered items, so the new trigger's items have to mount first.
       flushSync(() => {
         setActiveTrigger(nextTrigger);
         setHighlightedItem(null);
       });
     }, []);
+
+    const onItemsProbe = React.useCallback(() => {
+      // Items only register while mounted, so a closed list mounts them hidden to filter.
+      flushSync(() => setIsProbing(true));
+      onItemsFilter();
+      setIsProbing(false);
+      return filterStore.itemCount > 0;
+    }, [onItemsFilter, filterStore]);
 
     const getIsItemSelected = React.useCallback(
       (itemValue: string) => {
@@ -307,13 +307,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
 
     const onOpenChange = React.useCallback(
       (nextOpen: boolean) => {
-        const noMatchSearch = noMatchSearchRef.current;
-        // A search that extends one without matches can't match either.
-        if (
-          nextOpen &&
-          noMatchSearch !== null &&
-          filterStore.search.startsWith(noMatchSearch)
-        ) {
+        if (nextOpen && filterStore.search && filterStore.itemCount === 0) {
           return;
         }
         setOpen(nextOpen);
@@ -422,6 +416,8 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         filterStore={filterStore}
         onFilter={onFilter}
         onItemsFilter={onItemsFilter}
+        onItemsProbe={onItemsProbe}
+        isProbing={isProbing}
         getIsItemVisible={getIsItemVisible}
         getIsItemSelected={getIsItemSelected}
         highlightedItem={highlightedItem}

@@ -7,7 +7,6 @@ import {
   useIsomorphicLayoutEffect,
 } from "@diceui/shared";
 import * as React from "react";
-import { flushSync } from "react-dom";
 
 import { MentionHighlighter } from "./mention-highlighter";
 import {
@@ -167,6 +166,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       onInputValueChange,
       onIsPastingChange,
       onItemsFilter,
+      onItemsProbe,
       onMentionAdd,
       onMentionsChange,
       onOpenChange,
@@ -295,11 +295,10 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           setFilterSearch(filterStore, textAfterTrigger);
           if (open) {
             onOpenChange(true);
-          } else {
-            // Items only register while the list is open, so it opens before filtering.
-            flushSync(() => onOpenChange(true));
+            onItemsFilter();
+          } else if (onItemsProbe()) {
+            onOpenChange(true);
           }
-          onItemsFilter();
           return true;
         }
 
@@ -319,6 +318,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         createVirtualElement,
         filterStore,
         onItemsFilter,
+        onItemsProbe,
         onHighlightedItemChange,
         disabled,
         readonly,

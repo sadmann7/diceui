@@ -133,6 +133,9 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
       enabled: context.open && context.modal,
     });
 
+    const items =
+      typeof children === "function" ? children(context.trigger) : children;
+
     return (
       <MentionContentProvider
         side={side}
@@ -161,12 +164,15 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
               {...positionerContext.getFloatingProps(contentProps)}
               style={composedStyle}
             >
-              {typeof children === "function"
-                ? children(context.trigger)
-                : children}
+              {items}
             </Primitive.div>
           </Presence>
         </FloatingFocusManager>
+        {context.isProbing && !context.open && !forceMount && (
+          <div aria-hidden="true" hidden>
+            {items}
+          </div>
+        )}
       </MentionContentProvider>
     );
   },
