@@ -1240,6 +1240,7 @@ function TourStep({
 
   const element = renderElement(
     "div",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         {

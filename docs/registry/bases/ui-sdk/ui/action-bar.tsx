@@ -376,6 +376,7 @@ function ActionBarGroup({
 
   const element = renderElement(
     "div",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         {
@@ -431,8 +432,7 @@ function ActionBarItem({
   const composedRef = useMergedRefs(ref, itemRef);
   const isMouseClickRef = React.useRef(false);
 
-  const { onOpenChange, dir, orientation, loop } =
-    useActionBarContext(ITEM_NAME);
+  const { onOpenChange, orientation, loop } = useActionBarContext(ITEM_NAME);
   const focusContext = useFocusContext(ITEM_NAME);
 
   const itemId = React.useId();
@@ -548,7 +548,7 @@ function ActionBarItem({
         queueMicrotask(() => focusFirst(candidateRefs));
       }
     },
-    [onKeyDownProp, focusContext, dir, orientation, loop],
+    [onKeyDownProp, focusContext, orientation, loop],
   );
 
   const onMouseDown: ActionBarItemProps["onMouseDown"] = React.useCallback(

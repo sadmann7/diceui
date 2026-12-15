@@ -612,6 +612,7 @@ function StepperList({
 
   const element = renderElement(
     "div",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         {
@@ -712,6 +713,7 @@ function StepperItem({
   const element = renderElement(
     "div",
     mergeProps(
+      // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
       {
         "data-slot": "stepper-item",
         "data-disabled": stepState?.disabled ? "" : undefined,
@@ -983,7 +985,6 @@ function StepperTrigger({
     [
       focusContext,
       context.nonInteractive,
-      context.dir,
       activationMode,
       orientation,
       loop,
@@ -1014,6 +1015,7 @@ function StepperTrigger({
 
   return renderElement(
     "button",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         {
@@ -1073,6 +1075,7 @@ function StepperIndicator({
   return renderElement(
     "div",
     mergeProps(
+      // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
       {
         "data-slot": "stepper-indicator",
         "data-state": dataState,
@@ -1137,6 +1140,7 @@ function StepperSeparator({
   const element = renderElement(
     "div",
     mergeProps(
+      // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
       {
         "data-slot": "stepper-separator",
         "data-orientation": orientation,
@@ -1175,6 +1179,7 @@ function StepperTitle({ className, render, ref, ...props }: StepperTitleProps) {
   return renderElement(
     "span",
     mergeProps(
+      // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
       {
         "data-slot": "title",
         ref,
@@ -1206,6 +1211,7 @@ function StepperDescription({
   return renderElement(
     "span",
     mergeProps(
+      // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
       {
         "data-slot": "description",
         ref,
@@ -1242,6 +1248,7 @@ function StepperContent({
   const element = renderElement(
     "div",
     mergeProps(
+      // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
       {
         "data-slot": "stepper-content",
         ref,
@@ -1296,6 +1303,7 @@ function StepperPrev({
 
   return renderElement(
     "button",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         { "data-slot": "stepper-prev", type: "button", disabled: isDisabled },
@@ -1342,6 +1350,7 @@ function StepperNext({
 
   return renderElement(
     "button",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         { "data-slot": "stepper-next", type: "button", disabled: isDisabled },

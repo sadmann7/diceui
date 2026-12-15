@@ -899,7 +899,7 @@ function SelectionToolbarItem({
   ...props
 }: SelectionToolbarItemProps) {
   const store = useStoreContext(ITEM_NAME);
-  const { dir, loop, focusStore } = useFocusContext(ITEM_NAME);
+  const { loop, focusStore } = useFocusContext(ITEM_NAME);
 
   const propsRef = useValueAsRef({
     onSelect: onSelectProp,
@@ -1045,7 +1045,7 @@ function SelectionToolbarItem({
 
       focusFirst(candidateRefs, true);
     },
-    [propsRef, dir, loop, focusStore],
+    [propsRef, loop, focusStore],
   );
 
   return (

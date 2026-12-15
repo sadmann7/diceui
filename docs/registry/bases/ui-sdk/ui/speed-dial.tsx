@@ -282,6 +282,7 @@ function SpeedDial({
 
   const element = renderElement(
     "div",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         {
@@ -773,6 +774,7 @@ function SpeedDialContent({
 
   const element = renderElement(
     "div",
+    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
     {
       ...mergeProps(
         {
