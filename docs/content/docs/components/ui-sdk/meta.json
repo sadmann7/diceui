@@ -12,6 +12,7 @@
     "data-grid",
     "data-table",
     "faceted",
+    "kanban",
     "listbox",
     "mention",
     "relative-time-card",
