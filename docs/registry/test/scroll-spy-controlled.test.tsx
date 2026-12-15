@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 
 import * as BaseScrollSpy from "@/registry/bases/base/ui/scroll-spy";
 import * as RadixScrollSpy from "@/registry/bases/radix/ui/scroll-spy";
+import * as UiSdkScrollSpy from "@/registry/bases/ui-sdk/ui/scroll-spy";
 
 beforeAll(() => {
   vi.stubGlobal(
@@ -32,6 +33,7 @@ beforeAll(() => {
 describe.each([
   ["radix", RadixScrollSpy],
   ["base", BaseScrollSpy],
+  ["ui-sdk", UiSdkScrollSpy],
 ])(
   "ScrollSpy (%s) controlled",
   (_, { ScrollSpy, ScrollSpyLink, ScrollSpyNav, ScrollSpySection }) => {

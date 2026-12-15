@@ -2,23 +2,50 @@ import type { Registry } from "shadcn/schema";
 
 export const ui: Registry["items"] = [
   {
-    name: "angle-slider",
+    name: "action-bar",
     type: "registry:ui",
     files: [
       {
-        path: "ui/angle-slider.tsx",
+        path: "ui/action-bar.tsx",
         type: "registry:ui",
-      },
-      {
-        path: "ui/direction.tsx",
-        type: "registry:ui",
-      },
-      {
-        path: "components/visually-hidden-input.tsx",
-        type: "registry:component",
       },
     ],
-    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/core", "@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "avatar-group",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/avatar-group.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+  },
+  {
+    name: "badge-overflow",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/badge-overflow.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "banner",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/banner.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
   },
   {
     name: "checkbox-group",
@@ -54,6 +81,219 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "faceted",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/faceted.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+  },
+  {
+    name: "listbox",
+    type: "registry:ui",
+    dependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "ui/listbox.tsx",
+        type: "registry:ui",
+      },
+    ],
+  },
+  {
+    name: "mention",
+    type: "registry:ui",
+    dependencies: ["@diceui/mention"],
+    files: [
+      {
+        path: "ui/mention.tsx",
+        type: "registry:ui",
+      },
+    ],
+  },
+  {
+    name: "relative-time-card",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/relative-time-card.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["hover-card"],
+    dependencies: ["@base-ui/utils@0.5.0"],
+  },
+  {
+    name: "responsive-dialog",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/responsive-dialog.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["dialog", "drawer"],
+    dependencies: ["@base-ui/utils"],
+  },
+  {
+    name: "scroll-spy",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/scroll-spy.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "scroller",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/scroller.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "selection-toolbar",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/selection-toolbar.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: [
+      "@ui-sdk/core",
+      "@ui-sdk/react",
+      "@base-ui/utils",
+      "@floating-ui/react-dom",
+    ],
+  },
+  {
+    name: "sortable",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/sortable.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: [
+      "@ui-sdk/core",
+      "@ui-sdk/react",
+      "@base-ui/utils",
+      "@dnd-kit/core",
+      "@dnd-kit/modifiers",
+      "@dnd-kit/sortable",
+      "@dnd-kit/utilities",
+    ],
+  },
+  {
+    name: "speed-dial",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/speed-dial.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "stat",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/stat.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["separator"],
+  },
+  {
+    name: "status",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/status.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+  },
+  {
+    name: "stepper",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/stepper.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/core", "@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "swap",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/swap.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "tags-input",
+    type: "registry:ui",
+    dependencies: ["@diceui/tags-input"],
+    files: [
+      {
+        path: "ui/tags-input.tsx",
+        type: "registry:ui",
+      },
+    ],
+  },
+  {
+    name: "tour",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/tour.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils", "@floating-ui/react-dom"],
+  },
+  {
+    name: "angle-slider",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/angle-slider.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
     name: "cropper",
     type: "registry:ui",
     files: [
@@ -82,17 +322,6 @@ export const ui: Registry["items"] = [
       },
     ],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
-  },
-  {
-    name: "faceted",
-    type: "registry:ui",
-    files: [
-      {
-        path: "ui/faceted.tsx",
-        type: "registry:ui",
-      },
-    ],
-    dependencies: ["@ui-sdk/react"],
   },
   {
     name: "file-upload",
@@ -126,17 +355,6 @@ export const ui: Registry["items"] = [
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
-    name: "listbox",
-    type: "registry:ui",
-    dependencies: ["@diceui/listbox"],
-    files: [
-      {
-        path: "ui/listbox.tsx",
-        type: "registry:ui",
-      },
-    ],
-  },
-  {
     name: "mask-input",
     type: "registry:ui",
     files: [
@@ -146,17 +364,6 @@ export const ui: Registry["items"] = [
       },
     ],
     dependencies: ["@ui-sdk/react"],
-  },
-  {
-    name: "mention",
-    type: "registry:ui",
-    dependencies: ["@diceui/mention"],
-    files: [
-      {
-        path: "ui/mention.tsx",
-        type: "registry:ui",
-      },
-    ],
   },
   {
     name: "rating",
@@ -178,30 +385,6 @@ export const ui: Registry["items"] = [
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
-    name: "relative-time-card",
-    type: "registry:ui",
-    files: [
-      {
-        path: "ui/relative-time-card.tsx",
-        type: "registry:ui",
-      },
-    ],
-    registryDependencies: ["hover-card"],
-    dependencies: ["@base-ui/utils@0.5.0"],
-  },
-  {
-    name: "responsive-dialog",
-    type: "registry:ui",
-    files: [
-      {
-        path: "ui/responsive-dialog.tsx",
-        type: "registry:ui",
-      },
-    ],
-    registryDependencies: ["dialog", "drawer"],
-    dependencies: ["@base-ui/utils"],
-  },
-  {
     name: "segmented-input",
     type: "registry:ui",
     files: [
@@ -216,68 +399,5 @@ export const ui: Registry["items"] = [
     ],
     registryDependencies: ["input"],
     dependencies: ["@ui-sdk/react"],
-  },
-  {
-    name: "sortable",
-    type: "registry:ui",
-    files: [
-      {
-        path: "ui/sortable.tsx",
-        type: "registry:ui",
-      },
-    ],
-    dependencies: [
-      "@ui-sdk/core",
-      "@ui-sdk/react",
-      "@base-ui/utils",
-      "@dnd-kit/core",
-      "@dnd-kit/modifiers",
-      "@dnd-kit/sortable",
-      "@dnd-kit/utilities",
-    ],
-  },
-  {
-    name: "stat",
-    type: "registry:ui",
-    files: [
-      {
-        path: "ui/stat.tsx",
-        type: "registry:ui",
-      },
-    ],
-    registryDependencies: ["separator"],
-  },
-  {
-    name: "status",
-    type: "registry:ui",
-    files: [
-      {
-        path: "ui/status.tsx",
-        type: "registry:ui",
-      },
-    ],
-    dependencies: ["@ui-sdk/react"],
-  },
-  {
-    name: "swap",
-    type: "registry:ui",
-    files: [
-      {
-        path: "ui/swap.tsx",
-        type: "registry:ui",
-      },
-    ],
-    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
-  },
-  {
-    name: "tags-input",
-    type: "registry:ui",
-    dependencies: ["@diceui/tags-input"],
-    files: [
-      {
-        path: "ui/tags-input.tsx",
-        type: "registry:ui",
-      },
-    ],
   },
 ];

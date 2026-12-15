@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseTour from "@/registry/bases/base/ui/tour";
 import * as RadixTour from "@/registry/bases/radix/ui/tour";
+import * as UiSdkTour from "@/registry/bases/ui-sdk/ui/tour";
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -23,6 +24,7 @@ Object.defineProperty(window, "matchMedia", {
 describe.each([
   ["radix", RadixTour],
   ["base", BaseTour],
+  ["ui-sdk", UiSdkTour],
 ])(
   "Tour (%s) controlled",
   (_, { Tour, TourNext, TourPortal, TourStep, TourTitle }) => {

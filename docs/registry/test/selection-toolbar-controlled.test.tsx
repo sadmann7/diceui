@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseSelectionToolbar from "@/registry/bases/base/ui/selection-toolbar";
 import * as RadixSelectionToolbar from "@/registry/bases/radix/ui/selection-toolbar";
+import * as UiSdkSelectionToolbar from "@/registry/bases/ui-sdk/ui/selection-toolbar";
 
 describe.each([
   ["radix", RadixSelectionToolbar],
   ["base", BaseSelectionToolbar],
+  ["ui-sdk", UiSdkSelectionToolbar],
 ])(
   "SelectionToolbar (%s) controlled",
   (_, { SelectionToolbar, SelectionToolbarItem }) => {
@@ -100,6 +102,27 @@ describe.each([
 
       expect(onOpenChange.mock.calls).toEqual([[true], [true]]);
       vi.unstubAllGlobals();
+    });
+
+    test("moves focus in on Alt+F10 and back on Escape", () => {
+      render(
+        <>
+          <input aria-label="Editor" />
+          <SelectionToolbar open>
+            <SelectionToolbarItem aria-label="Bold">B</SelectionToolbarItem>
+          </SelectionToolbar>
+        </>,
+      );
+      const editor = screen.getByRole("textbox", { name: "Editor" });
+      editor.focus();
+
+      fireEvent.keyDown(editor, { key: "F10", altKey: true });
+      expect(screen.getByRole("button", { name: "Bold" })).toHaveFocus();
+
+      fireEvent.keyDown(screen.getByRole("button", { name: "Bold" }), {
+        key: "Escape",
+      });
+      expect(editor).toHaveFocus();
     });
 
     test("doesn't call onOpenChange when the open prop changes", () => {
