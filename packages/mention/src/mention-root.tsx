@@ -67,6 +67,8 @@ interface MentionContextValue {
   };
   onFilter?: (options: string[], term: string) => string[];
   onItemsFilter: () => void;
+  onItemsProbe: () => boolean;
+  isProbing: boolean;
   getIsItemVisible: (value: string) => boolean;
   getIsItemSelected: (value: string) => boolean;
   highlightedItem: CollectionItem<ItemElement, ItemData> | null;
@@ -253,6 +255,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       onChange: onMentionsChange,
     });
     const [isPasting, setIsPasting] = React.useState(false);
+    const [isProbing, setIsProbing] = React.useState(false);
 
     const { filterStore, onItemsFilter, getIsItemVisible } = useFilterStore({
       itemMap,
@@ -274,6 +277,14 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         setHighlightedItem(null);
       });
     }, []);
+
+    const onItemsProbe = React.useCallback(() => {
+      // Items only register while mounted, so a closed list mounts them hidden to filter.
+      flushSync(() => setIsProbing(true));
+      onItemsFilter();
+      setIsProbing(false);
+      return filterStore.itemCount > 0;
+    }, [onItemsFilter, filterStore]);
 
     const getIsItemSelected = React.useCallback(
       (itemValue: string) => {
@@ -405,6 +416,8 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         filterStore={filterStore}
         onFilter={onFilter}
         onItemsFilter={onItemsFilter}
+        onItemsProbe={onItemsProbe}
+        isProbing={isProbing}
         getIsItemVisible={getIsItemVisible}
         getIsItemSelected={getIsItemSelected}
         highlightedItem={highlightedItem}

@@ -997,4 +997,147 @@ describe("Mention", () => {
       expect(onValueChange).not.toHaveBeenCalled();
     });
   });
+  describe("search with no matches", () => {
+    test("reopens the list after backspacing to a search that matches", async () => {
+      renderMention();
+      const input = screen.getByPlaceholderText(placeholder);
+
+      await userEvent.type(input, "@kzzz");
+      await waitFor(() =>
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument(),
+      );
+
+      await userEvent.type(input, "{Backspace}{Backspace}", {
+        skipClick: true,
+      });
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+      await userEvent.type(input, "{Backspace}", { skipClick: true });
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("option").map((option) => option.textContent),
+        ).toEqual(["Kickflip"]),
+      );
+    });
+
+    test("keeps a closed list closed without reporting open changes for a search with no matches", async () => {
+      const onOpenChange = vi.fn();
+      renderMention({ onOpenChange });
+      const input = screen.getByPlaceholderText(placeholder);
+
+      await userEvent.type(input, "@k");
+      await waitFor(() =>
+        expect(screen.getByRole("listbox")).toBeInTheDocument(),
+      );
+      await userEvent.keyboard("{Escape}");
+      onOpenChange.mockClear();
+
+      await userEvent.type(input, "z", { skipClick: true });
+
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    test("reopens the list when typing continues after escape", async () => {
+      renderMention();
+      const input = screen.getByPlaceholderText(placeholder);
+
+      await userEvent.type(input, "@k");
+      await waitFor(() =>
+        expect(screen.getByRole("listbox")).toBeInTheDocument(),
+      );
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+      await userEvent.type(input, "i", { skipClick: true });
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("option").map((option) => option.textContent),
+        ).toEqual(["Kickflip"]),
+      );
+    });
+
+    test("opens for items that load after a search with no matches", async () => {
+      function AsyncItems() {
+        const [items, setItems] = React.useState<string[]>([]);
+        React.useEffect(() => {
+          const timeout = setTimeout(() => setItems(["kickflip"]), 50);
+          return () => clearTimeout(timeout);
+        }, []);
+        return (
+          <Mention.Root>
+            <Mention.Input placeholder={placeholder} />
+            <Mention.Portal>
+              <Mention.Content>
+                {items.map((item) => (
+                  <Mention.Item key={item} value={item}>
+                    {item}
+                  </Mention.Item>
+                ))}
+              </Mention.Content>
+            </Mention.Portal>
+          </Mention.Root>
+        );
+      }
+      render(<AsyncItems />);
+      const input = screen.getByPlaceholderText(placeholder);
+
+      await userEvent.type(input, "@k");
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      await userEvent.type(input, "i", { skipClick: true });
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("option").map((option) => option.textContent),
+        ).toEqual(["kickflip"]),
+      );
+    });
+
+    test("opens on the trigger before any items load", async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Mention.Root onOpenChange={onOpenChange}>
+          <Mention.Input placeholder={placeholder} />
+          <Mention.Portal>
+            <Mention.Content>
+              <div>Loading</div>
+            </Mention.Content>
+          </Mention.Portal>
+        </Mention.Root>,
+      );
+
+      await userEvent.type(screen.getByPlaceholderText(placeholder), "@");
+
+      await waitFor(() =>
+        expect(screen.getByRole("listbox")).toHaveTextContent("Loading"),
+      );
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+    });
+
+    test("creates mentions from pasted text afterwards", async () => {
+      const onValueChange = vi.fn();
+      const { container } = renderMention({ onValueChange });
+      const input = screen.getByPlaceholderText(
+        placeholder,
+      ) as HTMLInputElement;
+
+      await userEvent.type(input, "@zzz ");
+      await waitFor(() =>
+        expect(screen.queryByRole("listbox")).not.toBeInTheDocument(),
+      );
+
+      await userEvent.paste("@kickflip ");
+
+      await waitFor(() => {
+        expect(input.value).toBe("@zzz @kickflip ");
+        expect(
+          Array.from(container.querySelectorAll("[data-tag]")).map(
+            (node) => node.textContent,
+          ),
+        ).toEqual(["@kickflip"]);
+      });
+      expect(onValueChange).toHaveBeenLastCalledWith(["kickflip"]);
+    });
+  });
 });

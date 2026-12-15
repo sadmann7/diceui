@@ -166,6 +166,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       onInputValueChange,
       onIsPastingChange,
       onItemsFilter,
+      onItemsProbe,
       onMentionAdd,
       onMentionsChange,
       onOpenChange,
@@ -291,9 +292,13 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
             onTriggerChange(activeTrigger.trigger);
           }
           createVirtualElement(element, activeTrigger.start);
-          onOpenChange(true);
           setFilterSearch(filterStore, textAfterTrigger);
-          onItemsFilter();
+          if (open) {
+            onOpenChange(true);
+            onItemsFilter();
+          } else if (!textAfterTrigger || onItemsProbe()) {
+            onOpenChange(true);
+          }
           return true;
         }
 
@@ -313,6 +318,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         createVirtualElement,
         filterStore,
         onItemsFilter,
+        onItemsProbe,
         onHighlightedItemChange,
         disabled,
         readonly,
@@ -840,6 +846,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
 
         requestAnimationFrame(async () => {
           onIsPastingChange(true);
+          setFilterSearch(filterStore, "");
           onOpenChange(true);
 
           // Waits a frame for the items to mount, otherwise they're empty.
@@ -971,6 +978,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         triggers,
         onTriggerChange,
         onOpenChange,
+        filterStore,
         onInputValueChange,
         contextValue,
         onValueChange,
