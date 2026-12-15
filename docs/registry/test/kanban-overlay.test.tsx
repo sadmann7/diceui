@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseKanban from "@/registry/bases/base/ui/kanban";
 import * as RadixKanban from "@/registry/bases/radix/ui/kanban";
@@ -75,4 +75,27 @@ describe("KanbanOverlay (ui-sdk) layer", () => {
     expect(layer).toHaveAttribute("popover", "manual");
     expect(layer?.parentElement).toBe(document.body);
   });
+
+  test("shows the layer on mount, raises it again on drag and hides it on unmount", () => {
+    const showPopover = vi.fn();
+    const hidePopover = vi.fn();
+    HTMLElement.prototype.showPopover = showPopover;
+    HTMLElement.prototype.hidePopover = hidePopover;
+
+    const { unmount } = renderKanban(UiSdkKanban);
+    expect(showPopover).toHaveBeenCalledTimes(1);
+    expect(hidePopover).not.toHaveBeenCalled();
+
+    startKeyboardDrag("Task 1");
+    expect(hidePopover).toHaveBeenCalledTimes(1);
+    expect(showPopover).toHaveBeenCalledTimes(2);
+
+    unmount();
+    expect(hidePopover).toHaveBeenCalledTimes(2);
+  });
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+  Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
 });
