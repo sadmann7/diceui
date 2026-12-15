@@ -1524,6 +1524,7 @@ function TimePickerTrigger({
     <PopoverTrigger
       type="button"
       id={triggerId}
+      aria-label={children ? undefined : "Open time picker"}
       disabled={isDisabled}
       ref={composedRef}
       {...props}
