@@ -1,0 +1,192 @@
+---
+base: ui-sdk
+title: Selection Toolbar
+description: A floating toolbar that appears on text selection with formatting and utility actions.
+links:
+  api: /docs/components/ui-sdk/selection-toolbar#api-reference
+---
+
+<ComponentTabs name="selection-toolbar-demo" align="start" className="p-8" />
+
+## Installation
+
+<CodeTabs>
+
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
+
+```package-install
+npx shadcn@latest add @diceui/selection-toolbar
+```
+
+</TabsContent>
+
+<TabsContent value="manual">
+
+<Steps className="pt-2">
+
+<Step>Install the following dependencies:</Step>
+
+```package-install
+@base-ui/utils @floating-ui/react-dom @ui-sdk/core @ui-sdk/react
+```
+
+<Step>Copy and paste the following code into your project.</Step>
+
+<ComponentSource name="selection-toolbar" />
+
+<Step>Update the import paths to match your project setup.</Step>
+
+</Steps>
+
+</TabsContent>
+
+</CodeTabs>
+
+## Layout
+
+Import the parts, and compose them together.
+
+```tsx
+import {
+  SelectionToolbar,
+  SelectionToolbarItem,
+  SelectionToolbarSeparator,
+} from "@/components/ui/selection-toolbar";
+
+return (
+  <SelectionToolbar>
+    <SelectionToolbarItem />
+    <SelectionToolbarSeparator />
+  </SelectionToolbar>
+)
+```
+
+## Examples
+
+### Selection Info
+
+Track selection information with the `onSelectionChange` callback to display word count, character count, and other metrics.
+
+<ComponentTabs name="selection-toolbar-info-demo" align="start" className="p-8" />
+
+## API Reference
+
+### SelectionToolbar
+
+The root component that manages the toolbar's visibility and positioning.
+
+Set `focusShortcut` to a single key combination such as `"Control+Shift+F8"`, or pass `false` to disable it. Separate modifiers (`Alt`, `Control`, `Meta`, `Shift`) and the key name with `+`.
+
+<AutoTypeTable
+  path="./types/ui-sdk/selection-toolbar.ts"
+  name="SelectionToolbarProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-state]",
+      value: ["open", "closed"],
+    },
+  ]}
+/>
+
+<CSSVariablesTable
+  data={[
+    {
+      title: "--selection-toolbar-available-width",
+      description: "The available width in the viewport for the toolbar to fit within, accounting for collision boundaries.",
+      defaultValue: "Dynamic (e.g., 1200px)",
+    },
+    {
+      title: "--selection-toolbar-available-height",
+      description: "The available height in the viewport for the toolbar to fit within, accounting for collision boundaries.",
+      defaultValue: "Dynamic (e.g., 800px)",
+    },
+    {
+      title: "--selection-toolbar-anchor-width",
+      description: "The width of the selected text (anchor element).",
+      defaultValue: "Dynamic (e.g., 150px)",
+    },
+    {
+      title: "--selection-toolbar-anchor-height",
+      description: "The height of the selected text (anchor element).",
+      defaultValue: "Dynamic (e.g., 24px)",
+    },
+  ]}
+/>
+
+### SelectionToolbarItem
+
+An actionable item within the toolbar, typically containing an icon.
+
+<AutoTypeTable
+  path="./types/ui-sdk/selection-toolbar.ts"
+  name="SelectionToolbarItemProps"
+/>
+
+### SelectionToolbarSeparator
+
+A visual separator between toolbar items.
+
+<AutoTypeTable
+  path="./types/ui-sdk/selection-toolbar.ts"
+  name="SelectionToolbarSeparatorProps"
+/>
+
+## Accessibility
+
+### Keyboard Interactions
+
+The selection toolbar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/) for keyboard navigation.
+
+Select text and press **Alt+F10** to focus the first enabled item or the last item you focused. Press **Escape** to return to the text with the selection intact. If you entered the toolbar with **Tab**, Escape restores focus and clears the selection.
+
+<KeyboardShortcutsTable
+  data={[
+    {
+      keys: ["Alt", "F10"],
+      description:
+        "Moves focus from the selected text to the current toolbar item.",
+    },
+    {
+      keys: ["Tab"],
+      description:
+        "Moves to the next tab stop. The toolbar counts as one stop.",
+    },
+    {
+      keys: ["Shift", "Tab"],
+      description: "Moves focus to the previous focusable element.",
+    },
+    {
+      keys: ["ArrowRight"],
+      description: "Moves focus to the next toolbar item (or previous in RTL).",
+    },
+    {
+      keys: ["ArrowLeft"],
+      description: "Moves focus to the previous toolbar item (or next in RTL).",
+    },
+    {
+      keys: ["Home"],
+      description: "Moves focus to the first toolbar item.",
+    },
+    {
+      keys: ["End"],
+      description: "Moves focus to the last toolbar item.",
+    },
+    {
+      keys: ["Enter", "Space"],
+      description: "Activates the focused toolbar item.",
+    },
+    {
+      keys: ["Escape"],
+      description:
+        "Closes the toolbar and keeps the selection after a shortcut jump.",
+    },
+  ]}
+/>

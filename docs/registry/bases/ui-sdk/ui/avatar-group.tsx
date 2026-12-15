@@ -1,0 +1,223 @@
+import {
+  mergeProps,
+  renderElement,
+  type RenderProp,
+} from "@ui-sdk/react/primitive";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import * as React from "react";
+
+const avatarGroupVariants = cva("cn-avatar-group", {
+  variants: {
+    orientation: {
+      horizontal: "cn-avatar-group-orientation-horizontal",
+      vertical: "cn-avatar-group-orientation-vertical",
+    },
+    dir: {
+      ltr: "",
+      rtl: "",
+    },
+  },
+  compoundVariants: [
+    {
+      orientation: "horizontal",
+      dir: "ltr",
+      className: "-space-x-1",
+    },
+    {
+      orientation: "horizontal",
+      dir: "rtl",
+      className: "flex-row-reverse -space-x-1 space-x-reverse",
+    },
+    {
+      orientation: "vertical",
+      dir: "ltr",
+      className: "-space-y-1",
+    },
+    {
+      orientation: "vertical",
+      dir: "rtl",
+      className: "flex-col-reverse -space-y-1 space-y-reverse",
+    },
+  ],
+  defaultVariants: {
+    orientation: "horizontal",
+    dir: "ltr",
+  },
+});
+
+interface AvatarGroupProps
+  extends
+    Omit<React.ComponentProps<"div">, "dir">,
+    Omit<VariantProps<typeof avatarGroupVariants>, "dir"> {
+  render?: RenderProp;
+  dir?: "ltr" | "rtl";
+  size?: number;
+  max?: number;
+  reverse?: boolean;
+  renderOverflow?: (count: number) => React.ReactNode;
+}
+
+function AvatarGroup({
+  orientation = "horizontal",
+  dir = "ltr",
+  size = 40,
+  max,
+  reverse = false,
+  renderOverflow,
+  className,
+  children,
+  render,
+  ...props
+}: AvatarGroupProps) {
+  const childrenArray = React.Children.toArray(children).filter(
+    React.isValidElement,
+  );
+  const itemCount = childrenArray.length;
+  const shouldTruncate = max && itemCount > max;
+  const visibleItems = shouldTruncate
+    ? childrenArray.slice(0, max - 1)
+    : childrenArray;
+  const overflowCount = shouldTruncate ? itemCount - (max - 1) : 0;
+  const totalRenderedItems = shouldTruncate ? max : itemCount;
+
+  return renderElement(
+    "div",
+    mergeProps(
+      {
+        "data-slot": "avatar-group",
+        "data-orientation": orientation,
+        className: cn(avatarGroupVariants({ orientation, dir }), className),
+        children: (
+          <>
+            {visibleItems.map((child, index) => (
+              <AvatarGroupItem
+                key={index}
+                child={child}
+                index={index}
+                itemCount={totalRenderedItems}
+                orientation={orientation}
+                dir={dir}
+                size={size}
+                reverse={reverse}
+              />
+            ))}
+            {shouldTruncate && (
+              <AvatarGroupItem
+                key="overflow"
+                child={
+                  renderOverflow ? (
+                    renderOverflow(overflowCount)
+                  ) : (
+                    <div className="cn-avatar-group-2">+{overflowCount}</div>
+                  )
+                }
+                index={visibleItems.length}
+                itemCount={totalRenderedItems}
+                orientation={orientation}
+                dir={dir}
+                size={size}
+                reverse={reverse}
+              />
+            )}
+          </>
+        ),
+      },
+      props,
+    ),
+    render,
+  );
+}
+
+interface AvatarGroupItemProps
+  extends
+    Omit<React.ComponentProps<"div">, "dir">,
+    VariantProps<typeof avatarGroupVariants> {
+  child: React.ReactNode;
+  index: number;
+  itemCount: number;
+  size: number;
+  reverse: boolean;
+}
+
+function AvatarGroupItem({
+  child,
+  index,
+  size,
+  orientation,
+  dir = "ltr",
+  reverse,
+  itemCount,
+  className,
+  style,
+  ...props
+}: AvatarGroupItemProps) {
+  const maskStyle = React.useMemo<React.CSSProperties>(() => {
+    let maskImage = "";
+
+    let shouldMask = false;
+
+    if (orientation === "vertical" && dir === "rtl" && reverse) {
+      shouldMask = index !== itemCount - 1;
+    } else {
+      shouldMask = reverse ? index < itemCount - 1 : index > 0;
+    }
+
+    if (shouldMask) {
+      const maskRadius = size / 2;
+      const maskOffset = size / 4 + size / 10;
+
+      if (orientation === "vertical") {
+        if (dir === "ltr") {
+          if (reverse) {
+            maskImage = `radial-gradient(circle ${maskRadius}px at 50% ${size + maskOffset}px, transparent 99%, white 100%)`;
+          } else {
+            maskImage = `radial-gradient(circle ${maskRadius}px at 50% -${maskOffset}px, transparent 99%, white 100%)`;
+          }
+        } else {
+          if (reverse) {
+            maskImage = `radial-gradient(circle ${maskRadius}px at 50% -${maskOffset}px, transparent 99%, white 100%)`;
+          } else {
+            maskImage = `radial-gradient(circle ${maskRadius}px at 50% ${size + maskOffset}px, transparent 99%, white 100%)`;
+          }
+        }
+      } else {
+        if (dir === "ltr") {
+          if (reverse) {
+            maskImage = `radial-gradient(circle ${maskRadius}px at ${size + maskOffset}px 50%, transparent 99%, white 100%)`;
+          } else {
+            maskImage = `radial-gradient(circle ${maskRadius}px at -${maskOffset}px 50%, transparent 99%, white 100%)`;
+          }
+        } else {
+          if (reverse) {
+            maskImage = `radial-gradient(circle ${maskRadius}px at -${maskOffset}px 50%, transparent 99%, white 100%)`;
+          } else {
+            maskImage = `radial-gradient(circle ${maskRadius}px at ${size + maskOffset}px 50%, transparent 99%, white 100%)`;
+          }
+        }
+      }
+    }
+
+    return {
+      width: size,
+      height: size,
+      maskImage,
+    };
+  }, [size, index, orientation, dir, reverse, itemCount]);
+
+  if (!React.isValidElement<React.ComponentProps<"div">>(child)) {
+    return child;
+  }
+
+  return React.cloneElement(child, {
+    ...props,
+    className: cn("cn-avatar-group-item", className, child.props.className),
+    style: {
+      ...maskStyle,
+      ...style,
+      ...child.props.style,
+    },
+  });
+}
+
+export { AvatarGroup };
