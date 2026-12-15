@@ -5,9 +5,9 @@ import path from "node:path";
 import { STYLES } from "../registry/styles";
 import { getNewYorkClasses } from "./shadcn-roles.mts";
 
-const SHADCN_REF = "c2477f311c19982ef6e246085438e6cfec3e35ea";
+const SHADCN_REF = "c666d3cf934de461faf5ebfb24717cf06ab3bbd5";
 const SHADCN_RAW = `https://raw.githubusercontent.com/shadcn-ui/ui/${SHADCN_REF}/apps/v4/registry`;
-const BASES = ["base", "radix"] as const;
+const BASES = ["base", "radix", "ui-sdk"] as const;
 
 const BASES_PATH = path.join(process.cwd(), "registry", "bases");
 const SHADCN_STYLES_PATH = path.join(

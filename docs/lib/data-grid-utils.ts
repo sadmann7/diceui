@@ -10,6 +10,7 @@ import type * as React from "react";
 
 import { clamp } from "@base-ui/utils/clamp";
 import { ownerDocument } from "@base-ui/utils/owner";
+import { contains } from "@base-ui/utils/shadowDom";
 import {
   BaselineIcon,
   CalendarIcon,
@@ -610,6 +611,8 @@ export function getColumnPinningStyle<TData extends RowData>(
 
 export const CELL_TINTS = {
   tinted: "bg-(--cell-tint,var(--background))",
+  invalid:
+    "[--cell-tint:color-mix(in_srgb,var(--color-destructive)_8%,var(--background))]",
   selected:
     "[--cell-tint:color-mix(in_srgb,var(--color-primary)_10%,var(--background))]",
   activeSearchMatch: "[--cell-tint:var(--color-orange-200)]",
@@ -953,10 +956,31 @@ export function getIsInPopover(element: unknown): boolean {
     element.closest("[data-grid-cell-editor]") !== null ||
     element.closest("[data-grid-popover]") !== null ||
     element.closest("[data-slot='dropdown-menu-content']") !== null ||
+    element.closest("[data-slot='dropdown-menu-sub-content']") !== null ||
     element.closest("[data-slot='popover-content']") !== null ||
     element.closest("[data-slot='select-content']") !== null ||
     element.closest("[data-slot='faceted-content']") !== null
   );
+}
+
+const POPUP_SELECTOR = [
+  "[popover]",
+  '[role="menu"]',
+  '[role="listbox"]',
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  "[data-grid-cell-editor]",
+  "[data-grid-popover]",
+].join(",");
+
+export function getIsInGridPopup(
+  target: EventTarget | null,
+  boundary: Element | null,
+) {
+  if (!(target instanceof Element)) return false;
+
+  const popup = target.closest(POPUP_SELECTOR);
+  return popup !== null && !contains(popup, boundary);
 }
 
 export function getIsEditableTarget(target: EventTarget | null) {
@@ -1221,6 +1245,124 @@ export function revokeFileObjectUrls<TData extends RowData>(
   }
 }
 
+const WHEEL_GESTURE_GAP = 150;
+
+export function lockScrollAxis(element: HTMLElement) {
+  let wheelTime = -Infinity;
+  let movedX = 0;
+  let movedY = 0;
+  let left = element.scrollLeft;
+  let top = element.scrollTop;
+
+  function onWheel(event: WheelEvent) {
+    if (event.timeStamp - wheelTime > WHEEL_GESTURE_GAP) {
+      movedX = 0;
+      movedY = 0;
+    }
+    wheelTime = event.timeStamp;
+    movedX = movedX * 0.8 + Math.abs(event.deltaX);
+    movedY = movedY * 0.8 + Math.abs(event.deltaY);
+  }
+
+  function onScroll(event: Event) {
+    if (event.timeStamp - wheelTime <= WHEEL_GESTURE_GAP) {
+      if (movedX > 0 && movedX >= 2 * movedY) element.scrollTop = top;
+      else if (movedY > 0 && movedY >= 2 * movedX) element.scrollLeft = left;
+    }
+    left = element.scrollLeft;
+    top = element.scrollTop;
+  }
+
+  function onRelease() {
+    wheelTime = -Infinity;
+  }
+
+  element.addEventListener("wheel", onWheel, { passive: true });
+  element.addEventListener("scroll", onScroll);
+  element.addEventListener("pointerdown", onRelease);
+  element.addEventListener("keydown", onRelease);
+  return () => {
+    element.removeEventListener("wheel", onWheel);
+    element.removeEventListener("scroll", onScroll);
+    element.removeEventListener("pointerdown", onRelease);
+    element.removeEventListener("keydown", onRelease);
+  };
+}
+
 function getSizeVar(prefix: string, id: string) {
   return `calc(var(--${prefix}-${id.replace(/[^\w-]/g, "\\$&")}-size) * 1px)`;
+}
+
+export interface CellEditorPlacement {
+  side: "top" | "bottom";
+  alignOffset: number;
+  maxWidth?: number;
+}
+
+export const DEFAULT_CELL_EDITOR_PLACEMENT: CellEditorPlacement = {
+  side: "bottom",
+  alignOffset: 0,
+};
+
+export function isSameCellEditorPlacement(
+  a: CellEditorPlacement,
+  b: CellEditorPlacement,
+) {
+  return (
+    a.side === b.side &&
+    a.alignOffset === b.alignOffset &&
+    a.maxWidth === b.maxWidth
+  );
+}
+
+export function getCellEditorPlacement({
+  anchor,
+  editor,
+  overlap,
+}: {
+  anchor: HTMLElement;
+  editor: HTMLElement;
+  overlap: boolean;
+}): CellEditorPlacement {
+  const grid = anchor.closest<HTMLElement>('[role="grid"]');
+  if (!grid) return DEFAULT_CELL_EDITOR_PLACEMENT;
+
+  const cell = anchor.getBoundingClientRect();
+  const gridRect = grid.getBoundingClientRect();
+  const header = grid.querySelector('[data-slot="data-grid-header"]');
+  const footer = grid.querySelector('[data-slot="data-grid-footer"]');
+  const top =
+    gridRect.top +
+    grid.clientTop +
+    (header?.getBoundingClientRect().height ?? 0);
+  const bottom =
+    gridRect.top +
+    grid.clientTop +
+    grid.clientHeight -
+    (footer?.getBoundingClientRect().height ?? 0);
+  const left = gridRect.left + grid.clientLeft;
+  const right = left + grid.clientWidth;
+
+  const roomBelow = bottom - (overlap ? cell.top : cell.bottom);
+  const roomAbove = (overlap ? cell.bottom : cell.top) - top;
+  const side =
+    editor.offsetHeight <= roomBelow || roomBelow >= roomAbove
+      ? "bottom"
+      : "top";
+
+  const isRtl = getComputedStyle(grid).direction === "rtl";
+  const overflow = isRtl
+    ? left - (cell.right - editor.offsetWidth)
+    : cell.left + editor.offsetWidth - right;
+  const room = Math.min(
+    isRtl ? right - cell.right : cell.left - left,
+    editor.offsetWidth - cell.width,
+  );
+  const shift = clamp(overflow, 0, Math.max(room, 0));
+
+  return {
+    side,
+    alignOffset: shift === 0 ? 0 : -Math.round(shift),
+    maxWidth: grid.clientWidth,
+  };
 }

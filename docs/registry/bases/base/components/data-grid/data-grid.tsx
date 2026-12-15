@@ -31,8 +31,12 @@ import {
   getRowDisplayIndex,
   getWindowedColumns,
 } from "@/lib/data-grid-utils";
+import { DataGridEditorLayerContext } from "@/registry/bases/base/components/data-grid/data-grid-cell-variants";
 import { DataGridColumnHeader } from "@/registry/bases/base/components/data-grid/data-grid-column-header";
-import { DataGridContextMenu } from "@/registry/bases/base/components/data-grid/data-grid-context-menu";
+import {
+  DataGridContextMenu,
+  type DataGridContextMenuProps,
+} from "@/registry/bases/base/components/data-grid/data-grid-context-menu";
 import { DataGridPasteDialog } from "@/registry/bases/base/components/data-grid/data-grid-paste-dialog";
 import {
   DataGridRow,
@@ -48,7 +52,11 @@ const SCROLL_JUMP_EXIT_ROWS_PER_COMMIT = 2;
 interface DataGridProps<TData extends RowData>
   extends
     ReturnType<typeof useDataGrid<TData>>,
-    Omit<React.ComponentProps<"div">, "dir"> {
+    Omit<React.ComponentProps<"div">, "dir">,
+    Pick<
+      DataGridContextMenuProps,
+      "contextMenuItems" | "contextMenuHiddenItems"
+    > {
   height?: number;
   stretchColumns?: boolean;
   actionBar?: React.ReactNode;
@@ -70,6 +78,8 @@ export function DataGrid<TData extends RowData>({
   height = 600,
   stretchColumns = false,
   actionBar,
+  contextMenuItems,
+  contextMenuHiddenItems,
   onRowAdd,
   className,
   "aria-label": ariaLabel,
@@ -85,7 +95,12 @@ export function DataGrid<TData extends RowData>({
       className={cn("relative flex w-full flex-col", className)}
     >
       {table.options.enableSearch && <DataGridSearch table={table} />}
-      <DataGridContextMenu table={table} dataGridRef={dataGridRef} />
+      <DataGridContextMenu
+        table={table}
+        dataGridRef={dataGridRef}
+        contextMenuItems={contextMenuItems}
+        contextMenuHiddenItems={contextMenuHiddenItems}
+      />
       <DataGridPasteDialog table={table} />
       <DataGridViewport
         table={table}
@@ -179,6 +194,9 @@ function DataGridViewport<TData extends RowData>({
   const centerWidth = getColumnsWidth(centerColumns);
   const endWidth = getColumnsWidth(table.getEndVisibleLeafColumns());
   const [insets, setInsets] = React.useState(EMPTY_VIEWPORT_INSETS);
+  const [editorLayer, setEditorLayer] = React.useState<HTMLDivElement | null>(
+    null,
+  );
 
   const isColumnVirtualizationEnabled =
     !stretchColumns && headerGroups.length === 1;
@@ -527,24 +545,31 @@ function DataGridViewport<TData extends RowData>({
           }
         >
           <DataGridRowContext value={rowContext}>
-            {virtualRows.map((virtualItem) => {
-              const row = rows[virtualItem.index];
-              if (!row) return null;
+            <DataGridEditorLayerContext value={editorLayer}>
+              {virtualRows.map((virtualItem) => {
+                const row = rows[virtualItem.index];
+                if (!row) return null;
 
-              return (
-                <DataGridRow
-                  key={getRowSlotKey(virtualItem.index, rowSlots)}
-                  row={row}
-                  leafColumns={leafColumns}
-                  virtualItem={virtualItem}
-                  columnWindow={columnWindow}
-                  isScrolling={isScrolling || deferredIsScrolling}
-                />
-              );
-            })}
+                return (
+                  <DataGridRow
+                    key={getRowSlotKey(virtualItem.index, rowSlots)}
+                    row={row}
+                    leafColumns={leafColumns}
+                    virtualItem={virtualItem}
+                    columnWindow={columnWindow}
+                    isScrolling={isScrolling || deferredIsScrolling}
+                  />
+                );
+              })}
+            </DataGridEditorLayerContext>
           </DataGridRowContext>
         </div>
       </div>
+      <div
+        ref={setEditorLayer}
+        data-slot="data-grid-editor-layer"
+        className="absolute start-0 top-0 z-20 w-full will-change-transform select-text"
+      />
       {hasFooter && (
         <div
           role="rowgroup"

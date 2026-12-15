@@ -56,9 +56,11 @@ import {
   getIsDataColumn,
   getIsEditableTarget,
   getIsEventOnScrollbar,
+  getIsInGridPopup,
   getIsInPopover,
   getRowDisplayIndex,
   getSelectionEdgePosition,
+  lockScrollAxis,
   renderDefaultCell,
   revokeFileObjectUrls,
   scrollCellIntoView,
@@ -1044,6 +1046,13 @@ function useDataGrid<TData extends RowData>({
 
   const onDataGridKeyDown = React.useCallback(
     (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        getIsInGridPopup(getTarget(event), dataGridRef.current)
+      ) {
+        return;
+      }
+
       mouseDownCellRef.current = null;
       const currentTable = tableRef.current;
       if (!currentTable) return;
@@ -1192,6 +1201,7 @@ function useDataGrid<TData extends RowData>({
         !shiftKey &&
         key === "x" &&
         canCopyCells &&
+        currentTable.getCanCut() &&
         currentTable.getCanEditSelectedCells()
       ) {
         event.preventDefault();
@@ -1301,7 +1311,6 @@ function useDataGrid<TData extends RowData>({
           direction = altKey ? "pageright" : "pagedown";
           break;
         case "Escape":
-          if (event.defaultPrevented) return;
           if (hasCellRangeSelection || currentTable.getHasRowSelection()) {
             event.preventDefault();
             currentTable.clearSelection();
@@ -1350,6 +1359,11 @@ function useDataGrid<TData extends RowData>({
     return () =>
       dataGridElement.removeEventListener("keydown", onDataGridKeyDown);
   }, [onDataGridKeyDown]);
+
+  React.useEffect(() => {
+    const dataGridElement = dataGridRef.current;
+    if (dataGridElement) return lockScrollAxis(dataGridElement);
+  }, []);
 
   React.useEffect(() => {
     function onGlobalKeyDown(event: KeyboardEvent) {
@@ -1415,7 +1429,7 @@ function useDataGrid<TData extends RowData>({
         return;
       }
 
-      if (!isInDataGrid) return;
+      if (!isInDataGrid || getIsInGridPopup(target, dataGridElement)) return;
 
       if (key === "Escape") {
         const hasSelections =
@@ -1547,6 +1561,7 @@ function useDataGrid<TData extends RowData>({
       const target = getTarget(event);
       if (!(target instanceof Element)) return;
       if (!contains(dataGridRef.current, target)) return;
+      if (getIsInGridPopup(target, dataGridRef.current)) return;
 
       const columnId =
         target.closest<HTMLElement>('[data-slot="data-grid-header-cell"]')
