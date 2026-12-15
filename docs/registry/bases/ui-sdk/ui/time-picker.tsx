@@ -94,6 +94,12 @@ interface ColumnData {
   getItems: () => ItemData[];
 }
 
+function getFocusDestination(event: Event) {
+  if (event.type === "focusin") return event.target;
+  if (event.type === "focusout") return (event as FocusEvent).relatedTarget;
+  return null;
+}
+
 function focusFirst(
   candidates: React.RefObject<ColumnItemElement | null>[],
   preventScroll = false,
@@ -457,7 +463,7 @@ function TimePicker({
         contains(
           inputGroupRef.current,
           (details.reason === "focus-out"
-            ? (details.event as FocusEvent).relatedTarget
+            ? getFocusDestination(details.event)
             : getTarget(details.event)) as Element | null,
         )
       ) {

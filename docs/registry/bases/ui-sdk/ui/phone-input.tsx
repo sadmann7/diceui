@@ -607,6 +607,36 @@ interface PhoneInputCountrySelectProps
       "disabled" | "className"
     > {}
 
+function getCountryScore(country: Country, query: string) {
+  const name = country.name.toLowerCase();
+  const code = country.code.toLowerCase();
+  const dialCode = country.dialCode.toLowerCase();
+  if (code === query || dialCode === query) return 5;
+  if (name === query) return 4;
+  if (name.startsWith(query) || dialCode.startsWith(query)) return 3;
+  if (name.split(/[\s-]+/).some((word) => word.startsWith(query))) return 2;
+
+  const text = `${name} ${dialCode} ${code}`;
+  if (text.includes(query)) return 1;
+
+  let index = 0;
+  for (const char of text) {
+    if (char === query[index]) index++;
+    if (index === query.length) return 0.5;
+  }
+  return 0;
+}
+
+function rankCountries(countries: Country[], query: string) {
+  const search = query.trim().toLowerCase();
+  if (!search) return countries;
+  return countries
+    .map((country) => ({ country, score: getCountryScore(country, search) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ country }) => country);
+}
+
 function PhoneInputCountrySelect({
   disabled: disabledProp,
   className,
@@ -627,6 +657,15 @@ function PhoneInputCountrySelect({
   const isDisabled = disabledProp || disabled;
 
   const countryContext = countries.find((c) => c.code === country);
+
+  const [query, setQuery] = React.useState("");
+  const [prevOpen, setPrevOpen] = React.useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) setQuery("");
+  }
+
+  const rankedCountries = rankCountries(countries, query);
 
   const onOpenChange: NonNullable<
     React.ComponentProps<typeof Popover>["onOpenChange"]
@@ -667,17 +706,16 @@ function PhoneInputCountrySelect({
         />
       </PopoverTrigger>
       <PopoverContent className="cn-phone-input-country-select-5" align="start">
-        <Command>
+        <Command query={query} onQueryChange={setQuery} filter={false}>
           <CommandInput placeholder="Search country..." />
           <CommandEmpty>No country found.</CommandEmpty>
           <CommandList>
             <CommandGroup>
-              {countries.map((c) => (
+              {rankedCountries.map((c) => (
                 <CommandItem
                   key={c.code}
                   value={c.code}
                   label={c.name}
-                  keywords={[c.dialCode, c.code]}
                   onSelect={() => {
                     setCountry(c.code);
                     setOpen(false);
