@@ -1368,8 +1368,10 @@ function TimePickerInput({
         setEditValue(getSegmentValue());
         const trigger = store.state.open ? triggerRef.current : null;
         store.setOpen(false);
-        if (trigger) trigger.focus();
-        else inputRef.current?.blur();
+        trigger?.focus();
+        if (document.activeElement === inputRef.current) {
+          inputRef.current?.blur();
+        }
       }
 
       if (event.key === "ArrowUp") {

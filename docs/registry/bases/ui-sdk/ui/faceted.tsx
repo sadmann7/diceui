@@ -239,6 +239,13 @@ function FacetedTrigger({
       className={cn("cn-faceted-trigger", className)}
       onPointerDown={(event) => {
         onPointerDown?.(event);
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.pointerType === "touch"
+        ) {
+          return;
+        }
         event.currentTarget.focus({ preventScroll: true });
       }}
       {...props}
