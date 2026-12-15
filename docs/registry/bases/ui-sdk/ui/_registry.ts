@@ -21,11 +21,15 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
       {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
         path: "components/visually-hidden-input.tsx",
         type: "registry:component",
       },
     ],
-    registryDependencies: ["button", "input", "popover", "select", "direction"],
+    registryDependencies: ["button", "input", "popover", "select"],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
