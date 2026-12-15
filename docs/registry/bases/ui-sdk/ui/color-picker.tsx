@@ -859,6 +859,7 @@ function ColorPickerArea({
   className,
   ref,
   render,
+  children: _children,
   ...props
 }: DivProps) {
   const context = useColorPickerContext(AREA_NAME);

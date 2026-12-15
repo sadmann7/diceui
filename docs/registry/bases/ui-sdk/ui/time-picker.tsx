@@ -1887,6 +1887,7 @@ function TimePickerHour({
   render,
   format = "numeric",
   className,
+  children: _children,
   ...props
 }: TimePickerHourProps) {
   const { is12Hour, hourStep, showSeconds } = useTimePickerContext(HOUR_NAME);
@@ -1995,6 +1996,7 @@ function TimePickerMinute({
   render,
   format = "2-digit",
   className,
+  children: _children,
   ...props
 }: TimePickerMinuteProps) {
   const { minuteStep, showSeconds } = useTimePickerContext(MINUTE_NAME);
@@ -2077,6 +2079,7 @@ function TimePickerSecond({
   render,
   format = "2-digit",
   className,
+  children: _children,
   ...props
 }: TimePickerSecondProps) {
   const { secondStep } = useTimePickerContext(SECOND_NAME);
@@ -2151,7 +2154,12 @@ function TimePickerSecond({
   );
 }
 
-function TimePickerPeriod({ render, className, ...props }: DivProps) {
+function TimePickerPeriod({
+  render,
+  className,
+  children: _children,
+  ...props
+}: DivProps) {
   const { is12Hour, showSeconds } = useTimePickerContext(PERIOD_NAME);
   const store = useStoreContext(PERIOD_NAME);
 

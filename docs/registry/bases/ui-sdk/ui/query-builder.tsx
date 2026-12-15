@@ -564,7 +564,12 @@ function QueryBuilderCombinator({
   );
 }
 
-function QueryBuilderConnector({ className, render, ...props }: DivProps) {
+function QueryBuilderConnector({
+  className,
+  render,
+  children: _children,
+  ...props
+}: DivProps) {
   const { labels } = useQueryBuilderContext(CONNECTOR_NAME);
   const node = React.useContext(NodeContext);
 
