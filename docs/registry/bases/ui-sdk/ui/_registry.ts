@@ -2,6 +2,52 @@ import type { Registry } from "shadcn/schema";
 
 export const ui: Registry["items"] = [
   {
+    name: "action-bar",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/action-bar.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/core", "@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "avatar-group",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/avatar-group.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+  },
+  {
+    name: "badge-overflow",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/badge-overflow.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "banner",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/banner.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
     name: "checkbox-group",
     type: "registry:ui",
     dependencies: ["@diceui/checkbox-group"],
@@ -251,6 +297,45 @@ export const ui: Registry["items"] = [
     dependencies: ["@base-ui/utils"],
   },
   {
+    name: "scroll-spy",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/scroll-spy.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "scroller",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/scroller.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
+    name: "selection-toolbar",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/selection-toolbar.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: [
+      "@ui-sdk/core",
+      "@ui-sdk/react",
+      "@base-ui/utils",
+      "@floating-ui/react-dom",
+    ],
+  },
+  {
     name: "sortable",
     type: "registry:ui",
     files: [
@@ -268,6 +353,18 @@ export const ui: Registry["items"] = [
       "@dnd-kit/sortable",
       "@dnd-kit/utilities",
     ],
+  },
+  {
+    name: "speed-dial",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/speed-dial.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils"],
   },
   {
     name: "stack",
@@ -303,6 +400,17 @@ export const ui: Registry["items"] = [
     dependencies: ["@ui-sdk/react"],
   },
   {
+    name: "stepper",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/stepper.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/core", "@ui-sdk/react", "@base-ui/utils"],
+  },
+  {
     name: "swap",
     type: "registry:ui",
     files: [
@@ -334,5 +442,17 @@ export const ui: Registry["items"] = [
       },
     ],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "tour",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/tour.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button"],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils", "@floating-ui/react-dom"],
   },
 ];

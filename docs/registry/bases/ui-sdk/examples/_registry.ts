@@ -802,4 +802,380 @@ export const examples: Registry["items"] = [
       },
     ],
   },
+  {
+    name: "action-bar-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/action-bar", "checkbox", "label"],
+    files: [
+      {
+        path: "examples/action-bar-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "action-bar-position-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/action-bar", "label", "select", "switch"],
+    files: [
+      {
+        path: "examples/action-bar-position-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "avatar-group-demo",
+    type: "registry:example",
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
+    files: [
+      {
+        path: "examples/avatar-group-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "avatar-group-truncation-demo",
+    type: "registry:example",
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
+    files: [
+      {
+        path: "examples/avatar-group-truncation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "avatar-group-rtl-demo",
+    type: "registry:example",
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
+    files: [
+      {
+        path: "examples/avatar-group-rtl-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "avatar-group-icons-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/avatar-group"],
+    files: [
+      {
+        path: "examples/avatar-group-icons-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "avatar-group-custom-overflow-demo",
+    type: "registry:example",
+    registryDependencies: ["avatar", "@diceui/avatar-group"],
+    files: [
+      {
+        path: "examples/avatar-group-custom-overflow-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "badge-overflow-demo",
+    type: "registry:example",
+    registryDependencies: ["badge", "@diceui/badge-overflow"],
+    files: [
+      {
+        path: "examples/badge-overflow-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "badge-overflow-multiline-demo",
+    type: "registry:example",
+    registryDependencies: ["badge", "@diceui/badge-overflow"],
+    files: [
+      {
+        path: "examples/badge-overflow-multiline-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "badge-overflow-interactive-demo",
+    type: "registry:example",
+    registryDependencies: [
+      "badge",
+      "@diceui/badge-overflow",
+      "button",
+      "input",
+    ],
+    files: [
+      {
+        path: "examples/badge-overflow-interactive-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "banner-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/banner", "button"],
+    files: [
+      {
+        path: "examples/banner-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "banner-stacked-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/banner", "button"],
+    files: [
+      {
+        path: "examples/banner-stacked-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "scroller-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/scroller"],
+    files: [
+      {
+        path: "examples/scroller-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "scroller-hidden-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/scroller"],
+    files: [
+      {
+        path: "examples/scroller-hidden-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "scroller-horizontal-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/scroller"],
+    files: [
+      {
+        path: "examples/scroller-horizontal-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "scroller-navigation-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/scroller"],
+    files: [
+      {
+        path: "examples/scroller-navigation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "scroll-spy-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/scroll-spy"],
+    files: [
+      {
+        path: "examples/scroll-spy-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "scroll-spy-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/scroll-spy"],
+    files: [
+      {
+        path: "examples/scroll-spy-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "scroll-spy-vertical-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/scroll-spy"],
+    files: [
+      {
+        path: "examples/scroll-spy-vertical-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "stepper-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stepper"],
+    files: [
+      {
+        path: "examples/stepper-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "stepper-form-demo",
+    type: "registry:example",
+    dependencies: ["zod", "react-hook-form", "@hookform/resolvers", "sonner"],
+    registryDependencies: [
+      "@diceui/stepper",
+      "button",
+      "@diceui/form",
+      "input",
+      "textarea",
+    ],
+    files: [
+      {
+        path: "examples/stepper-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "stepper-validation-demo",
+    type: "registry:example",
+    dependencies: ["zod", "react-hook-form", "@hookform/resolvers", "sonner"],
+    registryDependencies: [
+      "@diceui/stepper",
+      "button",
+      "@diceui/form",
+      "input",
+      "textarea",
+    ],
+    files: [
+      {
+        path: "examples/stepper-validation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "stepper-vertical-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stepper"],
+    files: [
+      {
+        path: "examples/stepper-vertical-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "selection-toolbar-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/selection-toolbar"],
+    files: [
+      {
+        path: "examples/selection-toolbar-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "selection-toolbar-info-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/selection-toolbar"],
+    files: [
+      {
+        path: "examples/selection-toolbar-info-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-controlled-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-side-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-side-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-labels-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-labels-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-hover-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-hover-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "tour-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tour"],
+    files: [
+      {
+        path: "examples/tour-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "tour-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tour"],
+    files: [
+      {
+        path: "examples/tour-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
 ];
