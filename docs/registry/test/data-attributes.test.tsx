@@ -8,6 +8,7 @@ import * as BaseSwap from "@/registry/bases/base/ui/swap";
 import * as RadixRating from "@/registry/bases/radix/ui/rating";
 import * as RadixSpeedDial from "@/registry/bases/radix/ui/speed-dial";
 import * as RadixSwap from "@/registry/bases/radix/ui/swap";
+import * as UiSdkRating from "@/registry/bases/ui-sdk/ui/rating";
 
 describe.each([
   ["radix", RadixSwap, RadixRating, RadixSpeedDial],
@@ -24,19 +25,6 @@ describe.each([
       );
 
       expect(screen.getByRole("button")).toHaveAttribute("data-disabled", "");
-    });
-
-    test("renders data-disabled and data-readonly on a rating", () => {
-      render(
-        <rating.Rating disabled readOnly>
-          <rating.RatingItem />
-        </rating.Rating>,
-      );
-
-      const root = screen.getByRole("radiogroup");
-      expect(root).toHaveAttribute("data-disabled", "");
-      expect(root).toHaveAttribute("data-readonly", "");
-      expect(screen.getByRole("radio")).toHaveAttribute("data-disabled", "");
     });
 
     test("leaves data-disabled off when enabled", () => {
@@ -70,3 +58,22 @@ describe.each([
     });
   },
 );
+
+describe.each([
+  ["radix", RadixRating],
+  ["base", BaseRating],
+  ["ui-sdk", UiSdkRating],
+])("Rating data attributes (%s)", (_, rating) => {
+  test("renders data-disabled and data-readonly", () => {
+    render(
+      <rating.Rating disabled readOnly>
+        <rating.RatingItem />
+      </rating.Rating>,
+    );
+
+    const root = screen.getByRole("radiogroup");
+    expect(root).toHaveAttribute("data-disabled", "");
+    expect(root).toHaveAttribute("data-readonly", "");
+    expect(screen.getByRole("radio")).toHaveAttribute("data-disabled", "");
+  });
+});

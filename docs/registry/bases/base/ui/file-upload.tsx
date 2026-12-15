@@ -990,6 +990,7 @@ function FileUploadItem({
   value,
   render,
   className,
+  children,
   ...props
 }: FileUploadItemProps) {
   const id = React.useId();
@@ -1040,7 +1041,7 @@ function FileUploadItem({
         className: cn("cn-file-upload-item", className),
         children: (
           <>
-            {props.children}
+            {children}
             <span id={statusId} className="cn-file-upload-item-2">
               {statusText}
             </span>

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import * as BaseFileUpload from "@/registry/bases/base/ui/file-upload";
 import * as RadixFileUpload from "@/registry/bases/radix/ui/file-upload";
+import * as UiSdkFileUpload from "@/registry/bases/ui-sdk/ui/file-upload";
 
 afterEach(async () => {
   await virtual.stop();
@@ -24,6 +25,7 @@ async function readAllPhrases() {
 describe.each([
   ["radix", RadixFileUpload],
   ["base", BaseFileUpload],
+  ["ui-sdk", UiSdkFileUpload],
 ])("FileUpload (%s) aria-label", (_, { FileUpload }) => {
   test("labels the hidden input with the default label when aria-label is omitted", () => {
     render(<FileUpload />);

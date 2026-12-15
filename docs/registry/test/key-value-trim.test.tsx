@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseKeyValue from "@/registry/bases/base/ui/key-value";
 import * as RadixKeyValue from "@/registry/bases/radix/ui/key-value";
+import * as UiSdkKeyValue from "@/registry/bases/ui-sdk/ui/key-value";
 
 global.ResizeObserver = class {
   observe() {}
@@ -15,6 +16,7 @@ global.ResizeObserver = class {
 describe.each([
   ["radix", RadixKeyValue],
   ["base", BaseKeyValue],
+  ["ui-sdk", UiSdkKeyValue],
 ])(
   "KeyValue (%s) whitespace and trim",
   (
