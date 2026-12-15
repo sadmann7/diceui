@@ -64,6 +64,7 @@ function ComboboxTrigger({
 }: React.ComponentProps<typeof ComboboxPrimitive.Trigger>) {
   return (
     <ComboboxPrimitive.Trigger
+      aria-label={children ? undefined : "Toggle options"}
       data-slot="combobox-trigger"
       className={cn("cn-combobox-trigger", className)}
       {...props}
@@ -121,6 +122,7 @@ function ComboboxBadgeItem({
     >
       <span className="cn-combobox-badge-item-2">{children}</span>
       <ComboboxPrimitive.BadgeItemDelete
+        aria-label={`Remove ${typeof children === "string" ? children : props.value}`}
         data-slot="combobox-badge-item-delete"
         className="cn-combobox-badge-item-delete"
       >

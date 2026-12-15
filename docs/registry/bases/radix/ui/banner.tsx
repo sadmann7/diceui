@@ -621,6 +621,7 @@ function BannerClose({
 
   return (
     <Button
+      aria-label={children ? undefined : "Close"}
       data-slot="banner-close"
       variant="ghost"
       size="icon-sm"

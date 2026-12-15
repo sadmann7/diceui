@@ -787,6 +787,7 @@ function KeyValueRemove({
   return (
     <Button
       type="button"
+      aria-label={children ? undefined : "Remove"}
       data-slot="key-value-remove"
       variant="outline"
       size="icon"

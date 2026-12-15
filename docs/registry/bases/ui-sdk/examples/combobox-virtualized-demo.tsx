@@ -110,7 +110,7 @@ export default function ComboboxVirtualizedDemo() {
       <ComboboxLabel>Trick</ComboboxLabel>
       <ComboboxAnchor>
         <ComboboxInput placeholder="Search tricks..." />
-        <ComboboxTrigger>
+        <ComboboxTrigger aria-label="Toggle options">
           <ChevronDown className="h-4 w-4" />
         </ComboboxTrigger>
       </ComboboxAnchor>

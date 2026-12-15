@@ -21,7 +21,10 @@ export default function SpeedDialControlledDemo() {
   return (
     <div className="flex items-center gap-4">
       <SpeedDial open={open} onOpenChange={setOpen}>
-        <SpeedDialTrigger className="transition-transform duration-200 ease-out data-[state=closed]:rotate-0 data-[state=open]:rotate-135">
+        <SpeedDialTrigger
+          aria-label="Toggle actions"
+          className="transition-transform duration-200 ease-out data-[state=closed]:rotate-0 data-[state=open]:rotate-135"
+        >
           {open ? <X /> : <Plus />}
         </SpeedDialTrigger>
         <SpeedDialContent

@@ -150,6 +150,7 @@ function PageMenu({ markdownUrl, className, ...props }: PageMenuProps) {
       <DropdownMenuTrigger
         render={
           <Button
+            aria-label="More page actions"
             variant="secondary"
             size="icon-sm"
             className={cn(

@@ -460,6 +460,371 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "compare-slider-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/compare-slider"],
+    files: [
+      {
+        path: "examples/compare-slider-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "compare-slider-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/compare-slider"],
+    files: [
+      {
+        path: "examples/compare-slider-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "compare-slider-customization-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/compare-slider"],
+    files: [
+      {
+        path: "examples/compare-slider-customization-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "compare-slider-vertical-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/compare-slider"],
+    files: [
+      {
+        path: "examples/compare-slider-vertical-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "circular-progress-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/circular-progress"],
+    files: [
+      {
+        path: "examples/circular-progress-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "circular-progress-interactive-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/circular-progress"],
+    files: [
+      {
+        path: "examples/circular-progress-interactive-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "circular-progress-colors-demo",
+    type: "registry:example",
+    dependencies: ["motion"],
+    registryDependencies: ["@diceui/circular-progress"],
+    files: [
+      {
+        path: "examples/circular-progress-colors-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "fps-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/fps"],
+    files: [
+      {
+        path: "examples/fps-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "fps-strategy-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/fps"],
+    files: [
+      {
+        path: "examples/fps-strategy-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "gauge-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/gauge"],
+    files: [
+      {
+        path: "examples/gauge-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "gauge-sizes-demo",
+    type: "registry:example",
+    dependencies: ["motion"],
+    registryDependencies: ["@diceui/gauge"],
+    files: [
+      {
+        path: "examples/gauge-sizes-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "gauge-colors-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/gauge"],
+    files: [
+      {
+        path: "examples/gauge-colors-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "gauge-variants-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/gauge"],
+    files: [
+      {
+        path: "examples/gauge-variants-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "stack-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stack"],
+    files: [
+      {
+        path: "examples/stack-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "stack-no-expand-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stack"],
+    files: [
+      {
+        path: "examples/stack-no-expand-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "stack-side-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/stack"],
+    files: [
+      {
+        path: "examples/stack-side-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "qr-code-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/qr-code"],
+    files: [
+      {
+        path: "examples/qr-code-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "qr-code-customization-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/qr-code"],
+    files: [
+      {
+        path: "examples/qr-code-customization-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "qr-code-overlay-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/qr-code"],
+    files: [
+      {
+        path: "examples/qr-code-overlay-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "qr-code-formats-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/qr-code"],
+    files: [
+      {
+        path: "examples/qr-code-formats-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "marquee-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "marquee-logo-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-logo-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "marquee-vertical-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-vertical-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "marquee-rtl-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-rtl-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "masonry-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/masonry", "skeleton"],
+    files: [
+      {
+        path: "examples/masonry-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "masonry-linear-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/masonry", "skeleton"],
+    files: [
+      {
+        path: "examples/masonry-linear-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "masonry-ssr-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/masonry", "skeleton"],
+    files: [
+      {
+        path: "examples/masonry-ssr-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-horizontal-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-horizontal-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-alternate-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-alternate-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-horizontal-alternate-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-horizontal-alternate-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-custom-dot-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-custom-dot-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-rtl-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-rtl-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "action-bar-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/action-bar", "checkbox", "label"],

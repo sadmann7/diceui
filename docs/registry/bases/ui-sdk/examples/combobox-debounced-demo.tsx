@@ -87,7 +87,7 @@ export default function ComboboxDebouncedDemo() {
       <ComboboxLabel>Trick</ComboboxLabel>
       <ComboboxAnchor>
         <ComboboxInput placeholder="Search trick..." />
-        <ComboboxTrigger>
+        <ComboboxTrigger aria-label="Toggle options">
           <ChevronDown className="h-4 w-4" />
         </ComboboxTrigger>
       </ComboboxAnchor>
