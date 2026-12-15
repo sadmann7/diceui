@@ -143,7 +143,10 @@ export function getRoleHints(css: string) {
 // top-layer popover, a guard no marker carries.
 function withoutPopoverGuards(roles: Roles): Roles {
   return JSON.parse(
-    JSON.stringify(roles).replace(/\[&:not\(:has\(\[popover\]_.*?\)\)\]:/g, ""),
+    JSON.stringify(roles).replace(
+      /\[&:not\(:has\(\[popover\]_[^\s"]*?\)\)\]:/g,
+      "",
+    ),
   );
 }
 
