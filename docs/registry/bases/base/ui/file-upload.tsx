@@ -722,7 +722,7 @@ function FileUploadDropzone({
       const target = event.target;
 
       const isFromTrigger =
-        target instanceof HTMLElement &&
+        target instanceof Element &&
         target.closest('[data-slot="file-upload-trigger"]');
 
       if (!isFromTrigger) {
