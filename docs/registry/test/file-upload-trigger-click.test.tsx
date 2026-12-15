@@ -24,9 +24,8 @@ describe.each([
         </FileUpload>,
       );
 
-      const input = document.querySelector<HTMLInputElement>(
-        'input[type="file"]',
-      );
+      const input =
+        document.querySelector<HTMLInputElement>('input[type="file"]');
       if (!input) throw new Error("Missing file input");
       const inputClick = vi.spyOn(input, "click").mockImplementation(() => {});
       return inputClick;
