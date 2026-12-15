@@ -1825,6 +1825,32 @@ function TimePickerColumnItem({
           event.key === "ArrowRight") &&
         groupContext
       ) {
+        if (event.key === "Tab") {
+          const columns = groupContext.getColumns();
+          const columnIndex = columns.findIndex(
+            (c) => c.ref.current?.contains(itemRef.current) ?? false,
+          );
+          const isLeaving =
+            columnIndex !== -1 &&
+            (event.shiftKey
+              ? columnIndex === 0
+              : columnIndex === columns.length - 1);
+          if (isLeaving) {
+            const buttons =
+              columns[
+                columnIndex
+              ]?.ref.current?.querySelectorAll<HTMLButtonElement>(
+                "button:not(:disabled)",
+              ) ?? [];
+            // The browser's Tab then leaves the popover from the column's edge.
+            (event.shiftKey
+              ? buttons[0]
+              : buttons[buttons.length - 1]
+            )?.focus();
+            return;
+          }
+        }
+
         event.preventDefault();
 
         queueMicrotask(() => {
