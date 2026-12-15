@@ -1,0 +1,21 @@
+{
+  "title": "UI SDK",
+  "description": "Components built on top of UI SDK primitives.",
+  "pages": [
+    "checkbox-group",
+    "color-swatch",
+    "combobox",
+    "data-grid",
+    "data-table",
+    "faceted",
+    "listbox",
+    "mention",
+    "relative-time-card",
+    "responsive-dialog",
+    "sortable",
+    "stat",
+    "status",
+    "swap",
+    "tags-input"
+  ]
+}

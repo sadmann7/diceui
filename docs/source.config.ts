@@ -56,7 +56,7 @@ export const { docs, meta } = defineDocs({
     schema: pageSchema.extend({
       new: z.boolean().optional(),
       deprecated: z.boolean().optional(),
-      base: z.enum(["base", "radix"]).optional(),
+      base: z.enum(["base", "radix", "ui-sdk"]).optional(),
       date: z.coerce.string().optional(),
       links: z
         .object({

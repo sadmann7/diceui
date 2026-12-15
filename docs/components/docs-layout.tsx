@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import type { RegistryBase } from "@/registry/registry";
 
 import { DEFAULT_BASE } from "@/lib/constants";
+import { BASE_NAMES } from "@/registry/bases";
 
 interface DocsLayoutProps extends Omit<
   React.ComponentProps<typeof DocsLayoutImpl>,
@@ -19,7 +20,8 @@ interface DocsLayoutProps extends Omit<
 
 export function DocsLayout({ trees, ...props }: DocsLayoutProps) {
   const pathname = usePathname();
-  const base = pathname.split("/")[3] === "radix" ? "radix" : DEFAULT_BASE;
+  const segment = pathname.split("/")[3];
+  const base = BASE_NAMES.find((name) => name === segment) ?? DEFAULT_BASE;
 
   return <DocsLayoutImpl key={base} {...props} tree={trees[base]} />;
 }

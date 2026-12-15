@@ -4,6 +4,7 @@ import type {
   ColumnDef,
   ColumnPinningPosition,
   Header,
+  OnChangeFn,
   ReactTable,
   Row,
   RowData,
@@ -19,8 +20,11 @@ import type * as React from "react";
 import type { DataGridMessages } from "@/lib/data-grid-announcer";
 import type { DataGridFeatures } from "@/lib/data-grid-features";
 import type {
+  CellError,
   CellPosition,
   CellPresence,
+  ContextMenuBuiltInItem,
+  ContextMenuCustomItems,
   ColumnWindow,
   CreateRowDetails,
   DataChangeDetails,
@@ -205,6 +209,22 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
   enablePaste?: boolean;
 
   /**
+   * Whether cells can be cut with Ctrl+X or the context menu.
+   * @default true
+   */
+  enableCut?: boolean;
+
+  /**
+   * Event handler called when the cell errors change. Set `state.cellErrors`
+   * to mark cells invalid and show their messages.
+   *
+   * ```ts
+   * state={{ cellErrors: [{ rowId: "1", columnId: "email", message: "Invalid email" }] }}
+   * ```
+   */
+  onCellErrorsChange?: OnChangeFn<CellError[]>;
+
+  /**
    * Whether cells can be edited.
    * Columns can also set `enableCellEditing` on their own.
    * @default true
@@ -236,6 +256,28 @@ export interface DataGridProps<
    * Reference to the header container element.
    */
   headerRef: React.RefObject<HTMLDivElement | null>;
+
+  /**
+   * Adds items to the cell context menu for the selected rows. Return
+   * `start` to show above the built-in items, `end` to show below them,
+   * and `label` to title the menu.
+   *
+   * ```tsx
+   * contextMenuItems={(rowIds) => ({
+   *   end: <DropdownMenuItem>Archive {rowIds.length} rows</DropdownMenuItem>,
+   * })}
+   * ```
+   */
+  contextMenuItems?: (rowIds: string[]) => ContextMenuCustomItems | undefined;
+
+  /**
+   * Built-in context menu items to hide.
+   *
+   * ```tsx
+   * contextMenuHiddenItems={["cut", "deleteRows"]}
+   * ```
+   */
+  contextMenuHiddenItems?: ContextMenuBuiltInItem[];
 
   /**
    * Reference to the footer container element.
@@ -494,6 +536,11 @@ export interface DataGridCellProps<TData extends RowData> {
   presence: CellPresence | null;
 
   /**
+   * The validation error to show on the cell, which marks it invalid.
+   */
+  errorMessage?: string;
+
+  /**
    * Whether the cell is read-only.
    */
   readOnly: boolean;
@@ -604,6 +651,27 @@ export interface DataGridContextMenuProps<TData extends RowData> {
    * Reference to the grid container element, used to return focus after the menu closes.
    */
   dataGridRef: React.RefObject<HTMLDivElement | null>;
+  /**
+   * Adds items to the cell context menu for the selected rows. Return
+   * `start` to show above the built-in items, `end` to show below them,
+   * and `label` to title the menu.
+   *
+   * ```tsx
+   * contextMenuItems={(rowIds) => ({
+   *   end: <DropdownMenuItem>Archive {rowIds.length} rows</DropdownMenuItem>,
+   * })}
+   * ```
+   */
+  contextMenuItems?: (rowIds: string[]) => ContextMenuCustomItems | undefined;
+
+  /**
+   * Built-in context menu items to hide.
+   *
+   * ```tsx
+   * contextMenuHiddenItems={["cut", "deleteRows"]}
+   * ```
+   */
+  contextMenuHiddenItems?: ContextMenuBuiltInItem[];
 }
 
 export interface DataGridSortMenuProps<
@@ -728,6 +796,18 @@ export interface DataGridKeyboardShortcutsProps<TData extends RowData> {
    * @default Read from `table`, or false without it.
    */
   enableUndoRedo?: boolean;
+
+  /**
+   * Whether to show the cut shortcut (Ctrl+X).
+   * Set it to false when `enableCut` is false in useDataGrid.
+   *
+   * ```tsx
+   * <DataGridKeyboardShortcuts enableCut={false} />
+   * ```
+   *
+   * @default Read from `table`, or true without it.
+   */
+  enableCut?: boolean;
 
   /**
    * Whether to show the paste shortcut (Ctrl+V).

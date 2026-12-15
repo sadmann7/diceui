@@ -29,7 +29,9 @@ function getExampleModule(base: string, name: string) {
     examplePromise =
       base === "base"
         ? import(`@/registry/bases/base/examples/${name}`)
-        : import(`@/registry/bases/radix/examples/${name}`);
+        : base === "ui-sdk"
+          ? import(`@/registry/bases/ui-sdk/examples/${name}`)
+          : import(`@/registry/bases/radix/examples/${name}`);
     exampleModuleCache.set(key, examplePromise);
   }
 

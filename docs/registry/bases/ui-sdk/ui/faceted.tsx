@@ -5,6 +5,7 @@ import {
   ComboboxContent,
   ComboboxEmpty,
   ComboboxGroup,
+  ComboboxGroupLabel,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
@@ -74,6 +75,9 @@ interface FacetedProps<Multiple extends boolean = false> {
   onOpenChange?: (open: boolean) => void;
   items?: FacetedOption[];
   multiple?: Multiple;
+  query?: string;
+  onQueryChange?: (query: string) => void;
+  filter?: false;
   children?: React.ReactNode;
 }
 
@@ -86,6 +90,9 @@ function Faceted<Multiple extends boolean = false>({
   onOpenChange,
   items,
   multiple = false as Multiple,
+  query: queryProp,
+  onQueryChange,
+  filter,
   children,
 }: FacetedProps<Multiple>) {
   const [hasControlledValue, setHasControlledValue] = React.useState(
@@ -96,7 +103,13 @@ function Faceted<Multiple extends boolean = false>({
   const [uncontrolledValue, setUncontrolledValue] = React.useState<
     string | string[] | undefined
   >(defaultValue);
-  const [query, setQuery] = React.useState("");
+  const [uncontrolledQuery, setUncontrolledQuery] = React.useState("");
+  const query = queryProp ?? uncontrolledQuery;
+
+  function setQuery(nextQuery: string) {
+    onQueryChange?.(nextQuery);
+    if (queryProp === undefined) setUncontrolledQuery(nextQuery);
+  }
   const [trigger, setTrigger] = React.useState<HTMLButtonElement | null>(null);
   const [itemSelects] = React.useState(
     () => new Map<string, FacetedItemSelect>(),
@@ -158,6 +171,7 @@ function Faceted<Multiple extends boolean = false>({
     itemToLabel: (item: string) => labels.get(item) ?? item,
     query,
     onQueryChange: setQuery,
+    filter,
     autoHighlight: "always" as const,
     onHighlight: (highlighted: string | null) => {
       highlightedRef.current = highlighted;
@@ -452,15 +466,25 @@ function FacetedLoading({
 }
 
 function FacetedGroup({
+  heading,
   className,
+  children,
   ...props
-}: React.ComponentProps<typeof ComboboxGroup>) {
+}: Omit<React.ComponentProps<typeof ComboboxGroup>, "children"> & {
+  heading?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
     <ComboboxGroup
       render={renderSlot("faceted-group")}
       className={cn("cn-command-group", className)}
       {...props}
-    />
+    >
+      {heading && (
+        <ComboboxGroupLabel cmdk-group-heading="">{heading}</ComboboxGroupLabel>
+      )}
+      {children}
+    </ComboboxGroup>
   );
 }
 
