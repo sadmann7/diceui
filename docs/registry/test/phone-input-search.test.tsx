@@ -66,5 +66,39 @@ describe.each([
       ).toBe(true);
       expect(options[0]).toContain("+44");
     });
+
+    test("selects the best match on Enter", async () => {
+      const onCountryChange = vi.fn();
+      render(
+        <PhoneInput defaultCountry="US" onCountryChange={onCountryChange}>
+          <PhoneInputCountrySelect />
+          <PhoneInputField />
+        </PhoneInput>,
+      );
+
+      const trigger = document.querySelector(
+        '[data-slot="phone-input-country-select"]',
+      );
+      if (!(trigger instanceof HTMLElement)) {
+        throw new Error("Country select not rendered");
+      }
+      await act(async () => {
+        fireEvent.click(trigger);
+      });
+
+      const input = await screen.findByPlaceholderText("Search country...");
+      await act(async () => {
+        fireEvent.change(input, { target: { value: "44" } });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      await act(async () => {
+        fireEvent.keyDown(input, { key: "Enter" });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+
+      expect(["GG", "IM", "JE", "GB"]).toContain(
+        onCountryChange.mock.lastCall?.[0],
+      );
+    });
   },
 );

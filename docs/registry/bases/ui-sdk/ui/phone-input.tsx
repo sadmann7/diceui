@@ -611,9 +611,16 @@ function getCountryScore(country: Country, query: string) {
   const name = country.name.toLowerCase();
   const code = country.code.toLowerCase();
   const dialCode = country.dialCode.toLowerCase();
-  if (code === query || dialCode === query) return 5;
+  const dialDigits = dialCode.replace(/^\+/, "");
+  if (code === query || dialCode === query || dialDigits === query) return 5;
   if (name === query) return 4;
-  if (name.startsWith(query) || dialCode.startsWith(query)) return 3;
+  if (
+    name.startsWith(query) ||
+    dialCode.startsWith(query) ||
+    dialDigits.startsWith(query)
+  ) {
+    return 3;
+  }
   if (name.split(/[\s-]+/).some((word) => word.startsWith(query))) return 2;
 
   const text = `${name} ${dialCode} ${code}`;
