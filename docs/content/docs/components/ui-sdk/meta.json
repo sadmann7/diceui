@@ -3,19 +3,28 @@
   "description": "Components built on top of UI SDK primitives.",
   "pages": [
     "checkbox-group",
+    "circular-progress",
     "color-swatch",
     "combobox",
+    "compare-slider",
     "data-grid",
     "data-table",
     "faceted",
+    "fps",
+    "gauge",
     "listbox",
+    "marquee",
+    "masonry",
     "mention",
+    "qr-code",
     "relative-time-card",
     "responsive-dialog",
     "sortable",
+    "stack",
     "stat",
     "status",
     "swap",
-    "tags-input"
+    "tags-input",
+    "timeline"
   ]
 }

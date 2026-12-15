@@ -8,6 +8,7 @@ import * as BaseMarquee from "@/registry/bases/base/ui/marquee";
 import * as RadixColorPicker from "@/registry/bases/radix/ui/color-picker";
 import * as RadixEditable from "@/registry/bases/radix/ui/editable";
 import * as RadixMarquee from "@/registry/bases/radix/ui/marquee";
+import * as UiSdkMarquee from "@/registry/bases/ui-sdk/ui/marquee";
 
 const originalEyeDropper = window.EyeDropper;
 
@@ -57,6 +58,7 @@ describe.each([
 describe.each([
   ["radix", RadixMarquee],
   ["base", BaseMarquee],
+  ["ui-sdk", UiSdkMarquee],
 ])("Marquee consumer event handlers (%s)", (_, marquee) => {
   test("calls consumer onKeyDown regardless of pauseOnKeyboard", () => {
     const onKeyDown = vi.fn();
