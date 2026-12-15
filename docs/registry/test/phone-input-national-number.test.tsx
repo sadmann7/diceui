@@ -115,6 +115,23 @@ describe.each([
     },
   );
 
+  test.each([
+    ["DE", "04921 123456", "+494921123456"],
+    ["SE", "046 222 33 44", "+46462223344"],
+    ["GB", "07700 900123", "+447700900123"],
+    ["RU", "8 912 345 67 89", "+79123456789"],
+    ["RU", "812 123 4567", "+78121234567"],
+  ])(
+    "drops the trunk prefix of a typed %s national number",
+    async (country, number, expected) => {
+      const { onValueChange } = renderPhoneInput(country);
+
+      await userEvent.type(screen.getByRole("textbox"), number);
+
+      expect(onValueChange).toHaveBeenLastCalledWith(expected);
+    },
+  );
+
   test("keeps the dial code when a national number is deleted", async () => {
     const { onValueChange } = renderPhoneInput("GB");
 
