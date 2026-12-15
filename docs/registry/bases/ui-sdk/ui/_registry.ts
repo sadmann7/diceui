@@ -292,4 +292,130 @@ export const ui: Registry["items"] = [
     registryDependencies: ["button"],
     dependencies: ["@ui-sdk/react", "@base-ui/utils", "@floating-ui/react-dom"],
   },
+  {
+    name: "angle-slider",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/angle-slider.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "cropper",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/cropper.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "editable",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/editable.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "file-upload",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/file-upload.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "key-value",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/key-value.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    registryDependencies: ["button", "input", "textarea"],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "mask-input",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/mask-input.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+  },
+  {
+    name: "rating",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/rating.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "components/visually-hidden-input.tsx",
+        type: "registry:component",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "segmented-input",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/segmented-input.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["input"],
+    dependencies: ["@ui-sdk/react"],
+  },
 ];

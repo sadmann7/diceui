@@ -835,4 +835,661 @@ export const examples: Registry["items"] = [
       },
     ],
   },
+  {
+    name: "angle-slider-controlled-demo",
+    type: "registry:example",
+    dependencies: ["motion"],
+    registryDependencies: ["@diceui/angle-slider", "button"],
+    files: [
+      {
+        path: "examples/angle-slider-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "angle-slider-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/angle-slider"],
+    files: [
+      {
+        path: "examples/angle-slider-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "angle-slider-form-demo",
+    type: "registry:example",
+    dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
+    registryDependencies: ["@diceui/angle-slider", "button", "@diceui/form"],
+    files: [
+      {
+        path: "examples/angle-slider-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "angle-slider-range-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/angle-slider"],
+    files: [
+      {
+        path: "examples/angle-slider-range-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "angle-slider-themes-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/angle-slider"],
+    files: [
+      {
+        path: "examples/angle-slider-themes-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-animated-demo",
+    type: "registry:example",
+    dependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-animated-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-horizontal-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-horizontal-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-multi-selection-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-multi-selection-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-validation-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-validation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-custom-filter-demo",
+    type: "registry:example",
+    dependencies: ["match-sorter"],
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-custom-filter-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-debounced-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-debounced-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-groups-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-groups-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-multiple-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-multiple-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-tags-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox", "@diceui/tags-input"],
+    files: [
+      {
+        path: "examples/combobox-tags-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-virtualized-demo",
+    type: "registry:example",
+    dependencies: ["@tanstack/react-virtual"],
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-virtualized-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "cropper-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/cropper", "button", "label", "slider"],
+    files: [
+      {
+        path: "examples/cropper-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "cropper-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/cropper"],
+    files: [
+      {
+        path: "examples/cropper-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "cropper-file-upload-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: [
+      "@diceui/cropper",
+      "button",
+      "dialog",
+      "label",
+      "slider",
+      "@diceui/file-upload",
+    ],
+    files: [
+      {
+        path: "examples/cropper-file-upload-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "cropper-shapes-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/cropper", "label", "select", "switch"],
+    files: [
+      {
+        path: "examples/cropper-shapes-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "cropper-video-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/cropper", "button"],
+    files: [
+      {
+        path: "examples/cropper-video-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "editable-autosize-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/editable", "button"],
+    files: [
+      {
+        path: "examples/editable-autosize-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "editable-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/editable", "button"],
+    files: [
+      {
+        path: "examples/editable-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "editable-dialog-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "dialog", "@diceui/editable"],
+    files: [
+      {
+        path: "examples/editable-dialog-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "editable-double-click-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/editable", "button"],
+    files: [
+      {
+        path: "examples/editable-double-click-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "editable-form-demo",
+    type: "registry:example",
+    dependencies: ["react-hook-form", "@hookform/resolvers", "zod", "sonner"],
+    registryDependencies: ["@diceui/editable", "@diceui/form", "button"],
+    files: [
+      {
+        path: "examples/editable-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "editable-todo-list-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/editable", "checkbox", "button"],
+    files: [
+      {
+        path: "examples/editable-todo-list-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-chat-input-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload", "textarea"],
+    files: [
+      {
+        path: "examples/file-upload-chat-input-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-circular-progress-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
+    files: [
+      {
+        path: "examples/file-upload-circular-progress-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
+    files: [
+      {
+        path: "examples/file-upload-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-direct-upload-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
+    files: [
+      {
+        path: "examples/file-upload-direct-upload-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-fill-progress-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
+    files: [
+      {
+        path: "examples/file-upload-fill-progress-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-form-demo",
+    type: "registry:example",
+    dependencies: ["zod", "@hookform/resolvers", "react-hook-form", "sonner"],
+    registryDependencies: ["button", "@diceui/file-upload", "@diceui/form"],
+    files: [
+      {
+        path: "examples/file-upload-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-uploadthing-demo",
+    type: "registry:example",
+    dependencies: ["uploadthing", "@uploadthing/react", "sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
+    files: [
+      {
+        path: "examples/file-upload-uploadthing-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "file-upload-validation-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/file-upload"],
+    files: [
+      {
+        path: "examples/file-upload-validation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "key-value-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/key-value"],
+    files: [
+      {
+        path: "examples/key-value-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "key-value-form-demo",
+    type: "registry:example",
+    dependencies: ["react-hook-form", "zod", "@hookform/resolvers", "sonner"],
+    registryDependencies: [
+      "@diceui/key-value",
+      "button",
+      "@diceui/form",
+      "input",
+    ],
+    files: [
+      {
+        path: "examples/key-value-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "key-value-paste-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/key-value"],
+    files: [
+      {
+        path: "examples/key-value-paste-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "key-value-validation-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/key-value"],
+    files: [
+      {
+        path: "examples/key-value-validation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "listbox-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "listbox-grid-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-grid-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "listbox-group-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-group-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "listbox-horizontal-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-horizontal-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "mask-input-card-information-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["card", "label", "@diceui/mask-input", "button"],
+    files: [
+      {
+        path: "examples/mask-input-card-information-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "mask-input-custom-pattern-demo",
+    type: "registry:example",
+    registryDependencies: ["label", "@diceui/mask-input"],
+    files: [
+      {
+        path: "examples/mask-input-custom-pattern-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "mask-input-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/mask-input", "label"],
+    files: [
+      {
+        path: "examples/mask-input-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "mask-input-form-demo",
+    type: "registry:example",
+    dependencies: ["react-hook-form", "zod", "@hookform/resolvers", "sonner"],
+    registryDependencies: ["button", "@diceui/form", "@diceui/mask-input"],
+    files: [
+      {
+        path: "examples/mask-input-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "mask-input-validation-modes-demo",
+    type: "registry:example",
+    registryDependencies: ["badge", "label", "@diceui/mask-input", "button"],
+    files: [
+      {
+        path: "examples/mask-input-validation-modes-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "rating-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/rating", "button"],
+    files: [
+      {
+        path: "examples/rating-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "rating-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/rating"],
+    files: [
+      {
+        path: "examples/rating-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "rating-form-demo",
+    type: "registry:example",
+    dependencies: ["react-hook-form", "zod", "sonner", "@hookform/resolvers"],
+    registryDependencies: ["@diceui/rating", "button", "@diceui/form"],
+    files: [
+      {
+        path: "examples/rating-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "rating-themes-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/rating"],
+    files: [
+      {
+        path: "examples/rating-themes-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "segmented-input-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/segmented-input"],
+    files: [
+      {
+        path: "examples/segmented-input-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "segmented-input-form-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/segmented-input"],
+    files: [
+      {
+        path: "examples/segmented-input-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "segmented-input-rgb-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/segmented-input"],
+    files: [
+      {
+        path: "examples/segmented-input-rgb-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "segmented-input-vertical-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/segmented-input"],
+    files: [
+      {
+        path: "examples/segmented-input-vertical-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
 ];

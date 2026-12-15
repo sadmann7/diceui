@@ -1,0 +1,148 @@
+import type { Direction, EmptyProps, RenderProps } from "@/types";
+
+export interface AngleSliderProps extends RenderProps {
+  /**
+   * The controlled values of the slider.
+   */
+  value?: number[];
+
+  /**
+   * The default values of the slider when uncontrolled.
+   */
+  defaultValue?: number[];
+
+  /**
+   * Event handler called when the values change.
+   */
+  onValueChange?: (value: number[]) => void;
+
+  /**
+   * Event handler called when the values are committed (drag ends).
+   */
+  onValueCommit?: (value: number[]) => void;
+
+  /**
+   * The name of the slider for form submission.
+   */
+  name?: string;
+
+  /**
+   * The minimum value of the slider.
+   * @default 0
+   */
+  min?: number;
+
+  /**
+   * The maximum value of the slider.
+   * @default 100
+   */
+  max?: number;
+
+  /**
+   * The size (radius) of the circular track in pixels.
+   * @default 60
+   */
+  size?: number;
+
+  /**
+   * The thickness of the track and range lines in pixels.
+   * @default 8
+   */
+  thickness?: number;
+
+  /**
+   * The starting angle of the slider in degrees.
+   * 0° is at 3 o'clock, -90° is at 12 o'clock.
+   * @default -90
+   */
+  startAngle?: number;
+
+  /**
+   * The ending angle of the slider in degrees.
+   * 0° is at 3 o'clock, 270° is at 9 o'clock.
+   * @default 270
+   */
+  endAngle?: number;
+
+  /**
+   * The step size for value increments.
+   * @default 1
+   */
+  step?: number;
+
+  /**
+   * The minimum number of steps between thumbs.
+   * @default 0
+   */
+  minStepsBetweenThumbs?: number;
+
+  /**
+   * The reading direction of the slider.
+   * @default "ltr"
+   */
+  dir?: Direction;
+
+  /**
+   * The form id to associate the slider with.
+   */
+  form?: string;
+
+  /**
+   * When `true`, prevents the user from interacting with the slider.
+   * @default false
+   */
+  disabled?: boolean;
+
+  /**
+   * When `true`, the slider range will be inverted.
+   * @default false
+   */
+  inverted?: boolean;
+}
+
+export interface AngleSliderTrackProps extends EmptyProps<"svg"> {}
+
+export interface AngleSliderRangeProps extends EmptyProps<"path"> {}
+
+export interface AngleSliderThumbProps extends RenderProps {
+  /**
+   * The index of the thumb.
+   */
+  index?: number;
+}
+
+export interface AngleSliderValueProps extends RenderProps {
+  /**
+   * The unit to display after the value(s).
+   *
+   * ```ts
+   * // Display as percentages
+   * unit="%"
+   * ```
+   *
+   * ```ts
+   * // No unit
+   * unit=""
+   * ```
+   *
+   * @default "°"
+   *
+   */
+  unit?: string;
+
+  /**
+   * Custom formatter for the displayed value, overriding the unit-based default.
+   * Receives a number for single-value sliders and an array for range sliders.
+   *
+   * ```ts
+   * // Custom percentage formatting
+   * formatValue={(value) => `${value}%`}
+   * ```
+   *
+   * ```ts
+   * // Custom range formatting with units
+   * formatValue={(values) => Array.isArray(values) ? `${values[0]}px - ${values[1]}px` : `${values}px`}
+   * ```
+   */
+  formatValue?: (value: number | number[]) => string;
+}

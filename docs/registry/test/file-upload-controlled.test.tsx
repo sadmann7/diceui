@@ -4,12 +4,14 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseFileUpload from "@/registry/bases/base/ui/file-upload";
 import * as RadixFileUpload from "@/registry/bases/radix/ui/file-upload";
+import * as UiSdkFileUpload from "@/registry/bases/ui-sdk/ui/file-upload";
 
 const file = new File(["hello"], "hello.txt", { type: "text/plain" });
 
 describe.each([
   ["radix", RadixFileUpload],
   ["base", BaseFileUpload],
+  ["ui-sdk", UiSdkFileUpload],
 ])(
   "FileUpload (%s) controlled",
   (_, { FileUpload, FileUploadItem, FileUploadItemDelete, FileUploadList }) => {

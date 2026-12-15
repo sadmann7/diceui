@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest";
 
 import * as BaseKeyValue from "@/registry/bases/base/ui/key-value";
 import * as RadixKeyValue from "@/registry/bases/radix/ui/key-value";
+import * as UiSdkKeyValue from "@/registry/bases/ui-sdk/ui/key-value";
 import { STYLES } from "@/registry/styles";
 import { getRules } from "@/scripts/sync-styles.mts";
 
@@ -15,6 +16,7 @@ const STYLES_DIR = path.join(import.meta.dirname, "..", "styles");
 describe.each([
   ["radix", RadixKeyValue],
   ["base", BaseKeyValue],
+  ["ui-sdk", UiSdkKeyValue],
 ])(
   "KeyValueValueInput (%s)",
   (
