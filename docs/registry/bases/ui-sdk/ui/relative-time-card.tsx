@@ -210,7 +210,7 @@ function RelativeTimeCard({
         align={align}
         sideOffset={sideOffset}
         alignOffset={alignOffset}
-        className="cn-relative-time-card"
+        className={cn("cn-relative-time-card", "w-max")}
       >
         <time dateTime={date.toISOString()} className="cn-relative-time-card-2">
           {formattedTime}

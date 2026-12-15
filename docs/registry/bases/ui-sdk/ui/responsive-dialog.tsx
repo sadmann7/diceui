@@ -99,7 +99,12 @@ function ResponsiveDialog({
   if (isMobile) {
     return (
       <IsMobileContext.Provider value={isMobile}>
-        <Drawer open={open} onOpenChange={onOpenChange} {...props} />
+        <Drawer
+          open={open}
+          onOpenChange={onOpenChange}
+          showSwipeHandle
+          {...props}
+        />
       </IsMobileContext.Provider>
     );
   }
