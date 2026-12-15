@@ -10,11 +10,14 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
       {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
         path: "components/visually-hidden-input.tsx",
         type: "registry:component",
       },
     ],
-    registryDependencies: ["direction"],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
@@ -70,11 +73,14 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
       {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
         path: "components/visually-hidden-input.tsx",
         type: "registry:component",
       },
     ],
-    registryDependencies: ["direction"],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
@@ -96,8 +102,11 @@ export const ui: Registry["items"] = [
         path: "ui/file-upload.tsx",
         type: "registry:ui",
       },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
     ],
-    registryDependencies: ["direction"],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
@@ -158,11 +167,14 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
       {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
+      {
         path: "components/visually-hidden-input.tsx",
         type: "registry:component",
       },
     ],
-    registryDependencies: ["direction"],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
@@ -197,8 +209,12 @@ export const ui: Registry["items"] = [
         path: "ui/segmented-input.tsx",
         type: "registry:ui",
       },
+      {
+        path: "ui/direction.tsx",
+        type: "registry:ui",
+      },
     ],
-    registryDependencies: ["direction", "input"],
+    registryDependencies: ["input"],
     dependencies: ["@ui-sdk/react"],
   },
   {
