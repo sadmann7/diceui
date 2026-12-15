@@ -1194,6 +1194,7 @@ function ColorPickerEyeDropper({
 
   return (
     <Button
+      aria-label={children ? undefined : "Pick a color from the screen"}
       data-slot="color-picker-eye-dropper"
       {...props}
       variant="outline"
@@ -1252,6 +1253,7 @@ function ColorPickerFormatSelect({
       disabled={isDisabled}
     >
       <SelectTrigger
+        aria-label="Color format"
         data-slot="color-picker-format-select-trigger"
         size={size ?? "sm"}
         className={cn(className)}

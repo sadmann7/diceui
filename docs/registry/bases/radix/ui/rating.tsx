@@ -891,6 +891,7 @@ function RatingItem({
       aria-checked={isFilled}
       aria-posinset={itemValue}
       aria-setsize={context.max}
+      aria-label={`${itemValue} ${itemValue === 1 ? "star" : "stars"}`}
       data-disabled={isDisabled ? "" : undefined}
       data-readonly={isReadOnly ? "" : undefined}
       data-state={isFilled ? "full" : isPartiallyFilled ? "partial" : "empty"}

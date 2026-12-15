@@ -629,6 +629,11 @@ function PhoneInputCountrySelect({
   return (
     <Popover open={open} onOpenChange={onOpenChange} {...props}>
       <PopoverTrigger
+        aria-label={
+          countryContext
+            ? `Country: ${countryContext.name}`
+            : "Select a country"
+        }
         data-slot="phone-input-country-select"
         disabled={isDisabled}
         className={cn("cn-phone-input-country-select", className)}
