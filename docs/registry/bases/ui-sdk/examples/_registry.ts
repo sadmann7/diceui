@@ -709,4 +709,108 @@ export const examples: Registry["items"] = [
       },
     ],
   },
+  {
+    name: "selection-toolbar-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/selection-toolbar"],
+    files: [
+      {
+        path: "examples/selection-toolbar-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "selection-toolbar-info-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/selection-toolbar"],
+    files: [
+      {
+        path: "examples/selection-toolbar-info-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-controlled-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-side-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-side-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-labels-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-labels-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-hover-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-hover-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "tour-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tour"],
+    files: [
+      {
+        path: "examples/tour-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "tour-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tour"],
+    files: [
+      {
+        path: "examples/tour-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
 ];
