@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const BASES = ["radix", "ui-sdk"] as const;
+const BASES = ["radix", "base", "ui-sdk"] as const;
 
 for (const base of BASES) {
   test(`${base} tabs out of an open on focus picker from its last segment`, async ({
@@ -34,14 +34,15 @@ for (const base of BASES) {
 
     await expect(async () => {
       await page.keyboard.press("Tab");
-      const isInsidePicker = await page.evaluate(() =>
-        Boolean(
+      const focus = await page.evaluate(() => ({
+        isBody: document.activeElement === document.body,
+        isInsidePicker: Boolean(
           document.activeElement?.closest(
             "[data-slot=time-picker-input-group], [data-slot=time-picker-content]",
           ),
         ),
-      );
-      expect(isInsidePicker).toBe(false);
+      }));
+      expect(focus).toEqual({ isBody: false, isInsidePicker: false });
     }).toPass({ timeout: 10_000 });
     await expect(content).toHaveCount(0);
   });
