@@ -20,6 +20,7 @@ import * as React from "react";
 
 import type { DataGridFeatures } from "@/lib/data-grid-features";
 import type {
+  CellError,
   CellPresence,
   ColumnWindow,
   RowHeightValue,
@@ -31,6 +32,7 @@ import {
   getColumnBorderVisibility,
   getFocusedCellPosition,
   getIsDataColumn,
+  getIsInGridPopup,
   getRowCellSelectionKey,
   getRowHeightValue,
   getWindowedColumns,
@@ -109,6 +111,7 @@ interface RowState<TData extends RowData> {
   cellSelectionKey: string;
   searchMatchColumns: Set<string> | null;
   activeSearchColumnId: string | null;
+  errorColumns: Map<string, CellError> | null;
   presenceColumns: Map<string, CellPresence> | null;
   isRowSelected: boolean;
 }
@@ -149,6 +152,7 @@ function selectRowState<TData extends RowData>(
     searchMatchColumns: table.getSearchMatchesByRowId().get(rowId) ?? null,
     activeSearchColumnId:
       activeSearchMatch?.rowId === rowId ? activeSearchMatch.columnId : null,
+    errorColumns: table.getCellErrorsByRowId().get(rowId) ?? null,
     presenceColumns: table.getCellPresenceByRowId().get(rowId) ?? null,
     isRowSelected,
   };
@@ -193,6 +197,7 @@ function DataGridRowContent<TData extends RowData>({
     cellSelectionKey,
     searchMatchColumns,
     activeSearchColumnId,
+    errorColumns,
     presenceColumns,
     isRowSelected,
   } = rowState;
@@ -298,6 +303,7 @@ function DataGridRowContent<TData extends RowData>({
             isSelected={isCellSelected}
             isSearchMatch={isSearchMatch}
             isActiveSearchMatch={isActiveSearchMatch}
+            errorMessage={errorColumns?.get(columnId)?.message}
             presence={presenceColumns?.get(columnId) ?? null}
             readOnly={readOnlyColumnIds.has(columnId)}
             pinned={pinned}
@@ -352,29 +358,34 @@ function DataGridUtilityCellImpl<TData extends RowData>({
 }: DataGridUtilityCellProps<TData>) {
   // Utility renderers read row state, like selection, through the stable `cell`.
   "use no memo";
-  const onFocus = React.useCallback(() => {
-    const { table, row, column } = cell;
-    const ranges = table.atoms.cellSelection.get();
-    const focusedCell = getFocusedCellPosition(ranges);
-    if (focusedCell?.rowId === row.id && focusedCell.columnId === column.id) {
-      return;
-    }
+  const onFocus = React.useCallback(
+    (event: React.FocusEvent<HTMLDivElement>) => {
+      if (getIsInGridPopup(event.target, event.currentTarget)) return;
 
-    if (table.getHasRowSelection()) {
-      table.setCellSelection([
-        ...ranges.slice(0, -1),
-        {
-          anchorRowId: row.id,
-          anchorColumnId: column.id,
-          focusRowId: row.id,
-          focusColumnId: column.id,
-        },
-      ]);
-      return;
-    }
+      const { table, row, column } = cell;
+      const ranges = table.atoms.cellSelection.get();
+      const focusedCell = getFocusedCellPosition(ranges);
+      if (focusedCell?.rowId === row.id && focusedCell.columnId === column.id) {
+        return;
+      }
 
-    table.setFocusedCell(row.id, column.id);
-  }, [cell]);
+      if (table.getHasRowSelection()) {
+        table.setCellSelection([
+          ...ranges.slice(0, -1),
+          {
+            anchorRowId: row.id,
+            anchorColumnId: column.id,
+            focusRowId: row.id,
+            focusColumnId: column.id,
+          },
+        ]);
+        return;
+      }
+
+      table.setFocusedCell(row.id, column.id);
+    },
+    [cell],
+  );
 
   return (
     <div

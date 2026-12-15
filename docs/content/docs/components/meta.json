@@ -1,4 +1,4 @@
 {
   "title": "Components",
-  "pages": ["...base", "...radix"]
+  "pages": ["...base", "...radix", "...ui-sdk"]
 }

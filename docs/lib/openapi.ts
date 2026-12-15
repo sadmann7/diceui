@@ -78,7 +78,13 @@ const movedToTablecnResponse = {
 
 function itemNameParameter() {
   const examples = registries[DEFAULT_BASE].items
-    .filter((item) => item.type === "registry:ui")
+    .filter(
+      (item) =>
+        item.type === "registry:ui" &&
+        Object.values(registries).every((registry) =>
+          registry.items.some(({ name }) => name === item.name),
+        ),
+    )
     .slice(0, 3)
     .map((item) => item.name);
 
@@ -182,7 +188,7 @@ export function getOpenApiDocument() {
           tags: ["registry"],
           summary: "List styles",
           description:
-            "Lists every style. A style pairs a primitive base (Base UI or Radix UI) with a visual style.",
+            "Lists every style. A style pairs a primitive base (Base UI, Radix UI or UI SDK) with a visual style.",
           responses: {
             "200": {
               description: "Every style.",

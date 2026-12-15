@@ -78,5 +78,45 @@
     "name": "radix-rhea",
     "label": "Radix UI Rhea",
     "base": "radix"
+  },
+  {
+    "name": "ui-sdk-vega",
+    "label": "UI SDK Vega",
+    "base": "ui-sdk"
+  },
+  {
+    "name": "ui-sdk-nova",
+    "label": "UI SDK Nova",
+    "base": "ui-sdk"
+  },
+  {
+    "name": "ui-sdk-maia",
+    "label": "UI SDK Maia",
+    "base": "ui-sdk"
+  },
+  {
+    "name": "ui-sdk-lyra",
+    "label": "UI SDK Lyra",
+    "base": "ui-sdk"
+  },
+  {
+    "name": "ui-sdk-mira",
+    "label": "UI SDK Mira",
+    "base": "ui-sdk"
+  },
+  {
+    "name": "ui-sdk-luma",
+    "label": "UI SDK Luma",
+    "base": "ui-sdk"
+  },
+  {
+    "name": "ui-sdk-sera",
+    "label": "UI SDK Sera",
+    "base": "ui-sdk"
+  },
+  {
+    "name": "ui-sdk-rhea",
+    "label": "UI SDK Rhea",
+    "base": "ui-sdk"
   }
 ]

@@ -12,6 +12,12 @@ Default to no comment. Write one only for a constraint, an external quirk, or an
 
 `diceui/comment-style` in `lint/comment-style.ts` enforces the mechanical parts.
 
+## Skills
+
+`.agents/skills` holds the skills for this repo, and `.claude/skills` links to it. Read a skill's `SKILL.md` and follow it before the work it covers.
+
+- `ui-sdk`: anything under `docs/registry/bases/ui-sdk`. It links to the copy that ships in `@ui-sdk/core`, so it matches the installed version. Its docs are in `docs/node_modules/@ui-sdk/react/docs`; start from `llms.txt`.
+
 <!-- BEGIN:turborepo-agent-rules -->
 
 # This is NOT the Turborepo you know

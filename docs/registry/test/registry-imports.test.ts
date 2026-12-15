@@ -46,6 +46,15 @@ const VIDEOJS_PEERS = new Map([
 ]);
 
 const bases = Object.keys(registries) as RegistryBase[];
+const PARTIAL_BASES = new Set<RegistryBase>(["ui-sdk"]);
+const OTHER_BASE_PACKAGES = [
+  "@base-ui/react",
+  "@radix-ui",
+  "cmdk",
+  "radix-ui",
+  "react-day-picker",
+  "vaul",
+];
 
 describe.each(bases)("%s registry", (base) => {
   const items = registries[base].items;
@@ -66,20 +75,51 @@ describe.each(bases)("%s registry", (base) => {
 });
 
 describe("registry base parity", () => {
-  it("registers the same non-example items in every base", () => {
-    const getNames = (base: RegistryBase) =>
-      registries[base].items
-        .filter((item) => item.type !== "registry:example")
-        .map((item) => `${item.type}:${item.name}`)
-        .sort();
+  const getNames = (base: RegistryBase) =>
+    registries[base].items
+      .filter((item) => item.type !== "registry:example")
+      .map((item) => `${item.type}:${item.name}`)
+      .sort();
+  const completeBases = bases.filter((base) => !PARTIAL_BASES.has(base));
 
-    const [firstBase, ...restBases] = bases;
+  it("registers the same non-example items in every complete base", () => {
+    const [firstBase, ...restBases] = completeBases;
     if (!firstBase) return;
     const expected = getNames(firstBase);
     for (const base of restBases) {
       expect(getNames(base), base).toEqual(expected);
     }
   });
+
+  it.each([...PARTIAL_BASES])(
+    "registers only items the complete bases have in %s",
+    (base) => {
+      const expected = new Set(getNames("radix"));
+      const extra = getNames(base).filter((name) => !expected.has(name));
+      expect(extra).toEqual([]);
+    },
+  );
+
+  it.each([...PARTIAL_BASES])(
+    "keeps other bases' primitives out of %s",
+    (base) => {
+      const root = path.join(ROOT, "registry", "bases", base);
+      const found = readdirSync(root, { recursive: true, encoding: "utf8" })
+        .filter((file) => /\.tsx?$/.test(file))
+        .flatMap((file) => {
+          const source = readFileSync(path.join(root, file), "utf8");
+          return [...source.matchAll(/from\s+["']([^"']+)["']/g)]
+            .map((match) => match[1] ?? "")
+            .filter((specifier) =>
+              OTHER_BASE_PACKAGES.some(
+                (pkg) => specifier === pkg || specifier.startsWith(`${pkg}/`),
+              ),
+            )
+            .map((specifier) => `${file} -> ${specifier}`);
+        });
+      expect(found).toEqual([]);
+    },
+  );
 });
 
 describe("findUnresolvedImports", () => {

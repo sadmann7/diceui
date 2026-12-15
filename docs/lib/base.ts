@@ -3,27 +3,28 @@ import type { Node, Root } from "fumadocs-core/page-tree";
 import type { RegistryBase } from "@/registry/registry";
 
 import { source } from "@/lib/source";
+import { BASE_NAMES } from "@/registry/bases";
 
 const pageUrls = new Set(source.getPages().map((p) => p.url));
 
 const treeCache = new Map<string, Root>();
 
-export function filterTreeForBase(tree: Root, base: string): Root {
-  const otherBase = base === "base" ? "radix" : "base";
+export function filterTreeForBase(tree: Root, base: RegistryBase): Root {
+  const otherBases = BASE_NAMES.filter((name) => name !== base);
 
   function filterNode(node: Node): Node | null {
     if (node.type === "page") {
-      if (
-        node.url.includes(`/components/${otherBase}/`) ||
-        node.url.includes(`/utilities/${otherBase}/`)
-      ) {
-        return null;
-      }
-      return node;
+      const isOtherBase = otherBases.some(
+        (otherBase) =>
+          node.url.includes(`/components/${otherBase}/`) ||
+          node.url.includes(`/utilities/${otherBase}/`),
+      );
+      return isOtherBase ? null : node;
     }
 
     if (node.type === "folder") {
       const children = node.children.map(filterNode).filter(Boolean) as Node[];
+      if (children.length === 0 && !node.index) return null;
       return { ...node, children };
     }
 
@@ -36,7 +37,7 @@ export function filterTreeForBase(tree: Root, base: string): Root {
   };
 }
 
-export function getCachedFilteredTree(tree: Root, base: string): Root {
+export function getCachedFilteredTree(tree: Root, base: RegistryBase): Root {
   if (!treeCache.has(base)) {
     treeCache.set(base, filterTreeForBase(tree, base));
   }
@@ -45,26 +46,20 @@ export function getCachedFilteredTree(tree: Root, base: string): Root {
   return cached;
 }
 
-export function getHasBothBases({
+export function getAvailableBases({
   url,
   base,
 }: {
   url: string;
   base: RegistryBase | undefined;
-}): boolean {
-  if (!base) return false;
+}): RegistryBase[] {
+  if (!base) return [];
 
-  const isComponentOrUtility =
-    url.startsWith("/docs/components/") || url.startsWith("/docs/utilities/");
-  if (!isComponentOrUtility) return false;
+  const match = /^\/docs\/(components|utilities)\/[\w-]+\/([\w-]+)$/.exec(url);
+  if (!match) return [];
 
-  const componentName = url.split("/").pop();
-  if (!componentName) return false;
-
-  const otherBase = base === "radix" ? "base" : "radix";
-  const prefix = url.startsWith("/docs/components/")
-    ? "/docs/components/"
-    : "/docs/utilities/";
-
-  return pageUrls.has(`${prefix}${otherBase}/${componentName}`);
+  const [, section, slug] = match;
+  return BASE_NAMES.filter((name) =>
+    pageUrls.has(`/docs/${section}/${name}/${slug}`),
+  );
 }

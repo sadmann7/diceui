@@ -139,7 +139,19 @@ export function getRoleHints(css: string) {
   );
 }
 
-export function createStyleGenerator(roles: Roles) {
+// UI SDK parts skip their focus and invalid states for controls inside a
+// top-layer popover, a guard no marker carries.
+function withoutPopoverGuards(roles: Roles): Roles {
+  return JSON.parse(
+    JSON.stringify(roles).replace(
+      /\[&:not\(:has\(\[popover\]_[^\s"]*?\)\)\]:/g,
+      "",
+    ),
+  );
+}
+
+export function createStyleGenerator(sourceRoles: Roles) {
+  const roles = withoutPopoverGuards(sourceRoles);
   const styleNames = STYLES.map((style) => style.name);
 
   const sensitive = new Map<string, Set<string>>();

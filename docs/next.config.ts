@@ -14,12 +14,14 @@ const TABLECN_ITEM = `(?:${TABLECN_ITEMS.join("|")})\\.json`;
 function getSlugPattern(section: "components" | "utilities") {
   return [
     ...new Set(
-      ["base", "radix"].flatMap((base) =>
-        fs
-          .readdirSync(path.join(process.cwd(), "content/docs", section, base))
+      ["base", "radix", "ui-sdk"].flatMap((base) => {
+        const dir = path.join(process.cwd(), "content/docs", section, base);
+        if (!fs.existsSync(dir)) return [];
+        return fs
+          .readdirSync(dir)
           .filter((file) => file.endsWith(".mdx"))
-          .map((file) => file.slice(0, -".mdx".length)),
-      ),
+          .map((file) => file.slice(0, -".mdx".length));
+      }),
     ),
   ].join("|");
 }
@@ -70,12 +72,12 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/docs/components/:name((?!radix|base)[^/]+)",
+        source: "/docs/components/:name((?!radix|base|ui-sdk)[^/]+)",
         destination: "/docs/components/base/:name",
         permanent: false,
       },
       {
-        source: "/docs/utilities/:name((?!radix|base)[^/]+)",
+        source: "/docs/utilities/:name((?!radix|base|ui-sdk)[^/]+)",
         destination: "/docs/utilities/base/:name",
         permanent: false,
       },

@@ -8,6 +8,7 @@ Dice UI supports multiple UI base libraries. When creating a component, specify 
 
 - **Base UI** (default): `docs/registry/bases/base/`
 - **Radix UI**: `docs/registry/bases/radix/`
+- **UI SDK**: `docs/registry/bases/ui-sdk/`, for the components ported so far. Follow the `ui-sdk` skill there.
 
 ## Steps
 

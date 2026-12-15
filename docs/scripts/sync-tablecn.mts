@@ -26,7 +26,7 @@ import { TABLECN_ITEMS } from "../lib/tablecn";
 const REPO = "sadmann7/tablecn";
 const DOCS_PATH = path.resolve(import.meta.dirname, "..");
 const PIN_PATH = path.join(DOCS_PATH, "registry/tablecn.json");
-const BASES = ["radix", "base"] as const;
+const BASES = ["radix", "base", "ui-sdk"] as const;
 const SHIM_DIRS = ["data-table", "data-grid"] as const;
 
 const ITEM_PATTERN = /^data-(table|grid)(-|$)/;
