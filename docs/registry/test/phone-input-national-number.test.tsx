@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -33,6 +33,25 @@ describe.each([
     expect(onValueChange).toHaveBeenLastCalledWith("+12025550123");
     expect(onCountryChange).not.toHaveBeenCalled();
     expect(screen.getByRole("textbox")).toHaveValue("+1 202 555 012 3");
+  });
+
+  test("doesn't repeat a dial code typed without +", async () => {
+    const { onValueChange, onCountryChange } = renderPhoneInput("US");
+
+    await userEvent.type(screen.getByRole("textbox"), "12025550123");
+
+    expect(onValueChange).toHaveBeenLastCalledWith("+12025550123");
+    expect(onCountryChange).not.toHaveBeenCalled();
+  });
+
+  test("keeps the number when the + is deleted", () => {
+    const { onValueChange } = renderPhoneInput("GB");
+    const input = screen.getByRole("textbox");
+
+    fireEvent.change(input, { target: { value: "+442079460018" } });
+    fireEvent.change(input, { target: { value: "44 207 946 001 8" } });
+
+    expect(onValueChange).toHaveBeenLastCalledWith("+442079460018");
   });
 
   test("keeps a country that shares its dial code", async () => {

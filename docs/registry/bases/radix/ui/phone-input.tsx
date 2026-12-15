@@ -753,13 +753,14 @@ function PhoneInputField({
 
       const startsWithPlus = inputValue.startsWith("+");
       const digits = inputValue.replace(/\D/g, "");
-      const dialCode = startsWithPlus
-        ? ""
-        : (countries
-            .find((c) => c.code === country.toUpperCase())
-            ?.dialCode.slice(1) ?? "");
+      const dialCode =
+        countries
+          .find((c) => c.code === country.toUpperCase())
+          ?.dialCode.slice(1) ?? "";
+      const nationalPrefix =
+        startsWithPlus || digits.startsWith(dialCode) ? "" : dialCode;
       const newValue = digits
-        ? `+${dialCode}${digits}`
+        ? `+${nationalPrefix}${digits}`
         : startsWithPlus
           ? "+"
           : "";
