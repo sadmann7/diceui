@@ -842,6 +842,7 @@ function TimePickerInput({
     readOnly,
     segmentPlaceholder,
     openOnFocus,
+    triggerRef,
   } = useTimePickerContext(INPUT_NAME);
   const store = useStoreContext(INPUT_NAME);
   const inputGroupContext = useTimePickerInputGroupContext(INPUT_NAME);
@@ -1365,7 +1366,10 @@ function TimePickerInput({
       if (event.key === "Escape") {
         event.preventDefault();
         setEditValue(getSegmentValue());
-        inputRef.current?.blur();
+        const trigger = store.state.open ? triggerRef.current : null;
+        store.setOpen(false);
+        if (trigger) trigger.focus();
+        else inputRef.current?.blur();
       }
 
       if (event.key === "ArrowUp") {
@@ -1463,6 +1467,7 @@ function TimePickerInput({
       timeValue,
       store,
       segmentPlaceholder,
+      triggerRef,
     ],
   );
 

@@ -97,3 +97,49 @@ describe.each([
     });
   },
 );
+
+describe.each([
+  ["radix", RadixTimePicker],
+  ["ui-sdk", UiSdkTimePicker],
+])(
+  "TimePicker (%s) openOnFocus Escape",
+  (
+    _,
+    {
+      TimePicker,
+      TimePickerContent,
+      TimePickerHour,
+      TimePickerInput,
+      TimePickerInputGroup,
+      TimePickerTrigger,
+    },
+  ) => {
+    test("closes and focuses the trigger on Escape in a segment", async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <TimePicker locale="en-GB" openOnFocus onOpenChange={onOpenChange}>
+          <TimePickerInputGroup>
+            <TimePickerInput segment="hour" aria-label="Hour" />
+            <TimePickerTrigger aria-label="Open" />
+          </TimePickerInputGroup>
+          <TimePickerContent>
+            <TimePickerHour />
+          </TimePickerContent>
+        </TimePicker>,
+      );
+
+      const hour = screen.getByLabelText("Hour");
+      await act(async () => {
+        hour.focus();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      await act(async () => {
+        fireEvent.keyDown(hour, { key: "Escape" });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+      expect(screen.getByLabelText("Open")).toHaveFocus();
+    });
+  },
+);
