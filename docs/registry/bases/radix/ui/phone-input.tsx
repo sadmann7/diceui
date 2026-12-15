@@ -315,6 +315,7 @@ function getCountries(): Country[] {
 function detectCountryFromNumber(
   value: string,
   countries: Country[],
+  preferredCountry?: string,
 ): Country | undefined {
   if (!value?.startsWith("+")) return undefined;
 
@@ -334,6 +335,13 @@ function detectCountryFromNumber(
   }
 
   if (matches.length === 0) return undefined;
+
+  const preferred = matches.find(
+    (c) =>
+      c.dialCode === matches[0]?.dialCode &&
+      c.code === preferredCountry?.toUpperCase(),
+  );
+  if (preferred) return preferred;
 
   if (matches.length > 1 && matches[0]?.dialCode === "+1") {
     const usCountry = matches.find((c) => c.code === "US");
@@ -527,7 +535,7 @@ function PhoneInput({
 
     if (!shouldDetect) return;
 
-    const detected = detectCountryFromNumber(value, countries);
+    const detected = detectCountryFromNumber(value, countries, country);
     if (detected && detected.code !== country) {
       setCountry(detected.code);
     }
@@ -721,7 +729,7 @@ function PhoneInputField({
     countries,
   } = usePhoneInputContext(FIELD_NAME);
   const {
-    state: { value },
+    state: { value, country },
     setValue,
     setStartsWithPlus,
   } = useStoreContext(FIELD_NAME);
@@ -745,11 +753,28 @@ function PhoneInputField({
 
       const startsWithPlus = inputValue.startsWith("+");
       const digits = inputValue.replace(/\D/g, "");
-      const newValue = digits ? `+${digits}` : startsWithPlus ? "+" : "";
+      const dialCode = startsWithPlus
+        ? ""
+        : (countries
+            .find((c) => c.code === country.toUpperCase())
+            ?.dialCode.slice(1) ?? "");
+      const newValue = digits
+        ? `+${dialCode}${digits}`
+        : startsWithPlus
+          ? "+"
+          : "";
       setStartsWithPlus(startsWithPlus);
       setValue(newValue);
     },
-    [setValue, setStartsWithPlus, onChangeRef, isDisabled, isReadOnly],
+    [
+      setValue,
+      setStartsWithPlus,
+      onChangeRef,
+      isDisabled,
+      isReadOnly,
+      countries,
+      country,
+    ],
   );
 
   const displayValue = React.useMemo(() => {
