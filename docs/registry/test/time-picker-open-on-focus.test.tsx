@@ -20,6 +20,7 @@ describe.each([
       TimePickerHour,
       TimePickerInput,
       TimePickerInputGroup,
+      TimePickerTrigger,
     },
   ) => {
     test("stays open when another segment is pressed", async () => {
@@ -52,6 +53,70 @@ describe.each([
       });
 
       expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    });
+
+    test("closes when focus moves outside the input group", async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <>
+          <TimePicker locale="en-GB" openOnFocus onOpenChange={onOpenChange}>
+            <TimePickerInputGroup>
+              <TimePickerInput segment="hour" aria-label="Hour" />
+              <TimePickerInput segment="minute" aria-label="Minute" />
+              <TimePickerTrigger aria-label="Open" />
+            </TimePickerInputGroup>
+            <TimePickerContent>
+              <TimePickerHour />
+            </TimePickerContent>
+          </TimePicker>
+          <button type="button">Outside</button>
+        </>,
+      );
+
+      for (const element of [
+        screen.getByLabelText("Hour"),
+        screen.getByLabelText("Minute"),
+        screen.getByLabelText("Open"),
+        screen.getByRole("button", { name: "Outside" }),
+      ]) {
+        await act(async () => {
+          element.focus();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+      }
+
+      expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([
+        true,
+        false,
+      ]);
+    });
+
+    test("closes and focuses the trigger on Escape in a segment", async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <TimePicker locale="en-GB" openOnFocus onOpenChange={onOpenChange}>
+          <TimePickerInputGroup>
+            <TimePickerInput segment="hour" aria-label="Hour" />
+            <TimePickerTrigger aria-label="Open" />
+          </TimePickerInputGroup>
+          <TimePickerContent>
+            <TimePickerHour />
+          </TimePickerContent>
+        </TimePicker>,
+      );
+
+      const hour = screen.getByLabelText("Hour");
+      await act(async () => {
+        hour.focus();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      await act(async () => {
+        fireEvent.keyDown(hour, { key: "Escape" });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+      expect(screen.getByLabelText("Open")).toHaveFocus();
     });
   },
 );
