@@ -107,7 +107,7 @@ export interface FacetedValueProps {
 
 export interface FacetedBadgeListProps extends EmptyProps<"div"> {}
 
-export interface FacetedBadgeProps extends EmptyProps<"span">, RenderProps {}
+export interface FacetedBadgeProps extends EmptyProps<"span"> {}
 
 export interface FacetedContentProps extends EmptyProps<"div"> {
   /**

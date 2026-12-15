@@ -1,3 +1,4 @@
+import type { RenderProp } from "@ui-sdk/react/primitive";
 import type * as React from "react";
 
 import type {
@@ -66,11 +67,13 @@ export interface RelativeTimeCardProps
    * Allows you to replace the trigger's HTML element with a different tag,
    * or compose it with another component.
    *
+   * Accepts a `ReactElement` or a function that returns the element to render.
+   *
    * ```tsx
    * <RelativeTimeCard render={<Button variant="outline" />} />
    * ```
    */
-  render?: React.ReactElement;
+  render?: RenderProp;
 
   /**
    * Additional CSS classes for the trigger element.
