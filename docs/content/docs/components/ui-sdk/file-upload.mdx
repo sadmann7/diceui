@@ -132,6 +132,10 @@ Use the `value` and `onValueChange` props to handle file uploads with validation
 
 ## API Reference
 
+<Callout>
+A part rendered through a UI SDK component, such as `render={(props) => <Button {...props} />}` on `FileUploadTrigger`, `FileUploadItemDelete` or `FileUploadClear`, keeps that component's `data-slot` (`button`) instead of the part's own, like `file-upload-trigger`. Use another attribute to style it.
+</Callout>
+
 ### FileUpload
 
 The main container component for the file upload functionality.

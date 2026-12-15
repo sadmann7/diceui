@@ -726,13 +726,13 @@ function FileUploadDropzone({
 
       const isFromTrigger =
         target instanceof HTMLElement &&
-        target.closest('[data-slot="file-upload-trigger"]');
+        target.closest(`[aria-controls="${CSS.escape(context.inputId)}"]`);
 
       if (!isFromTrigger) {
         context.inputRef.current?.click();
       }
     },
-    [context.inputRef, propsRef],
+    [context.inputRef, context.inputId, propsRef],
   );
 
   const onDragOver = React.useCallback(
