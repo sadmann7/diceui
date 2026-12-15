@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import * as BaseFileUpload from "@/registry/bases/base/ui/file-upload";
@@ -9,17 +10,23 @@ describe.each([
   ["base", BaseFileUpload],
 ])(
   "FileUpload (%s) trigger in dropzone",
-  (_, { FileUpload, FileUploadDropzone, FileUploadTrigger }) => {
-    function renderUpload() {
+  (base, { FileUpload, FileUploadDropzone, FileUploadTrigger }) => {
+    const icon = (
+      <svg data-testid="icon" aria-hidden="true">
+        <path d="M0 0h1v1z" />
+      </svg>
+    );
+
+    function renderUpload(trigger?: React.ReactNode) {
       render(
         <FileUpload>
           <FileUploadDropzone>
-            <FileUploadTrigger>
-              <svg data-testid="icon" aria-hidden="true">
-                <path d="M0 0h1v1z" />
-              </svg>
-              Browse files
-            </FileUploadTrigger>
+            {trigger ?? (
+              <FileUploadTrigger>
+                {icon}
+                Browse files
+              </FileUploadTrigger>
+            )}
           </FileUploadDropzone>
         </FileUpload>,
       );
@@ -53,6 +60,26 @@ describe.each([
       const inputClick = renderUpload();
 
       fireEvent.click(screen.getByRole("button", { name: "Browse files" }));
+
+      expect(inputClick).toHaveBeenCalledTimes(1);
+    });
+
+    test("opens the file picker once when the icon of a composed trigger is clicked", () => {
+      const child = (
+        <span role="button" tabIndex={0}>
+          {icon}
+          Browse files
+        </span>
+      );
+      const trigger =
+        base === "radix" ? (
+          <FileUploadTrigger asChild>{child}</FileUploadTrigger>
+        ) : (
+          <FileUploadTrigger render={child} />
+        );
+      const inputClick = renderUpload(trigger);
+
+      fireEvent.click(screen.getByTestId("icon"));
 
       expect(inputClick).toHaveBeenCalledTimes(1);
     });
