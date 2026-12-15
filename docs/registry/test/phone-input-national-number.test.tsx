@@ -44,6 +44,32 @@ describe.each([
     expect(onCountryChange).not.toHaveBeenCalled();
   });
 
+  test("keeps a national number that starts with the dial code", async () => {
+    const { onValueChange } = renderPhoneInput("KZ");
+
+    await userEvent.type(screen.getByRole("textbox"), "7012345678");
+
+    expect(onValueChange).toHaveBeenLastCalledWith("+77012345678");
+  });
+
+  test("adds the dial code to a pasted national number", async () => {
+    const { onValueChange } = renderPhoneInput("IN");
+
+    await userEvent.click(screen.getByRole("textbox"));
+    await userEvent.paste("9123456789");
+
+    expect(onValueChange).toHaveBeenLastCalledWith("+919123456789");
+  });
+
+  test("doesn't repeat the dial code of a pasted full number", async () => {
+    const { onValueChange } = renderPhoneInput("GB");
+
+    await userEvent.click(screen.getByRole("textbox"));
+    await userEvent.paste("44 20 7946 0018");
+
+    expect(onValueChange).toHaveBeenLastCalledWith("+442079460018");
+  });
+
   test("keeps the number when the + is deleted", () => {
     const { onValueChange } = renderPhoneInput("GB");
     const input = screen.getByRole("textbox");

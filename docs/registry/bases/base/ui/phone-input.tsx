@@ -354,6 +354,14 @@ function detectCountryFromNumber(
   return matches[0];
 }
 
+function startsWithDialCode(digits: string, dialCode: string): boolean {
+  if (!digits.startsWith(dialCode)) return false;
+  // NANP area codes never start with 1, so a leading 1 is the country code.
+  if (dialCode === "1") return true;
+  // Past 9 digits after the dial code, the digits are a full number.
+  return digits.length - dialCode.length >= 10;
+}
+
 function formatPhoneNumber(value: string, countries: Country[]): string {
   if (!value) return "";
 
@@ -769,10 +777,12 @@ function PhoneInputField({
         countries
           .find((c) => c.code === country.toUpperCase())
           ?.dialCode.slice(1) ?? "";
-      const nationalPrefix =
-        startsWithPlus || digits.startsWith(dialCode) ? "" : dialCode;
+      const isInternational =
+        startsWithPlus ||
+        digits === value.slice(1) ||
+        startsWithDialCode(digits, dialCode);
       const newValue = digits
-        ? `+${nationalPrefix}${digits}`
+        ? `+${isInternational ? "" : dialCode}${digits}`
         : startsWithPlus
           ? "+"
           : "";
@@ -787,6 +797,7 @@ function PhoneInputField({
       isReadOnly,
       countries,
       country,
+      value,
     ],
   );
 
