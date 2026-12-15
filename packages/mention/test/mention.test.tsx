@@ -1094,6 +1094,27 @@ describe("Mention", () => {
       );
     });
 
+    test("opens on the trigger before any items load", async () => {
+      const onOpenChange = vi.fn();
+      render(
+        <Mention.Root onOpenChange={onOpenChange}>
+          <Mention.Input placeholder={placeholder} />
+          <Mention.Portal>
+            <Mention.Content>
+              <div>Loading</div>
+            </Mention.Content>
+          </Mention.Portal>
+        </Mention.Root>,
+      );
+
+      await userEvent.type(screen.getByPlaceholderText(placeholder), "@");
+
+      await waitFor(() =>
+        expect(screen.getByRole("listbox")).toHaveTextContent("Loading"),
+      );
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+    });
+
     test("creates mentions from pasted text afterwards", async () => {
       const onValueChange = vi.fn();
       const { container } = renderMention({ onValueChange });

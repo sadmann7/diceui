@@ -296,7 +296,7 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           if (open) {
             onOpenChange(true);
             onItemsFilter();
-          } else if (onItemsProbe()) {
+          } else if (!textAfterTrigger || onItemsProbe()) {
             onOpenChange(true);
           }
           return true;
