@@ -33,13 +33,7 @@ npx shadcn@latest add @diceui/faceted
 <Step>Install the following dependencies:</Step>
 
 ```package-install
-@base-ui/utils @ui-sdk/core @ui-sdk/react
-```
-
-<Step>Install the command and popover components from shadcn/ui.</Step>
-
-```package-install
-npx shadcn@latest add command popover
+@ui-sdk/core @ui-sdk/react
 ```
 
 <Step>Copy and paste the following code into your project.</Step>
@@ -112,7 +106,7 @@ Split items into groups with headings, and separate them with `FacetedSeparator`
 
 ### Async
 
-Search on the server by setting `shouldFilter={false}` on `FacetedContent` and controlling the search with `value` and `onValueChange` on `FacetedInput`. Show `FacetedLoading` while a request is pending. Keep the selected options in `items` so their badges stay labeled when they aren't in the current results.
+Search on the server by setting `filter={false}` on `Faceted` and controlling the search with `query` and `onQueryChange`. Show `FacetedLoading` while a request is pending. Keep the selected options in `items` so their badges stay labeled when they aren't in the current results.
 
 <ComponentTabs name="faceted-async-demo" />
 
@@ -171,7 +165,7 @@ A badge for one selected option.
 
 ### FacetedContent
 
-The popover content. It wraps its children in a command menu.
+The popover content. It wraps its children in a combobox popup.
 
 <AutoTypeTable
   path="./types/ui-sdk/faceted.ts"
@@ -235,11 +229,11 @@ A selectable option.
 <DataAttributesTable
   data={[
     {
-      title: "[data-checked]",
+      title: "[data-selected]",
       value: "Present when the item is selected.",
     },
     {
-      title: "[data-selected]",
+      title: "[data-highlighted]",
       value: "Present when the item is highlighted.",
     },
     {

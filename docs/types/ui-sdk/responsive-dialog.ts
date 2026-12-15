@@ -1,7 +1,5 @@
 import type {
-  DialogContent,
   DialogDescription,
-  DialogOverlay,
   DialogTitle,
 } from "@/registry/bases/ui-sdk/ui/dialog";
 import type { EmptyCompProps, EmptyProps } from "@/types";
@@ -30,8 +28,7 @@ export interface ResponsiveDialogProps {
   onOpenChange?: (open: boolean) => void;
 
   /**
-   * Whether the dialog traps focus and dismisses on backdrop click.
-   * Ignored on mobile (Drawer).
+   * Whether the dialog or drawer traps focus and dismisses on backdrop click.
    */
   modal?: boolean;
 
@@ -55,21 +52,9 @@ export interface ResponsiveDialogCloseProps extends EmptyProps<"button"> {
   render?: React.ReactElement;
 }
 
-export interface ResponsiveDialogOverlayProps extends EmptyCompProps<
-  React.ComponentProps<typeof DialogOverlay>,
-  "div"
-> {
-  /**
-   * Render prop for custom overlay rendering.
-   * Only applies on desktop (Dialog).
-   */
-  render?: React.ComponentProps<typeof DialogOverlay>["render"];
-}
+export interface ResponsiveDialogOverlayProps extends EmptyProps<"div"> {}
 
-export interface ResponsiveDialogContentProps extends EmptyCompProps<
-  React.ComponentProps<typeof DialogContent>,
-  "div"
-> {
+export interface ResponsiveDialogContentProps extends EmptyProps<"div"> {
   /**
    * Whether to show the close button in the top-right corner.
    * Only applies on desktop (Dialog).

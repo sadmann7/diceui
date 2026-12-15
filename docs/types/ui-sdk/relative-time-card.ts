@@ -66,8 +66,6 @@ export interface RelativeTimeCardProps
    * Allows you to replace the trigger's HTML element with a different tag,
    * or compose it with another component.
    *
-   * Accepts a `ReactElement` or a function that returns the element to render.
-   *
    * ```tsx
    * <RelativeTimeCard render={<Button variant="outline" />} />
    * ```

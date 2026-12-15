@@ -122,11 +122,11 @@ The Status component uses semantic HTML and follows best practices for accessibi
 
 - Uses `div` elements with proper ARIA attributes when needed
 - Color is not the only means of conveying information—always include text labels
-- Supports keyboard navigation when used with interactive elements via `asChild`
+- Supports keyboard navigation when used with interactive elements via `render`
 
 ## Notes
 
 - The animated ping effect uses Tailwind's built-in `animate-ping` utility for smooth performance
 - Colors automatically adapt to dark mode
 - The indicator animation runs continuously to draw attention to live status changes
-- Use the `asChild` prop to render Status as a link or button for interactive use cases
+- Use the `render` prop to render Status as a link or button for interactive use cases

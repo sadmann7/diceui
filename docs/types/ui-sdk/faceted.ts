@@ -65,6 +65,21 @@ export interface FacetedProps<Multiple extends boolean = false> {
    * Event handler called when the open state changes.
    */
   onOpenChange?: (open: boolean) => void;
+
+  /**
+   * The controlled search query typed into `FacetedInput`.
+   */
+  query?: string;
+
+  /**
+   * Event handler called when the search query changes.
+   */
+  onQueryChange?: (query: string) => void;
+
+  /**
+   * Set to `false` to show every item as is, such as when the results come from a server search.
+   */
+  filter?: false;
 }
 
 export interface FacetedTriggerProps
@@ -96,27 +111,16 @@ export interface FacetedBadgeProps extends EmptyProps<"span">, RenderProps {}
 
 export interface FacetedContentProps extends EmptyProps<"div"> {
   /**
-   * Whether the items are filtered by the search input. Set to `false` when you filter them yourself, such as with server-side search.
-   * @default true
+   * The alignment of the content against the trigger.
+   * @default "start"
    */
-  shouldFilter?: boolean;
+  align?: "start" | "center" | "end";
 
   /**
-   * A custom filter that ranks each item against the search. Return a score between 0 and 1, where 0 hides the item.
-   *
-   * ```ts
-   * filter={(value, search, keywords) =>
-   *   value.startsWith(search) ? 1 : 0
-   * }
-   * ```
+   * The distance in pixels between the trigger and the content.
+   * @default 4
    */
-  filter?: (value: string, search: string, keywords?: string[]) => number;
-
-  /**
-   * Whether keyboard navigation wraps from the last item to the first, and the reverse.
-   * @default false
-   */
-  loop?: boolean;
+  sideOffset?: number;
 }
 
 export interface FacetedInputProps extends EmptyProps<"input"> {
@@ -135,18 +139,7 @@ export interface FacetedListProps extends EmptyProps<"div"> {}
 
 export interface FacetedEmptyProps extends EmptyProps<"div"> {}
 
-export interface FacetedLoadingProps extends EmptyProps<"div"> {
-  /**
-   * The progress of the request, from 0 to 100, announced to screen readers.
-   */
-  progress?: number;
-
-  /**
-   * The accessible label of the loading indicator.
-   * @default "Loading..."
-   */
-  label?: string;
-}
+export interface FacetedLoadingProps extends EmptyProps<"div"> {}
 
 export interface FacetedGroupProps extends EmptyProps<"div"> {
   /**

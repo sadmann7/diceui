@@ -75,7 +75,7 @@ The main component that displays relative time with hover functionality.
 <DataAttributesTable
   data={[
     {
-      title: "[data-popup-open]",
+      title: "[data-open]",
       description: "Present on the trigger when the hover card is open.",
     },
   ]}
@@ -89,11 +89,11 @@ The main component that displays relative time with hover functionality.
   data={[
     {
       keys: ["Tab"],
-      description: "Opens/closes the relative time card.",
+      description: "Focusing the trigger opens the card after the delay, and moving focus away closes it.",
     },
     {
-      keys: ["Enter"],
-      description: "Opens the relative time card if closed.",
+      keys: ["Escape"],
+      description: "Closes the relative time card.",
     },
   ]}
 />
