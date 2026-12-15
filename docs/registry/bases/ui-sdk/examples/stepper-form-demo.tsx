@@ -133,9 +133,9 @@ export default function StepperFormDemo() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>First Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="John" {...field} />
-                      </FormControl>
+                      <FormControl
+                        render={<Input placeholder="John" {...field} />}
+                      />
                       <FormMessage />
                     </FormItem>
                   )}
@@ -146,9 +146,9 @@ export default function StepperFormDemo() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Last Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Doe" {...field} />
-                      </FormControl>
+                      <FormControl
+                        render={<Input placeholder="Doe" {...field} />}
+                      />
                       <FormMessage />
                     </FormItem>
                   )}
@@ -160,9 +160,11 @@ export default function StepperFormDemo() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input placeholder="john.doe@example.com" {...field} />
-                    </FormControl>
+                    <FormControl
+                      render={
+                        <Input placeholder="john.doe@example.com" {...field} />
+                      }
+                    />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -176,13 +178,15 @@ export default function StepperFormDemo() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Bio</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Tell us about yourself..."
-                      className="min-h-[120px]"
-                      {...field}
-                    />
-                  </FormControl>
+                  <FormControl
+                    render={
+                      <Textarea
+                        placeholder="Tell us about yourself..."
+                        className="min-h-[120px]"
+                        {...field}
+                      />
+                    }
+                  />
                   <FormDescription>
                     Write a brief description about yourself.
                   </FormDescription>
@@ -199,9 +203,9 @@ export default function StepperFormDemo() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Company</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Acme Inc." {...field} />
-                    </FormControl>
+                    <FormControl
+                      render={<Input placeholder="Acme Inc." {...field} />}
+                    />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -212,9 +216,11 @@ export default function StepperFormDemo() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Website</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://example.com" {...field} />
-                    </FormControl>
+                    <FormControl
+                      render={
+                        <Input placeholder="https://example.com" {...field} />
+                      }
+                    />
                     <FormDescription>
                       Optional: Your personal or company website.
                     </FormDescription>

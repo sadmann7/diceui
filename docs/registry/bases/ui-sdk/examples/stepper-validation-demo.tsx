@@ -143,9 +143,9 @@ export default function StepperValidationDemo() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Username</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Enter username" {...field} />
-                  </FormControl>
+                  <FormControl
+                    render={<Input placeholder="Enter username" {...field} />}
+                  />
                   <FormMessage />
                 </FormItem>
               )}
@@ -156,9 +156,15 @@ export default function StepperValidationDemo() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input type="email" placeholder="Enter email" {...field} />
-                  </FormControl>
+                  <FormControl
+                    render={
+                      <Input
+                        type="email"
+                        placeholder="Enter email"
+                        {...field}
+                      />
+                    }
+                  />
                   <FormMessage />
                 </FormItem>
               )}
@@ -175,9 +181,11 @@ export default function StepperValidationDemo() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>First Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter first name" {...field} />
-                    </FormControl>
+                    <FormControl
+                      render={
+                        <Input placeholder="Enter first name" {...field} />
+                      }
+                    />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -188,9 +196,11 @@ export default function StepperValidationDemo() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Last Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter last name" {...field} />
-                    </FormControl>
+                    <FormControl
+                      render={
+                        <Input placeholder="Enter last name" {...field} />
+                      }
+                    />
                     <FormMessage />
                   </FormItem>
                 )}
@@ -202,13 +212,15 @@ export default function StepperValidationDemo() {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Bio</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Tell us about yourself..."
-                      className="min-h-[80px]"
-                      {...field}
-                    />
-                  </FormControl>
+                  <FormControl
+                    render={
+                      <Textarea
+                        placeholder="Tell us about yourself..."
+                        className="min-h-[80px]"
+                        {...field}
+                      />
+                    }
+                  />
                   <FormMessage />
                 </FormItem>
               )}
