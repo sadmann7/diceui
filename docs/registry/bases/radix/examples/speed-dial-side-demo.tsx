@@ -23,7 +23,10 @@ export default function SpeedDialSideDemo() {
             {side}
           </span>
           <SpeedDial side={side}>
-            <SpeedDialTrigger className="transition-transform duration-200 ease-out data-[state=closed]:rotate-0 data-[state=open]:rotate-135">
+            <SpeedDialTrigger
+              aria-label="Toggle actions"
+              className="transition-transform duration-200 ease-out data-[state=closed]:rotate-0 data-[state=open]:rotate-135"
+            >
               <Plus />
             </SpeedDialTrigger>
             <SpeedDialContent>

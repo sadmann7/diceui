@@ -4,10 +4,12 @@ import { describe, expect, test } from "vitest";
 
 import * as BaseTimeline from "@/registry/bases/base/ui/timeline";
 import * as RadixTimeline from "@/registry/bases/radix/ui/timeline";
+import * as UiSdkTimeline from "@/registry/bases/ui-sdk/ui/timeline";
 
 describe.each([
   ["radix", RadixTimeline],
   ["base", BaseTimeline],
+  ["ui-sdk", UiSdkTimeline],
 ])(
   "Timeline (%s)",
   (_, { Timeline, TimelineConnector, TimelineDot, TimelineItem }) => {

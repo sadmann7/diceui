@@ -56,7 +56,10 @@ export default function ComboboxMultipleDemo() {
           placeholder="Select tricks..."
           className="h-auto min-w-20 flex-1"
         />
-        <ComboboxTrigger className="absolute top-3 right-2">
+        <ComboboxTrigger
+          aria-label="Toggle options"
+          className="absolute top-3 right-2"
+        >
           <ChevronDown className="h-4 w-4" />
         </ComboboxTrigger>
       </ComboboxAnchor>

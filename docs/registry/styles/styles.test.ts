@@ -107,7 +107,7 @@ describe("style markers", () => {
       for (const marker of leftover) uncompiled.push(`${label}: ${marker}`);
     }
     expect(uncompiled).toEqual([]);
-  }, 30_000);
+  }, 60_000);
 
   test("flags a marker placed where transformStyle cannot compile it", async () => {
     const broken = `

@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BaseCompareSlider from "@/registry/bases/base/ui/compare-slider";
 import * as RadixCompareSlider from "@/registry/bases/radix/ui/compare-slider";
+import * as UiSdkCompareSlider from "@/registry/bases/ui-sdk/ui/compare-slider";
 
 describe.each([
   ["radix", RadixCompareSlider],
   ["base", BaseCompareSlider],
+  ["ui-sdk", UiSdkCompareSlider],
 ])(
   "CompareSlider (%s) controlled",
   (_, { CompareSlider, CompareSliderAfter, CompareSliderBefore }) => {

@@ -62,7 +62,7 @@ export default function StatDemo() {
       <Stat>
         <StatLabel>Conversion Rate</StatLabel>
         <DropdownMenu>
-          <DropdownMenuTrigger>
+          <DropdownMenuTrigger aria-label="More options">
             <StatIndicator variant="action">
               <MoreHorizontal />
             </StatIndicator>

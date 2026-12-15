@@ -389,6 +389,7 @@ function ScrollButton({
   return (
     <button
       type="button"
+      aria-label={`Scroll ${direction}`}
       {...props}
       {...eventHandlers}
       ref={ref}

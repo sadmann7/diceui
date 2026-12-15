@@ -35,248 +35,249 @@ const FIELD_NAME = "PhoneInputField";
 
 /**
  * @see https://github.com/mukeshsoni/country-telephone-data/blob/master/country_telephone_data.js
- * @format [iso2, dialCode]
+ * @see https://github.com/catamphetamine/libphonenumber-js/blob/master/metadata.max.json
+ * @format [iso2, dialCode, nationalLengths, trunkPrefix]
  */
-const COUNTRY_DATA: [string, string][] = [
-  ["af", "93"],
-  ["ax", "358"],
-  ["al", "355"],
-  ["dz", "213"],
-  ["as", "1684"],
-  ["ad", "376"],
-  ["ao", "244"],
-  ["ai", "1264"],
-  ["ag", "1268"],
-  ["ar", "54"],
-  ["am", "374"],
-  ["aw", "297"],
-  ["au", "61"],
-  ["at", "43"],
-  ["az", "994"],
-  ["bs", "1242"],
-  ["bh", "973"],
-  ["bd", "880"],
-  ["bb", "1246"],
-  ["by", "375"],
-  ["be", "32"],
-  ["bz", "501"],
-  ["bj", "229"],
-  ["bm", "1441"],
-  ["bt", "975"],
-  ["bo", "591"],
-  ["ba", "387"],
-  ["bw", "267"],
-  ["br", "55"],
-  ["io", "246"],
-  ["vg", "1284"],
-  ["bn", "673"],
-  ["bg", "359"],
-  ["bf", "226"],
-  ["bi", "257"],
-  ["kh", "855"],
-  ["cm", "237"],
-  ["ca", "1"],
-  ["cv", "238"],
-  ["bq", "599"],
-  ["ky", "1345"],
-  ["cf", "236"],
-  ["td", "235"],
-  ["cl", "56"],
-  ["cn", "86"],
-  ["co", "57"],
-  ["km", "269"],
-  ["cd", "243"],
-  ["cg", "242"],
-  ["ck", "682"],
-  ["cr", "506"],
-  ["ci", "225"],
-  ["hr", "385"],
-  ["cu", "53"],
-  ["cw", "599"],
-  ["cy", "357"],
-  ["cz", "420"],
-  ["dk", "45"],
-  ["dj", "253"],
-  ["dm", "1767"],
-  ["do", "1"],
-  ["ec", "593"],
-  ["eg", "20"],
-  ["sv", "503"],
-  ["gq", "240"],
-  ["er", "291"],
-  ["ee", "372"],
-  ["et", "251"],
-  ["fk", "500"],
-  ["fo", "298"],
-  ["fj", "679"],
-  ["fi", "358"],
-  ["fr", "33"],
-  ["gf", "594"],
-  ["pf", "689"],
-  ["ga", "241"],
-  ["gm", "220"],
-  ["ge", "995"],
-  ["de", "49"],
-  ["gh", "233"],
-  ["gi", "350"],
-  ["gr", "30"],
-  ["gl", "299"],
-  ["gd", "1473"],
-  ["gp", "590"],
-  ["gu", "1671"],
-  ["gt", "502"],
-  ["gg", "44"],
-  ["gn", "224"],
-  ["gw", "245"],
-  ["gy", "592"],
-  ["ht", "509"],
-  ["hn", "504"],
-  ["hk", "852"],
-  ["hu", "36"],
-  ["is", "354"],
-  ["in", "91"],
-  ["id", "62"],
-  ["ir", "98"],
-  ["iq", "964"],
-  ["ie", "353"],
-  ["im", "44"],
-  ["il", "972"],
-  ["it", "39"],
-  ["jm", "1876"],
-  ["jp", "81"],
-  ["je", "44"],
-  ["jo", "962"],
-  ["kz", "7"],
-  ["ke", "254"],
-  ["ki", "686"],
-  ["xk", "383"],
-  ["kw", "965"],
-  ["kg", "996"],
-  ["la", "856"],
-  ["lv", "371"],
-  ["lb", "961"],
-  ["ls", "266"],
-  ["lr", "231"],
-  ["ly", "218"],
-  ["li", "423"],
-  ["lt", "370"],
-  ["lu", "352"],
-  ["mo", "853"],
-  ["mk", "389"],
-  ["mg", "261"],
-  ["mw", "265"],
-  ["my", "60"],
-  ["mv", "960"],
-  ["ml", "223"],
-  ["mt", "356"],
-  ["mh", "692"],
-  ["mq", "596"],
-  ["mr", "222"],
-  ["mu", "230"],
-  ["mx", "52"],
-  ["fm", "691"],
-  ["md", "373"],
-  ["mc", "377"],
-  ["mn", "976"],
-  ["me", "382"],
-  ["ms", "1664"],
-  ["ma", "212"],
-  ["mz", "258"],
-  ["mm", "95"],
-  ["na", "264"],
-  ["nr", "674"],
-  ["np", "977"],
-  ["nl", "31"],
-  ["nc", "687"],
-  ["nz", "64"],
-  ["ni", "505"],
-  ["ne", "227"],
-  ["ng", "234"],
-  ["nu", "683"],
-  ["nf", "672"],
-  ["kp", "850"],
-  ["mp", "1670"],
-  ["no", "47"],
-  ["om", "968"],
-  ["pk", "92"],
-  ["pw", "680"],
-  ["ps", "970"],
-  ["pa", "507"],
-  ["pg", "675"],
-  ["py", "595"],
-  ["pe", "51"],
-  ["ph", "63"],
-  ["pl", "48"],
-  ["pt", "351"],
-  ["pr", "1"],
-  ["qa", "974"],
-  ["re", "262"],
-  ["ro", "40"],
-  ["ru", "7"],
-  ["rw", "250"],
-  ["bl", "590"],
-  ["sh", "290"],
-  ["kn", "1869"],
-  ["lc", "1758"],
-  ["mf", "590"],
-  ["pm", "508"],
-  ["vc", "1784"],
-  ["ws", "685"],
-  ["sm", "378"],
-  ["st", "239"],
-  ["sa", "966"],
-  ["sn", "221"],
-  ["rs", "381"],
-  ["sc", "248"],
-  ["sl", "232"],
-  ["sg", "65"],
-  ["sx", "1721"],
-  ["sk", "421"],
-  ["si", "386"],
-  ["sb", "677"],
-  ["so", "252"],
-  ["za", "27"],
-  ["kr", "82"],
-  ["ss", "211"],
-  ["es", "34"],
-  ["lk", "94"],
-  ["sd", "249"],
-  ["sr", "597"],
-  ["sz", "268"],
-  ["se", "46"],
-  ["ch", "41"],
-  ["sy", "963"],
-  ["tw", "886"],
-  ["tj", "992"],
-  ["tz", "255"],
-  ["th", "66"],
-  ["tl", "670"],
-  ["tg", "228"],
-  ["tk", "690"],
-  ["to", "676"],
-  ["tt", "1868"],
-  ["tn", "216"],
-  ["tr", "90"],
-  ["tm", "993"],
-  ["tc", "1649"],
-  ["tv", "688"],
-  ["vi", "1340"],
-  ["ug", "256"],
-  ["ua", "380"],
-  ["ae", "971"],
-  ["gb", "44"],
-  ["us", "1"],
-  ["uy", "598"],
-  ["uz", "998"],
-  ["vu", "678"],
-  ["va", "39"],
-  ["ve", "58"],
-  ["vn", "84"],
-  ["wf", "681"],
-  ["eh", "212"],
-  ["ye", "967"],
-  ["zm", "260"],
-  ["zw", "263"],
+const COUNTRY_DATA: [string, string, number[], string][] = [
+  ["af", "93", [9], "0"],
+  ["ax", "358", [6, 7, 8, 9, 10], "0"],
+  ["al", "355", [8, 9], "0"],
+  ["dz", "213", [8, 9], "0"],
+  ["as", "1684", [7], ""],
+  ["ad", "376", [6, 9], ""],
+  ["ao", "244", [9], ""],
+  ["ai", "1264", [7], ""],
+  ["ag", "1268", [7], ""],
+  ["ar", "54", [10, 11], "0"],
+  ["am", "374", [8], "0"],
+  ["aw", "297", [7], ""],
+  ["au", "61", [9], "0"],
+  ["at", "43", [4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "0"],
+  ["az", "994", [9], "0"],
+  ["bs", "1242", [7], ""],
+  ["bh", "973", [8], ""],
+  ["bd", "880", [6, 7, 8, 9, 10], "0"],
+  ["bb", "1246", [7], ""],
+  ["by", "375", [9], "8"],
+  ["be", "32", [8, 9], "0"],
+  ["bz", "501", [7], ""],
+  ["bj", "229", [8, 10], ""],
+  ["bm", "1441", [7], ""],
+  ["bt", "975", [7, 8], ""],
+  ["bo", "591", [8], "0"],
+  ["ba", "387", [8, 9], "0"],
+  ["bw", "267", [7, 8], ""],
+  ["br", "55", [10, 11], "0"],
+  ["io", "246", [7], ""],
+  ["vg", "1284", [7], ""],
+  ["bn", "673", [7], ""],
+  ["bg", "359", [6, 7, 8, 9], "0"],
+  ["bf", "226", [8], ""],
+  ["bi", "257", [8], ""],
+  ["kh", "855", [8, 9], "0"],
+  ["cm", "237", [9], ""],
+  ["ca", "1", [10], ""],
+  ["cv", "238", [7], ""],
+  ["bq", "599", [7], ""],
+  ["ky", "1345", [7], ""],
+  ["cf", "236", [8], ""],
+  ["td", "235", [8], ""],
+  ["cl", "56", [9], ""],
+  ["cn", "86", [7, 8, 9, 10, 11], "0"],
+  ["co", "57", [8, 10], "0"],
+  ["km", "269", [7], ""],
+  ["cd", "243", [7, 8, 9, 10], "0"],
+  ["cg", "242", [9], ""],
+  ["ck", "682", [5], ""],
+  ["cr", "506", [8], ""],
+  ["ci", "225", [10], ""],
+  ["hr", "385", [8, 9], "0"],
+  ["cu", "53", [6, 7, 8, 10], "0"],
+  ["cw", "599", [7, 8], ""],
+  ["cy", "357", [8], ""],
+  ["cz", "420", [9], ""],
+  ["dk", "45", [8], ""],
+  ["dj", "253", [8], ""],
+  ["dm", "1767", [7], ""],
+  ["do", "1", [10], ""],
+  ["ec", "593", [8, 9], "0"],
+  ["eg", "20", [8, 9, 10], "0"],
+  ["sv", "503", [8], ""],
+  ["gq", "240", [9], ""],
+  ["er", "291", [7], "0"],
+  ["ee", "372", [7, 8], ""],
+  ["et", "251", [9], "0"],
+  ["fk", "500", [5], ""],
+  ["fo", "298", [6], ""],
+  ["fj", "679", [7], ""],
+  ["fi", "358", [5, 6, 7, 8, 9, 10], "0"],
+  ["fr", "33", [9], "0"],
+  ["gf", "594", [9], "0"],
+  ["pf", "689", [8], ""],
+  ["ga", "241", [7, 8], ""],
+  ["gm", "220", [7], ""],
+  ["ge", "995", [9], "0"],
+  ["de", "49", [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "0"],
+  ["gh", "233", [9], "0"],
+  ["gi", "350", [8], ""],
+  ["gr", "30", [10], ""],
+  ["gl", "299", [6], ""],
+  ["gd", "1473", [7], ""],
+  ["gp", "590", [9], "0"],
+  ["gu", "1671", [7], ""],
+  ["gt", "502", [8], ""],
+  ["gg", "44", [10], "0"],
+  ["gn", "224", [8, 9], ""],
+  ["gw", "245", [9], ""],
+  ["gy", "592", [7], ""],
+  ["ht", "509", [8], ""],
+  ["hn", "504", [8], ""],
+  ["hk", "852", [8], ""],
+  ["hu", "36", [8, 9], "06"],
+  ["is", "354", [7, 9], ""],
+  ["in", "91", [10], "0"],
+  ["id", "62", [7, 8, 9, 10, 11, 12], "0"],
+  ["ir", "98", [6, 7, 10], "0"],
+  ["iq", "964", [8, 9, 10], "0"],
+  ["ie", "353", [7, 8, 9, 10], "0"],
+  ["im", "44", [10], "0"],
+  ["il", "972", [8, 9, 11, 12], "0"],
+  ["it", "39", [6, 7, 8, 9, 10, 11], ""],
+  ["jm", "1876", [7], ""],
+  ["jp", "81", [9, 10], "0"],
+  ["je", "44", [10], "0"],
+  ["jo", "962", [8, 9], "0"],
+  ["kz", "7", [10], "8"],
+  ["ke", "254", [7, 8, 9], "0"],
+  ["ki", "686", [5, 8], "0"],
+  ["xk", "383", [8, 9, 10, 11, 12], "0"],
+  ["kw", "965", [8], ""],
+  ["kg", "996", [9], "0"],
+  ["la", "856", [8, 10], "0"],
+  ["lv", "371", [8], ""],
+  ["lb", "961", [7, 8], "0"],
+  ["ls", "266", [8], ""],
+  ["lr", "231", [7, 8, 9], "0"],
+  ["ly", "218", [9], "0"],
+  ["li", "423", [7, 9], "0"],
+  ["lt", "370", [8], "0"],
+  ["lu", "352", [4, 5, 6, 7, 8, 9, 10, 11], ""],
+  ["mo", "853", [8], ""],
+  ["mk", "389", [8], "0"],
+  ["mg", "261", [9], "0"],
+  ["mw", "265", [7, 9], "0"],
+  ["my", "60", [8, 9, 10], "0"],
+  ["mv", "960", [7], ""],
+  ["ml", "223", [8], ""],
+  ["mt", "356", [8], ""],
+  ["mh", "692", [7], "1"],
+  ["mq", "596", [9], "0"],
+  ["mr", "222", [8], ""],
+  ["mu", "230", [7, 8], ""],
+  ["mx", "52", [10], ""],
+  ["fm", "691", [7], ""],
+  ["md", "373", [8], "0"],
+  ["mc", "377", [8, 9], "0"],
+  ["mn", "976", [8, 9, 10], "0"],
+  ["me", "382", [8], "0"],
+  ["ms", "1664", [7], ""],
+  ["ma", "212", [9], "0"],
+  ["mz", "258", [8, 9], ""],
+  ["mm", "95", [6, 7, 8, 9, 10], "0"],
+  ["na", "264", [8, 9], "0"],
+  ["nr", "674", [7], ""],
+  ["np", "977", [8, 10], "0"],
+  ["nl", "31", [9, 11], "0"],
+  ["nc", "687", [6], ""],
+  ["nz", "64", [8, 9, 10], "0"],
+  ["ni", "505", [8], ""],
+  ["ne", "227", [8], ""],
+  ["ng", "234", [8, 10], "0"],
+  ["nu", "683", [4, 7], ""],
+  ["nf", "672", [6], ""],
+  ["kp", "850", [8, 10], "0"],
+  ["mp", "1670", [7], ""],
+  ["no", "47", [8], ""],
+  ["om", "968", [8], ""],
+  ["pk", "92", [9, 10], "0"],
+  ["pw", "680", [7], ""],
+  ["ps", "970", [8, 9], "0"],
+  ["pa", "507", [7, 8], ""],
+  ["pg", "675", [7, 8], ""],
+  ["py", "595", [7, 8, 9], "0"],
+  ["pe", "51", [8, 9], "0"],
+  ["ph", "63", [6, 8, 9, 10], "0"],
+  ["pl", "48", [7, 9], ""],
+  ["pt", "351", [9], ""],
+  ["pr", "1", [10], ""],
+  ["qa", "974", [8], ""],
+  ["re", "262", [9], "0"],
+  ["ro", "40", [6, 9], "0"],
+  ["ru", "7", [10], "8"],
+  ["rw", "250", [8, 9], "0"],
+  ["bl", "590", [9], "0"],
+  ["sh", "290", [4, 5], ""],
+  ["kn", "1869", [7], ""],
+  ["lc", "1758", [7], ""],
+  ["mf", "590", [9], "0"],
+  ["pm", "508", [6, 9], "0"],
+  ["vc", "1784", [7], ""],
+  ["ws", "685", [5, 6, 7, 10], ""],
+  ["sm", "378", [8, 10], ""],
+  ["st", "239", [7], ""],
+  ["sa", "966", [9], "0"],
+  ["sn", "221", [9], ""],
+  ["rs", "381", [7, 8, 9, 10, 11, 12], "0"],
+  ["sc", "248", [7], ""],
+  ["sl", "232", [8], "0"],
+  ["sg", "65", [8], ""],
+  ["sx", "1721", [7], ""],
+  ["sk", "421", [6, 7, 9], "0"],
+  ["si", "386", [8], "0"],
+  ["sb", "677", [5, 7], ""],
+  ["so", "252", [6, 7, 8, 9], "0"],
+  ["za", "27", [5, 6, 7, 8, 9], "0"],
+  ["kr", "82", [5, 6, 8, 9, 10], "0"],
+  ["ss", "211", [9], "0"],
+  ["es", "34", [9], ""],
+  ["lk", "94", [9], "0"],
+  ["sd", "249", [9], "0"],
+  ["sr", "597", [6, 7], ""],
+  ["sz", "268", [8], ""],
+  ["se", "46", [7, 8, 9], "0"],
+  ["ch", "41", [9], "0"],
+  ["sy", "963", [8, 9], "0"],
+  ["tw", "886", [8, 9], "0"],
+  ["tj", "992", [9], ""],
+  ["tz", "255", [9], "0"],
+  ["th", "66", [8, 9], "0"],
+  ["tl", "670", [7, 8], ""],
+  ["tg", "228", [8], ""],
+  ["tk", "690", [4, 5, 6, 7], ""],
+  ["to", "676", [5, 7], ""],
+  ["tt", "1868", [7], ""],
+  ["tn", "216", [8], ""],
+  ["tr", "90", [10], "0"],
+  ["tm", "993", [8], "8"],
+  ["tc", "1649", [7], ""],
+  ["tv", "688", [5, 6, 7], ""],
+  ["vi", "1340", [7], ""],
+  ["ug", "256", [9], "0"],
+  ["ua", "380", [9], "0"],
+  ["ae", "971", [8, 9], "0"],
+  ["gb", "44", [9, 10], "0"],
+  ["us", "1", [10], ""],
+  ["uy", "598", [8], "0"],
+  ["uz", "998", [9], ""],
+  ["vu", "678", [5, 7], ""],
+  ["va", "39", [6, 7, 8, 9, 10, 11], ""],
+  ["ve", "58", [10], "0"],
+  ["vn", "84", [9, 10], "0"],
+  ["wf", "681", [6], ""],
+  ["eh", "212", [9], "0"],
+  ["ye", "967", [7, 8, 9], "0"],
+  ["zm", "260", [9], "0"],
+  ["zw", "263", [5, 6, 7, 8, 9, 10], "0"],
 ];
 
 interface Country {
@@ -318,6 +319,7 @@ function getCountries(): Country[] {
 function detectCountryFromNumber(
   value: string,
   countries: Country[],
+  preferredCountry?: string,
 ): Country | undefined {
   if (!value?.startsWith("+")) return undefined;
 
@@ -338,12 +340,71 @@ function detectCountryFromNumber(
 
   if (matches.length === 0) return undefined;
 
+  const preferred = matches.find(
+    (c) =>
+      c.dialCode === matches[0]?.dialCode &&
+      c.code === preferredCountry?.toUpperCase(),
+  );
+  if (preferred) return preferred;
+
   if (matches.length > 1 && matches[0]?.dialCode === "+1") {
     const usCountry = matches.find((c) => c.code === "US");
     if (usCountry) return usCountry;
   }
 
   return matches[0];
+}
+
+const NATIONAL_NUMBERS = new Map(
+  COUNTRY_DATA.map(([iso2, , lengths, trunkPrefix]) => [
+    iso2.toUpperCase(),
+    { lengths, trunkPrefix },
+  ]),
+);
+
+function parseNationalNumber(
+  digits: string,
+  country?: Country,
+): { prefix: string; trunkPrefix: string; number: string } {
+  const result = { prefix: "", trunkPrefix: "", number: digits };
+  if (!country) return result;
+
+  const dialCode = country.dialCode.slice(1);
+
+  if (dialCode.startsWith("1")) {
+    // NANP area codes never start with 1, so a leading 1 is the country code.
+    if (digits.startsWith("1")) return result;
+    if (digits.length === 10 && digits.startsWith(dialCode.slice(1))) {
+      return { ...result, prefix: "1" };
+    }
+  }
+
+  const national = NATIONAL_NUMBERS.get(country.code.toUpperCase());
+  if (national) {
+    const { lengths, trunkPrefix } = national;
+    if (
+      trunkPrefix &&
+      digits.startsWith(trunkPrefix) &&
+      lengths.includes(digits.length - trunkPrefix.length)
+    ) {
+      return {
+        prefix: dialCode,
+        trunkPrefix,
+        number: digits.slice(trunkPrefix.length),
+      };
+    }
+    if (
+      digits.startsWith(dialCode) &&
+      lengths.includes(digits.length - dialCode.length) &&
+      // Where national numbers are written with a trunk prefix, digits
+      // without it that start with the dial code are a full number.
+      (!!trunkPrefix || !lengths.includes(digits.length))
+    ) {
+      return result;
+    }
+  }
+
+  return { ...result, prefix: dialCode };
 }
 
 function formatPhoneNumber(value: string, countries: Country[]): string {
@@ -530,7 +591,7 @@ function PhoneInput({
 
     if (!shouldDetect) return;
 
-    const detected = detectCountryFromNumber(value, countries);
+    const detected = detectCountryFromNumber(value, countries, country);
     if (detected && detected.code !== country) {
       setCountry(detected.code);
     }
@@ -605,12 +666,13 @@ interface PhoneInputCountrySelectProps
     React.ComponentProps<typeof Popover>,
     Pick<
       React.ComponentProps<typeof PopoverTrigger>,
-      "disabled" | "className"
+      "disabled" | "className" | "aria-label"
     > {}
 
 function PhoneInputCountrySelect({
   disabled: disabledProp,
   className,
+  "aria-label": ariaLabel,
   children: _children,
   onOpenChange: onOpenChangeProp,
   ...props
@@ -641,6 +703,12 @@ function PhoneInputCountrySelect({
   return (
     <Popover open={open} onOpenChange={onOpenChange} {...props}>
       <PopoverTrigger
+        aria-label={
+          ariaLabel ??
+          (countryContext
+            ? `Country: ${countryContext.name}`
+            : "Select a country")
+        }
         data-slot="phone-input-country-select"
         disabled={isDisabled}
         className={cn("cn-phone-input-country-select", className)}
@@ -733,12 +801,17 @@ function PhoneInputField({
     countries,
   } = usePhoneInputContext(FIELD_NAME);
   const {
-    state: { value },
+    state: { value, country },
     setValue,
     setStartsWithPlus,
   } = useStoreContext(FIELD_NAME);
 
   const composedRef = useMergedRefs(ref, inputRef);
+  const nationalPrefixRef = React.useRef({
+    country: "",
+    prefix: "",
+    trunkPrefix: "",
+  });
 
   const onChangeRef = useValueAsRef(onChangeProp);
 
@@ -757,11 +830,55 @@ function PhoneInputField({
 
       const startsWithPlus = inputValue.startsWith("+");
       const digits = inputValue.replace(/\D/g, "");
-      const newValue = digits ? `+${digits}` : startsWithPlus ? "+" : "";
-      setStartsWithPlus(startsWithPlus);
+      const { prefix, trunkPrefix } = nationalPrefixRef.current;
+      const hasNationalPrefix =
+        startsWithPlus &&
+        !!prefix &&
+        nationalPrefixRef.current.country === country &&
+        value.startsWith(`+${prefix}`) &&
+        digits.startsWith(prefix);
+      const isNational =
+        hasNationalPrefix ||
+        (!startsWithPlus && !!digits && digits !== value.slice(1));
+      const nationalDigits = hasNationalPrefix
+        ? `${trunkPrefix}${digits.slice(prefix.length)}`
+        : digits;
+
+      let newValue: string;
+      if (isNational && nationalDigits) {
+        const national = parseNationalNumber(
+          nationalDigits,
+          countries.find((c) => c.code === country.toUpperCase()),
+        );
+        nationalPrefixRef.current = {
+          country,
+          prefix: national.prefix,
+          trunkPrefix: national.trunkPrefix,
+        };
+        newValue = `+${national.prefix}${national.number}`;
+      } else if (isNational) {
+        newValue = `+${prefix}`;
+      } else {
+        nationalPrefixRef.current = {
+          country: "",
+          prefix: "",
+          trunkPrefix: "",
+        };
+        newValue = digits ? `+${digits}` : startsWithPlus ? "+" : "";
+      }
+      setStartsWithPlus(startsWithPlus && !isNational);
       setValue(newValue);
     },
-    [setValue, setStartsWithPlus, onChangeRef, isDisabled, isReadOnly],
+    [
+      setValue,
+      setStartsWithPlus,
+      onChangeRef,
+      isDisabled,
+      isReadOnly,
+      countries,
+      country,
+      value,
+    ],
   );
 
   const displayValue = React.useMemo(() => {

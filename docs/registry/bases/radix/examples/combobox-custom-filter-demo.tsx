@@ -44,7 +44,7 @@ export default function ComboboxCustomFilterDemo() {
       <ComboboxLabel>Trick</ComboboxLabel>
       <ComboboxAnchor>
         <ComboboxInput placeholder="Select trick..." />
-        <ComboboxTrigger>
+        <ComboboxTrigger aria-label="Toggle options">
           <ChevronDown className="h-4 w-4" />
         </ComboboxTrigger>
       </ComboboxAnchor>

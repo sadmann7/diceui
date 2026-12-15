@@ -38,6 +38,7 @@ function PresentationZoomSelect({
       }}
     >
       <SelectTrigger
+        aria-label="Zoom"
         size="sm"
         className={cn("cn-presentation-zoom-select-trigger", className)}
         {...props}
