@@ -655,12 +655,13 @@ interface PhoneInputCountrySelectProps
     React.ComponentProps<typeof Popover>,
     Pick<
       React.ComponentProps<typeof PopoverTrigger>,
-      "disabled" | "className"
+      "disabled" | "className" | "aria-label"
     > {}
 
 function PhoneInputCountrySelect({
   disabled: disabledProp,
   className,
+  "aria-label": ariaLabel,
   children: _children,
   onOpenChange: onOpenChangeProp,
   ...props
@@ -690,6 +691,12 @@ function PhoneInputCountrySelect({
   return (
     <Popover open={open} onOpenChange={onOpenChange} {...props}>
       <PopoverTrigger
+        aria-label={
+          ariaLabel ??
+          (countryContext
+            ? `Country: ${countryContext.name}`
+            : "Select a country")
+        }
         data-slot="phone-input-country-select"
         disabled={isDisabled}
         className={cn("cn-phone-input-country-select", className)}

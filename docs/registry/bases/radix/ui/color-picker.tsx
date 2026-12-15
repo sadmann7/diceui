@@ -1141,6 +1141,7 @@ function ColorPickerEyeDropper({
 
   return (
     <Button
+      aria-label={children ? undefined : "Pick a color from the screen"}
       data-slot="color-picker-eye-dropper"
       {...props}
       variant="outline"
@@ -1164,10 +1165,14 @@ function ColorPickerEyeDropper({
 interface ColorPickerFormatSelectProps
   extends
     Omit<React.ComponentProps<typeof Select>, "value" | "onValueChange">,
-    Pick<React.ComponentProps<typeof SelectTrigger>, "size" | "className"> {}
+    Pick<
+      React.ComponentProps<typeof SelectTrigger>,
+      "size" | "className" | "aria-label"
+    > {}
 
 function ColorPickerFormatSelect({
   size,
+  "aria-label": ariaLabel = "Color format",
   disabled,
   className,
   ...props
@@ -1194,6 +1199,7 @@ function ColorPickerFormatSelect({
       disabled={isDisabled}
     >
       <SelectTrigger
+        aria-label={ariaLabel}
         data-slot="color-picker-format-select-trigger"
         size={size ?? "sm"}
         className={cn(className)}
