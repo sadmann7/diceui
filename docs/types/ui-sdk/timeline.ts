@@ -1,0 +1,72 @@
+import type { Direction, Orientation, RenderProps } from "@/types";
+
+export interface TimelineProps extends RenderProps {
+  /**
+   * The orientation of the timeline.
+   *
+   * @default "vertical"
+   */
+  orientation?: Orientation;
+
+  /**
+   * The visual variant of the timeline.
+   *
+   * - "default": The timeline items are displayed in a single line/stack.
+   * - "alternate": The timeline items alternate on both sides of the timeline (left/right for vertical, above/below for horizontal).
+   *
+   * @default "default"
+   */
+  variant?: "default" | "alternate";
+
+  /**
+   * The reading direction of the timeline.
+   *
+   * @default inherited from the page
+   */
+  dir?: Direction;
+
+  /**
+   * The zero-based index of the active item in the timeline.
+   * When set, items before this index will be marked as "completed",
+   * the item at this index will be "active", and items after will be "pending".
+   *
+   * ```ts
+   * // Mark up to 2 items as "completed", and the item at index 2 as "active".
+   * activeIndex={2}
+   * ```
+   *
+   */
+  activeIndex?: number;
+}
+
+export interface TimelineItemProps extends RenderProps {}
+
+export interface TimelineHeaderProps extends RenderProps {}
+
+export interface TimelineTitleProps extends RenderProps {}
+
+export interface TimelineDescriptionProps extends RenderProps {}
+
+export interface TimelineContentProps extends RenderProps {}
+
+export interface TimelineTimeProps extends RenderProps {
+  /**
+   * The datetime attribute for the time element.
+   *
+   * ```ts
+   * dateTime="2025-11-22"
+   * ```
+   */
+  dateTime?: string;
+}
+
+export interface TimelineDotProps extends RenderProps {}
+
+export interface TimelineConnectorProps extends RenderProps {
+  /**
+   * When `true`, forces the connector to be rendered even if it's the last item.
+   *
+   * @default false
+   */
+  forceMount?: boolean;
+}

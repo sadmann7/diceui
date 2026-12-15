@@ -59,6 +59,32 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "circular-progress",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/circular-progress.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+    cssVars: {
+      theme: {
+        "--animate-spin-around": "spin-around 0.8s linear infinite",
+      },
+    },
+    css: {
+      "@keyframes spin-around": {
+        "0%": {
+          transform: "rotate(-90deg)",
+        },
+        "100%": {
+          transform: "rotate(270deg)",
+        },
+      },
+    },
+  },
+  {
     name: "color-swatch",
     type: "registry:ui",
     files: [
@@ -81,11 +107,44 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "compare-slider",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/compare-slider.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
     name: "faceted",
     type: "registry:ui",
     files: [
       {
         path: "ui/faceted.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+  },
+  {
+    name: "fps",
+    type: "registry:ui",
+    dependencies: ["@base-ui/utils@0.5.0"],
+    files: [
+      {
+        path: "ui/fps.tsx",
+        type: "registry:ui",
+      },
+    ],
+  },
+  {
+    name: "gauge",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/gauge.tsx",
         type: "registry:ui",
       },
     ],
@@ -103,6 +162,94 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "marquee",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/marquee.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/core", "@ui-sdk/react"],
+    cssVars: {
+      theme: {
+        "--animate-marquee-left":
+          "marquee-left var(--marquee-duration) linear var(--marquee-loop-count)",
+        "--animate-marquee-right":
+          "marquee-right var(--marquee-duration) linear var(--marquee-loop-count)",
+        "--animate-marquee-left-rtl":
+          "marquee-left-rtl var(--marquee-duration) linear var(--marquee-loop-count)",
+        "--animate-marquee-right-rtl":
+          "marquee-right-rtl var(--marquee-duration) linear var(--marquee-loop-count)",
+        "--animate-marquee-up":
+          "marquee-up var(--marquee-duration) linear var(--marquee-loop-count)",
+        "--animate-marquee-down":
+          "marquee-down var(--marquee-duration) linear var(--marquee-loop-count)",
+      },
+    },
+    css: {
+      "@keyframes marquee-left": {
+        "0%": {
+          transform: "translateX(0%)",
+        },
+        "100%": {
+          transform: "translateX(calc(-100% - var(--marquee-gap)))",
+        },
+      },
+      "@keyframes marquee-right": {
+        "0%": {
+          transform: "translateX(calc(-100% - var(--marquee-gap)))",
+        },
+        "100%": {
+          transform: "translateX(0%)",
+        },
+      },
+      "@keyframes marquee-up": {
+        "0%": {
+          transform: "translateY(0%)",
+        },
+        "100%": {
+          transform: "translateY(calc(-100% - var(--marquee-gap)))",
+        },
+      },
+      "@keyframes marquee-down": {
+        "0%": {
+          transform: "translateY(calc(-100% - var(--marquee-gap)))",
+        },
+        "100%": {
+          transform: "translateY(0%)",
+        },
+      },
+      "@keyframes marquee-left-rtl": {
+        "0%": {
+          transform: "translateX(0%)",
+        },
+        "100%": {
+          transform: "translateX(calc(100% + var(--marquee-gap)))",
+        },
+      },
+      "@keyframes marquee-right-rtl": {
+        "0%": {
+          transform: "translateX(calc(100% + var(--marquee-gap)))",
+        },
+        "100%": {
+          transform: "translateX(0%)",
+        },
+      },
+    },
+  },
+  {
+    name: "masonry",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/masonry.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
     name: "mention",
     type: "registry:ui",
     dependencies: ["@diceui/mention"],
@@ -112,6 +259,18 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
+  },
+  {
+    name: "qr-code",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/qr-code.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react", "qrcode"],
+    devDependencies: ["@types/qrcode"],
   },
   {
     name: "relative-time-card",
@@ -208,6 +367,17 @@ export const ui: Registry["items"] = [
     dependencies: ["@ui-sdk/react", "@base-ui/utils"],
   },
   {
+    name: "stack",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/stack.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@ui-sdk/react"],
+  },
+  {
     name: "stat",
     type: "registry:ui",
     files: [
@@ -261,6 +431,17 @@ export const ui: Registry["items"] = [
         type: "registry:ui",
       },
     ],
+  },
+  {
+    name: "timeline",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/timeline.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
     name: "tour",

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseMasonry from "@/registry/bases/base/ui/masonry";
 import * as RadixMasonry from "@/registry/bases/radix/ui/masonry";
+import * as UiSdkMasonry from "@/registry/bases/ui-sdk/ui/masonry";
 
 interface MockResizeObserverInstance {
   callback: ResizeObserverCallback;
@@ -14,6 +15,7 @@ interface MockResizeObserverInstance {
 describe.each([
   ["radix", RadixMasonry],
   ["base", BaseMasonry],
+  ["ui-sdk", UiSdkMasonry],
 ])("Masonry (%s) item resize", (_, { Masonry, MasonryItem }) => {
   const originalResizeObserver = globalThis.ResizeObserver;
   const originalRequestAnimationFrame = globalThis.requestAnimationFrame;
