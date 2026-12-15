@@ -1293,6 +1293,18 @@ function TimePickerInput({
         }
       }
 
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setEditValue(getSegmentValue());
+        const trigger = store.state.open ? triggerRef.current : null;
+        store.setOpen(false);
+        trigger?.focus();
+        if (document.activeElement === inputRef.current) {
+          inputRef.current?.blur();
+        }
+        return;
+      }
+
       if (segment === "period") {
         const key = event.key.toLowerCase();
         if (key === "a" || key === "p" || key === "1" || key === "2") {
@@ -1361,17 +1373,6 @@ function TimePickerInput({
         queueMicrotask(() => {
           inputRef.current?.select();
         });
-      }
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setEditValue(getSegmentValue());
-        const trigger = store.state.open ? triggerRef.current : null;
-        store.setOpen(false);
-        trigger?.focus();
-        if (document.activeElement === inputRef.current) {
-          inputRef.current?.blur();
-        }
       }
 
       if (event.key === "ArrowUp") {
