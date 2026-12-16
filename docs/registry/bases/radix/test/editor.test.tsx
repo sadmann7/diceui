@@ -343,7 +343,10 @@ describe.each([
     const link = screen.getByRole("button", { name: "Link" });
     await waitFor(() => expectEnabled(link));
     fireEvent.click(link);
-    const input = await screen.findByRole("textbox", { name: "URL", hidden: true });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.change(input, { target: { value: "javascript:alert(1)" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
 
@@ -370,7 +373,10 @@ describe.each([
       expect(screen.getByRole("textbox", { name: "Editor" })).toHaveFocus(),
     );
     fireEvent.click(link);
-    const nextInput = await screen.findByRole("textbox", { name: "URL", hidden: true });
+    const nextInput = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.change(nextInput, { target: { value: "tel:5551234" } });
     fireEvent.submit(nextInput.closest("form") as HTMLFormElement);
 
@@ -402,7 +408,10 @@ describe.each([
       getTiptap().commands.setTextSelection(3);
     });
     fireEvent.click(screen.getByRole("button", { name: "Open" }));
-    const input = await screen.findByRole("textbox", { name: "URL", hidden: true });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     expect(input).toHaveValue("https://a.com");
   });
 
@@ -441,7 +450,10 @@ describe.each([
       getTiptap().commands.focus("end");
     });
     fireEvent.keyDown(textbox, { key: "k", ctrlKey: true });
-    const input = await screen.findByRole("textbox", { name: "URL", hidden: true });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.keyDown(input, { key: "Escape" });
     await waitFor(() =>
       expect(
@@ -530,7 +542,10 @@ describe.each([
     const link = screen.getByRole("button", { name: "Link" });
     await waitFor(() => expectEnabled(link));
     fireEvent.click(link);
-    const input = await screen.findByRole("textbox", { name: "URL", hidden: true });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.keyDown(input, { key: "Escape" });
 
     await waitFor(() =>
@@ -631,7 +646,10 @@ describe.each([
     const link = screen.getByRole("button", { name: "Link" });
     await waitFor(() => expectEnabled(link));
     fireEvent.click(link);
-    const input = await screen.findByRole("textbox", { name: "URL", hidden: true });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.change(input, { target: { value: "example.com" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     act(() => {
