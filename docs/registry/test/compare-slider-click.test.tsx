@@ -76,6 +76,18 @@ describe.each([
       expect(screen.getByTestId("handle")).toHaveStyle({ top: "80%" });
     });
 
+    test("blocks a native drag of the content while pressed", () => {
+      const { slider } = renderCompareSlider();
+      const before = screen.getByTestId("before");
+
+      expect(fireEvent.dragStart(before)).toBe(true);
+
+      fireEvent.pointerDown(slider, { pointerId: 1, button: 0, clientX: 140 });
+
+      expect(fireEvent.dragStart(before)).toBe(false);
+      expect(slider).toHaveAttribute("aria-valuenow", "70");
+    });
+
     test("ignores a secondary button press", () => {
       const { onValueChange, slider } = renderCompareSlider();
 

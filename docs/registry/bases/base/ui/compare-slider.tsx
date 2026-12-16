@@ -112,6 +112,7 @@ function CompareSlider({
   onPointerUp: onPointerUpProp,
   onPointerDown: onPointerDownProp,
   onPointerCancel: onPointerCancelProp,
+  onDragStart: onDragStartProp,
   onKeyDown: onKeyDownProp,
   ...props
 }: CompareSliderProps) {
@@ -206,6 +207,17 @@ function CompareSlider({
     [onPointerCancelProp, onPointerUp],
   );
 
+  const onDragStart = React.useCallback(
+    (event: React.DragEvent<RootElement>) => {
+      onDragStartProp?.(event);
+      if (event.defaultPrevented || !isDraggingRef.current) return;
+
+      // A native drag of an image inside the slider cancels the pointer.
+      event.preventDefault();
+    },
+    [onDragStartProp],
+  );
+
   const onKeyDown = React.useCallback(
     (event: React.KeyboardEvent<RootElement>) => {
       onKeyDownProp?.(event);
@@ -278,6 +290,7 @@ function CompareSlider({
       onPointerMove,
       onPointerUp,
       onPointerCancel,
+      onDragStart,
       onKeyDown,
     },
     render,
