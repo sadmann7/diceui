@@ -140,7 +140,7 @@ Shows the open pages, using each page's `label`.
 
 ### CommandStackInput
 
-The search input. Pressing <Kbd>Backspace</Kbd> while it's empty goes back a page, and <Kbd>Escape</Kbd> clears the search. Set `variant="line"` for a plain row with a divider below it.
+The search input. Pressing <Kbd>Backspace</Kbd> while it's empty goes back a page. <Kbd>Escape</Kbd> clears the search, then goes back a page. Set `variant="line"` for a plain row with a divider below it.
 
 <AutoTypeTable
   path="./types/ui-sdk/command-stack.ts"
@@ -259,7 +259,7 @@ The input keeps focus while you move between pages. On a nested page, the input 
     },
     {
       keys: ["Escape"],
-      description: "Clears the search. On an empty search it does nothing, so a surrounding dialog or popover can close.",
+      description: "Clears the search, then goes back to the previous page. On the root page with an empty search, a surrounding dialog or popover closes.",
     },
   ]}
 />

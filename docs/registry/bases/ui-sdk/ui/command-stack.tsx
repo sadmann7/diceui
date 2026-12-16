@@ -392,10 +392,6 @@ function CommandStack({
     nextPages: string[],
     details: CommandPagesChangeDetails,
   ) {
-    if (details.reason === "escape-key") {
-      details.cancel();
-      return;
-    }
     store.setPages([store.state.pages[0] ?? DEFAULT_ROOT_PAGE, ...nextPages]);
   }
 

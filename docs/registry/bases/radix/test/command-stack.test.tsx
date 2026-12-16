@@ -327,3 +327,29 @@ describe.each([
     expect(onSelect).toHaveBeenCalledWith("alpha");
   });
 });
+
+describe("CommandStack (ui-sdk)", () => {
+  test("clears the search with Escape, then goes back, then lets it through", async () => {
+    const user = userEvent.setup();
+    const onDocumentKeyDown = vi.fn(
+      (event: KeyboardEvent) => event.defaultPrevented,
+    );
+    document.addEventListener("keydown", onDocumentKeyDown);
+    render(<Nested ui={UiSdkCommandStack} />);
+    const input = screen.getByRole("combobox");
+
+    await user.click(input);
+    await user.keyboard("{Enter}a");
+    await user.keyboard("{Escape}");
+    expect(input).toHaveProperty("value", "");
+    expect(screen.getByRole("option", { name: "Alpha" })).toBeTruthy();
+
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("option", { name: "Projects" })).toBeTruthy();
+    expect(onDocumentKeyDown).toHaveLastReturnedWith(true);
+
+    await user.keyboard("{Escape}");
+    expect(onDocumentKeyDown).toHaveLastReturnedWith(false);
+    document.removeEventListener("keydown", onDocumentKeyDown);
+  });
+});
