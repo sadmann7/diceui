@@ -1544,6 +1544,61 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "command-stack-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/command-stack"],
+    files: [
+      {
+        path: "examples/command-stack-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "command-stack-dialog-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "command", "@diceui/command-stack"],
+    files: [
+      {
+        path: "examples/command-stack-dialog-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "command-stack-popover-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/command-stack", "popover"],
+    files: [
+      {
+        path: "examples/command-stack-popover-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "command-stack-async-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/command-stack"],
+    files: [
+      {
+        path: "examples/command-stack-async-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "command-stack-workspace-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/command-stack"],
+    files: [
+      {
+        path: "examples/command-stack-workspace-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "cropper-controlled-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/cropper", "button", "label", "slider"],
@@ -2084,6 +2139,62 @@ export const examples: Registry["items"] = [
     files: [
       {
         path: "examples/phone-input-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "presentation-demo",
+    type: "registry:example",
+    dependencies: ["@diceui/pptx"],
+    registryDependencies: ["@diceui/presentation", "input"],
+    files: [
+      {
+        path: "examples/presentation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "presentation-editing-demo",
+    type: "registry:example",
+    dependencies: [
+      "@diceui/pptx",
+      "@dnd-kit/core",
+      "@dnd-kit/modifiers",
+      "@dnd-kit/sortable",
+      "@dnd-kit/utilities",
+      "sonner",
+    ],
+    registryDependencies: [
+      "@diceui/presentation",
+      "@diceui/presentation-zoom-select",
+      "button",
+      "dropdown-menu",
+      "input",
+      "separator",
+      "tooltip",
+    ],
+    files: [
+      {
+        path: "examples/presentation-editing-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "query-builder-command-filter-demo",
+    type: "registry:example",
+    registryDependencies: [
+      "@diceui/query-builder",
+      "button",
+      "button-group",
+      "@diceui/command-stack",
+      "popover",
+    ],
+    files: [
+      {
+        path: "examples/query-builder-command-filter-demo.tsx",
         type: "registry:example",
       },
     ],

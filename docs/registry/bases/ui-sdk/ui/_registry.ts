@@ -107,6 +107,18 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "command-stack",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/command-stack.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["command", "input-group"],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
     name: "compare-slider",
     type: "registry:ui",
     files: [
@@ -646,6 +658,18 @@ export const ui: Registry["items"] = [
     ],
     registryDependencies: ["popover", "command", "input"],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "presentation",
+    type: "registry:ui",
+    dependencies: ["@diceui/pptx"],
+    registryDependencies: ["button", "use-mobile"],
+    files: [
+      {
+        path: "ui/presentation.tsx",
+        type: "registry:ui",
+      },
+    ],
   },
   {
     name: "query-builder",

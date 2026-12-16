@@ -1,0 +1,627 @@
+---
+base: ui-sdk
+title: Presentation
+description: Composable primitives for viewing and editing PowerPoint presentations in the browser.
+new: true
+links:
+  doc: https://pptx.diceui.com/docs
+  api: /docs/components/ui-sdk/presentation#api-reference
+---
+
+<ComponentTabs name="presentation-demo" className="h-100 p-0" />
+
+## Installation
+
+<Steps>
+  <Step>
+    Install the main component and dependencies:
+
+    ```package-install
+    npx shadcn@latest add "@diceui/presentation"
+    ```
+  </Step>
+  <Step>
+    Install the following optional components:
+
+    [`PresentationZoomSelect`](#presentationzoomselect):
+
+    ```package-install
+    npx shadcn@latest add "@diceui/presentation-zoom-select"
+    ```
+  </Step>
+</Steps>
+
+## Layout
+
+Import the parts, and compose them together.
+
+```tsx
+import {
+  Presentation,
+  PresentationContent,
+  PresentationError,
+  PresentationLoading,
+  PresentationSelection,
+  PresentationSlide,
+  PresentationThumbnailList,
+  PresentationViewport,
+} from "@/components/ui/presentation";
+
+return (
+  <Presentation>
+    <PresentationThumbnailList />
+    <PresentationContent>
+      <PresentationLoading />
+      <PresentationError />
+      <PresentationViewport>
+        <PresentationSlide>
+          <PresentationSelection />
+        </PresentationSlide>
+      </PresentationViewport>
+    </PresentationContent>
+  </Presentation>
+)
+```
+
+Pass a `File`, `Blob`, `ArrayBuffer`, or `Uint8Array` to `file` on `Presentation`. There is no toolbar in this item — toolbars are assembled around the primitives.
+
+Without children, `PresentationSelection` renders its overlay parts with a default look. Compose them to restyle the overlay or leave parts out.
+
+```tsx
+<PresentationSelection>
+  <PresentationSelectionBox>
+    <PresentationResizeHandle />
+    <PresentationRotateHandle />
+  </PresentationSelectionBox>
+  <PresentationSnapGuide />
+  <PresentationMarquee />
+</PresentationSelection>
+```
+
+## Examples
+
+### Editing
+
+Load with `readOnly={false}` to move, resize, rotate, and edit shapes and tables. The toolbar is built with `useSelection` and wrapped in `PresentationControls`, and the zoom control is `@diceui/presentation-zoom-select`.
+
+<ComponentTabs name="presentation-editing-demo" className="h-100 p-0" />
+
+## API Reference
+
+### PresentationProvider
+
+Makes an existing store available to descendants without rendering any DOM. Use it when a toolbar has to sit outside `Presentation`, or when the store is created with `useCreatePresentationStore` before the tree mounts.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationProviderProps"
+/>
+
+### Presentation
+
+The outermost component. Creates an internal store (or inherits one from `PresentationProvider`), loads the file, and provides context to all descendants.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationProps"
+/>
+
+### PresentationContent
+
+Layout wrapper for the viewport column next to the thumbnail rail.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationContentProps"
+/>
+
+### PresentationViewport
+
+Scrollable container that centers the slide and optionally auto-fits it to fill the available space. The styled wrapper defaults `autoFit` to `true` with 10px padding.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationViewportProps"
+/>
+
+### PresentationSlide
+
+Renders the active slide as a scaled DOM tree. Mounts an empty wrapper immediately so sibling layout is stable. Children are placed in an overlay; put `PresentationSelection` here.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationSlideProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-status]",
+      value: ["idle", "loading", "ready", "error"],
+    },
+  ]}
+/>
+
+### PresentationSelection
+
+PowerPoint-style editing overlay. Enables drag-to-move, resize, rotation, snapping, inline text editing, multi-select, copy and paste, and keyboard shortcuts. Renders nothing unless the presentation was loaded with `readOnly={false}`.
+
+Must be placed inside `PresentationSlide`.
+
+| Action | Behavior |
+| --- | --- |
+| Click shape | Select |
+| Click selected shape, double-click, or type | Edit text |
+| Drag shape | Move (Shift locks one axis, Alt skips snapping) |
+| Drag resize handle | Resize (Shift on a corner keeps the aspect ratio) |
+| Drag rotate handle | Rotate (Shift steps by 15°) |
+| Shift/Ctrl/Cmd + click | Toggle a shape in the selection |
+| Drag empty canvas | Marquee select |
+
+Moving and resizing snap to the slide's edges and center and to other shapes. Set `snapping={false}` to turn it off, or `snapThreshold` to change the distance. A text box left empty is removed once editing moves elsewhere.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationSelectionProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-mode]",
+      value: ["idle", "selected", "move", "resize", "rotate", "text", "marquee", "draw"],
+    },
+  ]}
+/>
+
+<CSSVariablesTable
+  data={[
+    {
+      title: "--presentation-selection",
+      description: "Color of the selection outline, handles, and marquee.",
+      defaultValue: "#1a73e8",
+    },
+    {
+      title: "--presentation-snap-guide",
+      description: "Color of the snap guides.",
+      defaultValue: "#f43f5e",
+    },
+    {
+      title: "--presentation-snap-guide-width",
+      description: "Thickness of the snap guides.",
+      defaultValue: "1px",
+    },
+    {
+      title: "--presentation-rotate-handle-offset",
+      description: "Distance of the rotate handle above the outline.",
+      defaultValue: "20px",
+    },
+    {
+      title: "--presentation-rotate-cursor",
+      description: "Cursor over the rotate handle and while rotating.",
+      defaultValue: "crosshair",
+    },
+  ]}
+/>
+
+### PresentationSelectionBox
+
+The outline around each selected shape. Rendered once per selected shape.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationSelectionBoxProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-presentation-selection-box]",
+      value: "Present on every outline.",
+    },
+    {
+      title: "[data-mode]",
+      value: ["selected", "move", "resize", "rotate", "text"],
+    },
+    {
+      title: "[data-dragging]",
+      value: "Present while the selection is being moved.",
+    },
+    {
+      title: "[data-rotating]",
+      value: "Present while the selection is being rotated.",
+    },
+  ]}
+/>
+
+### PresentationResizeHandle
+
+The handles on each edge and corner. Goes inside `PresentationSelectionBox`. On a shape too small to grab between them, they sit outside it, and a flat line shows only its two ends.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationResizeHandleProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-presentation-resize-handle]",
+      value: ["nw", "n", "ne", "e", "se", "s", "sw", "w"],
+    },
+  ]}
+/>
+
+### PresentationRotateHandle
+
+The handle above the shape for rotating. Goes inside `PresentationSelectionBox`. Hidden while moving or resizing, and on tables and charts.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationRotateHandleProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-presentation-rotate-handle]",
+      value: "Present on the handle.",
+    },
+    {
+      title: "[data-rotating]",
+      value: "Present while the shape is being rotated.",
+    },
+  ]}
+/>
+
+### PresentationSnapGuide
+
+The line shown when a shape snaps into place. Rendered once per snapped line while moving or resizing.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationSnapGuideProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-presentation-snap-guide]",
+      value: ["x", "y"],
+    },
+  ]}
+/>
+
+### PresentationMarquee
+
+The box drawn while dragging across empty canvas, or while drawing with a draw tool.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationMarqueeProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-presentation-marquee]",
+      value: "Present on the marquee.",
+    },
+    {
+      title: "[data-draw]",
+      value: "Present while drawing a text box or shape.",
+    },
+  ]}
+/>
+
+### PresentationControls
+
+Wraps editor UI outside the slide, such as a toolbar. Pressing it keeps the selection and text editing, and so does pressing the popovers and menus it renders, even when they portal out. Must be used inside `PresentationProvider` or `Presentation`.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationControlsProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-presentation-controls]",
+      value: "Present on the wrapper.",
+    },
+  ]}
+/>
+
+### PresentationLoading
+
+Renders its children only while the presentation is in the `"loading"` state.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationLoadingProps"
+/>
+
+### PresentationError
+
+Renders its children only when the presentation fails to parse.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationErrorProps"
+/>
+
+### PresentationThumbnailList
+
+Scrollable list of slide thumbnails. Below 768px the rail collapses behind a toggle button and closes on outside pointerup or Escape.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationThumbnailListProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-mobile]",
+      value: "Present when the viewport is below 768px.",
+    },
+  ]}
+/>
+
+### PresentationThumbnailItem
+
+Clickable item for a single slide in a `PresentationThumbnailList`.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationThumbnailItemProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-active]",
+      value: "Present when this item's slide is the active slide.",
+    },
+  ]}
+/>
+
+### PresentationThumbnailItemPreview
+
+Renders the slide miniature for the enclosing `PresentationThumbnailItem`. Previews are rendered lazily as they approach the viewport, and at most 50 are kept in memory.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationThumbnailItemPreviewProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-pending]",
+      value: "Present while the miniature has not been rendered yet.",
+    },
+  ]}
+/>
+
+### PresentationThumbnailItemNumber
+
+Renders the 1-based slide number for the enclosing `PresentationThumbnailItem`.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationThumbnailItemNumberProps"
+/>
+
+### PresentationLayoutPreview
+
+Renders a slide layout from `getLayouts` as a new slide would show it, with its placeholder prompts. The preview is rendered once it scrolls into view.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationLayoutPreviewProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-pending]",
+      value: "Present while the layout has not been rendered yet.",
+    },
+  ]}
+/>
+
+### PresentationZoomSelect
+
+Companion select for Fit and explicit zoom levels. Must be used inside `PresentationProvider` or `Presentation`.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="PresentationZoomSelectProps"
+/>
+
+### usePresentation
+
+Subscribes to top-level presentation state: parse status, progress, and errors.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="UsePresentationResult"
+/>
+
+### useSlide
+
+Subscribes to slide navigation state and exposes navigation actions.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="UseSlideResult"
+/>
+
+### useZoom
+
+Subscribes to zoom state. Setting an explicit level turns auto-fit off; `setAutoFit(true)` turns it back on.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="UseZoomResult"
+/>
+
+### useHistory
+
+Undo, redo, and whether the deck has unsaved edits. Both `undo` and `redo` return a promise.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="UseHistoryResult"
+/>
+
+### useSelection
+
+Reads the editing overlay's selection and its text formatting, and runs commands on it. Works anywhere under `PresentationProvider` or `Presentation`, so a toolbar can sit outside the slide.
+
+Pressing a toolbar would normally clear the selection and end text editing. Wrap the toolbar in `PresentationControls` to keep them. Popovers and menus it renders count too, even when they portal out.
+
+```tsx
+import { useSelection } from "@diceui/pptx";
+
+import { PresentationControls } from "@/components/ui/presentation";
+
+function FormattingToolbar() {
+  const { textStyle, setTextStyle } = useSelection();
+
+  return (
+    <PresentationControls>
+      <button
+        aria-pressed={textStyle?.bold ?? false}
+        disabled={!textStyle}
+        onClick={() => void setTextStyle({ bold: !textStyle?.bold })}
+      >
+        Bold
+      </button>
+    </PresentationControls>
+  );
+}
+```
+
+For UI that `PresentationControls` can't wrap, such as a context menu around the slide, put `data-presentation-controls` on the element itself (exported as `CONTROLS_ATTRIBUTE`).
+
+Use `anchor` to position a floating toolbar over the selection, and show it while `mode` is `"selected"` or `"text"`.
+
+Tables use `insertTable`, `changeTable`, and `setTableCellStyle`, with `cell` and `cellRange` for the edited and selected cells.
+
+<AutoTypeTable
+  path="./types/ui-sdk/presentation.ts"
+  name="UseSelectionResult"
+/>
+
+Create a store with `useCreatePresentationStore` for programmatic `load`, `edit`, `save`, and `reset`. See the [store API](https://pptx.diceui.com/docs/store) for the full imperative surface.
+
+## Accessibility
+
+### Keyboard Interactions
+
+#### Thumbnail list
+
+<KeyboardShortcutsTable
+  data={[
+    {
+      keys: ["ArrowUp", "ArrowDown"],
+      description: "Moves focus and navigates to the previous or next slide.",
+    },
+    {
+      keys: ["Home"],
+      description: "Moves focus to the first slide.",
+    },
+    {
+      keys: ["End"],
+      description: "Moves focus to the last slide.",
+    },
+    {
+      keys: ["Escape"],
+      description: "Closes the thumbnail rail on mobile.",
+    },
+  ]}
+/>
+
+#### Selection overlay
+
+Available when the presentation is loaded with `readOnly={false}`. Screen readers announce what is selected.
+
+<KeyboardShortcutsTable
+  data={[
+    {
+      keys: ["Enter", "F2"],
+      description: "Starts editing the selected shape's text. Typing also starts editing.",
+    },
+    {
+      keys: ["Tab", "Shift + Tab"],
+      description: "Selects the next or previous shape.",
+    },
+    {
+      keys: ["Arrow Keys"],
+      description: "Nudges the selection by 1px. Hold Shift for 10px.",
+    },
+    {
+      keys: ["Delete", "Backspace"],
+      description: "Deletes the selected shapes.",
+    },
+    {
+      keys: ["Escape"],
+      description: "Disarms the draw tool, then exits text editing, then deselects.",
+    },
+    {
+      keys: ["Ctrl/Cmd + A"],
+      description: "Selects every shape on the slide.",
+    },
+    {
+      keys: ["Ctrl/Cmd + D"],
+      description: "Duplicates the selected shapes.",
+    },
+    {
+      keys: ["Ctrl/Cmd + C", "Ctrl/Cmd + X", "Ctrl/Cmd + V"],
+      description: "Copies, cuts, or pastes shapes. Pasting an image inserts it.",
+    },
+    {
+      keys: ["Ctrl/Cmd + ]", "Ctrl/Cmd + ["],
+      description: "Brings the selection forward or sends it backward. Hold Shift to move it to the front or back.",
+    },
+    {
+      keys: ["Ctrl/Cmd + Z"],
+      description: "Undo. Bound only when undoRedoShortcuts is true.",
+    },
+    {
+      keys: ["Ctrl/Cmd + Y", "Ctrl/Cmd + Shift + Z"],
+      description: "Redo. Bound only when undoRedoShortcuts is true.",
+    },
+  ]}
+/>
+
+#### Table cells
+
+Pressing a cell edits it, and dragging across cells or Shift-clicking selects them.
+
+<KeyboardShortcutsTable
+  data={[
+    {
+      keys: ["Tab", "Shift + Tab"],
+      description: "Moves to the next or previous cell. Tab on the last cell adds a row.",
+    },
+    {
+      keys: ["Arrow Keys"],
+      description: "At the edge of a cell's text, moves to the next cell.",
+    },
+    {
+      keys: ["Ctrl/Cmd + A"],
+      description: "With cells selected, selects the whole table.",
+    },
+    {
+      keys: ["Delete", "Backspace"],
+      description: "Clears the selected cells.",
+    },
+    {
+      keys: ["Ctrl/Cmd + C", "Ctrl/Cmd + X", "Ctrl/Cmd + V"],
+      description: "Copies, cuts, or pastes cells, including from spreadsheets.",
+    },
+  ]}
+/>
