@@ -78,6 +78,7 @@ export default function CropperControlledDemo() {
         variant="outline"
         size="icon"
         className="absolute top-3 right-2 size-8"
+        aria-label="Reset crop"
         onClick={onCropReset}
       >
         <RotateCcwIcon />
