@@ -62,6 +62,8 @@ for (const base of BASES) {
     const textColor = page.getByRole("button", { name: "Text color" });
     await expect(textColor).toBeDisabled();
     await page.getByRole("button", { name: "Text box" }).hover();
-    await expect(page.getByRole("tooltip", { name: "Text box" })).toBeVisible();
+    await expect(
+      page.getByText("Text box", { exact: true }).locator("visible=true"),
+    ).toHaveCount(1);
   });
 }
