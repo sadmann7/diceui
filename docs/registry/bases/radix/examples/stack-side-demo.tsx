@@ -2,8 +2,8 @@ import { Stack, StackItem } from "@/registry/bases/radix/ui/stack";
 
 export default function StackSideDemo() {
   return (
-    <div className="grid grid-cols-2 gap-8">
-      <Stack className="w-[300px]" expandOnHover side="top">
+    <div className="flex w-full flex-col items-center gap-52 pt-38 sm:grid sm:grid-cols-2 sm:justify-items-center sm:gap-8 sm:pt-0">
+      <Stack className="w-full max-w-[300px]" expandOnHover side="top">
         <StackItem className="flex flex-col gap-2">
           <h3 className="font-semibold">Top Stack</h3>
           <p className="text-sm text-muted-foreground">
@@ -19,7 +19,7 @@ export default function StackSideDemo() {
           <p className="text-sm text-muted-foreground">Behind the second</p>
         </StackItem>
       </Stack>
-      <Stack className="w-[300px]" expandOnHover side="bottom">
+      <Stack className="w-full max-w-[300px]" expandOnHover side="bottom">
         <StackItem className="flex flex-col gap-2">
           <h3 className="font-semibold">Bottom Stack</h3>
           <p className="text-sm text-muted-foreground">
