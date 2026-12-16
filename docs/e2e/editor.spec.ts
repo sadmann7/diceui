@@ -45,6 +45,22 @@ async function selectText(page: Page, text: string) {
   }, text);
 }
 
+async function clickIntoQuote(page: Page) {
+  await page
+    .locator("[data-slot=editor]")
+    .first()
+    .locator("blockquote p")
+    .click();
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => {
+    const root = document.querySelector<
+      HTMLElement & { editor?: import("@tiptap/core").Editor }
+    >("[data-slot=editor] .ProseMirror");
+    const selection = root?.editor?.state.selection;
+    return selection?.$from.node(-1)?.type.name === "blockquote";
+  });
+}
+
 async function getCaret(page: Page) {
   return page.evaluate(() => {
     const root = document.querySelector<
@@ -104,7 +120,7 @@ for (const base of BASES) {
 
     test("runs a slash command with the keyboard", async ({ page }) => {
       const { textbox } = await openDemo(page, base);
-      await textbox.locator("blockquote p").click();
+      await clickIntoQuote(page);
       await page.keyboard.press("End");
       await page.keyboard.press("Enter");
       await page.keyboard.press("Enter");
@@ -190,8 +206,8 @@ for (const base of BASES) {
         base === "radix",
         "Radix's suggestion reopens when a dismissed query changes.",
       );
-      const { textbox } = await openDemo(page, base);
-      await textbox.locator("blockquote p").click();
+      await openDemo(page, base);
+      await clickIntoQuote(page);
       await page.keyboard.press("End");
       await page.keyboard.press("Enter");
       await page.keyboard.press("Enter");
@@ -216,8 +232,8 @@ for (const base of BASES) {
         base === "radix",
         "Radix's suggestion has no dismissed queries.",
       );
-      const { textbox } = await openDemo(page, base);
-      await textbox.locator("blockquote p").click();
+      await openDemo(page, base);
+      await clickIntoQuote(page);
       await page.keyboard.press("End");
       await page.keyboard.press("Enter");
       await page.keyboard.press("Enter");
@@ -242,7 +258,7 @@ for (const base of BASES) {
         "Radix's suggestion has no dismissed queries.",
       );
       const { textbox } = await openDemo(page, base);
-      await textbox.locator("blockquote p").click();
+      await clickIntoQuote(page);
       await page.keyboard.press("End");
       await page.keyboard.press("Enter");
       await page.keyboard.press("Enter");
@@ -274,7 +290,7 @@ for (const base of BASES) {
         "Radix's suggestion has no dismissed queries.",
       );
       const { textbox } = await openDemo(page, base);
-      await textbox.locator("blockquote p").click();
+      await clickIntoQuote(page);
       await page.keyboard.press("End");
       await page.keyboard.press("Enter");
       await page.keyboard.press("Enter");
