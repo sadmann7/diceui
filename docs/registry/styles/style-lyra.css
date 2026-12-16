@@ -515,6 +515,10 @@
     @apply [&_[cmdk-list-sizer]:has(>[cmdk-item])]:p-1;
   }
 
+  .cn-command-stack-list-ui-sdk {
+    @apply has-[>[role=option]:not([hidden])]:p-1;
+  }
+
   .cn-command-stack-loading {
     @apply py-6 text-xs text-muted-foreground *:flex *:items-center *:justify-center *:gap-2;
   }
