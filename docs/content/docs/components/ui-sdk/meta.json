@@ -9,6 +9,7 @@
     "banner",
     "checkbox-group",
     "circular-progress",
+    "color-picker",
     "color-swatch",
     "combobox",
     "compare-slider",
@@ -26,7 +27,9 @@
     "mask-input",
     "masonry",
     "mention",
+    "phone-input",
     "qr-code",
+    "query-builder",
     "rating",
     "relative-time-card",
     "responsive-dialog",
@@ -42,6 +45,7 @@
     "stepper",
     "swap",
     "tags-input",
+    "time-picker",
     "timeline",
     "tour"
   ]

@@ -228,6 +228,7 @@ function Faceted<Multiple extends boolean = false>({
 
 function FacetedTrigger({
   className,
+  onPointerDown,
   ...props
 }: React.ComponentProps<typeof ComboboxTrigger>) {
   const { setTrigger } = useFacetedContext("FacetedTrigger");
@@ -236,6 +237,17 @@ function FacetedTrigger({
     <ComboboxTrigger
       ref={setTrigger}
       className={cn("cn-faceted-trigger", className)}
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        if (
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.pointerType === "touch"
+        ) {
+          return;
+        }
+        event.currentTarget.focus({ preventScroll: true });
+      }}
       {...props}
     />
   );

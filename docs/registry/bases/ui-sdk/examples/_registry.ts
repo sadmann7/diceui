@@ -1835,4 +1835,222 @@ export const examples: Registry["items"] = [
       },
     ],
   },
+  {
+    name: "color-picker-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/color-picker", "button"],
+    files: [
+      {
+        path: "examples/color-picker-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "color-picker-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/color-picker"],
+    files: [
+      {
+        path: "examples/color-picker-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "color-picker-form-demo",
+    type: "registry:example",
+    dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
+    registryDependencies: ["@diceui/color-picker", "button", "@diceui/form"],
+    files: [
+      {
+        path: "examples/color-picker-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "color-picker-inline-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/color-picker"],
+    files: [
+      {
+        path: "examples/color-picker-inline-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "phone-input-custom-countries-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/phone-input"],
+    files: [
+      {
+        path: "examples/phone-input-custom-countries-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "phone-input-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/phone-input"],
+    files: [
+      {
+        path: "examples/phone-input-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "phone-input-form-demo",
+    type: "registry:example",
+    dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
+    registryDependencies: ["@diceui/phone-input", "button", "@diceui/form"],
+    files: [
+      {
+        path: "examples/phone-input-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "query-builder-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/query-builder", "button-group"],
+    files: [
+      {
+        path: "examples/query-builder-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "query-builder-filter-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/query-builder", "button-group", "table"],
+    files: [
+      {
+        path: "examples/query-builder-filter-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "query-builder-sortable-demo",
+    type: "registry:example",
+    dependencies: ["@dnd-kit/core", "@dnd-kit/sortable"],
+    registryDependencies: [
+      "@diceui/query-builder",
+      "button-group",
+      "@diceui/sortable",
+      "button",
+    ],
+    files: [
+      {
+        path: "examples/query-builder-sortable-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "query-builder-sql-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/query-builder", "button-group", "select"],
+    files: [
+      {
+        path: "examples/query-builder-sql-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-form-demo",
+    type: "registry:example",
+    dependencies: ["@hookform/resolvers", "react-hook-form", "sonner", "zod"],
+    registryDependencies: ["button", "@diceui/form", "@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-input-group-click-action-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-input-group-click-action-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-open-on-focus-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-open-on-focus-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-placeholder-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-placeholder-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-seconds-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-seconds-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-step-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-step-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
 ];
