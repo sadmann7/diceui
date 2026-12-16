@@ -31,6 +31,7 @@ import {
   TextSelection,
   type Transaction,
 } from "@tiptap/pm/state";
+import { ReplaceStep } from "@tiptap/pm/transform";
 import {
   EditorContent as EditorContentPrimitive,
   useEditor,
@@ -1213,28 +1214,32 @@ function EditorLink({
         setOpen(next);
       }}
     >
-      <EditorButton
-        ref={triggerRef}
-        aria-label={labels.link}
-        pressed={state?.active ?? false}
-        disabled={isDisabled}
-        {...props}
-        render={renderWithSlot(
-          "editor-link",
-          undefined,
-          <PopoverTrigger render={props.render ?? <button type="button" />} />,
-        )}
-      >
-        {children ?? (
-          <IconPlaceholder
-            lucide="LinkIcon"
-            tabler="IconLink"
-            hugeicons="Link01Icon"
-            phosphor="LinkIcon"
-            remixicon="RiLink"
-          />
-        )}
-      </EditorButton>
+      <PopoverTrigger
+        render={
+          <EditorButton
+            ref={triggerRef}
+            aria-label={labels.link}
+            pressed={state?.active ?? false}
+            disabled={isDisabled}
+            {...props}
+            render={renderWithSlot(
+              "editor-link",
+              props.render,
+              <button type="button" />,
+            )}
+          >
+            {children ?? (
+              <IconPlaceholder
+                lucide="LinkIcon"
+                tabler="IconLink"
+                hugeicons="Link01Icon"
+                phosphor="LinkIcon"
+                remixicon="RiLink"
+              />
+            )}
+          </EditorButton>
+        }
+      />
       <PopoverContent
         align="start"
         data-slot="editor-link-content"
@@ -1626,7 +1631,23 @@ function getDefaultSlashMenuItems(
 
 const OBJECT_REPLACEMENT = "￼";
 
+function toInserted(text: string, length: number) {
+  // Offsets are document positions, so block boundaries count toward the inserted length.
+  return text.length === length ? text : OBJECT_REPLACEMENT.repeat(length);
+}
+
 function getChangedText(transaction: Transaction) {
+  const [step] = transaction.steps;
+  if (transaction.steps.length === 1 && step instanceof ReplaceStep) {
+    const { content } = step.slice;
+    return {
+      range: { start: step.from, end: step.to },
+      inserted: toInserted(
+        content.textBetween(0, content.size, "", OBJECT_REPLACEMENT),
+        step.slice.size,
+      ),
+    };
+  }
   const before = transaction.before;
   const after = transaction.doc;
   const start = before.content.findDiffStart(after.content);
@@ -1637,13 +1658,13 @@ function getChangedText(transaction: Transaction) {
   const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
   const end = ends.a + overlap;
   const insertedEnd = ends.b + overlap;
-  const text = after.textBetween(start, insertedEnd, "", OBJECT_REPLACEMENT);
-  // Offsets are document positions, so block boundaries count toward the inserted length.
-  const inserted =
-    text.length === insertedEnd - start
-      ? text
-      : OBJECT_REPLACEMENT.repeat(insertedEnd - start);
-  return { range: { start, end }, inserted };
+  return {
+    range: { start, end },
+    inserted: toInserted(
+      after.textBetween(start, insertedEnd, "", OBJECT_REPLACEMENT),
+      insertedEnd - start,
+    ),
+  };
 }
 
 function createEditorAdapter(editor: TiptapEditor): TextEditorAdapter {

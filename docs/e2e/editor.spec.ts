@@ -199,6 +199,38 @@ for (const base of BASES) {
       await expect(listbox).toBeHidden();
     });
 
+    test("opens a slash typed just before a dismissed query", async ({
+      page,
+    }) => {
+      test.skip(
+        base === "radix",
+        "Radix's suggestion has no dismissed queries.",
+      );
+      const { textbox } = await openDemo(page, base);
+      await textbox.locator("blockquote p").click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Note /he");
+      const listbox = page.getByRole("listbox", { name: "Commands" });
+      await expect(listbox).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(listbox).toBeHidden();
+
+      const caret = () =>
+        page.evaluate(() => {
+          const root = document.querySelector<
+            HTMLElement & { editor?: import("@tiptap/core").Editor }
+          >("[data-slot=editor] .ProseMirror");
+          return root?.editor?.state.selection.from ?? -1;
+        });
+      const end = await caret();
+      for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+      await expect.poll(caret).toBe(end - 3);
+      await page.keyboard.type("/");
+      await expect(listbox).toBeVisible();
+    });
+
     test("changes the block from the block select", async ({ page }) => {
       const { editor, textbox } = await openDemo(page, base);
       await selectText(page, "Ship small");
