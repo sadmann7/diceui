@@ -20,6 +20,7 @@ import { transformDirection } from "shadcn/utils";
 
 import { DEFAULT_BASE, DEFAULT_STYLE } from "../lib/constants";
 import { BASES } from "../registry/bases";
+import { findMissingRegistryExamples } from "../registry/missing-examples";
 import { registries, type RegistryBase } from "../registry/registry";
 import { STYLES } from "../registry/styles";
 import { writeIconsModule } from "./build-icons.mts";
@@ -496,6 +497,14 @@ try {
       console.error(`Error in ${baseName} registry:`, result.error);
       process.exit(1);
     }
+  }
+
+  const missingExamples = findMissingRegistryExamples();
+  if (missingExamples.length > 0) {
+    console.error(
+      `❌ ${missingExamples.length} missing examples:\n${missingExamples.map((error) => `   - ${error}`).join("\n")}`,
+    );
+    process.exit(1);
   }
 
   console.log("🎨 Building style maps...");
