@@ -15,8 +15,20 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseMediaPlayer from "@/registry/bases/base/ui/media-player";
 import * as RadixMediaPlayer from "@/registry/bases/radix/ui/media-player";
+import * as UiSdkMediaPlayer from "@/registry/bases/ui-sdk/ui/media-player";
 import { STYLES } from "@/registry/styles";
 import { getRules } from "@/scripts/sync-styles.mts";
+
+Element.prototype.getAnimations ??= () => [];
+Element.prototype.scrollIntoView ??= () => {};
+HTMLElement.prototype.showPopover ??= function () {};
+HTMLElement.prototype.hidePopover ??= function () {};
+
+// jsdom can't open a popover, so its stylesheet keeps the UI SDK menus hidden.
+const openPopoverStyle = document.createElement("style");
+openPopoverStyle.textContent =
+  "[popover][data-open] { display: block !important; }";
+document.head.append(openPopoverStyle);
 
 const DURATION = 100;
 const HAVE_ENOUGH_DATA = 4;
@@ -187,10 +199,11 @@ function pressKey(key: string) {
 describe.each([
   ["radix", RadixMediaPlayer],
   ["base", BaseMediaPlayer],
+  ["ui-sdk", UiSdkMediaPlayer],
 ])(
   "MediaPlayer (%s)",
   (
-    _,
+    baseName,
     {
       MediaPlayer,
       MediaPlayerAirPlay,
@@ -198,6 +211,7 @@ describe.each([
       MediaPlayerControls,
       MediaPlayerLoop,
       MediaPlayerPlay,
+      MediaPlayerPlaybackSpeed,
       MediaPlayerSeek,
       MediaPlayerSeekBackward,
       MediaPlayerSeekForward,
@@ -242,6 +256,57 @@ describe.each([
       );
       await flushStore();
     }
+
+    test("marks each control with its data-slot", async () => {
+      await renderPlayer({}, <MediaPlayerSettings />);
+
+      for (const slot of [
+        "play",
+        "seek-backward",
+        "seek-forward",
+        "loop",
+        "mute",
+        "settings",
+      ]) {
+        expect(
+          document.querySelector(`button[data-slot=media-player-${slot}]`),
+          slot,
+        ).toBeInTheDocument();
+      }
+    });
+
+    test("moves through an open menu with the arrow keys, not the volume", async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      await renderPlayer({}, <MediaPlayerPlaybackSpeed />);
+
+      await user.click(screen.getByRole("button", { name: /^Playback rate/ }));
+      await screen.findByRole("menu");
+      await user.keyboard("{ArrowDown}");
+
+      expect(document.activeElement).toHaveAttribute("role", "menuitemradio");
+      expect(getVideo().volume).toBe(1);
+    });
+
+    // Base UI radio items keep the menu open after a choice.
+    test.skipIf(baseName === "base")(
+      "closes the playback speed menu after a choice",
+      async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        await renderPlayer({}, <MediaPlayerPlaybackSpeed />);
+
+        await user.click(
+          screen.getByRole("button", { name: /^Playback rate/ }),
+        );
+        await user.click(
+          await screen.findByRole("menuitemradio", { name: /1\.5/ }),
+        );
+
+        await waitFor(() =>
+          expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+        );
+        expect(getVideo().playbackRate).toBe(1.5);
+      },
+    );
 
     describe("play and pause", () => {
       test("plays the media and switches the button to pause", async () => {

@@ -304,6 +304,158 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "media-player-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-audio-track-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-audio-track-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-custom-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-custom-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-drm-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/shaka-video"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-drm-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-audio-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-audio-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-error-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-error-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-hls-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-hls-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-playlist-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react"],
+    registryDependencies: ["button", "@diceui/media-player", "scroll-area"],
+    files: [
+      {
+        path: "examples/media-player-playlist-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-remote-playback-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/google-cast"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-remote-playback-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-settings-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/hlsjs-video"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-settings-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-storage-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/mux-video"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-storage-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-vimeo-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/vimeo-video"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-vimeo-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "media-player-youtube-demo",
+    type: "registry:example",
+    dependencies: ["@videojs/react", "@videojs/youtube-video"],
+    registryDependencies: ["@diceui/media-player"],
+    files: [
+      {
+        path: "examples/media-player-youtube-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "mention-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/mention", "textarea"],
