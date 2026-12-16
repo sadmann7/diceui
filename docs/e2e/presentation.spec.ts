@@ -61,6 +61,22 @@ for (const base of BASES) {
 
     const textColor = page.getByRole("button", { name: "Text color" });
     await expect(textColor).toBeDisabled();
+    const title = await presentation
+      .locator("[data-slot=presentation-slide]")
+      .getByText("After the")
+      .first()
+      .boundingBox();
+    await page.mouse.click(
+      title!.x + title!.width / 2,
+      title!.y + title!.height / 2,
+    );
+    await expect(textColor).toBeEnabled();
+    await textColor.click();
+    await page.getByRole("menuitem", { name: "Red" }).click();
+    await expect(textColor.locator("span[aria-hidden=true]")).toHaveCSS(
+      "background-color",
+      "rgb(220, 38, 38)",
+    );
     await page.getByRole("button", { name: "Text box" }).hover();
     await expect(
       page.getByText("Text box", { exact: true }).locator("visible=true"),

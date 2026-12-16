@@ -387,7 +387,7 @@ function ToolbarButton({
             aria-pressed={pressed}
             variant={pressed ? "secondary" : "ghost"}
             size="icon-sm"
-            className="data-disabled:opacity-50"
+            className="active:not-aria-[haspopup]:translate-y-0 not-data-disabled:active:not-aria-[haspopup]:translate-y-px data-disabled:opacity-50"
             disabled={disabled}
             focusableWhenDisabled
             onClick={onClick}
