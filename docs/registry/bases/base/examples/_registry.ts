@@ -432,6 +432,61 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "checkbox-group-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-animated-demo",
+    type: "registry:example",
+    dependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-animated-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-horizontal-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-horizontal-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-multi-selection-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-multi-selection-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "checkbox-group-validation-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/checkbox-group"],
+    files: [
+      {
+        path: "examples/checkbox-group-validation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "circular-progress-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/circular-progress"],
@@ -494,6 +549,85 @@ export const examples: Registry["items"] = [
     files: [
       {
         path: "examples/color-swatch-transparency-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-custom-filter-demo",
+    type: "registry:example",
+    dependencies: ["match-sorter"],
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-custom-filter-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-debounced-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-debounced-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-groups-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-groups-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-multiple-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-multiple-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-tags-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/combobox", "@diceui/tags-input"],
+    files: [
+      {
+        path: "examples/combobox-tags-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "combobox-virtualized-demo",
+    type: "registry:example",
+    dependencies: ["@tanstack/react-virtual"],
+    registryDependencies: ["@diceui/combobox"],
+    files: [
+      {
+        path: "examples/combobox-virtualized-demo.tsx",
         type: "registry:example",
       },
     ],
@@ -821,6 +955,50 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "listbox-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "listbox-grid-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-grid-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "listbox-group-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-group-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "listbox-horizontal-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/listbox"],
+    files: [
+      {
+        path: "examples/listbox-horizontal-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "key-value-validation-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/key-value"],
@@ -937,6 +1115,28 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "selection-toolbar-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/selection-toolbar"],
+    files: [
+      {
+        path: "examples/selection-toolbar-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "selection-toolbar-info-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/selection-toolbar"],
+    files: [
+      {
+        path: "examples/selection-toolbar-info-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "segmented-input-form-demo",
     type: "registry:example",
     registryDependencies: ["button", "@diceui/segmented-input"],
@@ -1020,6 +1220,66 @@ export const examples: Registry["items"] = [
     files: [
       {
         path: "examples/sortable-primitive-values-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-controlled-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["button", "@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-side-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-side-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-labels-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-labels-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "speed-dial-hover-demo",
+    type: "registry:example",
+    dependencies: ["sonner"],
+    registryDependencies: ["@diceui/speed-dial"],
+    files: [
+      {
+        path: "examples/speed-dial-hover-demo.tsx",
         type: "registry:example",
       },
     ],
@@ -1144,6 +1404,61 @@ export const examples: Registry["items"] = [
     files: [
       {
         path: "examples/stat-layout-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "pending-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/pending", "button"],
+    files: [
+      {
+        path: "examples/pending-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "pending-wrapper-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/pending", "button"],
+    files: [
+      {
+        path: "examples/pending-wrapper-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "pending-form-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/pending", "button", "input", "label"],
+    files: [
+      {
+        path: "examples/pending-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "pending-link-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/pending"],
+    files: [
+      {
+        path: "examples/pending-link-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "pending-switch-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/pending", "switch", "label"],
+    files: [
+      {
+        path: "examples/pending-switch-demo.tsx",
         type: "registry:example",
       },
     ],
@@ -1386,6 +1701,28 @@ export const examples: Registry["items"] = [
     files: [
       {
         path: "examples/timeline-custom-dot-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "tour-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tour"],
+    files: [
+      {
+        path: "examples/tour-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "tour-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/tour"],
+    files: [
+      {
+        path: "examples/tour-controlled-demo.tsx",
         type: "registry:example",
       },
     ],
@@ -1849,6 +2186,79 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "phone-input-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/phone-input"],
+    files: [
+      {
+        path: "examples/phone-input-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "phone-input-form-demo",
+    type: "registry:example",
+    dependencies: ["@hookform/resolvers", "react-hook-form", "zod", "sonner"],
+    registryDependencies: ["@diceui/phone-input", "button", "@diceui/form"],
+    files: [
+      {
+        path: "examples/phone-input-form-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "phone-input-custom-countries-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/phone-input"],
+    files: [
+      {
+        path: "examples/phone-input-custom-countries-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "presentation-demo",
+    type: "registry:example",
+    dependencies: ["@diceui/pptx"],
+    registryDependencies: ["@diceui/presentation", "input"],
+    files: [
+      {
+        path: "examples/presentation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "presentation-editing-demo",
+    type: "registry:example",
+    dependencies: [
+      "@diceui/pptx",
+      "@dnd-kit/core",
+      "@dnd-kit/modifiers",
+      "@dnd-kit/sortable",
+      "@dnd-kit/utilities",
+      "sonner",
+    ],
+    registryDependencies: [
+      "@diceui/presentation",
+      "@diceui/presentation-zoom-select",
+      "button",
+      "dropdown-menu",
+      "input",
+      "separator",
+      "tooltip",
+    ],
+    files: [
+      {
+        path: "examples/presentation-editing-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "tags-input-demo",
     type: "registry:example",
     registryDependencies: ["button", "@diceui/tags-input"],
@@ -1890,6 +2300,95 @@ export const examples: Registry["items"] = [
     files: [
       {
         path: "examples/tags-input-validation-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-step-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-step-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-seconds-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-seconds-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-placeholder-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-placeholder-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-open-on-focus-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-open-on-focus-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-input-group-click-action-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-input-group-click-action-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-controlled-demo",
+    type: "registry:example",
+    registryDependencies: ["button", "@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-controlled-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "time-picker-form-demo",
+    type: "registry:example",
+    dependencies: ["@hookform/resolvers", "react-hook-form", "sonner", "zod"],
+    registryDependencies: ["button", "@diceui/form", "@diceui/time-picker"],
+    files: [
+      {
+        path: "examples/time-picker-form-demo.tsx",
         type: "registry:example",
       },
     ],
