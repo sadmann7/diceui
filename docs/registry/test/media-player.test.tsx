@@ -202,7 +202,7 @@ describe.each([
 ])(
   "MediaPlayer (%s)",
   (
-    _,
+    baseName,
     {
       MediaPlayer,
       MediaPlayerAirPlay,
@@ -210,6 +210,7 @@ describe.each([
       MediaPlayerControls,
       MediaPlayerLoop,
       MediaPlayerPlay,
+      MediaPlayerPlaybackSpeed,
       MediaPlayerSeek,
       MediaPlayerSeekBackward,
       MediaPlayerSeekForward,
@@ -272,6 +273,27 @@ describe.each([
         ).toBeInTheDocument();
       }
     });
+
+    // Base UI radio items keep the menu open after a choice.
+    test.skipIf(baseName === "base")(
+      "closes the playback speed menu after a choice",
+      async () => {
+        const user = userEvent.setup({ pointerEventsCheck: 0 });
+        await renderPlayer({}, <MediaPlayerPlaybackSpeed />);
+
+        await user.click(
+          screen.getByRole("button", { name: /^Playback rate/ }),
+        );
+        await user.click(
+          await screen.findByRole("menuitemradio", { name: /1\.5/ }),
+        );
+
+        await waitFor(() =>
+          expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+        );
+        expect(getVideo().playbackRate).toBe(1.5);
+      },
+    );
 
     describe("play and pause", () => {
       test("plays the media and switches the button to pause", async () => {

@@ -1641,6 +1641,7 @@ function MediaPlayerPlaybackSpeed({
         >
           {playbackRate.options.map((option) => (
             <DropdownMenuRadioItem
+              closeOnSelect
               key={option.value}
               value={option.value}
               aria-label={option.ariaLabel}
@@ -1751,6 +1752,7 @@ function MediaPlayerSettings({
                 >
                   {group.options.map((option) => (
                     <DropdownMenuRadioItem
+                      closeOnSelect
                       key={option.value}
                       value={option.value}
                       aria-label={option.ariaLabel}
