@@ -1649,6 +1649,54 @@ function MediaPlayerPlaybackSpeed({
   );
 }
 
+function MediaPlayerSettingsSubContent({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [sideOffset, setSideOffset] = React.useState<number>();
+
+  // When neither side fits, UI SDK flips a submenu over the parent's values, so it overlaps from the end side instead.
+  const onContentMount = React.useCallback((content: HTMLDivElement | null) => {
+    const trigger = document.getElementById(
+      content?.getAttribute("aria-labelledby") ?? "",
+    );
+    if (!content || !trigger) return;
+
+    // The content takes its own width only once it's positioned, a frame after mount.
+    const frame = requestAnimationFrame(() => {
+      const rect = trigger.getBoundingClientRect();
+      const width = content.offsetWidth;
+      const spaceRight =
+        document.documentElement.clientWidth -
+        MENU_COLLISION_PADDING -
+        rect.right;
+      const spaceLeft = rect.left - MENU_COLLISION_PADDING;
+
+      if (width <= spaceRight || width <= spaceLeft) {
+        setSideOffset(undefined);
+        return;
+      }
+
+      const isRtl = getComputedStyle(trigger).direction === "rtl";
+      setSideOffset((isRtl ? spaceLeft : spaceRight) - width);
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return (
+    <DropdownMenuSubContent
+      ref={onContentMount}
+      sideOffset={sideOffset}
+      collisionPadding={MENU_COLLISION_PADDING}
+      className={cn("dark")}
+    >
+      {children}
+    </DropdownMenuSubContent>
+  );
+}
+
 function MediaPlayerSettings({
   open,
   defaultOpen,
@@ -1733,10 +1781,7 @@ function MediaPlayerSettings({
                   {group.selectedLabel}
                 </span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent
-                collisionPadding={MENU_COLLISION_PADDING}
-                className={cn("dark")}
-              >
+              <MediaPlayerSettingsSubContent>
                 <DropdownMenuRadioGroup
                   value={group.value}
                   onValueChange={group.setValue}
@@ -1753,7 +1798,7 @@ function MediaPlayerSettings({
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
+              </MediaPlayerSettingsSubContent>
             </DropdownMenuSub>
           ) : null,
         )}
