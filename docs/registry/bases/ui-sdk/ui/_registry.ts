@@ -129,6 +129,24 @@ export const ui: Registry["items"] = [
     dependencies: ["@ui-sdk/react"],
   },
   {
+    name: "kanban",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/kanban.tsx",
+        type: "registry:ui",
+      },
+    ],
+    dependencies: [
+      "@ui-sdk/core",
+      "@ui-sdk/react",
+      "@base-ui/utils",
+      "@dnd-kit/core",
+      "@dnd-kit/sortable",
+      "@dnd-kit/utilities",
+    ],
+  },
+  {
     name: "fps",
     type: "registry:ui",
     dependencies: ["@base-ui/utils@0.5.0"],
