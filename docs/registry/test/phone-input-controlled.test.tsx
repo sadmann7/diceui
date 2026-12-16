@@ -4,10 +4,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import * as BasePhoneInput from "@/registry/bases/base/ui/phone-input";
 import * as RadixPhoneInput from "@/registry/bases/radix/ui/phone-input";
+import * as UiSdkPhoneInput from "@/registry/bases/ui-sdk/ui/phone-input";
 
 describe.each([
   ["radix", RadixPhoneInput],
   ["base", BasePhoneInput],
+  ["ui-sdk", UiSdkPhoneInput],
 ])("PhoneInput (%s) controlled", (_, { PhoneInput, PhoneInputField }) => {
   function renderPhoneInput(
     props: { value?: string; country?: string },
