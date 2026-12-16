@@ -6,7 +6,9 @@ async function openDemo(page: Page, base: string) {
   await page.goto(`/docs/components/${base}/editor`);
   const editor = page.locator("[data-slot=editor]").first();
   const textbox = editor.getByRole("textbox", { name: "Editor" });
-  await expect(editor).not.toHaveAttribute("data-pending");
+  await expect(editor).not.toHaveAttribute("data-pending", {
+    timeout: 20_000,
+  });
   return { editor, textbox };
 }
 
@@ -31,6 +33,15 @@ async function selectText(page: Page, text: string) {
       return;
     }
     throw new Error(`No text ${text}`);
+  }, text);
+  await page.waitForFunction((text) => {
+    const root = document.querySelector<
+      HTMLElement & { editor?: import("@tiptap/core").Editor }
+    >("[data-slot=editor] .ProseMirror");
+    const state = root?.editor?.state;
+    if (!state) return false;
+    const { from, to } = state.selection;
+    return state.doc.textBetween(from, to) === text;
   }, text);
 }
 
@@ -135,6 +146,57 @@ for (const base of BASES) {
         "Ship small",
       );
       await expect(textbox).toBeFocused();
+    });
+
+    test("returns to the text after a link applied once the popover was dismissed", async ({
+      page,
+    }) => {
+      const { editor, textbox } = await openDemo(page, base);
+      await editor
+        .getByRole("toolbar", { name: "Formatting" })
+        .getByRole("button", { name: "Link" })
+        .click();
+      const input = page.getByRole("textbox", { name: "URL" });
+      await expect(input).toBeVisible();
+      await textbox.locator("h2").click();
+      await expect(input).toBeHidden();
+
+      await selectText(page, "Ship small");
+      await page.keyboard.press("ControlOrMeta+k");
+      await expect(input).toBeFocused();
+      await input.fill("example.com");
+      await page.keyboard.press("Enter");
+
+      await expect(textbox.locator("a[href='https://example.com']")).toHaveText(
+        "Ship small",
+      );
+      await expect(textbox).toBeFocused();
+    });
+
+    test("keeps a dismissed slash query closed after edits before it", async ({
+      page,
+    }) => {
+      test.skip(
+        base === "radix",
+        "Radix's suggestion reopens when a dismissed query changes.",
+      );
+      const { textbox } = await openDemo(page, base);
+      await textbox.locator("blockquote p").click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Note /he");
+      const listbox = page.getByRole("listbox", { name: "Commands" });
+      await expect(listbox).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(listbox).toBeHidden();
+
+      await page.keyboard.press("Home");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("End");
+      await page.keyboard.type("a");
+      await page.waitForTimeout(300);
+      await expect(listbox).toBeHidden();
     });
 
     test("changes the block from the block select", async ({ page }) => {

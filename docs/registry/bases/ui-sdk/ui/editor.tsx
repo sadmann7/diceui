@@ -1144,7 +1144,10 @@ function EditorLink({
   const onOpenChangeRef = useValueAsRef(onOpenChange);
   const setOpen = React.useCallback(
     (next: boolean) => {
-      if (next) focusEditorOnCloseRef.current = false;
+      if (next) {
+        focusEditorOnCloseRef.current = false;
+        outsidePressRef.current = false;
+      }
       if (openProp === undefined) setUncontrolledOpen(next);
       onOpenChangeRef.current?.(next);
     },
@@ -1218,8 +1221,8 @@ function EditorLink({
         {...props}
         render={renderWithSlot(
           "editor-link",
-          props.render,
-          <PopoverTrigger render={<button type="button" />} />,
+          undefined,
+          <PopoverTrigger render={props.render ?? <button type="button" />} />,
         )}
       >
         {children ?? (
@@ -1241,7 +1244,9 @@ function EditorLink({
         finalFocus={() => {
           const focusEditor = focusEditorOnCloseRef.current;
           focusEditorOnCloseRef.current = false;
-          if (outsidePressRef.current) return null;
+          const isOutsidePress = outsidePressRef.current;
+          outsidePressRef.current = false;
+          if (isOutsidePress) return null;
           return focusEditor ? editor?.view.dom : triggerRef.current;
         }}
       >
@@ -1622,28 +1627,22 @@ function getDefaultSlashMenuItems(
 const OBJECT_REPLACEMENT = "￼";
 
 function getChangedText(transaction: Transaction) {
-  let start = Number.POSITIVE_INFINITY;
-  let end = Number.NEGATIVE_INFINITY;
-  let inserted = "";
-  for (const step of transaction.steps) {
-    const { from, to, slice } = step as unknown as {
-      from?: number;
-      to?: number;
-      slice?: { content: ProseMirrorNode["content"] };
-    };
-    if (from === undefined || to === undefined) continue;
-    start = Math.min(start, from);
-    end = Math.max(end, to);
-    if (slice) {
-      inserted += slice.content.textBetween(
-        0,
-        slice.content.size,
-        "\n",
-        OBJECT_REPLACEMENT,
-      );
-    }
-  }
-  if (start > end) return null;
+  const before = transaction.before;
+  const after = transaction.doc;
+  const start = before.content.findDiffStart(after.content);
+  if (start === null) return null;
+  const ends = before.content.findDiffEnd(after.content);
+  if (!ends) return null;
+  // An ambiguous diff can end before it starts; shift both ends past it as ProseMirror does.
+  const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
+  const end = ends.a + overlap;
+  const insertedEnd = ends.b + overlap;
+  const text = after.textBetween(start, insertedEnd, "", OBJECT_REPLACEMENT);
+  // Offsets are document positions, so block boundaries count toward the inserted length.
+  const inserted =
+    text.length === insertedEnd - start
+      ? text
+      : OBJECT_REPLACEMENT.repeat(insertedEnd - start);
   return { range: { start, end }, inserted };
 }
 
