@@ -247,7 +247,7 @@ async function expectRegion(page: Page, regions: Locator[], name: string) {
   });
 }
 
-for (const base of ["radix", "base"]) {
+for (const base of ["radix", "base", "ui-sdk"]) {
   for (const style of ["nova", "maia"]) {
     for (const width of [375, 1280]) {
       test(`${base} ${style} keeps demo controls over video at ${width}px`, async ({

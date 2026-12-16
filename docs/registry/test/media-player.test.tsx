@@ -15,8 +15,19 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseMediaPlayer from "@/registry/bases/base/ui/media-player";
 import * as RadixMediaPlayer from "@/registry/bases/radix/ui/media-player";
+import * as UiSdkMediaPlayer from "@/registry/bases/ui-sdk/ui/media-player";
 import { STYLES } from "@/registry/styles";
 import { getRules } from "@/scripts/sync-styles.mts";
+
+Element.prototype.getAnimations ??= () => [];
+HTMLElement.prototype.showPopover ??= function () {};
+HTMLElement.prototype.hidePopover ??= function () {};
+
+// jsdom can't open a popover, so its stylesheet keeps the UI SDK menus hidden.
+const openPopoverStyle = document.createElement("style");
+openPopoverStyle.textContent =
+  "[popover][data-open] { display: block !important; }";
+document.head.append(openPopoverStyle);
 
 const DURATION = 100;
 const HAVE_ENOUGH_DATA = 4;
@@ -187,6 +198,7 @@ function pressKey(key: string) {
 describe.each([
   ["radix", RadixMediaPlayer],
   ["base", BaseMediaPlayer],
+  ["ui-sdk", UiSdkMediaPlayer],
 ])(
   "MediaPlayer (%s)",
   (

@@ -6,6 +6,15 @@ import BaseAudioDemo from "@/registry/bases/base/examples/media-player-audio-dem
 import BasePlaylistDemo from "@/registry/bases/base/examples/media-player-playlist-demo";
 import RadixAudioDemo from "@/registry/bases/radix/examples/media-player-audio-demo";
 import RadixPlaylistDemo from "@/registry/bases/radix/examples/media-player-playlist-demo";
+import UiSdkAudioDemo from "@/registry/bases/ui-sdk/examples/media-player-audio-demo";
+import UiSdkPlaylistDemo from "@/registry/bases/ui-sdk/examples/media-player-playlist-demo";
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+Element.prototype.getAnimations ??= () => [];
 
 const TRACK_HOST =
   "https://incompetech.com/music/royalty-free/mp3-royaltyfree/";
@@ -23,6 +32,7 @@ async function flushStore() {
 describe.each([
   ["radix", RadixAudioDemo, RadixPlaylistDemo],
   ["base", BaseAudioDemo, BasePlaylistDemo],
+  ["ui-sdk", UiSdkAudioDemo, UiSdkPlaylistDemo],
 ])("media player audio demos (%s)", (_, AudioDemo, PlaylistDemo) => {
   beforeEach(() => {
     const proto = HTMLMediaElement.prototype;
