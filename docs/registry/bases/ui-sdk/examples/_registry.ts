@@ -112,6 +112,28 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "kanban-demo",
+    type: "registry:example",
+    registryDependencies: ["badge", "button", "@diceui/kanban"],
+    files: [
+      {
+        path: "examples/kanban-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "kanban-placeholder-overlay-demo",
+    type: "registry:example",
+    registryDependencies: ["badge", "button", "@diceui/kanban"],
+    files: [
+      {
+        path: "examples/kanban-placeholder-overlay-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "stat-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/stat", "dropdown-menu"],

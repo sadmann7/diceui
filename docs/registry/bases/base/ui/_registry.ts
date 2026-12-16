@@ -359,7 +359,7 @@ export const ui: Registry["items"] = [
           transform: "translateY(calc(-100% - var(--marquee-gap)))",
         },
         "100%": {
-          transform: "translateY(calc(-100% - var(--marquee-gap)))",
+          transform: "translateY(0%)",
         },
       },
       "@keyframes marquee-left-rtl": {
