@@ -266,6 +266,36 @@ for (const base of BASES) {
       await expect(listbox).toBeHidden();
     });
 
+    test("keeps a dismissed slash query closed after wrapping it in a list", async ({
+      page,
+    }) => {
+      test.skip(
+        base === "radix",
+        "Radix's suggestion has no dismissed queries.",
+      );
+      const { textbox } = await openDemo(page, base);
+      await textbox.locator("blockquote p").click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Note /he");
+      const listbox = page.getByRole("listbox", { name: "Commands" });
+      await expect(listbox).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(listbox).toBeHidden();
+
+      await page.keyboard.press("ControlOrMeta+Shift+8");
+      await expect(
+        textbox.locator("ul li", { hasText: "Note /he" }),
+      ).toHaveCount(1);
+      await page.keyboard.type("a");
+      await page.waitForTimeout(300);
+      await expect(listbox).toBeHidden();
+      await expect(
+        textbox.locator("ul li", { hasText: "Note /hea" }),
+      ).toHaveCount(1);
+    });
+
     test("changes the block from the block select", async ({ page }) => {
       const { editor, textbox } = await openDemo(page, base);
       await selectText(page, "Ship small");

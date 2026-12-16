@@ -31,7 +31,6 @@ import {
   TextSelection,
   type Transaction,
 } from "@tiptap/pm/state";
-import { ReplaceStep } from "@tiptap/pm/transform";
 import {
   EditorContent as EditorContentPrimitive,
   useEditor,
@@ -1634,46 +1633,52 @@ function toInserted(text: string, length: number) {
   return text.length === length ? text : OBJECT_REPLACEMENT.repeat(length);
 }
 
-function getChangedText(transaction: Transaction) {
+interface TextChange {
+  range: { start: number; end: number };
+  inserted: string;
+}
+
+function getDiffChange(transaction: Transaction): TextChange[] {
   const before = transaction.before;
   const after = transaction.doc;
-  if (
-    before.content.size === after.content.size &&
-    before.textBetween(0, before.content.size, "\n", OBJECT_REPLACEMENT) ===
-      after.textBetween(0, after.content.size, "\n", OBJECT_REPLACEMENT)
-  ) {
-    return null;
-  }
   const start = before.content.findDiffStart(after.content);
-  if (start === null) return null;
+  if (start === null) return [];
   const ends = before.content.findDiffEnd(after.content);
-  if (!ends) return null;
+  if (!ends) return [];
+  // An ambiguous diff can end before it starts; shift both ends past it as ProseMirror does.
   const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
-  const [step] = transaction.steps;
-  // An ambiguous diff can't tell where the edit was, so a single step settles it.
-  if (
-    overlap > 0 &&
-    transaction.steps.length === 1 &&
-    step instanceof ReplaceStep
-  ) {
-    const { content } = step.slice;
-    return {
-      range: { start: step.from, end: step.to },
-      inserted: toInserted(
-        content.textBetween(0, content.size, "", OBJECT_REPLACEMENT),
-        step.slice.size,
-      ),
-    };
-  }
-  const end = ends.a + overlap;
   const insertedEnd = ends.b + overlap;
-  return {
-    range: { start, end },
-    inserted: toInserted(
-      after.textBetween(start, insertedEnd, "", OBJECT_REPLACEMENT),
-      insertedEnd - start,
-    ),
-  };
+  return [
+    {
+      range: { start, end: ends.a + overlap },
+      inserted: toInserted(
+        after.textBetween(start, insertedEnd, "", OBJECT_REPLACEMENT),
+        insertedEnd - start,
+      ),
+    },
+  ];
+}
+
+function getChangedText(transaction: Transaction): TextChange[] {
+  // A synced value replaces the whole document, so only a diff shows what changed.
+  if (transaction.getMeta(BYPASS_LIMIT_META)) {
+    return getDiffChange(transaction);
+  }
+  return transaction.steps.flatMap((step, index) => {
+    const doc = transaction.docs[index + 1] ?? transaction.doc;
+    const changes: TextChange[] = [];
+    // Later ranges go first, so each one's positions still hold when it applies.
+    step.getMap().forEach((oldStart, oldEnd, newStart, newEnd) => {
+      changes.unshift({
+        range: { start: oldStart, end: oldEnd },
+        inserted: toInserted(
+          doc.textBetween(newStart, newEnd, "", OBJECT_REPLACEMENT),
+          newEnd - newStart,
+        ),
+      });
+    });
+    return changes;
+  });
 }
 
 function createEditorAdapter(editor: TiptapEditor): TextEditorAdapter {
@@ -1729,15 +1734,12 @@ function createEditorAdapter(editor: TiptapEditor): TextEditorAdapter {
     subscribe: (listener) => {
       const onTransaction = ({ transaction }: { transaction: Transaction }) => {
         if (transaction.docChanged) {
-          const change = getChangedText(transaction);
-          if (change) {
-            listener({
-              type: "input",
-              ...change,
-              user: !transaction.getMeta(BYPASS_LIMIT_META),
-            });
-            return;
+          const changes = getChangedText(transaction);
+          const user = !transaction.getMeta(BYPASS_LIMIT_META);
+          for (const change of changes) {
+            listener({ type: "input", ...change, user });
           }
+          if (changes.length > 0) return;
         }
         if (transaction.selectionSet || transaction.docChanged) {
           listener({ type: "selection" });
