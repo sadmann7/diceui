@@ -218,7 +218,8 @@ export interface EditorBubbleMenuProps
 }
 
 export interface EditorSlashMenuProps
-  extends EmptyProps<"div">,
+  extends
+    EmptyProps<"div">,
     RenderProps,
     Omit<FloatingProps, "avoidCollisions"> {
   /**

@@ -27,6 +27,7 @@ import { Markdown } from "@tiptap/markdown";
 import {
   NodeSelection,
   Plugin,
+  PluginKey,
   TextSelection,
   type Transaction,
 } from "@tiptap/pm/state";
@@ -897,7 +898,10 @@ function EditorButton({
           variant={variant}
           size={size}
           render={render as React.ComponentProps<typeof Button>["render"]}
-          className={cn("cn-editor-button", className)}
+          className={cn(
+            "cn-editor-button data-disabled:pointer-events-none data-disabled:opacity-50",
+            className,
+          )}
         />
       }
       onMouseDown={(event: React.MouseEvent<HTMLButtonElement>) => {
@@ -909,10 +913,11 @@ function EditorButton({
 }
 
 interface EditorToggleProps
-  extends Omit<
-    React.ComponentProps<typeof Toggle>,
-    "pressed" | "defaultPressed" | "onPressedChange"
-  >,
+  extends
+    Omit<
+      React.ComponentProps<typeof Toggle>,
+      "pressed" | "defaultPressed" | "onPressedChange"
+    >,
     ButtonVariantProps {}
 
 function EditorToggle({
@@ -921,23 +926,23 @@ function EditorToggle({
   size = "icon-sm",
   className,
   onMouseDown,
-  onPress,
+  command,
   ...props
 }: EditorToggleProps & {
   pressed: boolean;
-  onPress: () => void;
+  command: () => void;
 }) {
   return (
     <Toggle
       pressed={pressed}
       onPressedChange={(_next, details) => {
         details.cancel();
-        onPress();
+        command();
       }}
       {...props}
       className={cn(
         buttonVariants({ variant, size }),
-        "cn-editor-button",
+        "cn-editor-button data-disabled:pointer-events-none data-disabled:opacity-50",
         className,
       )}
       onMouseDown={(event: React.MouseEvent<HTMLButtonElement>) => {
@@ -972,7 +977,7 @@ function EditorMark({ mark, disabled, children, ...props }: EditorMarkProps) {
       data-mark={mark}
       disabled={disabled || !editable || !state?.can}
       {...props}
-      onPress={() => editor?.chain().focus().toggleMark(mark).run()}
+      command={() => editor?.chain().focus().toggleMark(mark).run()}
     >
       {children ?? <EditorIcon name={mark} />}
     </EditorToggle>
@@ -1008,7 +1013,7 @@ function EditorBlock({
       data-block={block}
       disabled={disabled || !editable || !state?.can}
       {...props}
-      onPress={() => {
+      command={() => {
         if (editor) BLOCK_COMMANDS[block].toggle(editor.chain().focus()).run();
       }}
     >
@@ -1046,10 +1051,11 @@ function EditorBlockSelect({
       onValueChange={(value) => {
         if (!editor || !value) return;
         focusEditorOnCloseRef.current = true;
-        BLOCK_COMMANDS[value as EditorBlockType].set(editor.chain()).run();
+        BLOCK_COMMANDS[value].set(editor.chain()).run();
       }}
       onOpenChange={(open, details) => {
-        if (!open && details.reason === "escape-key") {
+        if (open) focusEditorOnCloseRef.current = false;
+        else if (details.reason === "escape-key") {
           focusEditorOnCloseRef.current = true;
         }
       }}
@@ -1058,6 +1064,7 @@ function EditorBlockSelect({
         focusEditorOnCloseRef.current = false;
         editor?.view.focus();
       }}
+      virtualFocus
       disabled={disabled || !editable || !editor}
     >
       <ToolbarButton
@@ -1077,10 +1084,7 @@ function EditorBlockSelect({
       >
         <SelectValue placeholder={labels.blockType} />
       </ToolbarButton>
-      <SelectContent
-        align="start"
-        alignItemWithTrigger={false}
-      >
+      <SelectContent align="start" alignItemWithTrigger={false}>
         {blocks.map((block) => (
           <SelectItem key={block} value={block}>
             {labels[block]}
@@ -1449,7 +1453,8 @@ function useEditorFloating(
 }
 
 interface EditorBubbleMenuProps
-  extends Omit<React.ComponentProps<typeof Toolbar>, "orientation">,
+  extends
+    Omit<React.ComponentProps<typeof Toolbar>, "orientation">,
     FloatingOptions {}
 
 function EditorBubbleMenu({
@@ -1731,7 +1736,8 @@ function createEditorAdapter(editor: TiptapEditor): TextEditorAdapter {
 }
 
 interface EditorSlashMenuProps
-  extends Omit<DivProps, "children">,
+  extends
+    Omit<DivProps, "children">,
     Omit<FloatingOptions, "side" | "avoidCollisions"> {
   items?:
     | EditorSlashMenuItemData[]
@@ -1771,6 +1777,27 @@ function EditorSlashMenu({
     () => new Map(items.map((item) => [item.value, item])),
     [items],
   );
+  const openRef = React.useRef(false);
+  const pluginId = React.useId();
+
+  React.useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const key = new PluginKey(`editorSlashMenu${pluginId.replace(/\W/g, "")}`);
+    // ProseMirror's Escape binding would prevent the key before the menu's dismissal sees it.
+    const plugin = new Plugin({
+      key,
+      props: {
+        handleDOMEvents: {
+          keydown: (_view, event) => openRef.current && event.key === "Escape",
+        },
+      },
+    });
+    editor.registerPlugin(plugin, (plugin, plugins) => [plugin, ...plugins]);
+    return () => {
+      if (!editor.isDestroyed) editor.unregisterPlugin(key);
+    };
+  }, [editor, pluginId]);
+
   const triggers = React.useMemo(
     () => [
       {
@@ -1790,6 +1817,9 @@ function EditorSlashMenu({
       editor={adapter}
       triggers={triggers}
       container={portalContainer}
+      onOpenChange={(open) => {
+        openRef.current = open;
+      }}
       onSelect={(value, details) => {
         details.preventDefault();
         const item = itemsByValue.get(value);
@@ -1821,7 +1851,7 @@ function EditorSlashMenu({
       >
         <TriggerMenuEmpty
           render={renderWithSlot("editor-slash-menu-empty", undefined, <div />)}
-          className="cn-editor-slash-menu-empty"
+          className="cn-editor-slash-menu-empty not-data-empty:hidden"
         >
           {labels.noResults}
         </TriggerMenuEmpty>
@@ -1847,8 +1877,10 @@ function EditorSlashMenu({
   );
 }
 
-interface EditorSlashMenuItemProps
-  extends Omit<DivProps, "onSelect" | "children"> {
+interface EditorSlashMenuItemProps extends Omit<
+  DivProps,
+  "onSelect" | "children"
+> {
   item: EditorSlashMenuItemData;
   children?: React.ReactNode;
 }
