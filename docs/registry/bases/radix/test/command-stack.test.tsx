@@ -316,6 +316,12 @@ describe.each([
     expect(document.activeElement).toBe(input);
   });
 
+  test("leaves the list out of the tab order", () => {
+    render(<Nested ui={ui} />);
+
+    expect(screen.getByRole("listbox").getAttribute("tabindex")).toBe("-1");
+  });
+
   test("passes the item's value to onSelect", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();

@@ -649,6 +649,7 @@ function CommandStackList({
       <CommandList
         ref={composedRef}
         render={renderList}
+        tabIndex={-1}
         aria-label={label ?? inputLabel}
         className={cn(
           "cn-command-stack-list cn-command-stack-list-ui-sdk",
