@@ -73,10 +73,13 @@ describe("marquee manual install", () => {
               node.type === "atrule" && node.name === "keyframes",
           )
           .map((node) => {
-            const frames: Record<string, { transform: string }> = {};
+            const frames: Record<string, Record<string, string>> = {};
             node.walkRules((rule) => {
-              rule.walkDecls("transform", (decl) => {
-                frames[rule.selector] = { transform: decl.value };
+              rule.walkDecls((decl) => {
+                frames[rule.selector] = {
+                  ...frames[rule.selector],
+                  [decl.prop]: decl.value,
+                };
               });
             });
             return [`@keyframes ${node.params}`, frames];
