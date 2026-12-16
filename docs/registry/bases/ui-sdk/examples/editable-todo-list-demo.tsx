@@ -55,6 +55,7 @@ export default function EditableTodoListDemo() {
           className="flex items-center gap-2 rounded-lg border bg-card px-4 py-2"
         >
           <Checkbox
+            aria-label={`Complete ${todo.text}`}
             checked={todo.completed}
             onCheckedChange={() => onToggleTodo(todo.id)}
           />
@@ -73,6 +74,7 @@ export default function EditableTodoListDemo() {
               <EditableInput className="px-1.5 py-1" />
             </EditableArea>
             <EditableTrigger
+              aria-label={`Edit ${todo.text}`}
               render={<Button variant="ghost" size="icon" className="size-7" />}
             >
               <Edit />
@@ -82,6 +84,7 @@ export default function EditableTodoListDemo() {
             variant="ghost"
             size="icon"
             className="size-7 text-destructive"
+            aria-label={`Delete ${todo.text}`}
             onClick={() => onDeleteTodo(todo.id)}
           >
             <Trash2 />
