@@ -59,20 +59,32 @@ describe("marquee manual install", () => {
   );
 
   it.each(bases)(
-    "declares the keyframes at the top level in the %s base",
+    "declares the registry keyframes at the top level in the %s base",
     (base) => {
-      const keyframes = Object.keys(getMarqueeItem(base).css ?? {}).filter(
-        (key) => key.startsWith("@keyframes "),
+      const keyframes = Object.fromEntries(
+        Object.entries(getMarqueeItem(base).css ?? {}).filter(([key]) =>
+          key.startsWith("@keyframes "),
+        ),
       );
-      const topLevel = parse(getManualInstallCss(base))
-        .nodes.filter(
-          (node): node is AtRule =>
-            node.type === "atrule" && node.name === "keyframes",
-        )
-        .map((node) => `@keyframes ${node.params}`);
+      const topLevel = Object.fromEntries(
+        parse(getManualInstallCss(base))
+          .nodes.filter(
+            (node): node is AtRule =>
+              node.type === "atrule" && node.name === "keyframes",
+          )
+          .map((node) => {
+            const frames: Record<string, { transform: string }> = {};
+            node.walkRules((rule) => {
+              rule.walkDecls("transform", (decl) => {
+                frames[rule.selector] = { transform: decl.value };
+              });
+            });
+            return [`@keyframes ${node.params}`, frames];
+          }),
+      );
 
-      expect(keyframes).toHaveLength(6);
-      expect(topLevel.sort()).toEqual(keyframes.sort());
+      expect(Object.keys(keyframes)).toHaveLength(6);
+      expect(topLevel).toEqual(keyframes);
     },
   );
 });
