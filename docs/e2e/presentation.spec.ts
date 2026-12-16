@@ -1,0 +1,85 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const BASES = ["radix", "base", "ui-sdk"] as const;
+
+test.setTimeout(60_000);
+
+function demo(page: Page, index: number) {
+  return page.locator("[data-slot=presentation]").nth(index);
+}
+
+for (const base of BASES) {
+  test(`${base} navigates slides from the thumbnail list`, async ({ page }) => {
+    await page.goto(`/docs/components/${base}/presentation`);
+
+    const presentation = demo(page, 0);
+    const options = presentation.getByRole("option");
+    await expect(options.nth(1)).toBeVisible({ timeout: 30_000 });
+    const count = await options.count();
+    const slide = presentation.locator("[data-slot=presentation-slide]");
+
+    await expect(options.first()).toHaveAttribute("aria-selected", "true");
+    const firstSlide = await slide.innerHTML();
+
+    await options.nth(1).click();
+    await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect.poll(() => slide.innerHTML()).not.toBe(firstSlide);
+
+    await page.keyboard.press("ArrowDown");
+    await expect(options.nth(2)).toBeFocused();
+    await expect(options.nth(2)).toHaveAttribute("aria-selected", "true");
+
+    await page.keyboard.press("End");
+    await expect(options.nth(count - 1)).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await page.keyboard.press("Home");
+    await expect(options.first()).toHaveAttribute("aria-selected", "true");
+    await expect.poll(() => slide.innerHTML()).toBe(firstSlide);
+  });
+
+  test(`${base} sets the zoom and text color from the editing toolbar`, async ({
+    page,
+  }) => {
+    await page.goto(`/docs/components/${base}/presentation`);
+
+    await page.locator("#editing").scrollIntoViewIfNeeded();
+    const presentation = demo(page, 1);
+    await presentation.scrollIntoViewIfNeeded();
+    await expect(presentation.getByRole("option").nth(1)).toBeVisible({
+      timeout: 30_000,
+    });
+    const zoom = page.getByRole("combobox", { name: "Zoom" });
+    await zoom.scrollIntoViewIfNeeded();
+    await expect(zoom).toHaveText(/Fit · \d+%/);
+
+    await zoom.click();
+    await page.getByRole("option", { name: "100%", exact: true }).click();
+    await expect(zoom).toHaveText(/^100%\W?$/);
+
+    const textColor = page.getByRole("button", { name: "Text color" });
+    await expect(textColor).toBeDisabled();
+    const title = await presentation
+      .locator("[data-slot=presentation-slide]")
+      .getByText("After the")
+      .first()
+      .boundingBox();
+    await page.mouse.click(
+      title!.x + title!.width / 2,
+      title!.y + title!.height / 2,
+    );
+    await expect(textColor).toBeEnabled();
+    await textColor.click();
+    await page.getByRole("menuitem", { name: "Red" }).click();
+    await expect(textColor.locator("span[aria-hidden=true]")).toHaveCSS(
+      "background-color",
+      "rgb(220, 38, 38)",
+    );
+    await page.getByRole("button", { name: "Text box" }).hover();
+    await expect(
+      page.getByText("Text box", { exact: true }).locator("visible=true"),
+    ).toHaveCount(1);
+  });
+}
