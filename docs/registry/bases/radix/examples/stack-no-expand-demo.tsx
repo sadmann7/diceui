@@ -2,8 +2,8 @@ import { Stack, StackItem } from "@/registry/bases/radix/ui/stack";
 
 export default function StackNoExpandDemo() {
   return (
-    <div className="flex min-h-[400px] items-center justify-center">
-      <Stack expandOnHover={false} className="w-[360px]">
+    <div className="flex min-h-[400px] w-full items-center justify-center">
+      <Stack expandOnHover={false} className="w-full max-w-[360px]">
         <StackItem className="flex flex-col gap-2">
           <h3 className="font-semibold">Static Stack</h3>
           <p className="text-sm text-muted-foreground">

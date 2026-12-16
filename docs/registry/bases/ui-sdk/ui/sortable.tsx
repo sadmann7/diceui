@@ -619,7 +619,7 @@ function SortableOverlay(props: SortableOverlayProps) {
       ref={onLayerRef}
       popover="manual"
       data-slot="sortable-overlay"
-      className="inset-auto m-0 size-0 overflow-visible border-0 bg-transparent p-0"
+      className="inset-auto m-0 size-0 overflow-visible border-0 bg-transparent p-0 text-inherit"
     >
       <DragOverlay
         dropAnimation={dropAnimation}
