@@ -67,7 +67,7 @@ interface CommandStackState {
   value: CommandStackValue;
   pageData: Map<string, CommandStackPageData>;
   loading: CommandStackLoadingProps[];
-  empty: CommandStackEmptyProps | null;
+  empty: CommandStackEmptyProps[];
   label: string | undefined;
 }
 
@@ -116,7 +116,7 @@ const commandStackSelectors = {
   value: (state: CommandStackState) => state.value,
   pageData: (state: CommandStackState) => state.pageData,
   label: (state: CommandStackState) => state.label,
-  empty: (state: CommandStackState) => state.empty,
+  empty: (state: CommandStackState) => state.empty.at(-1),
   loading: (state: CommandStackState) => state.loading.at(-1),
   isNested: (state: CommandStackState) => state.pages.length > 1,
   isLoading: (state: CommandStackState) => state.loading.length > 0,
@@ -209,10 +209,12 @@ function createCommandStackStore(state: CommandStackState) {
   }
 
   function registerEmpty(props: CommandStackEmptyProps) {
-    store.set("empty", props);
-    return () => {
-      if (store.state.empty === props) store.set("empty", null);
-    };
+    store.set("empty", [...store.state.empty, props]);
+    return () =>
+      store.set(
+        "empty",
+        store.state.empty.filter((item) => item !== props),
+      );
   }
 
   function registerLoading(props: CommandStackLoadingProps) {
@@ -341,7 +343,7 @@ function CommandStack({
       value: valueProp ?? defaultValue,
       pageData: new Map(),
       loading: [],
-      empty: null,
+      empty: [],
       label: undefined,
     }),
   );
@@ -481,8 +483,8 @@ function CommandStackInput({
     commandStackSelectors.pagePlaceholder,
   );
   const label =
-    props["aria-label"] ??
     rootLabel ??
+    props["aria-label"] ??
     pagePlaceholder ??
     placeholder ??
     DEFAULT_INPUT_LABEL;

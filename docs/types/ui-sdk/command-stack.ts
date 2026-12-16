@@ -69,7 +69,7 @@ export interface CommandStackProps extends EmptyProps<"div">, RenderProps {
   shouldFilter?: boolean;
 
   /**
-   * A custom filter that ranks each item against the search. Return a score, where 0 hides the item. Items without a `value` pass their text.
+   * A custom filter that checks each item against the search. Return 0 to hide the item. Items keep the order they're written in, whatever their score. Items without a `value` pass their text.
    */
   filter?: (value: string, search: string, keywords?: string[]) => number;
 

@@ -352,4 +352,50 @@ describe("CommandStack (ui-sdk)", () => {
     expect(onDocumentKeyDown).toHaveLastReturnedWith(false);
     document.removeEventListener("keydown", onDocumentKeyDown);
   });
+
+  test("names the input after the root label first", () => {
+    const { CommandStack, CommandStackInput, CommandStackList } =
+      UiSdkCommandStack;
+    render(
+      <CommandStack label="Root label">
+        <CommandStackInput aria-label="Input label" />
+        <CommandStackList />
+      </CommandStack>,
+    );
+
+    expect(screen.getByRole("combobox", { name: "Root label" })).toBeTruthy();
+  });
+
+  test("keeps the list's empty state after a page's own one unmounts", async () => {
+    const user = userEvent.setup();
+    const {
+      CommandStack,
+      CommandStackEmpty,
+      CommandStackInput,
+      CommandStackItem,
+      CommandStackList,
+      CommandStackPage,
+    } = UiSdkCommandStack;
+    render(
+      <CommandStack>
+        <CommandStackInput />
+        <CommandStackList>
+          <CommandStackEmpty>Nothing here.</CommandStackEmpty>
+          <CommandStackPage value="root">
+            <CommandStackEmpty>Nothing on root.</CommandStackEmpty>
+            <CommandStackItem value="projects" page="projects">
+              Projects
+            </CommandStackItem>
+          </CommandStackPage>
+          <CommandStackPage value="projects">
+            <CommandStackItem value="alpha">Alpha</CommandStackItem>
+          </CommandStackPage>
+        </CommandStackList>
+      </CommandStack>,
+    );
+
+    await user.click(screen.getByRole("combobox"));
+    await user.keyboard("{Enter}zzz");
+    expect(screen.getByText("Nothing here.")).toBeTruthy();
+  });
 });
