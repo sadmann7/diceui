@@ -86,6 +86,28 @@ function focusFirst(
   }
 }
 
+function getTabbableAfter(element: HTMLElement | null) {
+  if (!element) return null;
+  const candidates = element.ownerDocument.querySelectorAll<HTMLElement>(
+    "a[href], button, input, select, textarea, [tabindex]",
+  );
+  for (const candidate of candidates) {
+    if (
+      candidate.tabIndex >= 0 &&
+      !candidate.matches(":disabled, [data-base-ui-focus-guard]") &&
+      !candidate.closest('[aria-hidden="true"]') &&
+      !element.contains(candidate) &&
+      element.compareDocumentPosition(candidate) &
+        Node.DOCUMENT_POSITION_FOLLOWING &&
+      !candidate.closest('[data-slot="time-picker-content"]') &&
+      candidate.checkVisibility?.() !== false
+    ) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 function getFocusDestination(event: Event) {
   if (event.type === "focusin") return event.target;
   if (event.type === "focusout") return (event as FocusEvent).relatedTarget;
@@ -1818,6 +1840,8 @@ function TimePickerColumnItem({
   const composedRef = useMergedRefs(ref, itemRef);
   const columnContext = useTimePickerColumnContext(COLUMN_ITEM_NAME);
   const groupContext = useTimePickerGroupContext(COLUMN_ITEM_NAME);
+  const { inputGroupRef, triggerRef } = useTimePickerContext(COLUMN_ITEM_NAME);
+  const store = useStoreContext(COLUMN_ITEM_NAME);
 
   useIsoLayoutEffect(() => {
     columnContext.onItemRegister(value, itemRef, selected);
@@ -1871,6 +1895,28 @@ function TimePickerColumnItem({
           event.key === "ArrowRight") &&
         groupContext
       ) {
+        if (event.key === "Tab") {
+          const columns = groupContext.getColumns();
+          const columnIndex = columns.findIndex(
+            (c) => c.ref.current?.contains(itemRef.current) ?? false,
+          );
+          const isLeaving =
+            columnIndex !== -1 &&
+            (event.shiftKey
+              ? columnIndex === 0
+              : columnIndex === columns.length - 1);
+          if (isLeaving) {
+            event.preventDefault();
+            // The popup renders at the end of the body, so the browser's Tab would leave the page.
+            const target = event.shiftKey
+              ? triggerRef.current
+              : getTabbableAfter(inputGroupRef.current);
+            target?.focus();
+            if (!event.shiftKey) store.setOpen(false);
+            return;
+          }
+        }
+
         event.preventDefault();
 
         queueMicrotask(() => {
@@ -1910,7 +1956,15 @@ function TimePickerColumnItem({
         });
       }
     },
-    [onKeyDownProp, columnContext, groupContext, value],
+    [
+      onKeyDownProp,
+      columnContext,
+      groupContext,
+      value,
+      inputGroupRef,
+      triggerRef,
+      store,
+    ],
   );
 
   const formattedValue =

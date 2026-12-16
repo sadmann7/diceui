@@ -1259,6 +1259,149 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "marquee-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "marquee-logo-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-logo-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "marquee-vertical-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-vertical-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "marquee-rtl-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/marquee"],
+    files: [
+      {
+        path: "examples/marquee-rtl-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "masonry-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/masonry", "skeleton"],
+    files: [
+      {
+        path: "examples/masonry-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "masonry-linear-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/masonry", "skeleton"],
+    files: [
+      {
+        path: "examples/masonry-linear-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "masonry-ssr-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/masonry", "skeleton"],
+    files: [
+      {
+        path: "examples/masonry-ssr-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-horizontal-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-horizontal-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-alternate-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-alternate-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-horizontal-alternate-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-horizontal-alternate-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-custom-dot-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-custom-dot-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "timeline-rtl-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/timeline"],
+    files: [
+      {
+        path: "examples/timeline-rtl-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "relative-time-card-demo",
     type: "registry:example",
     registryDependencies: ["button", "@diceui/relative-time-card"],
