@@ -78,8 +78,13 @@ describe.each([
     async function renderDeck() {
       let store: PresentationStore | undefined;
 
-      function Deck() {
-        store = useCreatePresentationStore();
+      function Deck({
+        onStore,
+      }: {
+        onStore: (store: PresentationStore) => void;
+      }) {
+        const store = useCreatePresentationStore();
+        React.useEffect(() => onStore(store), [onStore, store]);
         return (
           <PresentationProvider store={store}>
             <Presentation>
@@ -95,7 +100,13 @@ describe.each([
         );
       }
 
-      render(<Deck />);
+      render(
+        <Deck
+          onStore={(value) => {
+            store = value;
+          }}
+        />,
+      );
       await act(() => store!.load(deck));
       await waitFor(() =>
         expect(
