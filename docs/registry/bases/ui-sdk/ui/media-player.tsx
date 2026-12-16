@@ -1666,7 +1666,7 @@ function MediaPlayerSettingsSubContent({
     // The content takes its own width only once it's positioned, a frame after mount.
     const frame = requestAnimationFrame(() => {
       const rect = trigger.getBoundingClientRect();
-      const width = content.offsetWidth;
+      const width = Math.ceil(content.getBoundingClientRect().width);
       const spaceRight =
         document.documentElement.clientWidth -
         MENU_COLLISION_PADDING -
