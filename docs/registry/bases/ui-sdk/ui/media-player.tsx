@@ -1573,15 +1573,11 @@ interface MediaPlayerMenuProps
     Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
     Omit<ButtonProps, "render"> {}
 
-// In fullscreen the menu sits inside the player, whose hotkey listener would take its arrow keys first.
+// UI SDK menus render inside the player, whose hotkey listener would take their arrow keys first.
 function MediaPlayerMenuHotkeyLock() {
   const { lockHotkeys } = useMediaPlayerContext("MediaPlayerMenuHotkeyLock");
-  const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
 
-  React.useEffect(() => {
-    if (!isFullscreen) return;
-    return lockHotkeys();
-  }, [isFullscreen, lockHotkeys]);
+  React.useEffect(() => lockHotkeys(), [lockHotkeys]);
 
   return null;
 }

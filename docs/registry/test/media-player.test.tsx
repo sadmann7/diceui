@@ -274,6 +274,17 @@ describe.each([
       }
     });
 
+    test("moves through an open menu with the arrow keys, not the volume", async () => {
+      const user = userEvent.setup({ pointerEventsCheck: 0 });
+      await renderPlayer({}, <MediaPlayerPlaybackSpeed />);
+
+      await user.click(screen.getByRole("button", { name: /^Playback rate/ }));
+      await screen.findByRole("menu");
+      await user.keyboard("{ArrowDown}");
+
+      expect(getVideo().volume).toBe(1);
+    });
+
     // Base UI radio items keep the menu open after a choice.
     test.skipIf(baseName === "base")(
       "closes the playback speed menu after a choice",
