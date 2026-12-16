@@ -618,6 +618,18 @@ export const ui: Registry["items"] = [
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
+    name: "presentation",
+    type: "registry:ui",
+    dependencies: ["@diceui/pptx"],
+    registryDependencies: ["button", "use-mobile"],
+    files: [
+      {
+        path: "ui/presentation.tsx",
+        type: "registry:ui",
+      },
+    ],
+  },
+  {
     name: "query-builder",
     type: "registry:ui",
     files: [
