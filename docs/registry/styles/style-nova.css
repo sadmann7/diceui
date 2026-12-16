@@ -515,6 +515,10 @@
     @apply [&_[cmdk-list-sizer]:has(>[cmdk-item])]:p-1;
   }
 
+  .cn-command-stack-list-ui-sdk {
+    @apply has-[>[role=option]:not([hidden])]:p-1;
+  }
+
   .cn-command-stack-loading {
     @apply py-6 text-sm text-muted-foreground *:flex *:items-center *:justify-center *:gap-1.5;
   }
@@ -550,7 +554,7 @@
   }
 
   .cn-compare-slider-handle-3 {
-    @apply z-50 flex aspect-square size-11 shrink-0 items-center justify-center rounded-full bg-background p-2 [&_svg]:size-4 [&_svg]:stroke-3 [&_svg]:text-muted-foreground [&_svg]:select-none;
+    @apply z-50 flex aspect-square size-11 shrink-0 items-center justify-center rounded-full bg-background p-2 [&_svg]:size-4 [&_svg]:stroke-3 [&_svg]:text-muted-foreground [&_svg]:select-none [[data-slot=compare-slider]:focus-visible_&]:ring-[3px] [[data-slot=compare-slider]:focus-visible_&]:ring-ring;
   }
 
   .cn-compare-slider-handle-4 {
