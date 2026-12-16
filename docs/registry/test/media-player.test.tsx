@@ -20,6 +20,7 @@ import { STYLES } from "@/registry/styles";
 import { getRules } from "@/scripts/sync-styles.mts";
 
 Element.prototype.getAnimations ??= () => [];
+Element.prototype.scrollIntoView ??= () => {};
 HTMLElement.prototype.showPopover ??= function () {};
 HTMLElement.prototype.hidePopover ??= function () {};
 
@@ -282,6 +283,7 @@ describe.each([
       await screen.findByRole("menu");
       await user.keyboard("{ArrowDown}");
 
+      expect(document.activeElement).toHaveAttribute("role", "menuitemradio");
       expect(getVideo().volume).toBe(1);
     });
 

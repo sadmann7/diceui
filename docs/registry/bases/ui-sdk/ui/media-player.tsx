@@ -1542,8 +1542,6 @@ function useMenuProps(
   onOpenChangeProp?: (open: boolean, eventDetails: MenuChangeDetails) => void,
 ) {
   const store = useMediaPlayer();
-  const container = useContainer();
-  const isFullscreen = useMediaPlayer((state) => state.isFullscreen);
   const releaseRef = React.useRef<(() => void) | null>(null);
 
   function onOpenChange(open: boolean, eventDetails: MenuChangeDetails) {
@@ -1554,12 +1552,11 @@ function useMenuProps(
 
   return {
     onOpenChange,
-    container: isFullscreen ? container : undefined,
     onPointerUp: stopContainerFocus,
   };
 }
 
-// Video.js's Container takes focus on pointer up, which closes a portaled menu.
+// Video.js's Container takes focus on pointer up, which closes an open menu.
 function stopContainerFocus(event: React.PointerEvent) {
   event.stopPropagation();
 }
@@ -1625,7 +1622,6 @@ function MediaPlayerPlaybackSpeed({
         />
       </MediaPlayerTooltip>
       <DropdownMenuContent
-        container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         align="center"
@@ -1712,7 +1708,6 @@ function MediaPlayerSettings({
         />
       </MediaPlayerTooltip>
       <DropdownMenuContent
-        container={menu.container}
         onPointerUp={menu.onPointerUp}
         sideOffset={sideOffset}
         collisionPadding={MENU_COLLISION_PADDING}

@@ -14,7 +14,7 @@ interface MediaPlayerMenuProps
       "open" | "defaultOpen" | "onOpenChange" | "modal"
     >,
     Pick<React.ComponentProps<typeof DropdownMenuContent>, "sideOffset">,
-    EmptyCompProps<ButtonProps, "button"> {}
+    Omit<EmptyCompProps<ButtonProps, "button">, "render"> {}
 
 export interface MediaPlayerProps extends EmptyProps<"div"> {
   /**
