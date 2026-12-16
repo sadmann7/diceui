@@ -1732,7 +1732,7 @@ function createEditorAdapter(editor: TiptapEditor): TextEditorAdapter {
 
 interface EditorSlashMenuProps
   extends Omit<DivProps, "children">,
-    Omit<FloatingOptions, "side"> {
+    Omit<FloatingOptions, "side" | "avoidCollisions"> {
   items?:
     | EditorSlashMenuItemData[]
     | ((defaultItems: EditorSlashMenuItemData[]) => EditorSlashMenuItemData[]);
@@ -1748,7 +1748,6 @@ function EditorSlashMenu({
   sideOffset = 4,
   align = "start",
   alignOffset,
-  avoidCollisions: _avoidCollisions,
   collisionPadding = 8,
   portalContainer,
   render,

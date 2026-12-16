@@ -505,6 +505,29 @@ export const ui: Registry["items"] = [
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
+    name: "editor",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/editor.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button", "input", "popover", "select"],
+    dependencies: [
+      "@base-ui/utils",
+      "@floating-ui/react-dom",
+      "@tiptap/core",
+      "@tiptap/extension-list",
+      "@tiptap/extensions",
+      "@tiptap/markdown",
+      "@tiptap/pm",
+      "@tiptap/react",
+      "@tiptap/starter-kit",
+      "@ui-sdk/react",
+    ],
+  },
+  {
     name: "file-upload",
     type: "registry:ui",
     files: [
