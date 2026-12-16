@@ -46,7 +46,7 @@ import { Video, videoFeatures } from "@videojs/react/video";
 import { cn } from "cn";
 import * as React from "react";
 
-import { Button } from "@/registry/bases/ui-sdk/ui/button";
+import { Button as ButtonPrimitive } from "@/registry/bases/ui-sdk/ui/button";
 import { useDirection } from "@/registry/bases/ui-sdk/ui/direction";
 import {
   DropdownMenu,
@@ -249,6 +249,31 @@ function hasVisibleTimeChange(
 }
 
 type Direction = "ltr" | "rtl";
+
+interface SlotButtonProps extends React.ComponentProps<typeof ButtonPrimitive> {
+  "data-slot"?: string;
+}
+
+// UI SDK's Button keeps its own `data-slot` over the prop, so the slot goes on the rendered element.
+function Button({ "data-slot": dataSlot, render, ...props }: SlotButtonProps) {
+  return (
+    <ButtonPrimitive {...props} render={getSlotRender(render, dataSlot)} />
+  );
+}
+
+function getSlotRender(
+  render: SlotButtonProps["render"],
+  dataSlot: string | undefined,
+) {
+  if (!dataSlot) return render;
+  if (!render) return <button data-slot={dataSlot} />;
+  if (React.isValidElement<{ "data-slot"?: string }>(render)) {
+    return render.props["data-slot"]
+      ? render
+      : React.cloneElement(render, { "data-slot": dataSlot });
+  }
+  return render;
+}
 
 interface DivProps extends Omit<React.ComponentProps<"div">, "render"> {
   render?: React.ReactElement;

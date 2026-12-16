@@ -255,6 +255,24 @@ describe.each([
       await flushStore();
     }
 
+    test("marks each control with its data-slot", async () => {
+      await renderPlayer({}, <MediaPlayerSettings />);
+
+      for (const slot of [
+        "play",
+        "seek-backward",
+        "seek-forward",
+        "loop",
+        "mute",
+        "settings",
+      ]) {
+        expect(
+          document.querySelector(`button[data-slot=media-player-${slot}]`),
+          slot,
+        ).toBeInTheDocument();
+      }
+    });
+
     describe("play and pause", () => {
       test("plays the media and switches the button to pause", async () => {
         await renderPlayer();
