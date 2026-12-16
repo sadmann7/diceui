@@ -14,6 +14,7 @@ import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 import * as BaseEditor from "@/registry/bases/base/ui/editor";
 import * as RadixEditor from "@/registry/bases/radix/ui/editor";
+import * as UiSdkEditor from "@/registry/bases/ui-sdk/ui/editor";
 
 afterEach(cleanup);
 
@@ -44,7 +45,31 @@ function getTiptap() {
 describe.each([
   ["base", BaseEditor],
   ["radix", RadixEditor],
-])("Editor (%s)", (_base, Editor) => {
+  ["ui-sdk", UiSdkEditor],
+])("Editor (%s)", (base, Editor) => {
+  beforeAll(() => {
+    if (base !== "ui-sdk") return;
+    Element.prototype.getAnimations ??= () => [];
+    HTMLElement.prototype.showPopover ??= function () {};
+    HTMLElement.prototype.hidePopover ??= function () {};
+  });
+
+  function expectDisabled(element: HTMLElement) {
+    if (base === "ui-sdk") {
+      expect(element).toHaveAttribute("aria-disabled", "true");
+    } else {
+      expect(element).toBeDisabled();
+    }
+  }
+
+  function expectEnabled(element: HTMLElement) {
+    if (base === "ui-sdk") {
+      expect(element).not.toHaveAttribute("aria-disabled", "true");
+    } else {
+      expect(element).toBeEnabled();
+    }
+  }
+
   test("names the editable area and renders the default value", async () => {
     render(
       <Editor.Editor defaultValue="<p>Hello <strong>world</strong></p>">
@@ -114,7 +139,7 @@ describe.each([
 
     expect(getTiptap().getHTML()).toBe("<blockquote><p>Quote</p></blockquote>");
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+    expectDisabled(screen.getByRole("button", { name: "Undo" }));
   });
 
   test("reads and writes markdown", async () => {
@@ -193,7 +218,7 @@ describe.each([
     );
 
     const bold = screen.getByRole("button", { name: "Bold" });
-    await waitFor(() => expect(bold).toBeEnabled());
+    await waitFor(() => expectEnabled(bold));
     expect(bold).toHaveAttribute("aria-pressed", "false");
 
     act(() => {
@@ -220,7 +245,7 @@ describe.each([
 
     const bold = screen.getByRole("button", { name: "Bold" });
     const italic = screen.getByRole("button", { name: "Italic" });
-    await waitFor(() => expect(italic).toBeEnabled());
+    await waitFor(() => expectEnabled(italic));
     expect(bold).toHaveAttribute("tabindex", "0");
     expect(italic).toHaveAttribute("tabindex", "-1");
 
@@ -247,7 +272,7 @@ describe.each([
       expect(textbox).toHaveAttribute("contenteditable", "false"),
     );
     expect(textbox).toHaveAttribute("aria-readonly", "true");
-    expect(screen.getByRole("button", { name: "Bold" })).toBeDisabled();
+    expectDisabled(screen.getByRole("button", { name: "Bold" }));
   });
 
   test("runs a slash command from the keyboard", async () => {
@@ -263,10 +288,14 @@ describe.each([
 
     const textbox = await screen.findByRole("textbox");
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Bold" })).toBeEnabled(),
+      expectEnabled(screen.getByRole("button", { name: "Bold" })),
     );
     act(() => {
-      getTiptap().chain().focus().insertContent("/head").run();
+      getTiptap().commands.focus();
+    });
+    await waitFor(() => expect(textbox).toHaveFocus());
+    act(() => {
+      getTiptap().commands.insertContent("/head");
     });
 
     const listbox = await screen.findByRole("listbox", { hidden: true });
@@ -312,9 +341,12 @@ describe.each([
     );
 
     const link = screen.getByRole("button", { name: "Link" });
-    await waitFor(() => expect(link).toBeEnabled());
+    await waitFor(() => expectEnabled(link));
     fireEvent.click(link);
-    const input = await screen.findByRole("textbox", { name: "URL" });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.change(input, { target: { value: "javascript:alert(1)" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
 
@@ -341,7 +373,10 @@ describe.each([
       expect(screen.getByRole("textbox", { name: "Editor" })).toHaveFocus(),
     );
     fireEvent.click(link);
-    const nextInput = await screen.findByRole("textbox", { name: "URL" });
+    const nextInput = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.change(nextInput, { target: { value: "tel:5551234" } });
     fireEvent.submit(nextInput.closest("form") as HTMLFormElement);
 
@@ -373,7 +408,10 @@ describe.each([
       getTiptap().commands.setTextSelection(3);
     });
     fireEvent.click(screen.getByRole("button", { name: "Open" }));
-    const input = await screen.findByRole("textbox", { name: "URL" });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     expect(input).toHaveValue("https://a.com");
   });
 
@@ -406,17 +444,20 @@ describe.each([
     );
 
     const link = screen.getByRole("button", { name: "Link" });
-    await waitFor(() => expect(link).toBeEnabled());
+    await waitFor(() => expectEnabled(link));
     const textbox = screen.getByRole("textbox", { name: "Editor" });
     act(() => {
       getTiptap().commands.focus("end");
     });
     fireEvent.keyDown(textbox, { key: "k", ctrlKey: true });
-    const input = await screen.findByRole("textbox", { name: "URL" });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.keyDown(input, { key: "Escape" });
     await waitFor(() =>
       expect(
-        screen.queryByRole("textbox", { name: "URL" }),
+        screen.queryByRole("textbox", { name: "URL", hidden: true }),
       ).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(textbox).toHaveFocus());
@@ -437,7 +478,7 @@ describe.each([
       getTiptap().commands.focus("end");
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Link" })).toBeDisabled(),
+      expectDisabled(screen.getByRole("button", { name: "Link" })),
     );
     const onKeyDown = vi.fn();
     window.addEventListener("keydown", onKeyDown);
@@ -446,7 +487,7 @@ describe.each([
 
     expect(onKeyDown).not.toHaveBeenCalled();
     expect(
-      screen.queryByRole("textbox", { name: "URL" }),
+      screen.queryByRole("textbox", { name: "URL", hidden: true }),
     ).not.toBeInTheDocument();
   });
 
@@ -478,7 +519,7 @@ describe.each([
 
     const textbox = await screen.findByRole("textbox", { name: "Editor" });
     const bold = screen.getByRole("button", { name: "Bold" });
-    await waitFor(() => expect(bold).toBeEnabled());
+    await waitFor(() => expectEnabled(bold));
     act(() => {
       bold.focus();
     });
@@ -499,14 +540,17 @@ describe.each([
 
     const textbox = await screen.findByRole("textbox", { name: "Editor" });
     const link = screen.getByRole("button", { name: "Link" });
-    await waitFor(() => expect(link).toBeEnabled());
+    await waitFor(() => expectEnabled(link));
     fireEvent.click(link);
-    const input = await screen.findByRole("textbox", { name: "URL" });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.keyDown(input, { key: "Escape" });
 
     await waitFor(() =>
       expect(
-        screen.queryByRole("textbox", { name: "URL" }),
+        screen.queryByRole("textbox", { name: "URL", hidden: true }),
       ).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(textbox).toHaveFocus());
@@ -600,9 +644,12 @@ describe.each([
     });
     await waitFor(() => expect(textbox).toHaveFocus());
     const link = screen.getByRole("button", { name: "Link" });
-    await waitFor(() => expect(link).toBeEnabled());
+    await waitFor(() => expectEnabled(link));
     fireEvent.click(link);
-    const input = await screen.findByRole("textbox", { name: "URL" });
+    const input = await screen.findByRole("textbox", {
+      name: "URL",
+      hidden: true,
+    });
     fireEvent.change(input, { target: { value: "example.com" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     act(() => {
