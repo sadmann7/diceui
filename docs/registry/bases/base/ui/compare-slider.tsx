@@ -139,15 +139,9 @@ function CompareSlider({
 
   const value = useStore(store, selectors.value);
 
-  const onPointerMove = React.useCallback(
+  const setValueFromPointer = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
-      if (!isDraggingRef.current && interaction === "drag") {
-        return;
-      }
       if (!rootRef.current) return;
-
-      onPointerMoveProp?.(event);
-      if (event.defaultPrevented) return;
 
       const rootRect = rootRef.current.getBoundingClientRect();
       const isVertical = orientation === "vertical";
@@ -159,7 +153,22 @@ function CompareSlider({
 
       store.setValue(percentage);
     },
-    [interaction, onPointerMoveProp, orientation, store],
+    [orientation, store],
+  );
+
+  const onPointerMove = React.useCallback(
+    (event: React.PointerEvent<RootElement>) => {
+      if (!isDraggingRef.current && interaction === "drag") {
+        return;
+      }
+      if (!rootRef.current) return;
+
+      onPointerMoveProp?.(event);
+      if (event.defaultPrevented) return;
+
+      setValueFromPointer(event);
+    },
+    [interaction, onPointerMoveProp, setValueFromPointer],
   );
 
   const onPointerDown = React.useCallback(
@@ -167,12 +176,13 @@ function CompareSlider({
       if (interaction !== "drag") return;
 
       onPointerDownProp?.(event);
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || event.button !== 0) return;
 
       event.currentTarget.setPointerCapture(event.pointerId);
       isDraggingRef.current = true;
+      setValueFromPointer(event);
     },
-    [interaction, onPointerDownProp],
+    [interaction, onPointerDownProp, setValueFromPointer],
   );
 
   const onPointerUp = React.useCallback(
