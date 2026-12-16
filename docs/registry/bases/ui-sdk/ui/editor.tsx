@@ -1215,18 +1215,16 @@ function EditorLink({
       }}
     >
       <PopoverTrigger
+        disabled={isDisabled}
+        focusableWhenDisabled
         render={
           <EditorButton
             ref={triggerRef}
+            data-slot="editor-link"
             aria-label={labels.link}
             pressed={state?.active ?? false}
             disabled={isDisabled}
             {...props}
-            render={renderWithSlot(
-              "editor-link",
-              props.render,
-              <button type="button" />,
-            )}
           >
             {children ?? (
               <IconPlaceholder
@@ -1637,8 +1635,27 @@ function toInserted(text: string, length: number) {
 }
 
 function getChangedText(transaction: Transaction) {
+  const before = transaction.before;
+  const after = transaction.doc;
+  if (
+    before.content.size === after.content.size &&
+    before.textBetween(0, before.content.size, "\n", OBJECT_REPLACEMENT) ===
+      after.textBetween(0, after.content.size, "\n", OBJECT_REPLACEMENT)
+  ) {
+    return null;
+  }
+  const start = before.content.findDiffStart(after.content);
+  if (start === null) return null;
+  const ends = before.content.findDiffEnd(after.content);
+  if (!ends) return null;
+  const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
   const [step] = transaction.steps;
-  if (transaction.steps.length === 1 && step instanceof ReplaceStep) {
+  // An ambiguous diff can't tell where the edit was, so a single step settles it.
+  if (
+    overlap > 0 &&
+    transaction.steps.length === 1 &&
+    step instanceof ReplaceStep
+  ) {
     const { content } = step.slice;
     return {
       range: { start: step.from, end: step.to },
@@ -1648,14 +1665,6 @@ function getChangedText(transaction: Transaction) {
       ),
     };
   }
-  const before = transaction.before;
-  const after = transaction.doc;
-  const start = before.content.findDiffStart(after.content);
-  if (start === null) return null;
-  const ends = before.content.findDiffEnd(after.content);
-  if (!ends) return null;
-  // An ambiguous diff can end before it starts; shift both ends past it as ProseMirror does.
-  const overlap = Math.max(0, start - Math.min(ends.a, ends.b));
   const end = ends.a + overlap;
   const insertedEnd = ends.b + overlap;
   return {

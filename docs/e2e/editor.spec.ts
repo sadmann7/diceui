@@ -45,6 +45,16 @@ async function selectText(page: Page, text: string) {
   }, text);
 }
 
+async function getCaret(page: Page) {
+  return page.evaluate(() => {
+    const root = document.querySelector<
+      HTMLElement & { editor?: import("@tiptap/core").Editor }
+    >("[data-slot=editor] .ProseMirror");
+    const selection = root?.editor?.state.selection;
+    return selection ? [selection.from, selection.to] : [];
+  });
+}
+
 for (const base of BASES) {
   test.describe(`editor (${base})`, () => {
     test("toggles bold from the toolbar and the shortcut", async ({ page }) => {
@@ -217,18 +227,43 @@ for (const base of BASES) {
       await page.keyboard.press("Escape");
       await expect(listbox).toBeHidden();
 
-      const caret = () =>
-        page.evaluate(() => {
-          const root = document.querySelector<
-            HTMLElement & { editor?: import("@tiptap/core").Editor }
-          >("[data-slot=editor] .ProseMirror");
-          return root?.editor?.state.selection.from ?? -1;
-        });
-      const end = await caret();
+      const [end = 0] = await getCaret(page);
       for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
-      await expect.poll(caret).toBe(end - 3);
+      await expect.poll(() => getCaret(page)).toEqual([end - 3, end - 3]);
       await page.keyboard.type("/");
       await expect(listbox).toBeVisible();
+    });
+
+    test("keeps a dismissed slash query closed after formatting it", async ({
+      page,
+    }) => {
+      test.skip(
+        base === "radix",
+        "Radix's suggestion has no dismissed queries.",
+      );
+      const { textbox } = await openDemo(page, base);
+      await textbox.locator("blockquote p").click();
+      await page.keyboard.press("End");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Note /he");
+      const listbox = page.getByRole("listbox", { name: "Commands" });
+      await expect(listbox).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(listbox).toBeHidden();
+
+      const [end = 0] = await getCaret(page);
+      await page.keyboard.press("Shift+Home");
+      await expect.poll(() => getCaret(page)).toEqual([end - 8, end]);
+      await page.keyboard.press("ControlOrMeta+b");
+      await expect(
+        textbox.locator("strong", { hasText: "Note /he" }),
+      ).toHaveCount(1);
+      await page.keyboard.press("End");
+      await expect.poll(() => getCaret(page)).toEqual([end, end]);
+      await page.keyboard.type("a");
+      await page.waitForTimeout(300);
+      await expect(listbox).toBeHidden();
     });
 
     test("changes the block from the block select", async ({ page }) => {
