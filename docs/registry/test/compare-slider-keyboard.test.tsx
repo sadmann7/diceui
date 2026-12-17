@@ -105,6 +105,19 @@ describe.each([
       expect(slider).toHaveAttribute("aria-valuenow", "33.2");
     });
 
+    test("moves by one with a step of zero", () => {
+      render(
+        <CompareSlider step={0}>
+          <CompareSliderBefore>Before</CompareSliderBefore>
+          <CompareSliderAfter>After</CompareSliderAfter>
+        </CompareSlider>,
+      );
+      const slider = screen.getByRole("slider");
+
+      fireEvent.keyDown(slider, { key: "ArrowRight" });
+      expect(slider).toHaveAttribute("aria-valuenow", "51");
+    });
+
     test("leaves arrow keys in a control inside the slider alone", () => {
       const slider = renderCompareSlider();
       const input = screen.getByLabelText("Caption");

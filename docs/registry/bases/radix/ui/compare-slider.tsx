@@ -294,7 +294,8 @@ function CompareSlider({
         )
           ? -1
           : 1;
-        const delta = step * (isSkipKey ? 10 : 1) * direction;
+        const keyStep = step > 0 ? step : 1;
+        const delta = keyStep * (isSkipKey ? 10 : 1) * direction;
 
         store.setValue(snapToStep(store.state.value + delta, step, direction));
       }
