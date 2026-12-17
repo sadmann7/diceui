@@ -52,7 +52,7 @@ export default function ComboboxTagsDemo() {
               {item}
             </TagsInputItem>
           ))}
-          <ComboboxInput className="h-fit flex-1 p-0" asChild>
+          <ComboboxInput className="h-fit min-w-24 flex-1 p-0" asChild>
             <TagsInputInput placeholder="Tricks..." />
           </ComboboxInput>
           <ComboboxTrigger

@@ -27,7 +27,7 @@ export default function TourDemo() {
     <div className="flex min-h-[400px] flex-col items-center justify-center gap-8 p-8">
       <div className="flex flex-col items-center gap-4">
         <div className="flex flex-col items-center gap-1">
-          <h1 id="welcome-title" className="text-2xl font-bold">
+          <h1 id="welcome-title" className="text-center text-2xl font-bold">
             Welcome to Your Dashboard
           </h1>
           <p className="text-center text-muted-foreground">
