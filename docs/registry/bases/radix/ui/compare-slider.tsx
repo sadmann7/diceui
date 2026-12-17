@@ -17,11 +17,31 @@ const AFTER_NAME = "CompareSliderAfter";
 const LABEL_NAME = "CompareSliderLabel";
 const HANDLE_NAME = "CompareSliderHandle";
 
-const PAGE_KEYS = ["PageUp", "PageDown"];
-const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
-
 type Interaction = "hover" | "drag";
 type Orientation = "horizontal" | "vertical";
+
+const PAGE_KEYS = ["PageUp", "PageDown"];
+const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+const DECREMENT_KEYS: Record<Orientation, string[]> = {
+  horizontal: ["ArrowLeft", "ArrowDown", "PageDown"],
+  vertical: ["ArrowUp", "ArrowLeft", "PageUp"],
+};
+const CONTROL_SELECTOR = [
+  "a[href]",
+  "button",
+  "input",
+  "label",
+  "select",
+  "summary",
+  "textarea",
+  "[contenteditable]:not([contenteditable='false'])",
+  "[role='button']",
+  "[role='checkbox']",
+  "[role='link']",
+  "[role='menuitem']",
+  "[role='switch']",
+  "[role='tab']",
+].join(",");
 
 type RootElement = HTMLDivElement;
 
@@ -68,6 +88,21 @@ function useStoreContext(consumerName: string) {
     throw new Error(`\`${consumerName}\` must be used within \`${ROOT_NAME}\``);
   }
   return context;
+}
+
+function snapToStep(value: number, step: number) {
+  const decimals = String(step).split(".")[1]?.length ?? 0;
+  const snapped = Math.round(value / step) * step;
+  return clamp(Number(snapped.toFixed(decimals)), 0, 100);
+}
+
+function shouldIgnorePress(event: React.PointerEvent<RootElement>) {
+  const root = event.currentTarget;
+  const target = event.target;
+  if (!(target instanceof Element) || !root.contains(target)) return true;
+
+  const control = target.closest(CONTROL_SELECTOR);
+  return control !== null && control !== root && root.contains(control);
 }
 
 interface CompareSliderContextValue {
@@ -149,22 +184,17 @@ function CompareSlider({
         ? event.clientY - rootRect.top
         : event.clientX - rootRect.left;
       const size = isVertical ? rootRect.height : rootRect.width;
-      const percentage = clamp((position / size) * 100, 0, 100);
 
-      store.setValue(percentage);
+      store.setValue(snapToStep((position / size) * 100, step));
     },
-    [orientation, store],
+    [orientation, step, store],
   );
 
   const onPointerMove = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
-      if (!isDraggingRef.current && interaction === "drag") {
-        return;
-      }
-      if (!rootRef.current) return;
-
       onPointerMoveProp?.(event);
       if (event.defaultPrevented) return;
+      if (!isDraggingRef.current && interaction === "drag") return;
 
       setValueFromPointer(event);
     },
@@ -173,10 +203,15 @@ function CompareSlider({
 
   const onPointerDown = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
-      if (interaction !== "drag") return;
-
       onPointerDownProp?.(event);
-      if (event.defaultPrevented || event.button !== 0) return;
+      if (
+        event.defaultPrevented ||
+        interaction !== "drag" ||
+        event.button !== 0 ||
+        shouldIgnorePress(event)
+      ) {
+        return;
+      }
 
       event.currentTarget.setPointerCapture(event.pointerId);
       isDraggingRef.current = true;
@@ -185,25 +220,30 @@ function CompareSlider({
     [interaction, onPointerDownProp, setValueFromPointer],
   );
 
+  const stopDragging = React.useCallback(
+    (event: React.PointerEvent<RootElement>) => {
+      if (!isDraggingRef.current) return;
+
+      isDraggingRef.current = false;
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    },
+    [],
+  );
+
   const onPointerUp = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
-      if (interaction !== "drag") return;
-
       onPointerUpProp?.(event);
-      if (event.defaultPrevented) return;
-
-      event.currentTarget.releasePointerCapture(event.pointerId);
-      isDraggingRef.current = false;
+      stopDragging(event);
     },
-    [interaction, onPointerUpProp],
+    [onPointerUpProp, stopDragging],
   );
 
   const onPointerCancel = React.useCallback(
     (event: React.PointerEvent<RootElement>) => {
       onPointerCancelProp?.(event);
-      onPointerUp(event);
+      stopDragging(event);
     },
-    [onPointerCancelProp, onPointerUp],
+    [onPointerCancelProp, stopDragging],
   );
 
   const onDragStart = React.useCallback(
@@ -220,10 +260,9 @@ function CompareSlider({
   const onKeyDown = React.useCallback(
     (event: React.KeyboardEvent<RootElement>) => {
       onKeyDownProp?.(event);
-      if (event.defaultPrevented) return;
-
-      const currentValue = store.state.value;
-      const isVertical = orientation === "vertical";
+      if (event.defaultPrevented || event.target !== event.currentTarget) {
+        return;
+      }
 
       if (event.key === "Home") {
         event.preventDefault();
@@ -234,23 +273,15 @@ function CompareSlider({
       } else if (PAGE_KEYS.concat(ARROW_KEYS).includes(event.key)) {
         event.preventDefault();
 
-        const isPageKey = PAGE_KEYS.includes(event.key);
         const isSkipKey =
-          isPageKey || (event.shiftKey && ARROW_KEYS.includes(event.key));
-        const multiplier = isSkipKey ? 10 : 1;
+          PAGE_KEYS.includes(event.key) ||
+          (event.shiftKey && ARROW_KEYS.includes(event.key));
+        const direction = DECREMENT_KEYS[orientation].includes(event.key)
+          ? -1
+          : 1;
+        const delta = step * (isSkipKey ? 10 : 1) * direction;
 
-        let direction = 0;
-        if (isVertical) {
-          const isDecreaseKey = ["ArrowUp", "PageUp"].includes(event.key);
-          direction = isDecreaseKey ? -1 : 1;
-        } else {
-          const isDecreaseKey = ["ArrowLeft", "PageUp"].includes(event.key);
-          direction = isDecreaseKey ? -1 : 1;
-        }
-
-        const stepInDirection = step * multiplier * direction;
-        const newValue = clamp(currentValue + stepInDirection, 0, 100);
-        store.setValue(newValue);
+        store.setValue(snapToStep(store.state.value + delta, step));
       }
     },
     [store, onKeyDownProp, orientation, step],
