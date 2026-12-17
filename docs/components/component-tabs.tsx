@@ -94,7 +94,7 @@ export function ComponentTabs({
         <div
           ref={previewRef}
           className={cn(
-            "flex h-120 w-full justify-center overflow-auto p-4 sm:p-10",
+            "flex h-120 w-full justify-center overflow-auto p-10 max-sm:p-4",
             {
               "items-start": align === "start",
               "items-center-safe": align === "center",
