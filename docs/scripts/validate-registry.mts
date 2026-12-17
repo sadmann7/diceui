@@ -3,6 +3,7 @@ import path from "node:path";
 import { registrySchema } from "shadcn/schema";
 
 import { BASES } from "../registry/bases";
+import { findMissingRegistryExamples } from "../registry/missing-examples";
 import { STYLES } from "../registry/styles";
 
 function getStyleNames(): string[] {
@@ -15,6 +16,14 @@ async function main() {
   console.log("📦 Validating registry files...\n");
 
   let hasErrors = false;
+
+  const missingExamples = findMissingRegistryExamples();
+  if (missingExamples.length > 0) {
+    console.error(`❌ ${missingExamples.length} missing examples:`);
+    for (const error of missingExamples) console.error(`   - ${error}`);
+    console.log();
+    hasErrors = true;
+  }
 
   for (const styleName of getStyleNames()) {
     const registryFile = path.join(

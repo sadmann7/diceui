@@ -1674,6 +1674,17 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "relative-time-card-basic-demo",
+    type: "registry:example",
+    registryDependencies: ["@diceui/relative-time-card"],
+    files: [
+      {
+        path: "examples/relative-time-card-basic-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "relative-time-card-timezones-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/relative-time-card"],
