@@ -68,6 +68,43 @@ describe.each([
       },
     );
 
+    test("steps down from 100 to the nearest step below it", () => {
+      render(
+        <CompareSlider defaultValue={100} step={30}>
+          <CompareSliderBefore>Before</CompareSliderBefore>
+          <CompareSliderAfter>After</CompareSliderAfter>
+        </CompareSlider>,
+      );
+      const slider = screen.getByRole("slider");
+
+      fireEvent.keyDown(slider, { key: "ArrowLeft" });
+      expect(slider).toHaveAttribute("aria-valuenow", "90");
+
+      fireEvent.keyDown(slider, { key: "ArrowLeft" });
+      expect(slider).toHaveAttribute("aria-valuenow", "60");
+
+      fireEvent.keyDown(slider, { key: "End" });
+      fireEvent.keyDown(slider, { key: "ArrowRight" });
+      expect(slider).toHaveAttribute("aria-valuenow", "100");
+    });
+
+    test("snaps an off-step value onto the step grid", () => {
+      render(
+        <CompareSlider defaultValue={33.3} step={0.1}>
+          <CompareSliderBefore>Before</CompareSliderBefore>
+          <CompareSliderAfter>After</CompareSliderAfter>
+        </CompareSlider>,
+      );
+      const slider = screen.getByRole("slider");
+
+      fireEvent.keyDown(slider, { key: "ArrowRight" });
+      expect(slider).toHaveAttribute("aria-valuenow", "33.4");
+
+      fireEvent.keyDown(slider, { key: "ArrowLeft" });
+      fireEvent.keyDown(slider, { key: "ArrowLeft" });
+      expect(slider).toHaveAttribute("aria-valuenow", "33.2");
+    });
+
     test("leaves arrow keys in a control inside the slider alone", () => {
       const slider = renderCompareSlider();
       const input = screen.getByLabelText("Caption");

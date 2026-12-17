@@ -137,6 +137,22 @@ describe.each([
       expect(slider).toHaveAttribute("aria-valuenow", "30.7");
     });
 
+    test("reaches 100 when the step doesn't divide it", () => {
+      const { slider } = renderCompareSlider("horizontal", { step: 30 });
+
+      fireEvent.pointerDown(slider, { pointerId: 1, button: 0, clientX: 194 });
+
+      expect(slider).toHaveAttribute("aria-valuenow", "100");
+    });
+
+    test("ignores a step of zero", () => {
+      const { slider } = renderCompareSlider("horizontal", { step: 0 });
+
+      fireEvent.pointerDown(slider, { pointerId: 1, button: 0, clientX: 75 });
+
+      expect(slider).toHaveAttribute("aria-valuenow", "37.5");
+    });
+
     test.each([
       ["link", () => screen.getByText("Details")],
       ["button", () => screen.getByText("Zoom")],

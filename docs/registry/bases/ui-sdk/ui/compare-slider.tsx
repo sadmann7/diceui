@@ -99,10 +99,23 @@ interface CompareSliderState {
   orientation: Orientation;
 }
 
-function snapToStep(value: number, step: number) {
+function snapToStep(value: number, step: number, direction?: 1 | -1) {
+  if (!(step > 0)) return clamp(value, 0, 100);
+
+  const count = value / step;
+  const rounded =
+    direction === 1
+      ? Math.floor(count + 1e-9)
+      : direction === -1
+        ? Math.ceil(count - 1e-9)
+        : Math.round(count);
   const decimals = String(step).split(".")[1]?.length ?? 0;
-  const snapped = Math.round(value / step) * step;
-  return clamp(Number(snapped.toFixed(decimals)), 0, 100);
+  const snapped = Number((rounded * step).toFixed(decimals));
+
+  // 100 stays reachable when the step doesn't divide it.
+  if (!direction && 100 - value < Math.abs(value - snapped)) return 100;
+
+  return clamp(snapped, 0, 100);
 }
 
 function shouldIgnorePress(event: React.PointerEvent<RootElement>) {
@@ -285,12 +298,14 @@ function CompareSlider({
         const isSkipKey =
           PAGE_KEYS.includes(event.key) ||
           (event.shiftKey && ARROW_KEYS.includes(event.key));
-        const direction = DECREMENT_KEYS[orientation].includes(event.key)
+        const direction: 1 | -1 = DECREMENT_KEYS[orientation].includes(
+          event.key,
+        )
           ? -1
           : 1;
         const delta = step * (isSkipKey ? 10 : 1) * direction;
 
-        store.setValue(snapToStep(store.state.value + delta, step));
+        store.setValue(snapToStep(store.state.value + delta, step, direction));
       }
     },
     [store, onKeyDownProp, orientation, step],
