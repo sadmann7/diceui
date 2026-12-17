@@ -124,7 +124,7 @@ export default function StepperValidationDemo() {
               <StepperItem key={step.value} value={step.value}>
                 <StepperTrigger>
                   <StepperIndicator />
-                  <div className="flex flex-col gap-1">
+                  <div className="sr-only flex-col gap-1 sm:not-sr-only sm:flex">
                     <StepperTitle>{step.title}</StepperTitle>
                     <StepperDescription>{step.description}</StepperDescription>
                   </div>

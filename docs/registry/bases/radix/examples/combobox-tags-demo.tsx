@@ -35,10 +35,15 @@ export default function ComboboxTagsDemo() {
   const [value, setValue] = React.useState<string[]>([]);
 
   return (
-    <Combobox value={value} onValueChange={setValue} multiple>
+    <Combobox
+      value={value}
+      onValueChange={setValue}
+      multiple
+      className="w-full max-w-[400px]"
+    >
       <ComboboxAnchor asChild>
         <TagsInput
-          className="relative flex h-full min-h-10 w-[400px] flex-row flex-wrap items-center justify-start gap-1.5 px-2.5 py-2"
+          className="relative flex h-full min-h-10 w-full flex-row flex-wrap items-center justify-start gap-1.5 px-2.5 py-2"
           value={value}
           onValueChange={setValue}
         >

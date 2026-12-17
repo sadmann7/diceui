@@ -38,7 +38,7 @@ export default function TourDemo() {
           Start Tour
         </Button>
       </div>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
         <div id="feature-1" className="rounded-lg border p-4 text-center">
           <h3 className="font-semibold">Analytics</h3>
           <p className="text-sm text-muted-foreground">

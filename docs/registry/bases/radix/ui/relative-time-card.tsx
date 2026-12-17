@@ -89,12 +89,12 @@ function TimezoneCard({ date, timezone, ...props }: TimezoneCardProps) {
       role="region"
       aria-label={`Time in ${timezoneName}: ${formattedDate} ${formattedTime}`}
       {...props}
-      className="cn-relative-time-card-timezone-card"
+      className={cn("cn-relative-time-card-timezone-card", "flex-wrap")}
     >
       <span className="cn-relative-time-card-timezone-card-2">
         {timezoneName}
       </span>
-      <div className="cn-relative-time-card-timezone-card-3">
+      <div className={cn("cn-relative-time-card-timezone-card-3", "flex-wrap")}>
         <time dateTime={date.toISOString()}>{formattedDate}</time>
         <time
           className="cn-relative-time-card-timezone-card-4"
@@ -156,7 +156,7 @@ function RelativeTimeCard({
   sideOffset,
   avoidCollisions,
   collisionBoundary,
-  collisionPadding,
+  collisionPadding = 8,
   updateInterval = 1000,
   asChild,
   children,
@@ -225,7 +225,10 @@ function RelativeTimeCard({
         avoidCollisions={avoidCollisions}
         collisionBoundary={collisionBoundary}
         collisionPadding={collisionPadding}
-        className="cn-relative-time-card"
+        className={cn(
+          "cn-relative-time-card",
+          "max-w-[min(--spacing(105),var(--radix-hover-card-content-available-width))]",
+        )}
       >
         <time dateTime={date.toISOString()} className="cn-relative-time-card-2">
           {formattedTime}
