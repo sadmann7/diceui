@@ -379,7 +379,48 @@ describe("Combobox", () => {
     expect(onValueChange).toHaveBeenCalledWith(["kickflip"]);
   });
 
-  test("handles default filtering", async () => {
+  test.each([false, true])(
+    "keeps every edit before the next frame (multiple: %s)",
+    async (multiple) => {
+      const user = userEvent.setup({ delay: null });
+      const onInputValueChange = vi.fn();
+      renderCombobox({ multiple, onInputValueChange });
+      const input = screen.getByRole("combobox");
+
+      await user.type(input, "he");
+
+      expect(input).toHaveValue("he");
+      expect(onInputValueChange.mock.calls).toEqual([["h"], ["he"]]);
+    },
+  );
+
+  test.each([false, true])(
+    "ignores a filtered-out highlight on Enter before the next frame (multiple: %s)",
+    async (multiple) => {
+      const user = userEvent.setup({ delay: null });
+      const onValueChange = vi.fn();
+      renderCombobox({ multiple, defaultOpen: true, onValueChange });
+      const input = screen.getByRole("combobox");
+
+      await user.type(input, "{ArrowDown}");
+      expect(screen.getByText("Kickflip")).toHaveAttribute("data-highlighted");
+
+      await user.keyboard("z{Enter}");
+      expect(onValueChange).not.toHaveBeenCalled();
+    },
+  );
+
+  test("navigates the new results before the next frame", async () => {
+    const user = userEvent.setup({ delay: null });
+    const onValueChange = vi.fn();
+    renderCombobox({ onValueChange });
+
+    await user.type(screen.getByRole("combobox"), "h{ArrowDown}{Enter}");
+
+    expect(onValueChange).toHaveBeenCalledWith("heelflip");
+  });
+
+  test("handles default filtering", () => {
     renderCombobox();
     const input = screen.getByPlaceholderText(getInputPlaceholder());
 
@@ -387,20 +428,12 @@ describe("Combobox", () => {
 
     const kickflipOption = screen.getByRole("option", { name: "Kickflip" });
     const heelflipOption = screen.getByRole("option", { name: "Heelflip" });
-    const fs540Option = screen.getByRole("option", { name: "FS 540" });
-
-    await waitFor(() => {
-      expect(kickflipOption).toBeInTheDocument();
-      expect(heelflipOption).toBeInTheDocument();
-      expect(fs540Option).not.toBeInTheDocument();
-    });
+    expect(screen.queryByRole("option", { name: "FS 540" })).toBeNull();
 
     fireEvent.change(input, { target: { value: "Kickflip" } });
-    await waitFor(() => {
-      expect(kickflipOption).toBeInTheDocument();
-      expect(heelflipOption).not.toBeInTheDocument();
-      expect(fs540Option).not.toBeInTheDocument();
-    });
+    expect(kickflipOption).toBeInTheDocument();
+    expect(heelflipOption).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "FS 540" })).toBeNull();
   });
 
   test("handles exact match filtering", async () => {

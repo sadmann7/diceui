@@ -7,6 +7,7 @@ import {
   useComposedRefs,
 } from "@diceui/shared";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { ITEM_SELECT_EVENT } from "./combobox-item";
 import { useComboboxContext } from "./combobox-root";
@@ -53,22 +54,20 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
       (event: React.ChangeEvent<InputElement>) => {
         if (disabled || readOnly) return;
 
-        if (!open) onOpenChange(true);
-
         const value = event.target.value;
         const trimmedValue = value.trim();
 
-        requestAnimationFrame(() => {
-          onInputValueChange(value);
+        // Options register on mount, so the first edit needs the list open before filtering.
+        if (!open) flushSync(() => onOpenChange(true));
 
-          if (trimmedValue === "") {
-            onValueChange(trimmedValue);
-            onHighlightedItemChange(null);
-          }
+        if (trimmedValue === "") {
+          onValueChange(trimmedValue);
+          onHighlightedItemChange(null);
+        }
 
-          setFilterSearch(filterStore, trimmedValue);
-          onItemsFilter();
-        });
+        setFilterSearch(filterStore, trimmedValue);
+        onItemsFilter();
+        onInputValueChange(value);
       },
       [
         open,
