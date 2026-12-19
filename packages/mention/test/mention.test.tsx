@@ -51,6 +51,118 @@ describe("Mention", () => {
     );
   }
 
+  function createRenderCounter() {
+    const onRender = vi.fn();
+
+    function Option(props: React.ComponentPropsWithRef<"div">) {
+      onRender(props.children);
+      return <div {...props} />;
+    }
+
+    return { Option, onRender };
+  }
+
+  test.each([false, true])(
+    "only re-renders changed highlights with function children %s",
+    async (hasRenderProp) => {
+      const { Option, onRender } = createRenderCounter();
+
+      const values = Array.from({ length: 20 }, (_, index) => `trick-${index}`);
+      function renderOptions() {
+        return values.map((value) => (
+          <Mention.Item key={value} value={value} asChild>
+            <Option>{value}</Option>
+          </Mention.Item>
+        ));
+      }
+
+      render(
+        <Mention.Root>
+          <Mention.Input />
+          <Mention.Content>
+            {hasRenderProp ? renderOptions : renderOptions()}
+          </Mention.Content>
+        </Mention.Root>,
+      );
+
+      const input = screen.getByRole<HTMLInputElement>("combobox");
+      await userEvent.type(input, "@");
+      await waitFor(() =>
+        expect(input).toHaveAttribute("aria-activedescendant"),
+      );
+      const options = screen.getAllByRole("option");
+      expect(options).toHaveLength(values.length);
+      onRender.mockClear();
+
+      for (const character of "trick") {
+        await act(async () => {
+          fireEvent.change(input, {
+            target: { value: input.value + character },
+          });
+          await new Promise(requestAnimationFrame);
+        });
+      }
+      expect(input).toHaveValue("@trick");
+      expect(onRender).not.toHaveBeenCalled();
+
+      for (let index = 1; index < 11; index++) {
+        onRender.mockClear();
+        fireEvent.keyDown(input, { key: "ArrowDown" });
+        const active = options[index]!;
+        expect(active).toHaveAttribute("data-highlighted");
+        expect(input).toHaveAttribute("aria-activedescendant", active.id);
+        expect(onRender.mock.calls.map(([id]) => id)).toEqual(
+          values.slice(index - 1, index + 1),
+        );
+      }
+
+      onRender.mockClear();
+      fireEvent.change(input, { target: { value: "@trick-1" } });
+      expect(input).toHaveValue("@trick-1");
+      expect(screen.getAllByRole("option")).toHaveLength(11);
+      expect(screen.getByText("trick-19")).toBe(options[19]);
+      expect(onRender).not.toHaveBeenCalledWith("trick-19");
+    },
+  );
+
+  test("only updates changed selections and uses the latest value on click", async () => {
+    const onValueChange = vi.fn();
+    const { Option, onRender } = createRenderCounter();
+
+    const content = (
+      <Mention.Content forceMount>
+        {["kickflip", "heelflip", "tre"].map((value) => (
+          <Mention.Item key={value} value={value} asChild>
+            <Option>{value}</Option>
+          </Mention.Item>
+        ))}
+      </Mention.Content>
+    );
+    function list(value: string[]) {
+      return (
+        <Mention.Root value={value} onValueChange={onValueChange}>
+          <Mention.Input />
+          {content}
+        </Mention.Root>
+      );
+    }
+
+    const { rerender } = render(list(["kickflip"]));
+    const input = screen.getByRole("combobox");
+    await userEvent.type(input, "@");
+    await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant"));
+    onRender.mockClear();
+    rerender(list(["heelflip"]));
+    expect(onRender.mock.calls).toEqual([["kickflip"], ["heelflip"]]);
+    expect(screen.getByText("heelflip")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    fireEvent.click(screen.getByText("tre"));
+    expect(onValueChange).toHaveBeenCalledWith(["heelflip", "tre"]);
+    expect(input).toHaveValue("@tre ");
+  });
+
   test("renders without crashing", () => {
     renderMention();
     expect(screen.getByText("Mention users")).toBeInTheDocument();

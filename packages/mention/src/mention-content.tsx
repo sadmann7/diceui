@@ -133,8 +133,11 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
       enabled: context.open && context.modal,
     });
 
-    const items =
-      typeof children === "function" ? children(context.trigger) : children;
+    const items = React.useMemo(
+      () =>
+        typeof children === "function" ? children(context.trigger) : children,
+      [children, context.trigger],
+    );
 
     return (
       <MentionContentProvider
