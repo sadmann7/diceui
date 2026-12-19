@@ -1,5 +1,27 @@
 # @diceui/mention
 
+## 1.1.0
+
+### Minor Changes
+
+- 13456ec: Delete and edit mentions as a whole: forward Delete at a mention removes the mention, Backspace or Delete over part of a mention removes the whole mention, typing over or inside a mention drops it, cutting a mention removes it and keeps later highlighters aligned, and pasting text before a mention keeps later highlighters aligned.
+- 0c7cbf7: Support several triggers: `trigger` also accepts an array, `Mention.Content` accepts a function that returns the items for the active trigger, and `onMentionsChange` reports each mention with its trigger and position. Highlighted mentions have a `data-trigger` attribute.
+
+### Patch Changes
+
+- 3af0d8a: Show `inputValue` changes made by the parent in `Mention.Input`, and drop mentions whose text the parent removes.
+- 32d29ec: Only re-render mention options when their visibility, selection, or highlight changes while typing and navigating.
+- 0c7cbf7: Give `Mention.Content` the id that `aria-controls` on `Mention.Input` points to.
+- af945c0: Reopen the mention list after backspacing from a search without matches to one with matches, and keep creating mentions from pasted text afterwards.
+- 490feb3: Open `Mention.Content` under the trigger when text before it wraps onto more lines.
+- 0534b23: Lock page scroll in Safari while a modal Combobox or Mention is open, unless the page is pinch-zoomed.
+- 6d7bb11: Keep mention highlighters aligned with mention text when backspacing between mentions, deleting a selection, or adding a mention before another one.
+- Updated dependencies [cae9fd5]
+- Updated dependencies [1efd98a]
+- Updated dependencies [be76a6b]
+- Updated dependencies [0534b23]
+  - @diceui/shared@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes
