@@ -433,6 +433,19 @@ describe("Combobox", () => {
     expect(onValueChange).toHaveBeenCalledWith("heelflip");
   });
 
+  test("only scrolls the last option highlighted before the next frame", async () => {
+    const user = userEvent.setup({ delay: null });
+    const onScroll = vi.mocked(Element.prototype.scrollIntoView).mockClear();
+    renderCombobox();
+    const input = screen.getByRole("combobox");
+
+    await user.type(input, "{ArrowDown}{ArrowDown}");
+    const second = screen.getByText("Heelflip");
+    expect(second).toHaveAttribute("data-highlighted");
+    await new Promise(requestAnimationFrame);
+    expect(onScroll.mock.contexts).toEqual([second]);
+  });
+
   test("accepts Enter after ArrowDown opens the list before the next frame", async () => {
     const user = userEvent.setup({ delay: null });
     const onValueChange = vi.fn();
