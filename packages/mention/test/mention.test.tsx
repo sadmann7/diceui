@@ -125,6 +125,39 @@ describe("Mention", () => {
     },
   );
 
+  test.each([false, true])(
+    "reads the latest options on reopen with forceMount %s",
+    async (forceMount) => {
+      const getOptions = vi.fn(() => ["kickflip"]);
+
+      render(
+        <Mention.Root>
+          <Mention.Input />
+          <Mention.Content forceMount={forceMount}>
+            {() =>
+              getOptions().map((value) => (
+                <Mention.Item key={value} value={value}>
+                  {value}
+                </Mention.Item>
+              ))
+            }
+          </Mention.Content>
+        </Mention.Root>,
+      );
+
+      const input = screen.getByRole("combobox");
+      await userEvent.type(input, "@");
+      expect(screen.getByRole("option")).toHaveTextContent("kickflip");
+      await userEvent.keyboard("{Escape}");
+      expect(input).toHaveAttribute("aria-expanded", "false");
+
+      getOptions.mockReturnValue(["heelflip"]);
+      await userEvent.clear(input);
+      await userEvent.type(input, "@");
+      expect(screen.getByRole("option")).toHaveTextContent("heelflip");
+    },
+  );
+
   test("only updates changed selections and uses the latest value on click", async () => {
     const onValueChange = vi.fn();
     const { Option, onRender } = createRenderCounter();
