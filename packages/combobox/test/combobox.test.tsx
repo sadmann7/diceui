@@ -410,6 +410,19 @@ describe("Combobox", () => {
     },
   );
 
+  test("keeps the caret between edits before the next frame", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderCombobox({ defaultValue: "kickflip" });
+    const input = screen.getByRole("combobox");
+
+    await user.type(input, "ab", {
+      initialSelectionStart: 2,
+      initialSelectionEnd: 2,
+    });
+
+    expect(input).toHaveValue("kiabckflip");
+  });
+
   test("navigates the new results before the next frame", async () => {
     const user = userEvent.setup({ delay: null });
     const onValueChange = vi.fn();

@@ -49,6 +49,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
       value: contextValue,
     } = context;
     const composedRef = useComposedRefs(forwardedRef, context.inputRef);
+    const [openingValue, setOpeningValue] = React.useState<string>();
 
     const onChange = React.useCallback(
       (event: React.ChangeEvent<InputElement>) => {
@@ -57,8 +58,14 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
         const value = event.target.value;
         const trimmedValue = value.trim();
 
-        // Options register on mount, so the first edit needs the list open before filtering.
-        if (!open) flushSync(() => onOpenChange(true));
+        // Options register on mount. Restoring the previous text during that render moves the caret.
+        if (!open) {
+          flushSync(() => {
+            setOpeningValue(value);
+            onOpenChange(true);
+          });
+          setOpeningValue(undefined);
+        }
 
         if (trimmedValue === "") {
           onValueChange(trimmedValue);
@@ -393,7 +400,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
         readOnly={context.readOnly}
         {...props}
         ref={composedRef}
-        value={context.inputValue}
+        value={openingValue ?? inputValue}
         onChange={composeEventHandlers(props.onChange, onChange)}
         onFocus={composeEventHandlers(props.onFocus, onFocus)}
         onKeyDown={composeEventHandlers(props.onKeyDown, onKeyDown)}
