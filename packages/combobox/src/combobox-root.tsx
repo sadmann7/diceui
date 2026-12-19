@@ -404,9 +404,18 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     [setValue, value],
   );
 
+  const highlightStore = useItemStore(highlightedItem?.ref);
   const { onHighlightMove } = useListHighlighting({
     highlightedItem,
     onHighlightedItemChange: setHighlightedItem,
+    onItemScroll: (element) => {
+      // A portaled list starts at the top of the document until Floating UI positions it.
+      requestAnimationFrame(() => {
+        if (highlightStore.getState()?.current === element) {
+          element.scrollIntoView({ block: "nearest" });
+        }
+      });
+    },
     getItems: React.useCallback(() => {
       return getItems().filter(
         (item) => !item.disabled && getIsItemVisible(item.value),
@@ -423,7 +432,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   const onItemOpenChange = useCallbackRef(setOpen);
   const onItemValueChange = useCallbackRef(onValueChange);
   const valueStore = useItemStore(value);
-  const highlightStore = useItemStore(highlightedItem?.ref);
 
   return (
     <ComboboxProvider
