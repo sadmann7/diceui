@@ -2,13 +2,22 @@ import * as React from "react";
 
 import type { CollectionItem } from "./use-collection";
 
+import { useCallbackRef } from "./use-callback-ref";
 import { useFilter } from "./use-filter";
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";
+import { createItemSubscription } from "./use-item-store";
+
+interface ItemVisibility {
+  subscribe: (listener: () => void) => () => void;
+  getIsItemVisible: (value: string) => boolean;
+}
 
 interface FilterStore {
   search: string;
   itemCount: number;
   items: Map<string, number>;
   groups?: Map<string, Set<string>>;
+  onReset?: () => void;
 }
 
 interface UseFilterStoreOptions<TElement extends HTMLElement, TData = {}> {
@@ -20,11 +29,14 @@ interface UseFilterStoreOptions<TElement extends HTMLElement, TData = {}> {
   onFilter?: (options: string[], term: string) => string[];
   exactMatch?: boolean;
   manualFiltering?: boolean;
+  isInputControlled?: boolean;
   onCallback?: (itemCount: number) => void;
 }
 
 function setFilterSearch(filterStore: FilterStore, search: string) {
+  if (filterStore.search === search) return;
   filterStore.search = search;
+  if (!search) filterStore.onReset?.();
 }
 
 function setFilterItemCount(filterStore: FilterStore, itemCount: number) {
@@ -40,10 +52,16 @@ function useFilterStore<
   onFilter,
   exactMatch,
   manualFiltering,
+  isInputControlled = false,
   onCallback,
 }: UseFilterStoreOptions<TElement, TData>) {
+  const [visibility] = React.useState(createItemSubscription);
+  const notifyVisibility = useCallbackRef(() => {
+    if (!isInputControlled) visibility.notify();
+  });
   const [filterStore] = React.useState<FilterStore>(() => ({
     search: "",
+    onReset: notifyVisibility,
     itemCount: 0,
     items: new Map<string, number>(),
     groups: groupMap ? new Map<string, Set<string>>() : undefined,
@@ -141,6 +159,7 @@ function useFilterStore<
       }
     }
 
+    notifyVisibility();
     onCallback?.(itemCount);
   }, [
     manualFiltering,
@@ -148,6 +167,7 @@ function useFilterStore<
     itemMap,
     groupMap,
     getItemScore,
+    notifyVisibility,
     onCallback,
   ]);
 
@@ -159,6 +179,16 @@ function useFilterStore<
     },
     [filterStore, manualFiltering],
   );
+
+  const visibilityStore = React.useMemo(
+    () => ({ subscribe: visibility.subscribe, getIsItemVisible }),
+    [visibility, getIsItemVisible],
+  );
+
+  // A controlled input can reject an edit without committing a new value.
+  useIsomorphicLayoutEffect(() => {
+    if (isInputControlled) visibility.notify();
+  });
 
   const getIsListEmpty = React.useCallback(
     (manual = false) => {
@@ -173,10 +203,26 @@ function useFilterStore<
   return {
     filterStore,
     onItemsFilter,
+    visibilityStore,
     getIsItemVisible,
     getIsListEmpty,
   };
 }
 
-export type { FilterStore };
-export { setFilterSearch, useFilterStore };
+/** Subscribes to the visibility of one option in the filtered list. */
+function useItemVisibility(store: ItemVisibility, value: string) {
+  const isVisible = store.getIsItemVisible(value);
+  const [, update] = React.useReducer((revision: number) => revision + 1, 0);
+
+  // A sync subscription would commit before the input edit and leave empty groups for a frame.
+  useIsomorphicLayoutEffect(() => {
+    return store.subscribe(() => {
+      if (isVisible !== store.getIsItemVisible(value)) update();
+    });
+  }, [store, value, isVisible]);
+
+  return isVisible;
+}
+
+export type { FilterStore, ItemVisibility };
+export { setFilterSearch, useFilterStore, useItemVisibility };

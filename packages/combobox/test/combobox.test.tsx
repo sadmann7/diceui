@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -85,6 +86,102 @@ describe("Combobox", () => {
       </Combobox.Root>,
     );
   }
+
+  function createRenderCounter() {
+    const onRender = vi.fn();
+
+    function Option(props: React.ComponentPropsWithRef<"div">) {
+      onRender(props.children);
+      return <div {...props} />;
+    }
+
+    return { Option, onRender };
+  }
+
+  test("only re-renders the old and new highlights while navigating matching options", async () => {
+    const { Option, onRender } = createRenderCounter();
+
+    const values = Array.from({ length: 20 }, (_, index) => `trick-${index}`);
+    render(
+      <Combobox.Root defaultOpen>
+        <Combobox.Input />
+        <Combobox.Content>
+          {values.map((value) => (
+            <Combobox.Item key={value} value={value} asChild>
+              <Option>{value}</Option>
+            </Combobox.Item>
+          ))}
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole<HTMLInputElement>("combobox");
+    const options = screen.getAllByRole("option");
+    expect(options).toHaveLength(values.length);
+    onRender.mockClear();
+
+    for (const character of "trick") {
+      await act(async () => {
+        fireEvent.change(input, { target: { value: input.value + character } });
+        await new Promise(requestAnimationFrame);
+      });
+    }
+    expect(input).toHaveValue("trick");
+    expect(onRender).not.toHaveBeenCalled();
+
+    for (let index = 0; index < 10; index++) {
+      onRender.mockClear();
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      const active = options[index]!;
+      expect(active).toHaveAttribute("data-highlighted");
+      expect(input).toHaveAttribute("aria-activedescendant", active.id);
+      expect(onRender.mock.calls.map(([id]) => id)).toEqual(
+        values.slice(Math.max(0, index - 1), index + 1),
+      );
+    }
+  });
+
+  test("only updates changed selections in a mounted controlled list", () => {
+    const { Option, onRender } = createRenderCounter();
+    const onValueChange = vi.fn();
+
+    const content = (
+      <Combobox.Content forceMount>
+        {["kickflip", "heelflip", "tre"].map((value) => (
+          <Combobox.Item key={value} value={value} asChild>
+            <Option>{value}</Option>
+          </Combobox.Item>
+        ))}
+      </Combobox.Content>
+    );
+    function list(open: boolean, value: string[]) {
+      return (
+        <Combobox.Root
+          multiple
+          open={open}
+          value={value}
+          onValueChange={onValueChange}
+        >
+          <Combobox.Input />
+          {content}
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(list(false, ["kickflip"]));
+    onRender.mockClear();
+    rerender(list(true, ["kickflip"]));
+    expect(onRender).not.toHaveBeenCalled();
+    rerender(list(true, ["heelflip"]));
+    expect(onRender.mock.calls).toEqual([["kickflip"], ["heelflip"]]);
+    expect(screen.getByText("heelflip")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    fireEvent.click(screen.getByText("tre"));
+    expect(onValueChange).toHaveBeenCalledWith(["heelflip", "tre"]);
+  });
 
   test.each([true, false])(
     "replaces an empty manual search with selectable results (explicit visibility: %s)",
@@ -555,6 +652,45 @@ describe("Combobox", () => {
       expect(heelflipOption).toHaveAttribute("data-highlighted", "");
       expect(input).toHaveAttribute("aria-activedescendant", heelflipOption.id);
     });
+  });
+
+  test("keeps options visible when the controlled input rejects an edit", async () => {
+    renderCombobox({ defaultOpen: true, inputValue: "" });
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "zzz" } });
+      await new Promise(requestAnimationFrame);
+    });
+    expect(input).toHaveValue("");
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+  });
+
+  test("auto-highlights an option as soon as it matches again", async () => {
+    renderCombobox({ autoHighlight: true, defaultOpen: true });
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "heel" } });
+    await waitFor(() => expect(screen.queryByText("Kickflip")).toBeNull());
+
+    fireEvent.change(input, { target: { value: "kick" } });
+    const option = await screen.findByText("Kickflip");
+    await waitFor(() => {
+      expect(option).toHaveAttribute("data-highlighted");
+      expect(input).toHaveAttribute("aria-activedescendant", option.id);
+    });
+  });
+
+  test("auto-highlights the first restored option after multiple selection", async () => {
+    renderCombobox({ autoHighlight: true, defaultOpen: true, multiple: true });
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "heel" } });
+    await waitFor(() => {
+      expect(screen.getByText("Heelflip")).toHaveAttribute("data-highlighted");
+    });
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    const option = await screen.findByText("Kickflip");
+    expect(option).toHaveAttribute("data-highlighted");
+    expect(input).toHaveAttribute("aria-activedescendant", option.id);
   });
 
   test("handles badge list orientation", async () => {
