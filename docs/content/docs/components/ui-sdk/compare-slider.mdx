@@ -186,36 +186,40 @@ Custom labels that can be positioned on either side of the comparison.
       description: "Moves focus away from the slider to the previous focusable element.",
     },
     {
-      keys: ["ArrowLeft", "ArrowUp"],
-      description: "Moves the slider position left (or up in vertical mode) by the step amount.",
+      keys: ["ArrowRight"],
+      description: "Moves the handle right by one step, or down in vertical mode.",
     },
     {
-      keys: ["ArrowRight", "ArrowDown"],
-      description: "Moves the slider position right (or down in vertical mode) by the step amount.",
+      keys: ["ArrowLeft"],
+      description: "Moves the handle left by one step, or up in vertical mode.",
+    },
+    {
+      keys: ["ArrowUp"],
+      description: "Moves the handle right by one step, or up in vertical mode.",
+    },
+    {
+      keys: ["ArrowDown"],
+      description: "Moves the handle left by one step, or down in vertical mode.",
     },
     {
       keys: ["PageUp"],
-      description: "Moves the slider position left (or up in vertical mode) by ten steps.",
+      description: "Moves the handle right by ten steps, or up in vertical mode.",
     },
     {
       keys: ["PageDown"],
-      description: "Moves the slider position right (or down in vertical mode) by ten steps.",
+      description: "Moves the handle left by ten steps, or down in vertical mode.",
     },
     {
-      keys: ["Shift + ArrowLeft", "Shift + ArrowUp"],
-      description: "Moves the slider position left (or up in vertical mode) by ten steps.",
-    },
-    {
-      keys: ["Shift + ArrowRight", "Shift + ArrowDown"],
-      description: "Moves the slider position right (or down in vertical mode) by ten steps.",
+      keys: ["Shift + Arrow Keys"],
+      description: "Moves the handle ten steps the same way as the arrow key alone.",
     },
     {
       keys: ["Home"],
-      description: "Moves the slider to the minimum position (0%).",
+      description: "Moves the handle to the start (0%).",
     },
     {
       keys: ["End"],
-      description: "Moves the slider to the maximum position (100%).",
+      description: "Moves the handle to the end (100%).",
     },
   ]}
 />
@@ -223,7 +227,8 @@ Custom labels that can be positioned on either side of the comparison.
 ### Mouse and Touch Interactions
 
 - **Drag**: Click and drag the handle to adjust the comparison position
-- **Click**: Click anywhere on the slider container to jump to that position
+- **Click**: Click anywhere on the slider container to jump to that position, rounded to `step`
+- **Controls**: Pressing a link, button or other control inside the slider uses that control instead of moving the handle. The slider role hides its content from screen readers, so keep controls everyone needs outside the slider
 - **Touch**: Full touch support for mobile devices
 
 ## Advanced Usage
