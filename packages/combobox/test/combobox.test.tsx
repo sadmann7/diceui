@@ -433,6 +433,34 @@ describe("Combobox", () => {
     expect(onValueChange).toHaveBeenCalledWith("heelflip");
   });
 
+  test("accepts Enter after ArrowDown opens the list before the next frame", async () => {
+    const user = userEvent.setup({ delay: null });
+    const onValueChange = vi.fn();
+    renderCombobox({ onValueChange });
+
+    await user.type(screen.getByRole("combobox"), "{ArrowDown}{Enter}");
+
+    expect(onValueChange).toHaveBeenCalledWith("kickflip");
+  });
+
+  test("moves from the open list to the previous badge before the next frame", async () => {
+    const user = userEvent.setup({ delay: null });
+    const onValueChange = vi.fn();
+    renderCombobox({
+      multiple: true,
+      defaultOpen: true,
+      value: ["kickflip", "heelflip"],
+      onValueChange,
+    });
+
+    await user.type(
+      screen.getByRole("combobox"),
+      "{ArrowLeft}{ArrowLeft}{Backspace}",
+    );
+
+    expect(onValueChange).toHaveBeenCalledWith(["heelflip"]);
+  });
+
   test("handles default filtering", () => {
     renderCombobox();
     const input = screen.getByPlaceholderText(getInputPlaceholder());

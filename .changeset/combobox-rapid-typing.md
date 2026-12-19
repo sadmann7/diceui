@@ -2,4 +2,4 @@
 "@diceui/combobox": patch
 ---
 
-Keep every keystroke in the combobox input and prevent Enter from selecting a filtered-out option when keys arrive within one animation frame.
+Keep every keystroke in the combobox input and apply arrow key navigation before the next key, even within one animation frame.

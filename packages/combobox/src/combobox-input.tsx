@@ -170,13 +170,9 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
           onValueChange(value);
         }
 
-        function onMenuOpen(direction?: HighlightingDirection) {
-          if (open) return;
-
-          onOpenChange(true);
-          requestAnimationFrame(() => {
-            if (direction) onHighlightMove(direction);
-          });
+        function onMenuOpen(direction: HighlightingDirection) {
+          flushSync(() => onOpenChange(true));
+          onHighlightMove(direction);
         }
 
         function onMenuClose() {
@@ -213,7 +209,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
 
             if (!open) {
               if (inputValue.trim()) {
-                onMenuOpen();
+                onOpenChange(true);
               } else if (!multiple && contextValue) {
                 onInputValueChange(selectedText);
               }
@@ -260,10 +256,8 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
               const values = Array.isArray(contextValue) ? contextValue : [];
               if (values.length > 0) {
                 event.preventDefault();
-                onOpenChange(false);
-                requestAnimationFrame(() => {
-                  onHighlightedBadgeIndexChange(values.length - 1);
-                });
+                flushSync(() => onOpenChange(false));
+                onHighlightedBadgeIndexChange(values.length - 1);
               }
             } else if (!open && highlightedBadgeIndex > -1) {
               event.preventDefault();
