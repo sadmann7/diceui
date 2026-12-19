@@ -113,7 +113,7 @@ export interface RelativeTimeCardProps
 
   /**
    * The distance in pixels from the boundary edges where collision detection should occur.
-   * @default 0
+   * @default 8
    */
   collisionPadding?: HoverCardContentProps["collisionPadding"];
 }
