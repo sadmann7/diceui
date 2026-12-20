@@ -131,7 +131,7 @@ export default function ComboboxVirtualizedDemo() {
 
             return (
               <ComboboxItem
-                key={virtualItem.key}
+                key={trick.value}
                 value={trick.value}
                 className="absolute top-0 left-0 w-full"
                 style={{
