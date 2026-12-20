@@ -174,6 +174,11 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
 
   /**
+   * Event handler called when the focused cell changes, with `null` when no cell is focused.
+   */
+  onFocusedCellChange?: (cell: CellPosition | null) => void;
+
+  /**
    * Messages the grid announces to screen readers for sorting, row selection, and cell edits.
    * Return an empty string to silence one.
    *
@@ -293,6 +298,11 @@ export interface DataGridProps<
    * Event handlers and styles for the grid body, from useDataGrid.
    */
   dataGridBodyProps: React.HTMLAttributes<HTMLDivElement>;
+
+  /**
+   * Event handler that starts dragging a column by its header, from useDataGrid.
+   */
+  onColumnPointerDown: React.PointerEventHandler<HTMLDivElement>;
 
   /**
    * Reference to the row virtualizer, set once the grid renders its rows.
