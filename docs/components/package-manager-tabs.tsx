@@ -34,7 +34,7 @@ export function PackageManagerTabs({
         setConfig({ ...config, packageManager: value as PackageManager })
       }
       className={cn(
-        "not-prose relative mt-4 w-full gap-0 overflow-hidden rounded-xl border in-[.fd-steps]:mb-4 [&_pre]:px-3.5",
+        "not-prose relative mt-4 w-full gap-0 overflow-hidden rounded-xl border in-[.fd-steps]:mb-4 [&_pre]:pl-3.5",
         className,
       )}
       {...props}
