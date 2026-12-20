@@ -330,7 +330,7 @@ export function KanbanWindow() {
           <ActionBarSelection className="whitespace-nowrap">
             {selectedIds.size} selected
             <ActionBarSeparator />
-            <ActionBarClose>
+            <ActionBarClose aria-label="Clear selection">
               <X />
             </ActionBarClose>
           </ActionBarSelection>

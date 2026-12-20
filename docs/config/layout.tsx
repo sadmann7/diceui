@@ -8,7 +8,8 @@ import { source } from "@/lib/source";
 const githubLink: LinkItemType = {
   type: "icon",
   url: GITHUB_URL,
-  text: "Github",
+  label: "GitHub",
+  text: "GitHub",
   icon: <Icons.gitHub className="size-4" />,
   external: true,
 };
