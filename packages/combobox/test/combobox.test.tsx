@@ -978,6 +978,66 @@ describe("Combobox", () => {
     expect(label).toHaveAttribute("for", input.id);
   });
 
+  test("points aria-controls at the open listbox and omits it while closed", () => {
+    renderCombobox();
+
+    const input = screen.getByRole("combobox");
+    const trigger = screen.getByTestId("trigger");
+
+    expect(input).toHaveAttribute("aria-expanded", "false");
+    expect(input).not.toHaveAttribute("aria-controls");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).not.toHaveAttribute("aria-controls");
+
+    fireEvent.click(trigger);
+
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.id).not.toBe("");
+    expect(input).toHaveAttribute("aria-expanded", "true");
+    expect(input).toHaveAttribute("aria-controls", listbox.id);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-controls", listbox.id);
+    expect(document.getElementById(input.getAttribute("aria-controls")!)).toBe(
+      listbox,
+    );
+
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+    expect(input).not.toHaveAttribute("aria-controls");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).not.toHaveAttribute("aria-controls");
+  });
+
+  test("points aria-controls at a force-mounted listbox only while open", () => {
+    render(
+      <Combobox.Root>
+        <Combobox.Input />
+        <Combobox.Trigger data-testid="trigger" />
+        <Combobox.Content forceMount>
+          <Combobox.Item value="kickflip">Kickflip</Combobox.Item>
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    const trigger = screen.getByTestId("trigger");
+
+    expect(input).not.toHaveAttribute("aria-controls");
+    expect(trigger).not.toHaveAttribute("aria-controls");
+
+    fireEvent.click(trigger);
+
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.id).not.toBe("");
+    expect(input).toHaveAttribute("aria-controls", listbox.id);
+    expect(trigger).toHaveAttribute("aria-controls", listbox.id);
+    expect(document.getElementById(input.getAttribute("aria-controls")!)).toBe(
+      listbox,
+    );
+  });
+
   test("handles badge item accessibility attributes", async () => {
     renderCombobox({
       value: ["kickflip", "heelflip"],
