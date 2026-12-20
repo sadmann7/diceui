@@ -50,6 +50,10 @@ describe("search helpers", () => {
     expect(
       getSearchTags("/docs/utilities/base/composition", "base", allUrls),
     ).toEqual(["base", "ui-sdk"]);
+
+    expect(
+      getSearchTags("/docs/utilities/radix/composition", undefined, allUrls),
+    ).toEqual(["radix"]);
   });
 
   test("ranks exact component title matches for the active base above changelogs and sections", () => {

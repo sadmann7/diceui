@@ -24,19 +24,21 @@ export function getSearchTags(
   pageBase: RegistryBase | undefined,
   allPageUrls: ReadonlySet<string>,
 ): RegistryBase[] {
-  if (!pageBase) return [...BASE_NAMES];
-  if (pageBase !== DEFAULT_BASE) return [pageBase];
-
   const match = DOC_PAGE_PATTERN.exec(pageUrl);
-  if (!match) return [pageBase];
+  const urlBase = BASE_NAMES.find((name) => name === match?.[2]);
+  const resolvedBase = pageBase ?? urlBase;
+  if (!resolvedBase) return [...BASE_NAMES];
+  if (resolvedBase !== DEFAULT_BASE) return [resolvedBase];
+  if (!match) return [resolvedBase];
 
   const [, section, , slug] = match;
   const fallbackBases = BASE_NAMES.filter(
     (name) =>
-      name !== pageBase && !allPageUrls.has(`/docs/${section}/${name}/${slug}`),
+      name !== resolvedBase &&
+      !allPageUrls.has(`/docs/${section}/${name}/${slug}`),
   );
 
-  return [pageBase, ...fallbackBases];
+  return [resolvedBase, ...fallbackBases];
 }
 
 function getGroupRank(
