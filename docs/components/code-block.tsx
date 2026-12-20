@@ -4,6 +4,7 @@ import { CodeBlock as FumadocsCodeBlock } from "fumadocs-ui/components/codeblock
 import * as React from "react";
 
 import { trackEvent } from "@/lib/analytics";
+import { cn } from "@/lib/utils";
 
 const INSTALL_COMMAND_REGEX =
   /^(npm|pnpm|yarn|bun|npx)\s+(install|add|i|create)\s+/;
@@ -19,9 +20,14 @@ function getIsInstallCommand(code: string): boolean {
 
 export function CodeBlock({
   lang,
+  title,
+  allowCopy = true,
+  viewportProps,
   ...props
 }: React.ComponentProps<typeof FumadocsCodeBlock>) {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const hasFloatingCopy =
+    !title && allowCopy !== false && allowCopy !== "false";
 
   React.useEffect(() => {
     const container = containerRef.current;
@@ -52,7 +58,19 @@ export function CodeBlock({
 
   return (
     <div ref={containerRef}>
-      <FumadocsCodeBlock {...props} />
+      <FumadocsCodeBlock
+        title={title}
+        allowCopy={allowCopy}
+        viewportProps={{
+          ...viewportProps,
+          className: cn(
+            hasFloatingCopy &&
+              "[&_[data-line].diff]:-mr-12 [&_[data-line].diff]:pr-12 [&_[data-line].highlighted]:-mr-12 [&_[data-line].highlighted]:pr-12 [&_pre]:pr-12",
+            viewportProps?.className,
+          ),
+        }}
+        {...props}
+      />
     </div>
   );
 }
