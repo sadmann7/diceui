@@ -147,6 +147,13 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
   dir?: Direction;
 
   /**
+   * Locale for number cells, date cells and date pickers, such as `"de-DE"`.
+   * Uses the browser's locale when not set. Set it when rendering on the server,
+   * so the text doesn't change after the page loads.
+   */
+  locale?: Intl.LocalesArgument;
+
+  /**
    * Number of items to render outside of the visible area for smoother scrolling.
    * @default 3
    */
