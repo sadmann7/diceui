@@ -30,6 +30,7 @@ import {
   getColumnPinningStyle,
   getHeaderSizeVar,
   getRowDisplayIndex,
+  getRowHeightValue,
   getWindowedColumns,
 } from "@/lib/data-grid-utils";
 import {
@@ -51,6 +52,7 @@ import { IconPlaceholder } from "@/registry/icons/icon-placeholder";
 
 const VIEWPORT_OFFSET = 1;
 const COLUMN_OVERSCAN = 2;
+const SERVER_VIEWPORT_WIDTH = 1920;
 const SCROLL_JUMP_EXIT_ROWS_PER_COMMIT = 2;
 
 interface DataGridProps<TData extends RowData>
@@ -76,6 +78,7 @@ export function DataGrid<TData extends RowData>({
   columnVirtualizerRef,
   rowVirtualizerOptions,
   dataGridBodyProps,
+  onColumnPointerDown,
   columnSizeVars,
   dir,
   adjustLayout,
@@ -123,6 +126,7 @@ export function DataGrid<TData extends RowData>({
           columnVirtualizerRef={columnVirtualizerRef}
           rowVirtualizerOptions={rowVirtualizerOptions}
           dataGridBodyProps={dataGridBodyProps}
+          onColumnPointerDown={onColumnPointerDown}
           columnSizeVars={columnSizeVars}
           dir={dir}
           adjustLayout={adjustLayout}
@@ -164,6 +168,7 @@ type DataGridViewportProps<TData extends RowData> = Pick<
   | "columnVirtualizerRef"
   | "rowVirtualizerOptions"
   | "dataGridBodyProps"
+  | "onColumnPointerDown"
   | "columnSizeVars"
   | "dir"
   | "adjustLayout"
@@ -184,6 +189,7 @@ function DataGridViewport<TData extends RowData>({
   columnVirtualizerRef,
   rowVirtualizerOptions,
   dataGridBodyProps,
+  onColumnPointerDown,
   columnSizeVars,
   dir,
   adjustLayout,
@@ -194,8 +200,17 @@ function DataGridViewport<TData extends RowData>({
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
 }: DataGridViewportProps<TData>) {
+  const isHydrated = React.useSyncExternalStore(
+    subscribeToNothing,
+    getIsHydrated,
+    getIsServer,
+  );
   const rows = table.getRowModel().rows;
-  const rowSize = table.getRowSize();
+  // The server can't read the root font size, so the server and hydration
+  // renders size rows at the default scale.
+  const rowSize = isHydrated
+    ? table.getRowSize()
+    : getRowHeightValue(table.getRowHeight(), 1);
   const readOnly = table.getIsReadOnly();
   const leafColumns = table.getAllLeafColumns();
   const visibleColumnCount = table.getVisibleLeafColumns().length;
@@ -303,7 +318,24 @@ function DataGridViewport<TData extends RowData>({
     [rowSize],
   );
 
+  const preHydrationScrollRef = React.useRef<{
+    top: number;
+    left: number;
+  } | null>(null);
+
+  useIsoLayoutEffect(() => {
+    const dataGrid = dataGridRef.current;
+    if (!dataGrid) return;
+    preHydrationScrollRef.current = {
+      top: dataGrid.scrollTop,
+      left: dataGrid.scrollLeft,
+    };
+  }, [dataGridRef]);
+
   const rowVirtualizer = useVirtualizer({
+    // The server can't measure the grid, so the server and hydration renders
+    // size the row window from the height prop.
+    initialRect: isHydrated ? undefined : { width: 0, height },
     ...rowVirtualizerOptions,
     rangeExtractor: rowRangeExtractor,
     count: rows.length,
@@ -337,6 +369,9 @@ function DataGridViewport<TData extends RowData>({
 
   const columnVirtualizer = useVirtualizer({
     horizontal: true,
+    initialRect: isHydrated
+      ? undefined
+      : { width: SERVER_VIEWPORT_WIDTH, height },
     enabled: isColumnVirtualizationEnabled,
     isRtl: dir === "rtl",
     count: centerColumns.length,
@@ -349,6 +384,26 @@ function DataGridViewport<TData extends RowData>({
     scrollPaddingEnd: endWidth + VIEWPORT_OFFSET,
     rangeExtractor: columnRangeExtractor,
   });
+
+  // The virtualizers scroll to their initial offset when they attach, which
+  // would undo a scroll made in the server-rendered grid before hydration.
+  useIsoLayoutEffect(() => {
+    const dataGrid = dataGridRef.current;
+    const scroll = preHydrationScrollRef.current;
+    preHydrationScrollRef.current = null;
+    if (!dataGrid || !scroll) return;
+    if (
+      dataGrid.scrollTop === scroll.top &&
+      dataGrid.scrollLeft === scroll.left
+    ) {
+      return;
+    }
+    dataGrid.scrollTo({ top: scroll.top, left: scroll.left });
+    // Scrolling back within the same task fires no scroll event, so the
+    // virtualizers wouldn't learn the restored offset. A microtask keeps their
+    // synchronous rerender out of the commit.
+    queueMicrotask(() => dataGrid.dispatchEvent(new Event("scroll")));
+  }, [dataGridRef]);
 
   const scrollOffset = rowVirtualizer.scrollOffset ?? 0;
   const committedScrollRef = React.useRef({
@@ -449,6 +504,7 @@ function DataGridViewport<TData extends RowData>({
     table.options.enableRowSelection !== false &&
     leafColumns.some((column) => column.id === "select");
 
+  const locale = String(table.options.locale ?? "");
   const rowContext = React.useMemo(
     () => ({
       stretchColumns,
@@ -457,6 +513,8 @@ function DataGridViewport<TData extends RowData>({
       rowMapRef,
       headerRowCount,
       isRowSelectionEnabled,
+      rowSize,
+      locale,
     }),
     [
       stretchColumns,
@@ -465,6 +523,8 @@ function DataGridViewport<TData extends RowData>({
       rowMapRef,
       headerRowCount,
       isRowSelectionEnabled,
+      rowSize,
+      locale,
     ],
   );
 
@@ -524,6 +584,7 @@ function DataGridViewport<TData extends RowData>({
         ...columnSizeVars,
         maxHeight: `${height}px`,
       }}
+      onPointerDownCapture={onColumnPointerDown}
       onContextMenu={onDataGridContextMenu}
     >
       <DataGridHeader
@@ -624,6 +685,18 @@ function DataGridViewport<TData extends RowData>({
       )}
     </div>
   );
+}
+
+function subscribeToNothing() {
+  return () => {};
+}
+
+function getIsHydrated() {
+  return true;
+}
+
+function getIsServer() {
+  return false;
 }
 
 function getColumnsWidth<TData extends RowData>(
@@ -803,8 +876,14 @@ function DataGridHeaderImpl<TData extends RowData>({
           role="rowgroup"
           data-slot="data-grid-header"
           ref={headerRef}
-          className="sticky top-0 z-30 grid border-b bg-background"
+          className="sticky top-0 z-30 grid border-b bg-background data-dragging:cursor-grabbing"
         >
+          <div
+            data-slot="data-grid-column-drop"
+            aria-hidden="true"
+            hidden
+            className="pointer-events-none absolute top-0 z-30 w-0.5 -translate-x-1/2 bg-primary before:absolute before:top-0 before:left-1/2 before:size-2 before:-translate-x-1/2 before:rounded-full before:bg-primary"
+          />
           {headerGroups.map((headerGroup, rowIndex) => (
             <div
               key={headerGroup.id}

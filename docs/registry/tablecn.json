@@ -1,7 +1,8 @@
 {
-  "ref": "bcc80e62d515280060e31b53a038522bf60a7063",
+  "ref": "8cf0d9ca6cf80cae19eb7bfe9dc0d662ee1fc8e4",
   "files": [
     "hooks/use-badge-overflow.ts",
+    "hooks/use-data-grid-column-drag.ts",
     "hooks/use-debounced-callback.ts",
     "lib/data-grid-announcer.ts",
     "lib/data-grid-features.ts",
