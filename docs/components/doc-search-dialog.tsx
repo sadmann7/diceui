@@ -17,7 +17,6 @@ import * as React from "react";
 
 import { getSearchBase, rankSearchResults } from "@/lib/search";
 
-// Fetch beyond the display cap so title matches are not dropped before ranking.
 const SEARCH_PARAMS = { limit: 400 };
 
 export function DocSearchDialog(props: SharedProps) {
