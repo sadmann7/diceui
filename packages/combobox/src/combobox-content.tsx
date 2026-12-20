@@ -160,6 +160,7 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
         >
           <Presence present={forceMount || context.open}>
             <Primitive.div
+              id={context.listId}
               data-state={getDataState(context.open)}
               role="listbox"
               dir={context.dir}
