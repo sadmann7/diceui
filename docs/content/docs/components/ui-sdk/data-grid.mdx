@@ -1037,7 +1037,9 @@ The Data Grid follows WAI-ARIA guidelines for grid widgets:
 
 ### Screen Reader Announcements
 
-The grid announces column moves, sorting, row selection, edited or cleared cells, pastes, and undo and redo through a live region, since they change the grid without moving focus. An edit is announced once when editing ends, and not when the value is unchanged. The paste and undo toasts stay visible but are hidden from screen readers, so each change is spoken once.
+The grid announces column moves, sorting, row selection, edited or cleared cells, pastes, undo and redo through a live region. An edit is announced once when editing ends if the value changed. After a column moves, `messages.columnMoved` receives its label and new position. For example, the demo announces “Trick name moved to column 2.”
+
+Successful paste, undo and redo notifications stay visible but are hidden from screen readers to avoid duplicate announcements. When undo or redo skips newer values, the default notification explains why. If you replace it with `onUndoRedoSkip`, make your own notification accessible to screen readers.
 
 Pass `messages` to `useDataGrid` to replace the strings, or return an empty string to silence one.
 
@@ -1046,6 +1048,7 @@ const { table, ...dataGridProps } = useDataGrid({
   data,
   columns,
   messages: {
+    columnMoved: (label, position) => `${label}, column ${position}`,
     sorted: () => "",
     rowSelected: (rowNumber) => `Fila ${rowNumber} seleccionada`,
   },
