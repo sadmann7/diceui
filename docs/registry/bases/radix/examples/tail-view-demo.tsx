@@ -88,7 +88,7 @@ export default function TailViewDemo() {
       </TailViewContent>
       <TailViewAnnouncer<LogLine>
         getMessage={(newLines) =>
-          newLines.findLast((line) => line.level === "error")?.text
+          newLines.filter((line) => line.level === "error").at(-1)?.text
         }
       />
     </TailView>
