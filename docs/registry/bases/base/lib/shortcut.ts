@@ -45,6 +45,20 @@ const PUNCTUATION_CODES: Record<string, string> = {
   Slash: "/",
 };
 
+const SHIFTED_SYMBOLS: Record<string, string> = {
+  "`": "~",
+  "\\": "|",
+  "[": "{",
+  "]": "}",
+  ",": "<",
+  "=": "plus",
+  "-": "_",
+  ".": ">",
+  "'": '"',
+  ";": ":",
+  "/": "?",
+};
+
 const KEY_CAPS: Record<string, string> = {
   mod: "Ctrl",
   ctrl: "Ctrl",
@@ -170,22 +184,9 @@ export function getShortcutFromEvent(
   event: ShortcutKeyboardEvent,
   isApple = getIsApple(),
 ) {
-  if (getIsModifierPress(event) || event.getModifierState?.("AltGraph")) {
-    return null;
-  }
-
+  if (!getCanBeShortcut(event, isApple)) return null;
   const key = getEventKey(event);
-  if (!key) return null;
-
-  const modifiers = [
-    (isApple ? event.metaKey : event.ctrlKey) && "mod",
-    isApple && event.ctrlKey && "ctrl",
-    !isApple && event.metaKey && "meta",
-    event.altKey && "alt",
-    event.shiftKey && !getIsShiftImplied(key) && "shift",
-  ].filter((modifier) => typeof modifier === "string");
-
-  return [...modifiers, key].join("+");
+  return key && joinShortcut(event, key, isApple);
 }
 
 /** Whether a key press matches a shortcut, or one of several separated by spaces. */
@@ -194,9 +195,12 @@ export function matchesShortcut(
   shortcut: string,
   isApple = getIsApple(),
 ) {
-  const pressed = getShortcutFromEvent(event, isApple);
-  if (!pressed) return false;
-  return normalizeShortcut(shortcut, isApple).split(" ").includes(pressed);
+  if (!getCanBeShortcut(event, isApple)) return false;
+
+  const combinations = normalizeShortcut(shortcut, isApple).split(" ");
+  return [getEventKey(event), ...getDigitRowKeys(event)].some(
+    (key) => key && combinations.includes(joinShortcut(event, key, isApple)),
+  );
 }
 
 /** Writes a shortcut the way `getShortcutFromEvent` does, so two can be compared as strings. */
@@ -208,7 +212,11 @@ export function normalizeShortcut(shortcut: string, isApple = getIsApple()) {
       const keys = combination.map((key) =>
         key === platformMod ? "mod" : key,
       );
-      const key = keys.find((item) => !MODIFIERS.includes(item));
+      const writtenKey = keys.find((item) => !MODIFIERS.includes(item));
+      const key =
+        writtenKey && keys.includes("shift")
+          ? (SHIFTED_SYMBOLS[writtenKey] ?? writtenKey)
+          : writtenKey;
       const modifiers = MODIFIERS.filter(
         (modifier) =>
           keys.includes(modifier) &&
@@ -219,22 +227,53 @@ export function normalizeShortcut(shortcut: string, isApple = getIsApple()) {
     .join(" ");
 }
 
+function getCanBeShortcut(event: ShortcutKeyboardEvent, isApple: boolean) {
+  // Autofill sends key presses without a key.
+  if (typeof event.key !== "string" || getIsModifierPress(event)) return false;
+  // Firefox on a Mac reports Option as AltGraph.
+  return isApple || !event.getModifierState?.("AltGraph");
+}
+
+function joinShortcut(
+  event: ShortcutKeyboardEvent,
+  key: string,
+  isApple: boolean,
+) {
+  const modifiers = [
+    (isApple ? event.metaKey : event.ctrlKey) && "mod",
+    isApple && event.ctrlKey && "ctrl",
+    !isApple && event.metaKey && "meta",
+    event.altKey && "alt",
+    event.shiftKey && !getIsShiftImplied(key) && "shift",
+  ].filter((modifier) => typeof modifier === "string");
+
+  return [...modifiers, key].join("+");
+}
+
 function getEventKey({ key, code, altKey, shiftKey }: ShortcutKeyboardEvent) {
-  if (key === " ") return "space";
+  if (key === " " || (code === "Space" && key.length === 1)) return "space";
   if (key === "+") return "plus";
 
   const position =
     /^(?:Key|Digit)([A-Z\d])$/.exec(code)?.[1]?.toLowerCase() ??
-    PUNCTUATION_CODES[code];
+    PUNCTUATION_CODES[code] ??
+    null;
 
-  if (shiftKey && code.startsWith("Digit") && !/\d/.test(key)) {
-    return position ?? null;
-  }
+  if (shiftKey && /^Digit/.test(code) && !/\d/.test(key)) return position;
   if (/^[\x21-\x7e]$/.test(key)) return key.toLowerCase();
   // Option types another character on a Mac, and other scripts have no Latin letter.
-  if (key.length === 1 || (key === "Dead" && altKey)) return position ?? null;
+  if (key.length === 1 || (key === "Dead" && altKey)) {
+    return (shiftKey && position && SHIFTED_SYMBOLS[position]) || position;
+  }
   if (/^(?:Dead|Process|Unidentified)$/.test(key)) return null;
   return /^[A-Z][A-Za-z\d]+$/.test(key) ? key.toLowerCase() : null;
+}
+
+// Layouts disagree on whether the number row types digits or symbols first.
+function getDigitRowKeys({ key, code }: ShortcutKeyboardEvent) {
+  const digit = /^Digit(\d)$/.exec(code)?.[1];
+  if (!digit || !/^[^\d\s]$/.test(key)) return [];
+  return [digit, key === "+" ? "plus" : key];
 }
 
 // A symbol such as `?` already needs Shift on some layouts and not on others.

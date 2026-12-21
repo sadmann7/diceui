@@ -82,6 +82,45 @@ describe("getShortcutFromEvent", () => {
   });
 });
 
+describe("other keyboards", () => {
+  test("reads Option in Firefox on a Mac, which reports it as AltGraph", () => {
+    const option = { key: "˚", code: "KeyK", altKey: true };
+    const event = press({ ...option, modifierAltGraph: true });
+    expect(getShortcutFromEvent(event, true)).toBe("alt+k");
+    expect(getShortcutFromEvent(event, false)).toBeNull();
+  });
+
+  test("reads Option and Space on a Mac", () => {
+    const event = press({ key: "\u00a0", code: "Space", altKey: true });
+    expect(getShortcutFromEvent(event, true)).toBe("alt+space");
+  });
+
+  test("keeps Shift apart when a symbol comes from the key's position", () => {
+    const bracket = { key: "х", code: "BracketLeft", ctrlKey: true };
+    const shifted = press({ ...bracket, key: "Х", shiftKey: true });
+    expect(getShortcutFromEvent(press(bracket), false)).toBe("mod+[");
+    expect(getShortcutFromEvent(shifted, false)).toBe("mod+{");
+    expect(matchesShortcut(shifted, "mod+[", false)).toBe(false);
+    expect(matchesShortcut(shifted, "mod+shift+[", false)).toBe(true);
+  });
+
+  test("matches the number row by symbol and by digit", () => {
+    const row = { ctrlKey: true, code: "Digit7" };
+    const german = press({ ...row, key: "/", shiftKey: true });
+    const french = press({ ...row, key: "è" });
+    expect(getShortcutFromEvent(german, false)).toBe("mod+shift+7");
+    expect(matchesShortcut(german, "mod+shift+7", false)).toBe(true);
+    expect(matchesShortcut(german, "mod+/", false)).toBe(true);
+    expect(matchesShortcut(german, "mod+7", false)).toBe(false);
+    expect(matchesShortcut(french, "mod+7", false)).toBe(true);
+  });
+
+  test("ignores a key press without a key", () => {
+    const event = { ...press({}), key: undefined } as unknown as KeyboardEvent;
+    expect(matchesShortcut(event, "k", false)).toBe(false);
+  });
+});
+
 describe("shortcut strings", () => {
   test("splits alternatives, aliases and the plus key", () => {
     expect(parseShortcut("Mod+Shift+Z mod+y")).toEqual([
@@ -105,6 +144,7 @@ describe("shortcut strings", () => {
     expect(normalizeShortcut("meta+k", true)).toBe("mod+k");
     expect(normalizeShortcut("meta+k", false)).toBe("meta+k");
     expect(normalizeShortcut("shift+? shift+1", false)).toBe("? shift+1");
+    expect(normalizeShortcut("mod+shift+/ shift+=", false)).toBe("mod+? plus");
   });
 
   test("matches any of several alternatives", () => {

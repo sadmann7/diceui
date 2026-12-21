@@ -178,7 +178,7 @@ React.useEffect(() => {
 }, [keys.save, onSave]);
 ```
 
-UI SDK's `useShortcut` reads the same format, so you can also pass a recorded shortcut straight to it.
+UI SDK's `useShortcut` reads the same format for the shortcuts you write yourself. Use `matchesShortcut` for recorded ones, since it also handles the plus key and symbols that other keyboard layouts type differently.
 
 ## API Reference
 

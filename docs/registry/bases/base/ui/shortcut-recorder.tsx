@@ -87,7 +87,6 @@ function ShortcutRecorder({
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
   const isRecording = isRecordingState && !disabled;
-  if (isRecordingState && disabled) setIsRecording(false);
 
   function updateMessage(nextMessage: React.ReactNode) {
     setMessage(nextMessage);
@@ -102,16 +101,22 @@ function ShortcutRecorder({
   }
 
   function stop() {
-    if (!isRecording) return;
+    if (!isRecordingState) return;
     setIsRecording(false);
     onRecordingChange?.(false);
   }
 
-  function cancel() {
-    if (!isRecording) return;
+  const cancel = useStableCallback(() => {
+    if (!isRecordingState) return;
     stop();
     updateMessage(null);
-  }
+  });
+
+  useIsoLayoutEffect(() => {
+    if (disabled) cancel();
+  }, [disabled, cancel]);
+
+  useIsoLayoutEffect(() => cancel, [cancel]);
 
   function commit(nextValue: string) {
     const problem = nextValue === value ? null : validate?.(nextValue);
@@ -170,6 +175,33 @@ function ShortcutRecorder({
   );
 }
 
+// The first press ends the recording, so without this the page would get the
+// rest of a held key.
+function blockRepeats({ code, currentTarget }: KeyboardEvent) {
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (!event.repeat) {
+      controller.abort();
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  function onKeyUp(event: KeyboardEvent) {
+    if (event.code === code) controller.abort();
+  }
+
+  const view = currentTarget as Window;
+  view.addEventListener("keydown", onKeyDown, options);
+  view.addEventListener("keyup", onKeyUp, options);
+  view.addEventListener("blur", () => controller.abort(), {
+    signal: controller.signal,
+  });
+}
+
 const shortcutRecorderTriggerVariants = cva("cn-shortcut-recorder-trigger", {
   variants: {
     variant: {
@@ -212,6 +244,7 @@ function ShortcutRecorderTrigger({
     event.preventDefault();
     event.stopImmediatePropagation();
     wasSpaceRecordedRef.current = event.key === " ";
+    if (!event.repeat) blockRepeats(event);
     record(event);
   });
 
@@ -316,7 +349,7 @@ function ShortcutRecorderClear({
       data-slot="shortcut-recorder-clear"
       aria-label={ariaLabel}
       disabled={isDisabled}
-      className={cn("cn-shortcut-recorder-clear", className)}
+      className={className}
       {...props}
       onClick={(event) => {
         onClick?.(event);

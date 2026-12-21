@@ -199,6 +199,45 @@ describe.each(bases)("ShortcutRecorder (%s)", (_, _kbd, ui) => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  test("keeps the repeats of a recorded key from the page", () => {
+    const onPageKeyDown = vi.fn();
+    document.addEventListener("keydown", onPageKeyDown);
+    fireEvent.click(renderRecorder());
+    pressKey(ctrlJ);
+    expect(pressKey({ ...ctrlJ, repeat: true })).toBe(false);
+    expect(onPageKeyDown).not.toHaveBeenCalled();
+
+    fireEvent.keyUp(document.body, ctrlJ);
+    pressKey(ctrlJ);
+    expect(onPageKeyDown).toHaveBeenCalledOnce();
+    document.removeEventListener("keydown", onPageKeyDown);
+  });
+
+  test.each(["disabled", "unmounted"])(
+    "ends the recording when it's %s",
+    (change) => {
+      const onRecordingChange = vi.fn();
+      const onMessageChange = vi.fn();
+      function Recorder({ disabled = false }) {
+        return (
+          <ui.ShortcutRecorder
+            disabled={disabled}
+            onRecordingChange={onRecordingChange}
+            onMessageChange={onMessageChange}
+          >
+            <ui.ShortcutRecorderTrigger />
+          </ui.ShortcutRecorder>
+        );
+      }
+      const { rerender, unmount } = render(<Recorder />);
+      fireEvent.click(screen.getByRole("button"));
+      if (change === "disabled") rerender(<Recorder disabled />);
+      else unmount();
+      expect(onRecordingChange.mock.calls).toEqual([[true], [false]]);
+      expect(onMessageChange).toHaveBeenLastCalledWith(null);
+    },
+  );
+
   test("keeps a controlled value the parent rejects", () => {
     const trigger = renderRecorder({ value: "mod+k", defaultValue: undefined });
     fireEvent.click(trigger);
