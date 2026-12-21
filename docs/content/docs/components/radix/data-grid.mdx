@@ -797,6 +797,8 @@ const { table, ...dataGridProps } = useDataGrid({
 });
 ```
 
+The header menu adds each pin next to the scrolling columns. If **Actions** is pinned on the right, pinning **Trick name** and then **Skater** on the right gives you **Skater**, **Trick name**, **Actions** from left to right. In a custom menu, use `pinColumn(column, "end")` from `@/lib/data-grid-utils` to keep the same order.
+
 In the demo, open the **Trick name** header menu and choose **Pin to left**. Select a **Notes** or **Difficulty** cell, press <Kbd>Enter</Kbd> and scroll horizontally. The editor slides behind the pinned column with its cell.
 
 The grid scrolls a partially hidden cell into view before opening its editor. An editor stays on top if its cell is pinned or there isn't enough room between pinned columns.
