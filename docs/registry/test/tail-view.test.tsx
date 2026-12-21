@@ -197,11 +197,24 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
 
   test("pauses while text is selected", async () => {
     const { log } = await renderExample({ lines: getLines(100) });
-    fireEvent.pointerDown(log);
+    fireEvent.pointerDown(screen.getByText("line 99"));
     document.getSelection()?.selectAllChildren(log);
     fireEvent(document, new Event("selectionchange"));
     expect(screen.getByRole("button")).toBeInTheDocument();
     document.getSelection()?.removeAllRanges();
+  });
+
+  test("holds still under a pressed pointer until it's released", async () => {
+    const { log, update } = await renderExample({ lines: getLines(100) });
+    const { scrollTop } = log;
+    fireEvent.pointerDown(screen.getByText("line 99"));
+    await update({ lines: getLines(105) });
+    expect(log.scrollTop).toBe(scrollTop);
+
+    fireEvent.pointerUp(document);
+    await act(async () => {});
+    expect(getDistanceFromEnd(log)).toBe(0);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   test("filters by text, highlights matches and keeps following", async () => {

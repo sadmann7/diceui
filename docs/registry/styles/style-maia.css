@@ -2153,7 +2153,7 @@
   }
 
   .cn-tail-view-filter {
-    @apply max-w-64 min-w-0 flex-1;
+    @apply max-w-64 min-w-40 flex-1;
   }
 
   .cn-tail-view-status {
@@ -2185,7 +2185,7 @@
   }
 
   .cn-tail-view-jump {
-    @apply shadow-2xl;
+    @apply bg-background shadow-2xl hover:bg-muted dark:bg-background dark:hover:bg-muted;
   }
 
   /* MARK: Time Picker */

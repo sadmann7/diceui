@@ -325,7 +325,7 @@ function TailViewStatus({
     >
       {children(state)}
       <span role="status" className="sr-only">
-        {announced.filter !== "" && children(announced)}
+        {filter !== "" && children({ ...announced, isFollowing })}
       </span>
     </div>
   );
@@ -370,6 +370,7 @@ function TailViewLines<TLine = string>({
   } = useTailView("TailViewLines");
   const composedRef = useMergedRefs(ref, viewportRef);
   const scrollTopRef = React.useRef(0);
+  const [isPressed, setIsPressed] = React.useState(false);
 
   const count = matches?.length ?? lines.length;
   const getLineNumber = React.useCallback(
@@ -392,11 +393,13 @@ function TailViewLines<TLine = string>({
 
   useIsoLayoutEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport || !isFollowing) return;
+    // Scrolling under a held pointer keeps a drag from selecting text.
+    if (!viewport || !isFollowing || isPressed) return;
     viewport.scrollTop = viewport.scrollHeight;
   }, [
     viewportRef,
     isFollowing,
+    isPressed,
     count,
     lastLineNumber,
     totalSize,
@@ -442,6 +445,10 @@ function TailViewLines<TLine = string>({
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);
+        // A press on the scrollbar targets the log itself.
+        if (event.button !== 0 || event.target === event.currentTarget) return;
+
+        setIsPressed(true);
         const document = ownerDocument(event.currentTarget);
         const controller = new AbortController();
         const { signal } = controller;
@@ -452,10 +459,12 @@ function TailViewLines<TLine = string>({
           },
           { signal },
         );
-        for (const type of ["pointerup", "pointercancel"]) {
-          document.addEventListener(type, () => controller.abort(), {
-            signal,
-          });
+        function onRelease() {
+          controller.abort();
+          setIsPressed(false);
+        }
+        for (const type of ["pointerup", "pointercancel", "contextmenu"]) {
+          document.addEventListener(type, onRelease, { signal });
         }
       }}
     >
