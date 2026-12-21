@@ -34,7 +34,7 @@ export interface CompareSliderProps
   orientation?: Orientation;
 
   /**
-   * The step size for keyboard navigation.
+   * The step that keyboard and pointer input round the value to.
    * @default 1
    */
   step?: number;
