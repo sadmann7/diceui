@@ -53,6 +53,7 @@ export default defineConfig({
 export const { docs, meta } = defineDocs({
   dir: "content/docs",
   docs: {
+    async: true,
     schema: pageSchema.extend({
       new: z.boolean().optional(),
       deprecated: z.boolean().optional(),
