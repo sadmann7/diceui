@@ -70,7 +70,7 @@ export default function ActionBarPreview() {
         <ActionBarSelection>
           {selected.size} selected
           <ActionBarSeparator />
-          <ActionBarClose>
+          <ActionBarClose aria-label="Clear selection">
             <X />
           </ActionBarClose>
         </ActionBarSelection>

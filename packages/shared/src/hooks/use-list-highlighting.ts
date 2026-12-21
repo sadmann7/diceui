@@ -10,6 +10,7 @@ interface UseListHighlightingOptions<TElement extends HTMLElement, TData = {}> {
   ) => void;
   getItems: () => CollectionItem<TElement, TData>[];
   getIsItemSelected: (item: CollectionItem<TElement, TData>) => boolean;
+  onItemScroll?: (element: TElement) => void;
   loop?: boolean;
 }
 
@@ -18,6 +19,7 @@ function useListHighlighting<TElement extends HTMLElement, TData = {}>({
   onHighlightedItemChange,
   getItems,
   getIsItemSelected,
+  onItemScroll,
   loop = false,
 }: UseListHighlightingOptions<TElement, TData>) {
   const onHighlightMove = React.useCallback(
@@ -60,7 +62,8 @@ function useListHighlighting<TElement extends HTMLElement, TData = {}>({
 
       const nextItem = items[nextIndex];
       if (nextItem?.ref.current) {
-        nextItem.ref.current.scrollIntoView({ block: "nearest" });
+        if (onItemScroll) onItemScroll(nextItem.ref.current);
+        else nextItem.ref.current.scrollIntoView({ block: "nearest" });
         onHighlightedItemChange(nextItem);
       }
     },
@@ -69,6 +72,7 @@ function useListHighlighting<TElement extends HTMLElement, TData = {}>({
       getIsItemSelected,
       highlightedItem,
       onHighlightedItemChange,
+      onItemScroll,
       loop,
     ],
   );

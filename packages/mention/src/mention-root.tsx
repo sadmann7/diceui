@@ -6,14 +6,18 @@ import {
   createContext,
   type Direction,
   type HighlightingDirection,
+  type ItemStore,
+  type ItemVisibility,
   Primitive,
   setFilterSearch,
+  useCallbackRef,
   useCollection,
   useControllableState,
   useDirection,
   useFilterStore,
   useFormControl,
   useId,
+  useItemStore,
   useListHighlighting,
   VisuallyHiddenInput,
 } from "@diceui/shared";
@@ -31,6 +35,7 @@ function getDataState(open: boolean) {
 }
 
 const ROOT_NAME = "MentionRoot";
+const EMPTY_VALUES: string[] = [];
 
 type RootElement = React.ElementRef<typeof Primitive.div>;
 
@@ -59,7 +64,6 @@ interface MentionContextValue {
   trigger: string;
   onTriggerChange: (trigger: string) => void;
   getEnabledItems: () => CollectionItem<ItemElement, ItemData>[];
-  onItemRegister: (item: CollectionItem<ItemElement, ItemData>) => void;
   filterStore: {
     search: string;
     itemCount: number;
@@ -69,8 +73,6 @@ interface MentionContextValue {
   onItemsFilter: () => void;
   onItemsProbe: () => boolean;
   isProbing: boolean;
-  getIsItemVisible: (value: string) => boolean;
-  getIsItemSelected: (value: string) => boolean;
   highlightedItem: CollectionItem<ItemElement, ItemData> | null;
   onHighlightedItemChange: (
     item: CollectionItem<ItemElement, ItemData> | null,
@@ -96,6 +98,19 @@ interface MentionContextValue {
 
 const [MentionProvider, useMentionContext] =
   createContext<MentionContextValue>(ROOT_NAME);
+
+interface MentionListContextValue extends Pick<
+  MentionContextValue,
+  "disabled" | "inputRef" | "onHighlightedItemChange" | "onMentionAdd"
+> {
+  onItemRegister: (item: CollectionItem<ItemElement, ItemData>) => () => void;
+  selectionStore: ItemStore<(value: string) => boolean>;
+  highlightStore: ItemStore<React.RefObject<ItemElement | null> | undefined>;
+  visibilityStore: ItemVisibility;
+}
+
+const [MentionListProvider, useMentionListContext] =
+  createContext<MentionListContextValue>(ROOT_NAME);
 
 interface MentionRootProps extends Omit<
   React.ComponentPropsWithoutRef<typeof Primitive.div>,
@@ -228,7 +243,7 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       defaultProp: defaultOpen,
       onChange: onOpenChangeProp,
     });
-    const [value = [], setValue] = useControllableState({
+    const [value = EMPTY_VALUES, setValue] = useControllableState({
       prop: valueProp,
       defaultProp: defaultValue,
       onChange: onValueChange,
@@ -257,18 +272,19 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
     const [isPasting, setIsPasting] = React.useState(false);
     const [isProbing, setIsProbing] = React.useState(false);
 
-    const { filterStore, onItemsFilter, getIsItemVisible } = useFilterStore({
-      itemMap,
-      onFilter,
-      exactMatch,
-      onCallback: (itemCount) => {
-        if (itemCount === 0) {
-          setOpen(false);
-          setHighlightedItem(null);
-          setVirtualAnchor(null);
-        }
-      },
-    });
+    const { filterStore, onItemsFilter, getIsItemVisible, visibilityStore } =
+      useFilterStore({
+        itemMap,
+        onFilter,
+        exactMatch,
+        onCallback: (itemCount) => {
+          if (itemCount === 0) {
+            setOpen(false);
+            setHighlightedItem(null);
+            setVirtualAnchor(null);
+          }
+        },
+      });
 
     const onTriggerChange = React.useCallback((nextTrigger: string) => {
       // Filtering reads the registered items, so the new trigger's items have to mount first.
@@ -398,6 +414,10 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
       ],
     );
 
+    const selectionStore = useItemStore(getIsItemSelected);
+    const highlightStore = useItemStore(highlightedItem?.ref);
+    const onItemMentionAdd = useCallbackRef(onMentionAdd);
+
     return (
       <MentionProvider
         open={open}
@@ -412,14 +432,11 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         trigger={trigger}
         onTriggerChange={onTriggerChange}
         getEnabledItems={getEnabledItems}
-        onItemRegister={onItemRegister}
         filterStore={filterStore}
         onFilter={onFilter}
         onItemsFilter={onItemsFilter}
         onItemsProbe={onItemsProbe}
         isProbing={isProbing}
-        getIsItemVisible={getIsItemVisible}
-        getIsItemSelected={getIsItemSelected}
         highlightedItem={highlightedItem}
         onHighlightedItemChange={setHighlightedItem}
         onHighlightMove={onHighlightMove}
@@ -440,20 +457,31 @@ const MentionRoot = React.forwardRef<RootElement, MentionRootProps>(
         labelId={labelId}
         listId={listId}
       >
-        <Primitive.div ref={composedRef} {...rootProps}>
-          {children}
-          {isFormControl && name && (
-            <VisuallyHiddenInput
-              type="hidden"
-              control={formTrigger}
-              name={name}
-              value={value}
-              disabled={disabled}
-              readOnly={readonly}
-              required={required}
-            />
-          )}
-        </Primitive.div>
+        <MentionListProvider
+          selectionStore={selectionStore}
+          highlightStore={highlightStore}
+          visibilityStore={visibilityStore}
+          disabled={disabled}
+          inputRef={inputRef}
+          onItemRegister={onItemRegister}
+          onHighlightedItemChange={setHighlightedItem}
+          onMentionAdd={onItemMentionAdd}
+        >
+          <Primitive.div ref={composedRef} {...rootProps}>
+            {children}
+            {isFormControl && name && (
+              <VisuallyHiddenInput
+                type="hidden"
+                control={formTrigger}
+                name={name}
+                value={value}
+                disabled={disabled}
+                readOnly={readonly}
+                required={required}
+              />
+            )}
+          </Primitive.div>
+        </MentionListProvider>
       </MentionProvider>
     );
   },
@@ -464,4 +492,10 @@ MentionRoot.displayName = ROOT_NAME;
 const Root = MentionRoot;
 
 export type { ItemData, Mention, MentionRootProps };
-export { getDataState, MentionRoot, Root, useMentionContext };
+export {
+  getDataState,
+  MentionRoot,
+  Root,
+  useMentionContext,
+  useMentionListContext,
+};

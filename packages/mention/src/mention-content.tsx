@@ -33,6 +33,20 @@ interface MentionContentContextValue {
 const [MentionContentProvider, useMentionContentContext] =
   createContext<MentionContentContextValue>(CONTENT_NAME);
 
+interface MentionItemsProps {
+  trigger: string;
+  // A force-mounted list needs fresh options when it opens or probes for matches.
+  isActive: boolean;
+  children: (trigger: string) => React.ReactNode;
+}
+
+const MentionItems = React.memo(function MentionItems({
+  trigger,
+  children,
+}: MentionItemsProps) {
+  return children(trigger);
+});
+
 interface MentionContentProps
   extends
     AnchorPositionerProps,
@@ -134,7 +148,16 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
     });
 
     const items =
-      typeof children === "function" ? children(context.trigger) : children;
+      typeof children === "function" ? (
+        <MentionItems
+          trigger={context.trigger}
+          isActive={context.open || context.isProbing}
+        >
+          {children}
+        </MentionItems>
+      ) : (
+        children
+      );
 
     return (
       <MentionContentProvider

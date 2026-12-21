@@ -6,10 +6,12 @@ import {
   Primitive,
   useId,
   useIsomorphicLayoutEffect,
+  useItemSelector,
+  useItemVisibility,
 } from "@diceui/shared";
 import * as React from "react";
 
-import { type ItemData, useMentionContext } from "./mention-root";
+import { type ItemData, useMentionListContext } from "./mention-root";
 
 const ITEM_NAME = "MentionItem";
 
@@ -36,14 +38,22 @@ interface MentionItemProps extends React.ComponentPropsWithoutRef<
 const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
   (props, forwardedRef) => {
     const { value, label: labelProp, disabled = false, ...itemProps } = props;
-    const context = useMentionContext(ITEM_NAME);
+    const context = useMentionListContext(ITEM_NAME);
     const [itemNode, setItemNode] = React.useState<ItemElement | null>(null);
     const composedRef = composeRefs(forwardedRef, (node) => setItemNode(node));
     const id = useId();
 
     const label = labelProp ?? value;
     const isDisabled = disabled || context.disabled;
-    const isSelected = context.getIsItemSelected(value);
+    const isSelected = useItemSelector(
+      context.selectionStore,
+      (getIsItemSelected) => getIsItemSelected(value),
+    );
+    const isHighlighted = useItemSelector(
+      context.highlightStore,
+      (ref) => ref?.current?.id === id,
+    );
+    const isVisible = useItemVisibility(context.visibilityStore, value);
 
     useIsomorphicLayoutEffect(() => {
       if (value === "") {
@@ -58,8 +68,6 @@ const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
       });
     }, [label, value, isDisabled, itemNode, context.onItemRegister]);
 
-    const isVisible = context.getIsItemVisible(value);
-
     if (!isVisible) return null;
 
     return (
@@ -70,9 +78,7 @@ const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
           aria-selected={isSelected}
           {...{ [DATA_ITEM_ATTR]: "" }}
           data-selected={isSelected ? "" : undefined}
-          data-highlighted={
-            context.highlightedItem?.ref.current?.id === id ? "" : undefined
-          }
+          data-highlighted={isHighlighted ? "" : undefined}
           data-disabled={isDisabled ? "" : undefined}
           {...itemProps}
           ref={composedRef}

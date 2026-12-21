@@ -14,6 +14,11 @@ export * from "./use-form-reset";
 export * from "./use-id";
 export * from "./use-isomorphic-layout-effect";
 export * from "./use-item-collection";
+export {
+  type ItemStore,
+  useItemSelector,
+  useItemStore,
+} from "./use-item-store";
 export * from "./use-label";
 export * from "./use-layout-effect";
 export * from "./use-list-highlighting";

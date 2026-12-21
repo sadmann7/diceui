@@ -5,9 +5,12 @@ import {
   type FilterStore,
   forwardRef,
   type HighlightingDirection,
+  type ItemStore,
+  type ItemVisibility,
   Primitive,
   setFilterSearch,
   useAnchor,
+  useCallbackRef,
   useCollection,
   useComposedRefs,
   useControllableState,
@@ -15,6 +18,7 @@ import {
   useFilterStore,
   useFormControl,
   useId,
+  useItemStore,
   useListHighlighting,
   VisuallyHiddenInput,
   type WithDisplayName,
@@ -32,6 +36,7 @@ function getDataState(open: boolean) {
 }
 
 const ROOT_NAME = "ComboboxRoot";
+const EMPTY_VALUES: string[] = [];
 
 type Value<Multiple extends boolean = false> = Multiple extends true
   ? string[]
@@ -65,13 +70,8 @@ interface ComboboxContextValue<Multiple extends boolean = false> {
   ) => void;
   highlightedBadgeIndex: number;
   onHighlightedBadgeIndexChange: (index: number) => void;
-  onItemRegister: (
-    item: CollectionItem<ItemElement, ItemData>,
-    groupId?: string,
-  ) => () => void;
   onItemRemove: (value: string) => void;
   onHighlightMove: (direction: HighlightingDirection) => void;
-  getIsItemVisible: (value: string) => boolean;
   getIsListEmpty: (manual?: boolean) => boolean;
   subscribeToItems: (listener: () => void) => () => void;
   getHasItems: () => boolean;
@@ -100,6 +100,32 @@ interface ComboboxContextValue<Multiple extends boolean = false> {
 
 const [ComboboxProvider, useComboboxContext] =
   createContext<ComboboxContextValue<boolean>>(ROOT_NAME);
+
+interface ComboboxListContextValue extends Pick<
+  ComboboxContextValue<boolean>,
+  | "disabled"
+  | "filterStore"
+  | "inputRef"
+  | "isResolvingDefault"
+  | "multiple"
+  | "onHighlightedItemChange"
+  | "onInputValueChange"
+  | "onOpenChange"
+  | "onSelectedTextChange"
+  | "onValueChange"
+  | "readOnly"
+> {
+  valueStore: ItemStore<string | string[]>;
+  highlightStore: ItemStore<React.RefObject<ItemElement | null> | undefined>;
+  visibilityStore: ItemVisibility;
+  onItemRegister: (
+    item: CollectionItem<ItemElement, ItemData>,
+    groupId?: string,
+  ) => () => void;
+}
+
+const [ComboboxListProvider, useComboboxListContext] =
+  createContext<ComboboxListContextValue>(ROOT_NAME);
 
 interface ComboboxRootProps<Multiple extends boolean = false> extends Omit<
   React.ComponentPropsWithoutRef<typeof Primitive.div>,
@@ -264,7 +290,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     [itemListeners],
   );
   const onItemRegister = React.useCallback<
-    ComboboxContextValue["onItemRegister"]
+    ComboboxListContextValue["onItemRegister"]
   >(
     (item, groupId) => {
       const unregister = registerItem(item, groupId);
@@ -312,12 +338,13 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       }
     },
   });
-  const [value = multiple ? ([] as string[]) : "", setValue] =
-    useControllableState({
+  const [value = multiple ? EMPTY_VALUES : "", setValue] = useControllableState(
+    {
       prop: valueProp,
       defaultProp: defaultValue,
       onChange: onValueChangeProp,
-    });
+    },
+  );
   const isResolvingDefault = itemText === undefined && !!value;
   const selectedText = itemText ?? String(value);
   const [inputValue = selectedText, setInputValue] = useControllableState({
@@ -332,14 +359,20 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     },
   });
 
-  const { filterStore, onItemsFilter, getIsItemVisible, getIsListEmpty } =
-    useFilterStore({
-      itemMap,
-      groupMap,
-      onFilter,
-      exactMatch,
-      manualFiltering,
-    });
+  const {
+    filterStore,
+    onItemsFilter,
+    getIsItemVisible,
+    getIsListEmpty,
+    visibilityStore,
+  } = useFilterStore({
+    itemMap,
+    groupMap,
+    isInputControlled: inputValueProp !== undefined,
+    onFilter,
+    exactMatch,
+    manualFiltering,
+  });
 
   const onValueChange = React.useCallback(
     (newValue: string | string[]) => {
@@ -371,9 +404,18 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     [setValue, value],
   );
 
+  const highlightStore = useItemStore(highlightedItem?.ref);
   const { onHighlightMove } = useListHighlighting({
     highlightedItem,
     onHighlightedItemChange: setHighlightedItem,
+    onItemScroll: (element) => {
+      // A portaled list starts at the top of the document until Floating UI positions it.
+      requestAnimationFrame(() => {
+        if (highlightStore.getState()?.current === element) {
+          element.scrollIntoView({ block: "nearest" });
+        }
+      });
+    },
     getItems: React.useCallback(() => {
       return getItems().filter(
         (item) => !item.disabled && getIsItemVisible(item.value),
@@ -385,6 +427,11 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     },
     loop,
   });
+
+  const onItemInputChange = useCallbackRef(setInputValue);
+  const onItemOpenChange = useCallbackRef(setOpen);
+  const onItemValueChange = useCallbackRef(onValueChange);
+  const valueStore = useItemStore(value);
 
   return (
     <ComboboxProvider
@@ -404,12 +451,10 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       onHighlightedItemChange={setHighlightedItem}
       highlightedBadgeIndex={highlightedBadgeIndex}
       onHighlightedBadgeIndexChange={setHighlightedBadgeIndex}
-      onItemRegister={manualFiltering ? onItemRegister : registerItem}
       subscribeToItems={subscribeToItems}
       getHasItems={() => itemMap.size > 0}
       onItemRemove={onItemRemove}
       onHighlightMove={onHighlightMove}
-      getIsItemVisible={getIsItemVisible}
       getIsListEmpty={getIsListEmpty}
       hasAnchor={hasAnchor}
       onHasAnchorChange={onHasAnchorChange}
@@ -433,20 +478,38 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       labelId={labelId}
       listId={listId}
     >
-      <Primitive.div {...rootProps} ref={composedRef}>
-        {children}
-        {isFormControl && name && (
-          <VisuallyHiddenInput
-            type="hidden"
-            control={trigger}
-            name={name}
-            value={value}
-            disabled={disabled}
-            readOnly={readOnly}
-            required={required}
-          />
-        )}
-      </Primitive.div>
+      <ComboboxListProvider
+        valueStore={valueStore}
+        highlightStore={highlightStore}
+        visibilityStore={visibilityStore}
+        filterStore={filterStore}
+        inputRef={inputRef}
+        disabled={disabled}
+        readOnly={readOnly}
+        multiple={multiple}
+        isResolvingDefault={isResolvingDefault}
+        onItemRegister={manualFiltering ? onItemRegister : registerItem}
+        onHighlightedItemChange={setHighlightedItem}
+        onSelectedTextChange={setSelectedText}
+        onInputValueChange={onItemInputChange}
+        onOpenChange={onItemOpenChange}
+        onValueChange={onItemValueChange}
+      >
+        <Primitive.div {...rootProps} ref={composedRef}>
+          {children}
+          {isFormControl && name && (
+            <VisuallyHiddenInput
+              type="hidden"
+              control={trigger}
+              name={name}
+              value={value}
+              disabled={disabled}
+              readOnly={readOnly}
+              required={required}
+            />
+          )}
+        </Primitive.div>
+      </ComboboxListProvider>
     </ComboboxProvider>
   );
 }
@@ -465,4 +528,10 @@ ComboboxRoot.displayName = ROOT_NAME;
 const Root = ComboboxRoot;
 
 export type { ComboboxRootComponentProps, ComboboxRootProps };
-export { ComboboxRoot, getDataState, Root, useComboboxContext };
+export {
+  ComboboxRoot,
+  getDataState,
+  Root,
+  useComboboxContext,
+  useComboboxListContext,
+};

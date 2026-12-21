@@ -7,6 +7,8 @@ import {
   useComposedRefs,
   useId,
   useIsomorphicLayoutEffect,
+  useItemSelector,
+  useItemVisibility,
   useLabel,
 } from "@diceui/shared";
 import * as React from "react";
@@ -14,7 +16,7 @@ import * as React from "react";
 import type { ItemTextElement } from "./combobox-item-text";
 
 import { useComboboxGroupContext } from "./combobox-group";
-import { useComboboxContext } from "./combobox-root";
+import { useComboboxListContext } from "./combobox-root";
 
 const ITEM_NAME = "ComboboxItem";
 const ITEM_SELECT_EVENT = `${ITEM_NAME}.Select.Event`;
@@ -62,7 +64,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       onPointerMove: onPointerMoveProp,
       ...itemProps
     } = props;
-    const context = useComboboxContext(ITEM_NAME);
+    const context = useComboboxListContext(ITEM_NAME);
     const {
       filterStore,
       inputRef,
@@ -83,9 +85,14 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
     const id = useId();
     const textId = `${id}text`;
 
-    const isSelected = Array.isArray(context.value)
-      ? context.value.includes(value)
-      : context.value === value;
+    const isSelected = useItemSelector(context.valueStore, (selected) =>
+      Array.isArray(selected) ? selected.includes(value) : selected === value,
+    );
+    const isHighlighted = useItemSelector(
+      context.highlightStore,
+      (ref) => ref === itemRef,
+    );
+    const isVisible = useItemVisibility(context.visibilityStore, value);
     const isDisabled = disabled || context.disabled || false;
 
     const onDefaultItem = React.useCallback(
@@ -239,8 +246,6 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       [onPointerMoveProp, isDisabled, context, label, value],
     );
 
-    const isVisible = context.getIsItemVisible(value);
-
     if (!isVisible) return null;
 
     return (
@@ -259,9 +264,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
           aria-labelledby={textId}
           {...{ [DATA_ITEM_ATTR]: "" }}
           data-state={isSelected ? "checked" : "unchecked"}
-          data-highlighted={
-            context.highlightedItem?.ref === itemRef ? "" : undefined
-          }
+          data-highlighted={isHighlighted ? "" : undefined}
           data-disabled={isDisabled ? "" : undefined}
           tabIndex={disabled ? undefined : -1}
           {...itemProps}

@@ -38,8 +38,8 @@ export default function ComboboxTagsDemo() {
     <Combobox
       value={value}
       onValueChange={setValue}
-      multiple
       className="w-full max-w-[400px]"
+      multiple
     >
       <ComboboxAnchor asChild>
         <TagsInput
