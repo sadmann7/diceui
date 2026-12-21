@@ -273,12 +273,15 @@ for (const base of ["radix", "base", "ui-sdk"]) {
           await settleMedia(player, {
             canError: heading === "with-error-handling",
           });
-          const video = await player.locator("video").boundingBox();
-          const controls = await player
-            .locator("[data-slot=media-player-controls]")
-            .boundingBox();
-          if (!video || !controls) throw new Error("Missing video or controls");
-          const gap = controls.y + controls.height - (video.y + video.height);
+          const gap = await player.evaluate((element) => {
+            const video = element.querySelector("video")?.getClientRects()[0];
+            const controls = element
+              .querySelector("[data-slot=media-player-controls]")
+              ?.getClientRects()[0];
+            if (!video || !controls)
+              throw new Error("Missing video or controls");
+            return controls.bottom - video.bottom;
+          });
           const inset = heading === "custom-skin" ? 12 : 0;
           expect(gap, heading ?? "default").toBeCloseTo(-inset, 0);
         }
