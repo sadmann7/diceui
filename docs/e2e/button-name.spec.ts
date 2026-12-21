@@ -42,6 +42,13 @@ for (const url of pages) {
       .toBe(0);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
+    // Slide thumbnails and virtualized rows mount after the preview itself.
+    await expect(
+      page.locator(
+        '[data-slot="presentation"]:not(:has([data-slot="presentation-thumbnail-item"])), [data-slot="data-grid-rows"]:empty',
+      ),
+    ).toHaveCount(0);
+
     const results = await new AxeBuilder({ page })
       .withRules(["button-name"])
       .exclude("iframe")
