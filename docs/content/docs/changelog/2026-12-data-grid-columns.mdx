@@ -1,0 +1,29 @@
+---
+title: December 2026 - Data Grid Columns and Cell Editors
+description: Drag columns by their headers and keep pinned columns visible while editing. Includes breaking changes.
+date: 2026-12-21T12:00:00Z
+---
+
+In [Data Grid](/docs/components/data-grid), drag a header to reorder columns or long-press it on touch. A box the size of the column follows the pointer. Its leading edge determines the drop position, so a wide column only needs to cross the midpoint of its narrower neighbor. The drop and resize lines use the muted foreground color in both themes.
+
+Open cell editors now scroll behind pinned columns. Editors for pinned cells and editors that need more room than the space between pinned columns stay on top.
+
+## Breaking changes
+
+Reinstall the Data Grid files together. If you maintain a customized copy, update both pairs in the same change.
+
+- **Header dragging.** Update `data-grid.tsx` and `use-data-grid-column-drag.ts` together. The hook now needs the source highlight and the moving box in addition to the drop line. If you pass props individually, forward `onColumnPointerDown` from `useDataGrid` to `DataGrid`. Spreading the hook result already does this.
+- **Editor placement.** Update `data-grid.tsx` and `data-grid-cell-variants.tsx` together. `DataGridEditorLayerContext` previously held the layer element itself. It now holds `{ element, setIsEditorBehindPinned }` when mounted.
+
+If you import `getIsSameCellValue` directly, update its path.
+
+```tsx
+import { getIsSameCellValue } from "@/lib/data-grid-announcer"; // [!code --]
+import { getIsSameCellValue } from "@/lib/data-grid-utils"; // [!code ++]
+```
+
+## Other changes
+
+- `useDataGrid` accepts `onColumnMove` and `onFocusedCellChange`. Set `locale` to keep number and date formatting consistent across server and browser.
+- Pasted cells stay selected. Undo removes rows added by a paste in the same step, even if someone else has edited those rows.
+- In existing rows, undo and redo skip cells with newer values. Use `onUndoRedoSkip` to replace the default notification.

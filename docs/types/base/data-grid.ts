@@ -32,6 +32,7 @@ import type {
   FileCellData,
   RowHeightValue,
   StopEditingOptions,
+  UndoRedoSkip,
 } from "@/lib/data-grid-types";
 import type { PopoverContent } from "@/registry/bases/base/ui/popover";
 import type { EmptyProps } from "@/types";
@@ -88,6 +89,9 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
    * @default 100
    */
   maxHistory?: number;
+
+  /** Replaces the default notification when undo or redo skips cells with newer values. */
+  onUndoRedoSkip?: (skip: UndoRedoSkip) => void;
 
   /**
    * How often, in milliseconds, `onDataChange` runs for `table.updateCells(updates, { batch: true })`.
@@ -185,8 +189,11 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
    */
   onFocusedCellChange?: (cell: CellPosition | null) => void;
 
+  /** Receives the moved column's ID and its new position, starting at 1. */
+  onColumnMove?: (columnId: string, position: number) => void;
+
   /**
-   * Messages the grid announces to screen readers for sorting, row selection, and cell edits.
+   * Messages the grid announces to screen readers for column moves, sorting, row selection, and cell edits.
    * Return an empty string to silence one.
    *
    * ```ts
