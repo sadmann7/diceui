@@ -870,7 +870,7 @@ function TourStep({
   align = "center",
   alignOffset,
   collisionBoundary = [],
-  collisionPadding = 0,
+  collisionPadding = 8,
   arrowPadding = 0,
   sticky = "partial",
   hideWhenDetached = false,

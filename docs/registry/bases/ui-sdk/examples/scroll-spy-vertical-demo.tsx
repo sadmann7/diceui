@@ -21,7 +21,7 @@ export default function ScrollSpyVerticalDemo() {
       scrollContainer={scrollContainer}
       className="h-[400px] w-full border"
     >
-      <ScrollSpyNav className="border-b p-4">
+      <ScrollSpyNav className="flex-wrap border-b p-4">
         <ScrollSpyLink value="overview">Overview</ScrollSpyLink>
         <ScrollSpyLink value="features">Features</ScrollSpyLink>
         <ScrollSpyLink value="installation">Installation</ScrollSpyLink>
@@ -33,7 +33,7 @@ export default function ScrollSpyVerticalDemo() {
         ref={setScrollContainer}
         className="overflow-y-auto p-4"
       >
-        <ScrollSpySection value="overview" className="min-w-[400px]">
+        <ScrollSpySection value="overview">
           <h2 className="text-2xl font-bold">Overview</h2>
           <p className="mt-2 text-muted-foreground">
             ScrollSpy with horizontal orientation for side-scrolling content.
@@ -41,7 +41,7 @@ export default function ScrollSpyVerticalDemo() {
           <div className="mt-4 h-64 rounded-lg bg-accent" />
         </ScrollSpySection>
 
-        <ScrollSpySection value="features" className="min-w-[400px]">
+        <ScrollSpySection value="features">
           <h2 className="text-2xl font-bold">Features</h2>
           <p className="mt-2 text-muted-foreground">
             All the features available in this component.
@@ -49,7 +49,7 @@ export default function ScrollSpyVerticalDemo() {
           <div className="mt-4 h-64 rounded-lg bg-accent" />
         </ScrollSpySection>
 
-        <ScrollSpySection value="installation" className="min-w-[400px]">
+        <ScrollSpySection value="installation">
           <h2 className="text-2xl font-bold">Installation</h2>
           <p className="mt-2 text-muted-foreground">
             How to install and set up the component.
@@ -57,7 +57,7 @@ export default function ScrollSpyVerticalDemo() {
           <div className="mt-4 h-64 rounded-lg bg-accent" />
         </ScrollSpySection>
 
-        <ScrollSpySection value="examples" className="min-w-[400px]">
+        <ScrollSpySection value="examples">
           <h2 className="text-2xl font-bold">Examples</h2>
           <p className="mt-2 text-muted-foreground">
             Various examples showing different use cases.
@@ -65,7 +65,7 @@ export default function ScrollSpyVerticalDemo() {
           <div className="mt-4 h-64 rounded-lg bg-accent" />
         </ScrollSpySection>
 
-        <ScrollSpySection value="api" className="min-w-[400px]">
+        <ScrollSpySection value="api">
           <h2 className="text-2xl font-bold">API Reference</h2>
           <p className="mt-2 text-muted-foreground">
             Complete API documentation for all components.

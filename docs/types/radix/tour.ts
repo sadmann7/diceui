@@ -325,7 +325,7 @@ export interface TourStepProps extends EmptyProps<"div">, CompositionProps {
   /**
    * The padding between the popover and the edge of the viewport to prevent collisions.
    *
-   * @default 0
+   * @default 8
    */
   collisionPadding?:
     | number
