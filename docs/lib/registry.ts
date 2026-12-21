@@ -62,11 +62,27 @@ export async function getRegistryItem(
   if (!filePath) return null;
 
   try {
-    const raw = await compileSource(fs.readFileSync(filePath, "utf-8"));
     const cwd = process.cwd();
     const relative = filePath
       .replace(path.join(cwd, `registry/bases/${base}/`), "")
       .replaceAll("\\", "/");
+    const compiledPath = path.join(
+      cwd,
+      "styles",
+      `${base}-${DEFAULT_STYLE}`,
+      relative,
+    );
+    const raw =
+      process.env.NODE_ENV === "production" &&
+      relative.startsWith("ui/") &&
+      fs.existsSync(compiledPath)
+        ? fs
+            .readFileSync(compiledPath, "utf-8")
+            .replaceAll(
+              `@/styles/${base}-${DEFAULT_STYLE}/ui/`,
+              `@/registry/bases/${base}/ui/`,
+            )
+        : await compileSource(fs.readFileSync(filePath, "utf-8"));
     return { files: [{ content: normalizeSource(raw, base), path: relative }] };
   } catch {
     return null;
