@@ -23,15 +23,31 @@ for (const url of pages) {
   test(`buttons have an accessible name on ${url}`, async ({ page }) => {
     await page.goto(url);
 
-    // Demos mount when they scroll into view.
-    const height = await page.evaluate(() => document.body.scrollHeight);
-    for (let y = 0; y <= height; y += 600) {
-      await page.evaluate((top) => window.scrollTo(0, top), y);
-      await page.waitForTimeout(100);
-    }
+    const skeletons = page.locator(
+      '[role="tabpanel"] > div > [data-slot="skeleton"]',
+    );
+    // A demo may start observing the viewport only after hydration.
+    await expect
+      .poll(
+        () =>
+          skeletons.evaluateAll((elements) => {
+            elements[0]?.scrollIntoView({
+              block: "center",
+              behavior: "instant",
+            });
+            return elements.length;
+          }),
+        { intervals: [50], timeout: 30_000 },
+      )
+      .toBe(0);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    // Slide thumbnails and virtualized rows mount after the preview itself.
     await expect(
-      page.locator('[role="tabpanel"] > div > [data-slot="skeleton"]'),
-    ).toHaveCount(0, { timeout: 30_000 });
+      page.locator(
+        '[data-slot="presentation"]:not(:has([data-slot="presentation-thumbnail-item"])), [data-slot="data-grid-rows"]:empty',
+      ),
+    ).toHaveCount(0);
 
     const results = await new AxeBuilder({ page })
       .withRules(["button-name"])
