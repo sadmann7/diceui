@@ -182,7 +182,7 @@ async function settleMedia(
       };
       if (media.currentTime === 1 && getShownTime() !== 1) await seek(0);
       if (media.currentTime !== 1) await seek(1);
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await new Promise(requestAnimationFrame);
       return (
         media.paused &&
         media.currentTime === 1 &&
