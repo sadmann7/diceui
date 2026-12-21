@@ -1,25 +1,28 @@
 import Link from "next/link";
 
-import { useMdxComponents } from "@/components/mdx-components";
+import { getMdxComponents } from "@/components/mdx-components";
 import {
   getChangelogPages,
   LATEST_CHANGELOG_COUNT,
   MORE_UPDATES_ID,
 } from "@/lib/changelog";
-import { DEFAULT_BASE } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/styles/radix-nova/ui/separator";
 
-export function Changelogs() {
+export async function Changelogs() {
   const pages = getChangelogPages();
-  const latestPages = pages.slice(0, LATEST_CHANGELOG_COUNT);
+  const latestPages = await Promise.all(
+    pages.slice(0, LATEST_CHANGELOG_COUNT).map(async (page) => ({
+      page,
+      MDX: (await page.data.load()).body,
+    })),
+  );
   const olderPages = pages.slice(LATEST_CHANGELOG_COUNT);
-  const components = useMdxComponents({}, DEFAULT_BASE);
+  const components = getMdxComponents();
 
   return (
     <div className="flex flex-col">
-      {latestPages.map((page, index) => {
-        const MDX = page.data.body;
+      {latestPages.map(({ page, MDX }, index) => {
         const slug = page.slugs[page.slugs.length - 1];
         const date = page.date
           ? page.date.toLocaleDateString("en-US", {
