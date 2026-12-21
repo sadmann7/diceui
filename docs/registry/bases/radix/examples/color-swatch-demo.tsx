@@ -17,7 +17,7 @@ export default function ColorSwatchDemo() {
         <ColorSwatch color="rgba(59, 130, 246, 0.5)" />
         <span className="text-sm font-medium">Semi-transparent Blue</span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-medium">Color Palette</span>
         <div className="flex gap-2">
           <ColorSwatch color="#ef4444" />

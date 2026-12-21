@@ -22,9 +22,9 @@ export default function KeyValuePasteDemo() {
           Try pasting multiple lines in any of these formats:
         </p>
         <pre className="rounded bg-background p-2 text-xs">
-          {`API_KEY=sk-1234567890
-            DATABASE_URL=postgresql://localhost
-            PORT=3000`}
+          {
+            "API_KEY=sk-1234567890\nDATABASE_URL=postgresql://localhost\nPORT=3000"
+          }
         </pre>
       </div>
       <KeyValue keyPlaceholder="KEY" valuePlaceholder="value">

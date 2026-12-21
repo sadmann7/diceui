@@ -178,7 +178,7 @@ function PresentationToolbar({ store }: { store: PresentationStore }) {
         id={`${id}-file`}
         type="file"
         accept=".pptx"
-        className="h-8 w-44 shrink-0 text-xs"
+        className="h-8 max-w-56 py-px text-xs"
         onChange={onFileChange}
       />
       <div className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
