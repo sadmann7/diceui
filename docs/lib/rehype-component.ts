@@ -23,8 +23,12 @@ function resolveExamplePath(
 }
 
 function normalizeSource(source: string, base: string = DEFAULT_BASE): string {
+  const root = `@/registry/bases/${base}`;
   return source
-    .replaceAll(`@/registry/bases/${base}/`, "@/components/")
+    .replaceAll(`${root}/hooks/`, "@/hooks/")
+    .replaceAll(`${root}/lib/`, "@/lib/")
+    .replaceAll(`${root}/components/`, "@/components/")
+    .replaceAll(`${root}/`, "@/components/")
     .replaceAll("export default", "export");
 }
 

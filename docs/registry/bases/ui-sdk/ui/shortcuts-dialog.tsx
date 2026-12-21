@@ -33,6 +33,7 @@ const GROUP_HEADING_SLOT = "shortcuts-dialog-group-heading";
 const HINT_SLOT = "shortcuts-dialog-hint";
 
 const QUERY_ALIASES: Record<string, string> = {
+  alt: "option",
   cmd: "command",
   ctrl: "control",
   return: "enter",
@@ -422,7 +423,8 @@ function ShortcutsDialogList({
       tabIndex={0}
       aria-label={ariaLabel}
       data-slot="shortcuts-dialog-list"
-      className={cn("cn-shortcuts-dialog-list px-3 pb-3", className)}
+      // The border is the focus ring, which the sticky headings would cover.
+      className={cn("cn-shortcuts-dialog-list px-2.25 pb-2.25", className)}
       {...props}
       ref={composedRef}
     />

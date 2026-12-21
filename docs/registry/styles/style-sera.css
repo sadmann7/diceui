@@ -2473,7 +2473,7 @@
   }
 
   .cn-shortcuts-dialog-list {
-    @apply min-h-0 flex-1 scroll-pt-10 overflow-y-auto bg-inherit outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset;
+    @apply min-h-0 flex-1 scroll-pt-10 overflow-y-auto border-3 border-transparent bg-inherit outline-none focus-visible:border-ring/50;
   }
 
   .cn-shortcuts-dialog-empty {

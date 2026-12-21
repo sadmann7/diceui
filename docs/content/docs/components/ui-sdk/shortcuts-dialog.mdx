@@ -429,7 +429,7 @@ While a recorder waits for keys, it takes them before the page or the dialog doe
   data={[
     {
       keys: ["Tab"],
-      description: "Moves between the search, the filter, the list and each row's keys. While recording, cancels and moves on.",
+      description: "Moves focus. While recording, cancels first.",
     },
     {
       keys: ["ArrowLeft", "ArrowRight"],
@@ -441,7 +441,7 @@ While a recorder waits for keys, it takes them before the page or the dialog doe
     },
     {
       keys: ["Enter", "Space"],
-      description: "On a row's keys, starts recording. On a filter, shows its group.",
+      description: "Starts recording, or shows a group.",
     },
     {
       keys: ["Delete", "Backspace"],
@@ -449,7 +449,7 @@ While a recorder waits for keys, it takes them before the page or the dialog doe
     },
     {
       keys: ["Escape"],
-      description: "While recording, keeps the old keys. Otherwise closes the dialog and returns focus to the trigger.",
+      description: "Cancels a recording, or closes the dialog.",
     },
   ]}
 />

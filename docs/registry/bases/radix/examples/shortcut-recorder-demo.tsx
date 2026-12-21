@@ -36,7 +36,7 @@ export default function ShortcutRecorderDemo() {
           aria-labelledby={`${id}-label`}
         />
         <ShortcutRecorderClear />
-        <ShortcutRecorderMessage>
+        <ShortcutRecorderMessage className="min-h-10">
           Select the keys to change them.
         </ShortcutRecorderMessage>
       </ShortcutRecorder>
