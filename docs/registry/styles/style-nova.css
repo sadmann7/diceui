@@ -2143,6 +2143,51 @@
     @apply size-3.5;
   }
 
+  /* MARK: Tail View */
+  .cn-tail-view {
+    @apply flex h-96 w-full min-w-0 flex-col gap-1.5;
+  }
+
+  .cn-tail-view-toolbar {
+    @apply flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2;
+  }
+
+  .cn-tail-view-filter {
+    @apply max-w-64 min-w-0 flex-1;
+  }
+
+  .cn-tail-view-status {
+    @apply text-xs text-muted-foreground tabular-nums;
+  }
+
+  .cn-tail-view-content {
+    @apply min-h-0 flex-1 rounded-lg border bg-background;
+  }
+
+  .cn-tail-view-lines {
+    @apply size-full rounded-[inherit] font-mono text-xs/5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50;
+  }
+
+  .cn-tail-view-line {
+    @apply min-h-5 gap-2 px-3 hover:bg-muted/50;
+  }
+
+  .cn-tail-view-line-number {
+    @apply min-w-[5ch] text-muted-foreground;
+  }
+
+  .cn-tail-view-match {
+    @apply rounded-[2px] bg-primary/20 text-inherit;
+  }
+
+  .cn-tail-view-empty {
+    @apply p-4 text-center text-sm text-muted-foreground;
+  }
+
+  .cn-tail-view-jump {
+    @apply shadow-md;
+  }
+
   /* MARK: Time Picker */
   .cn-time-picker {
     @apply relative;

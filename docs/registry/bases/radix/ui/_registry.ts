@@ -665,6 +665,18 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "tail-view",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/tail-view.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button", "input-group"],
+    dependencies: ["@base-ui/utils@0.5.0", "@tanstack/react-virtual"],
+  },
+  {
     name: "timeline",
     type: "registry:ui",
     dependencies: ["radix-ui", "@base-ui/utils@0.5.0"],
