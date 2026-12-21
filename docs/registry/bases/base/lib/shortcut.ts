@@ -259,7 +259,7 @@ function getEventKey({ key, code, altKey, shiftKey }: ShortcutKeyboardEvent) {
     PUNCTUATION_CODES[code] ??
     null;
 
-  if (shiftKey && /^Digit/.test(code) && !/\d/.test(key)) return position;
+  if (shiftKey && code.startsWith("Digit") && !/\d/.test(key)) return position;
   if (/^[\x21-\x7e]$/.test(key)) return key.toLowerCase();
   // Option types another character on a Mac, and other scripts have no Latin letter.
   if (key.length === 1 || (key === "Dead" && altKey)) {
