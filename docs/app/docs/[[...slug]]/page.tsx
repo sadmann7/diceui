@@ -12,7 +12,7 @@ import { BaseSwitcher } from "@/components/base-switcher";
 import { DocActions } from "@/components/doc-actions";
 import { DynamicLink } from "@/components/dynamic-link";
 import { JsonLd } from "@/components/json-ld";
-import { Mdx } from "@/components/mdx-components";
+import { getMdxComponents } from "@/components/mdx-components";
 import { getAvailableBases } from "@/lib/base";
 import { getChangelogToc } from "@/lib/changelog";
 import { getDocJsonLd } from "@/lib/json-ld";
@@ -24,14 +24,14 @@ export default async function DocPage(props: PageProps<"/docs/[[...slug]]">) {
 
   if (!page) notFound();
 
+  const { body: MDX, toc: pageToc } = await page.data.load();
   const docLink = page.data.links?.doc;
   const apiLink = page.data.links?.api;
   const base = page.data.base;
 
   const availableBases = getAvailableBases({ url: page.url, base });
 
-  const toc =
-    page.url === "/docs/changelog" ? getChangelogToc() : page.data.toc;
+  const toc = page.url === "/docs/changelog" ? getChangelogToc() : pageToc;
 
   return (
     <DocsPage
@@ -62,7 +62,7 @@ export default async function DocPage(props: PageProps<"/docs/[[...slug]]">) {
         />
       ) : null}
       <DocsBody className="pt-1.5">
-        <Mdx page={page} />
+        <MDX components={getMdxComponents(base)} />
       </DocsBody>
     </DocsPage>
   );

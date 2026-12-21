@@ -1,4 +1,3 @@
-import type { InferPageType } from "fumadocs-core/source";
 import type { MDXComponents } from "mdx/types";
 import type * as React from "react";
 
@@ -10,7 +9,6 @@ import defaultComponents from "fumadocs-ui/mdx";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 
-import type { source } from "@/lib/source";
 import type { RegistryBase } from "@/registry/registry";
 
 import { CodeBlock } from "@/components/code-block";
@@ -94,9 +92,8 @@ const Changelogs = dynamic(() =>
   })),
 );
 
-export function useMdxComponents(
-  components: Partial<MDXComponents>,
-  base: RegistryBase,
+export function getMdxComponents(
+  base: RegistryBase = DEFAULT_BASE,
 ): MDXComponents {
   let demoCount = 0;
   const headings = Object.fromEntries(
@@ -113,7 +110,6 @@ export function useMdxComponents(
 
   return {
     ...defaultComponents,
-    ...components,
     ...headings,
     table: Table,
     tr: TableRow,
@@ -205,18 +201,4 @@ export function useMdxComponents(
     ),
     Changelogs: () => <Changelogs />,
   };
-}
-
-interface MdxProps {
-  page: InferPageType<typeof source>;
-  components?: Partial<MDXComponents>;
-}
-
-export function Mdx({ page, components = {} }: MdxProps) {
-  const Comp = page.data.body;
-  const base = page.data.base;
-
-  const mdxComponents = useMdxComponents(components, base ?? DEFAULT_BASE);
-
-  return <Comp components={mdxComponents} />;
 }

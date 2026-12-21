@@ -18,7 +18,7 @@
       "description": "Builds the registry and the docs site for production",
       "dependsOn": ["^build", "docs#generate:content"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "outputs": [".next/**", "!.next/cache/**", "public/r/**"]
     },
     "transit": {
       "description": "Has no script; lets a task depend on its dependencies' source without building them",
