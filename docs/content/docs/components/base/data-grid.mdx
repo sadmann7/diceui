@@ -776,7 +776,7 @@ const columns = React.useMemo(() => {
 
 ### Column Reordering
 
-Drag a header or long-press it on touch. A box the width of the column follows the pointer. When its leading edge crosses the middle of the next column, the line marks where it will drop. You can also choose **Move left** or **Move right** from the header menu.
+Drag a header or long-press it on touch. A box follows the pointer and stops at the edge of a pinned column. When the dragged column’s leading edge crosses the middle of the next column, the line marks where it will drop. You can also choose **Move left** or **Move right** from the header menu.
 
 Columns move within their pinned or unpinned group. Set `enableOrdering: false` on a column to lock it in place and prevent other columns from crossing it. Pass `onColumnMove` to `useDataGrid` to receive the column ID and its new position, starting at 1.
 
