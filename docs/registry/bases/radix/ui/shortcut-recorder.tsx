@@ -83,6 +83,8 @@ function ShortcutRecorder({
     state: "value",
   });
   const [isRecordingState, setIsRecording] = React.useState(false);
+  // The parent can unmount or blur the recorder before the state updates.
+  const isRecordingRef = React.useRef(false);
   const [message, setMessage] = React.useState<React.ReactNode>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
@@ -94,20 +96,22 @@ function ShortcutRecorder({
   }
 
   function start() {
-    if (isRecording || disabled) return;
+    if (isRecordingRef.current || disabled) return;
+    isRecordingRef.current = true;
     setIsRecording(true);
     onRecordingChange?.(true);
     updateMessage(labels.prompt);
   }
 
   function stop() {
-    if (!isRecordingState) return;
+    if (!isRecordingRef.current) return;
+    isRecordingRef.current = false;
     setIsRecording(false);
     onRecordingChange?.(false);
   }
 
   const cancel = useStableCallback(() => {
-    if (!isRecordingState) return;
+    if (!isRecordingRef.current) return;
     stop();
     updateMessage(null);
   });

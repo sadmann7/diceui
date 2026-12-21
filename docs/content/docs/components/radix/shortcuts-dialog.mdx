@@ -160,6 +160,7 @@ A shortcut is a string of keys joined with `+`, such as `mod+shift+z`. `mod` is 
 - The plus key is `plus`, and the space bar is `space`.
 - A symbol typed with Shift is written without it. Pressing <Kbd>Shift</Kbd> <Kbd>/</Kbd> records `?`.
 - A digit keeps it, so <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>1</Kbd> records `mod+shift+1`.
+- On a layout where a number key types a symbol, a press matches both. On a German keyboard, <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>7</Kbd> runs `mod+shift+7` and `mod+/`.
 
 The recorder doesn't listen for the shortcuts it records. Run them with `matchesShortcut` from `lib/shortcut`, which is installed with the component:
 

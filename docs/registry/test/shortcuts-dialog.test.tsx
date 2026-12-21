@@ -238,6 +238,27 @@ describe.each(bases)("ShortcutRecorder (%s)", (_, _kbd, ui) => {
     },
   );
 
+  test("ends the recording once when saving unmounts it", () => {
+    const onRecordingChange = vi.fn();
+    function Recorder() {
+      const [isEditing, setIsEditing] = React.useState(true);
+      if (!isEditing) return null;
+      return (
+        <ui.ShortcutRecorder
+          onValueChange={() => setIsEditing(false)}
+          onRecordingChange={onRecordingChange}
+        >
+          <ui.ShortcutRecorderTrigger />
+        </ui.ShortcutRecorder>
+      );
+    }
+    render(<Recorder />);
+    fireEvent.click(screen.getByRole("button"));
+    pressKey(ctrlJ);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(onRecordingChange.mock.calls).toEqual([[true], [false]]);
+  });
+
   test("keeps a controlled value the parent rejects", () => {
     const trigger = renderRecorder({ value: "mod+k", defaultValue: undefined });
     fireEvent.click(trigger);
