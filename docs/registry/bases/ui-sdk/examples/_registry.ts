@@ -2382,4 +2382,48 @@ export const examples: Registry["items"] = [
       },
     ],
   },
+  {
+    name: "kbd-shortcut-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/kbd-shortcut-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["@diceui/kbd-shortcut"],
+  },
+  {
+    name: "shortcut-recorder-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/shortcut-recorder-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["label", "@diceui/shortcut-recorder"],
+  },
+  {
+    name: "shortcuts-dialog-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/shortcuts-dialog-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["button", "kbd", "@diceui/shortcuts-dialog"],
+  },
+  {
+    name: "shortcuts-dialog-editable-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/shortcuts-dialog-editable-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["button", "select", "@diceui/shortcuts-dialog"],
+  },
 ];

@@ -1,0 +1,18 @@
+---
+title: December 2026 - Shortcuts Dialog
+description: A searchable keyboard shortcuts dialog, with a recorder for changing keys and platform-aware key caps.
+date: 2026-12-21T12:00:00Z
+---
+
+[Shortcuts Dialog](/docs/components/shortcuts-dialog) lists an app's keyboard shortcuts in a dialog people can search by action or by key.
+
+<ComponentTabs name="shortcuts-dialog-demo" />
+
+```package-install
+npx shadcn@latest add @diceui/shortcuts-dialog
+```
+
+- **Shortcut keys.** `KbdShortcut` shows `mod+shift+z` as ⌘ ⇧ Z on Apple devices and Ctrl Shift Z elsewhere, and screen readers hear the key names. It's also available on its own as `@diceui/kbd-shortcut`.
+- **Recorder.** `ShortcutRecorder` changes a shortcut by pressing the new keys. Your app decides which keys it refuses. It's also available on its own as `@diceui/shortcut-recorder`.
+
+[Read the docs](/docs/components/shortcuts-dialog)

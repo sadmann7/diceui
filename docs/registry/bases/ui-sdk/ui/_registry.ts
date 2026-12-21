@@ -378,6 +378,34 @@ export const ui: Registry["items"] = [
     ],
   },
   {
+    name: "shortcut-recorder",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/shortcut-recorder.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: ["button", "@diceui/kbd-shortcut"],
+    dependencies: ["@base-ui/utils@0.5.0"],
+  },
+  {
+    name: "shortcuts-dialog",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/shortcuts-dialog.tsx",
+        type: "registry:ui",
+      },
+    ],
+    registryDependencies: [
+      "dialog",
+      "input-group",
+      "@diceui/shortcut-recorder",
+    ],
+    dependencies: ["@ui-sdk/react", "@base-ui/utils@0.5.0"],
+  },
+  {
     name: "sortable",
     type: "registry:ui",
     files: [
@@ -583,6 +611,21 @@ export const ui: Registry["items"] = [
       },
     ],
     dependencies: ["@base-ui/utils", "@ui-sdk/react"],
+  },
+  {
+    name: "kbd-shortcut",
+    type: "registry:ui",
+    files: [
+      {
+        path: "ui/kbd-shortcut.tsx",
+        type: "registry:ui",
+      },
+      {
+        path: "lib/shortcut.ts",
+        type: "registry:lib",
+      },
+    ],
+    registryDependencies: ["kbd"],
   },
   {
     name: "key-value",

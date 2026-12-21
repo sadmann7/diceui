@@ -2407,4 +2407,112 @@
   .cn-time-picker-content-radix {
     @apply flex w-auto max-w-(--radix-popover-trigger-width) flex-row gap-0 p-0;
   }
+
+  /* MARK: Kbd Shortcut */
+  .cn-kbd-shortcut {
+    @apply gap-1.5 font-sans text-xs text-muted-foreground;
+  }
+
+  .cn-kbd-shortcut-keys {
+    @apply relative inline-flex items-center gap-1;
+  }
+
+  /* MARK: Shortcut Recorder */
+  .cn-shortcut-recorder {
+    @apply flex flex-wrap items-center gap-1;
+  }
+
+  .cn-shortcut-recorder-trigger {
+    @apply inline-flex w-fit items-center text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  /* @role cn-input */
+  .cn-shortcut-recorder-trigger-variant-outline {
+    @apply h-9 min-w-40 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] focus-visible:border-ring dark:bg-input/30;
+  }
+
+  .cn-shortcut-recorder-trigger-variant-ghost {
+    @apply min-h-6 rounded-sm text-xs;
+  }
+
+  .cn-shortcut-recorder-value {
+    @apply inline-flex items-center data-placeholder:text-muted-foreground;
+  }
+
+  .cn-shortcut-recorder-message {
+    @apply w-full text-sm text-muted-foreground;
+  }
+
+  /* MARK: Shortcuts Dialog */
+  .cn-shortcuts-dialog-content {
+    @apply flex h-160 max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-160;
+  }
+
+  .cn-shortcuts-dialog-header {
+    @apply flex min-h-14 shrink-0 items-center justify-between gap-2 py-2 pr-14 pl-5;
+  }
+
+  .cn-shortcuts-dialog-toolbar {
+    @apply flex shrink-0 flex-col gap-3 border-b px-5 pb-3;
+  }
+
+  .cn-shortcuts-dialog-input {
+    @apply [&::-webkit-search-cancel-button]:appearance-none;
+  }
+
+  .cn-shortcuts-dialog-count {
+    @apply text-xs font-normal whitespace-nowrap tabular-nums;
+  }
+
+  .cn-shortcuts-dialog-filter {
+    @apply flex flex-wrap gap-1;
+  }
+
+  .cn-shortcuts-dialog-filter-item {
+    @apply inline-flex h-7 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-[color,box-shadow] outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-accent-foreground;
+  }
+
+  .cn-shortcuts-dialog-list {
+    @apply min-h-0 flex-1 scroll-pt-10 overflow-y-auto bg-inherit outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset;
+  }
+
+  .cn-shortcuts-dialog-empty {
+    @apply px-2 py-10 text-center text-sm text-muted-foreground;
+  }
+
+  .cn-shortcuts-dialog-group {
+    @apply bg-inherit;
+  }
+
+  .cn-shortcuts-dialog-group-heading {
+    @apply sticky top-0 z-10 bg-inherit pt-4 pb-1.5 text-xs font-medium text-muted-foreground;
+  }
+
+  .cn-shortcuts-dialog-item {
+    @apply flex min-h-8 items-center justify-between gap-4 rounded-md py-1 text-sm hover:bg-accent/50 has-data-recording:bg-accent/50 has-data-recording:ring-1 has-data-recording:ring-ring has-data-recording:ring-inset;
+  }
+
+  .cn-shortcuts-dialog-item-label {
+    @apply min-w-0;
+  }
+
+  .cn-shortcuts-dialog-item-keys {
+    @apply flex max-w-2/3 shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-xs text-muted-foreground;
+  }
+
+  .cn-shortcuts-dialog-recorder {
+    @apply flex-nowrap gap-2;
+  }
+
+  .cn-shortcuts-dialog-hint {
+    @apply hidden text-xs text-muted-foreground opacity-0 group-focus-within/shortcuts-dialog-item:opacity-100 group-hover/shortcuts-dialog-item:opacity-100 group-has-data-recording/shortcuts-dialog-item:hidden sm:inline;
+  }
+
+  .cn-shortcuts-dialog-footer {
+    @apply flex min-h-11 shrink-0 items-center justify-between gap-3 border-t px-5 py-1.5 text-xs text-muted-foreground;
+  }
+
+  .cn-shortcuts-dialog-status {
+    @apply min-w-0;
+  }
 }

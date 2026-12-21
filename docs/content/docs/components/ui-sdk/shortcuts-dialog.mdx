@@ -1,0 +1,454 @@
+---
+base: ui-sdk
+title: Shortcuts Dialog
+description: A searchable dialog that lists keyboard shortcuts, with a recorder for changing their keys.
+new: true
+links:
+  api: /docs/components/ui-sdk/shortcuts-dialog#api-reference
+---
+
+<ComponentTabs name="shortcuts-dialog-demo" />
+
+## Installation
+
+<CodeTabs>
+
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
+
+```package-install
+npx shadcn@latest add @diceui/shortcuts-dialog
+```
+
+This also adds `ShortcutRecorder` and `KbdShortcut`. To use one without the dialog, add only `@diceui/shortcut-recorder` or `@diceui/kbd-shortcut`.
+
+</TabsContent>
+
+<TabsContent value="manual">
+
+<Steps className="pt-2">
+
+<Step>Install the button, dialog, input group and kbd components from shadcn/ui.</Step>
+
+```package-install
+npx shadcn@latest add button dialog input-group kbd
+```
+
+<Step>Install the following dependencies:</Step>
+
+```package-install
+@ui-sdk/core @ui-sdk/react @base-ui/utils
+```
+
+<Step>Copy and paste the following utilities into your `lib` directory.</Step>
+
+<ComponentSource src="./registry/bases/ui-sdk/lib/shortcut.ts" title="lib/shortcut.ts" />
+
+<Step>Copy and paste the shortcut keys, the recorder and the dialog into your `components/ui` directory.</Step>
+
+<ComponentSource name="kbd-shortcut" />
+
+<ComponentSource name="shortcut-recorder" />
+
+<ComponentSource name="shortcuts-dialog" />
+
+<Step>Update the import paths to match your project setup.</Step>
+
+</Steps>
+
+</TabsContent>
+
+</CodeTabs>
+
+## Layout
+
+Import the parts and compose them together.
+
+```tsx
+import { KbdShortcut } from "@/components/ui/kbd-shortcut";
+import {
+  ShortcutsDialog,
+  ShortcutsDialogContent,
+  ShortcutsDialogCount,
+  ShortcutsDialogEmpty,
+  ShortcutsDialogFilter,
+  ShortcutsDialogFilterItem,
+  ShortcutsDialogFooter,
+  ShortcutsDialogGroup,
+  ShortcutsDialogHeader,
+  ShortcutsDialogInput,
+  ShortcutsDialogItem,
+  ShortcutsDialogItemKeys,
+  ShortcutsDialogItemLabel,
+  ShortcutsDialogList,
+  ShortcutsDialogRecorder,
+  ShortcutsDialogStatus,
+  ShortcutsDialogTitle,
+  ShortcutsDialogToolbar,
+  ShortcutsDialogTrigger,
+} from "@/components/ui/shortcuts-dialog";
+
+return (
+  <ShortcutsDialog>
+    <ShortcutsDialogTrigger />
+    <ShortcutsDialogContent>
+      <ShortcutsDialogHeader>
+        <ShortcutsDialogTitle />
+      </ShortcutsDialogHeader>
+      <ShortcutsDialogToolbar>
+        <ShortcutsDialogInput>
+          <ShortcutsDialogCount />
+        </ShortcutsDialogInput>
+        <ShortcutsDialogFilter>
+          <ShortcutsDialogFilterItem />
+        </ShortcutsDialogFilter>
+      </ShortcutsDialogToolbar>
+      <ShortcutsDialogList>
+        <ShortcutsDialogEmpty />
+        <ShortcutsDialogGroup>
+          <ShortcutsDialogItem>
+            <ShortcutsDialogItemLabel />
+            <ShortcutsDialogItemKeys>
+              <KbdShortcut />
+            </ShortcutsDialogItemKeys>
+          </ShortcutsDialogItem>
+          <ShortcutsDialogItem>
+            <ShortcutsDialogItemLabel />
+            <ShortcutsDialogItemKeys>
+              <ShortcutsDialogRecorder />
+            </ShortcutsDialogItemKeys>
+          </ShortcutsDialogItem>
+        </ShortcutsDialogGroup>
+      </ShortcutsDialogList>
+      <ShortcutsDialogFooter>
+        <ShortcutsDialogStatus />
+      </ShortcutsDialogFooter>
+    </ShortcutsDialogContent>
+  </ShortcutsDialog>
+)
+```
+
+## Examples
+
+### Changing Keys
+
+Put a `ShortcutsDialogRecorder` in a row to change its keys in place. Your app owns the keys: `validate` refuses the ones it can't use, and `onValueChange` saves the rest. In this example, keys that belong to another action move to the new one, and the status names the action that lost them. The key sets and the reset button are ordinary controls in the header and footer.
+
+<ComponentTabs name="shortcuts-dialog-editable-demo" />
+
+### Shortcut Recorder
+
+Use `ShortcutRecorder` on its own in a settings form. This example refuses keys another action has, such as <Kbd>Ctrl</Kbd> <Kbd>K</Kbd>, and keeps recording until it gets others.
+
+<ComponentTabs name="shortcut-recorder-demo" />
+
+### Shortcut Keys
+
+`KbdShortcut` shows a shortcut with each key on its own cap, as <Kbd>⌘</Kbd> <Kbd>⇧</Kbd> <Kbd>Z</Kbd> on Apple devices and <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>Z</Kbd> elsewhere. Screen readers hear the names, such as "Command Shift Z". Use it in menus, tooltips and buttons too.
+
+<ComponentTabs name="kbd-shortcut-demo" />
+
+## Shortcut Format
+
+A shortcut is a string of keys joined with `+`, such as `mod+shift+z`. `mod` is Command on Apple devices and Control elsewhere, so a saved shortcut works on both. The other modifiers are `ctrl`, `meta`, `alt` and `shift`.
+
+- Named keys use the browser's names in lowercase, such as `enter`, `pageup` and `arrowup`, or `up` for short.
+- The plus key is `plus`, and the space bar is `space`.
+- A symbol typed with Shift is written without it. Pressing <Kbd>Shift</Kbd> <Kbd>/</Kbd> records `?`.
+- A digit keeps it, so <Kbd>Ctrl</Kbd> <Kbd>Shift</Kbd> <Kbd>1</Kbd> records `mod+shift+1`.
+
+The recorder doesn't listen for the shortcuts it records. Run them with `matchesShortcut` from `lib/shortcut`, which is installed with the component:
+
+```tsx
+import { matchesShortcut } from "@/lib/shortcut";
+
+React.useEffect(() => {
+  function onKeyDown(event: KeyboardEvent) {
+    if (!matchesShortcut(event, keys.save)) return;
+    event.preventDefault();
+    onSave();
+  }
+
+  document.addEventListener("keydown", onKeyDown);
+  return () => document.removeEventListener("keydown", onKeyDown);
+}, [keys.save, onSave]);
+```
+
+UI SDK's `useShortcut` reads the same format, so you can also pass a recorded shortcut straight to it.
+
+## API Reference
+
+### ShortcutsDialog
+
+The root component. It holds the open state.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogProps"
+/>
+
+### ShortcutsDialogTrigger
+
+The button that opens the dialog. Use `render` to render your own button.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogTriggerProps"
+/>
+
+### ShortcutsDialogContent
+
+The dialog. It focuses the search when it opens, and clears the search and the filter when it closes.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogContentProps"
+/>
+
+### ShortcutsDialogHeader
+
+The row with the title, and any controls beside it.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogHeaderProps"
+/>
+
+### ShortcutsDialogTitle
+
+The title, which names the dialog.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogTitleProps"
+/>
+
+### ShortcutsDialogToolbar
+
+The search and the filter, above the list.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogToolbarProps"
+/>
+
+### ShortcutsDialogInput
+
+The search. Every word has to match the row's label, keys, keywords or group heading. Keys match by their cap or their name, so <Kbd>⌘</Kbd> is found by `cmd` and `command`. A single letter only matches the start of a word, so `z` finds the <Kbd>Z</Kbd> key.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogInputProps"
+/>
+
+### ShortcutsDialogCount
+
+How many shortcuts match, announced as it changes.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogCountProps"
+/>
+
+### ShortcutsDialogFilter
+
+A row of toggles that shows one group at a time. The arrow keys move between them.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogFilterProps"
+/>
+
+### ShortcutsDialogFilterItem
+
+A toggle for one group, or for all of them when it has no `value`.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogFilterItemProps"
+/>
+
+### ShortcutsDialogList
+
+The scrollable list. Group headings stay in view while it scrolls.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogListProps"
+/>
+
+### ShortcutsDialogEmpty
+
+Shown when no shortcuts match.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogEmptyProps"
+/>
+
+### ShortcutsDialogGroup
+
+A group of shortcuts. Items have to be inside one, since it renders the description list they belong to.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogGroupProps"
+/>
+
+### ShortcutsDialogItem
+
+A row with an action and its keys.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogItemProps"
+/>
+
+### ShortcutsDialogItemLabel
+
+What the shortcut does.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogItemLabelProps"
+/>
+
+### ShortcutsDialogItemKeys
+
+The keys, as one or more `KbdShortcut`, a `ShortcutsDialogRecorder`, or your own content.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogItemKeysProps"
+/>
+
+### ShortcutsDialogRecorder
+
+A `ShortcutRecorder` for the row. It takes the same props, is named by the row's label, and shows its messages in `ShortcutsDialogStatus`.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogRecorderProps"
+/>
+
+### ShortcutsDialogFooter
+
+The row below the list.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogFooterProps"
+/>
+
+### ShortcutsDialogStatus
+
+A status message. It shows what a recorder is waiting for or why it refused the keys, and your own text the rest of the time.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutsDialogStatusProps"
+/>
+
+### ShortcutRecorder
+
+The root of a standalone recorder. It holds the shortcut and whether it's being recorded.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutRecorderProps"
+/>
+
+### ShortcutRecorderTrigger
+
+The button that shows the keys and records new ones.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutRecorderTriggerProps"
+/>
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-recording]",
+      value: "Present while the recorder waits for keys.",
+    },
+  ]}
+/>
+
+### ShortcutRecorderValue
+
+The keys inside the trigger. The trigger renders it unless you pass your own children.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutRecorderValueProps"
+/>
+
+### ShortcutRecorderClear
+
+A button that removes the keys. It only renders when there are some.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutRecorderClearProps"
+/>
+
+### ShortcutRecorderMessage
+
+What the recorder is waiting for, or why it refused the keys, announced to screen readers.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="ShortcutRecorderMessageProps"
+/>
+
+### KbdShortcut
+
+A shortcut with each key on its own cap, and the key names for screen readers. It stays left to right on a right-to-left page.
+
+<AutoTypeTable
+  path="./types/ui-sdk/shortcuts-dialog.ts"
+  name="KbdShortcutProps"
+/>
+
+## Accessibility
+
+Keys are hidden from screen readers as symbols and read by name instead, including punctuation that many of them skip, such as "Control Slash". Key names are in English. To translate them, edit `KEY_NAMES` in `lib/shortcut`.
+
+While a recorder waits for keys, it takes them before the page or the dialog does, so <Kbd>Escape</Kbd> cancels the recording and leaves the dialog open. Keys the browser or the system keeps, such as <Kbd>Ctrl</Kbd> <Kbd>W</Kbd>, never reach the page. Sequences such as <Kbd>G</Kbd> then <Kbd>D</Kbd> aren't recorded.
+
+### Keyboard Interactions
+
+<KeyboardShortcutsTable
+  data={[
+    {
+      keys: ["Tab"],
+      description: "Moves between the search, the filter, the list and each row's keys. While recording, cancels and moves on.",
+    },
+    {
+      keys: ["ArrowLeft", "ArrowRight"],
+      description: "Moves between the filters.",
+    },
+    {
+      keys: ["ArrowDown", "ArrowUp"],
+      description: "Scrolls the list when it's focused.",
+    },
+    {
+      keys: ["Enter", "Space"],
+      description: "On a row's keys, starts recording. On a filter, shows its group.",
+    },
+    {
+      keys: ["Delete", "Backspace"],
+      description: "While recording, removes the keys.",
+    },
+    {
+      keys: ["Escape"],
+      description: "While recording, keeps the old keys. Otherwise closes the dialog and returns focus to the trigger.",
+    },
+  ]}
+/>
