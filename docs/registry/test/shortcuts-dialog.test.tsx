@@ -316,6 +316,8 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     expect(search(dialog, "ctrl")).toEqual(["Undo", "Resize"]);
     expect(search(dialog, "control z")).toEqual(["Undo"]);
     expect(search(dialog, "z")).toEqual(["Undo"]);
+    expect(search(dialog, "ctrl+z")).toEqual(["Undo"]);
+    expect(search(dialog, "ctrl r")).toEqual([]);
     expect(search(dialog, "shift click")).toEqual(["Add to the selection"]);
     expect(search(dialog, "map")).toEqual(["Add to the selection"]);
     expect(search(dialog, "multiple")).toEqual(["Add to the selection"]);

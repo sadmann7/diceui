@@ -352,7 +352,10 @@ function ShortcutRecorderMessage({
       className={cn("cn-shortcut-recorder-message", className)}
       {...props}
     >
-      {message ?? children}
+      {/* The key swaps the content in one step, so it's announced once. */}
+      <span key={message == null ? "status" : "message"}>
+        {message ?? children}
+      </span>
     </p>
   );
 }

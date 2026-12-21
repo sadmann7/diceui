@@ -38,6 +38,10 @@ const QUERY_ALIASES: Record<string, string> = {
   return: "enter",
 };
 
+const MODIFIER_WORDS = new Set(
+  "alt cmd command control ctrl meta option shift ⌃ ⌘ ⌥ ⇧".split(" "),
+);
+
 interface ShortcutsDialogEntry {
   element: HTMLElement;
   groupId: string | null;
@@ -76,15 +80,21 @@ function getSearchText({ element, keywords }: ShortcutsDialogEntry) {
 function getIsMatch(entry: ShortcutsDialogEntry, query: string, group: string) {
   if (group !== ALL_GROUPS && entry.groupValue !== group) return false;
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = query
+    .toLowerCase()
+    .split(/\s+|(?<=\w)\+/)
+    .filter(Boolean);
   if (words.length === 0) return true;
+
+  const hasModifier = words.some((word) => MODIFIER_WORDS.has(word));
 
   const texts = getSearchText(entry);
   const getHasWord = (word: string) =>
-    // A single letter is usually a key, so it only matches the start of a word.
-    word.length === 1
-      ? texts.some((text) => text.startsWith(word))
-      : texts.some((text) => text.includes(word));
+    // A single letter is usually a key, and always one next to a modifier.
+    texts.some((text) => {
+      if (word.length > 1) return text.includes(word);
+      return hasModifier ? text === word : text.startsWith(word);
+    });
 
   return words.every((word) => {
     const alias = QUERY_ALIASES[word];
@@ -205,7 +215,7 @@ function ShortcutsDialogContent({
     <DialogContent
       initialFocus={() => inputRef.current}
       className={cn(
-        "cn-shortcuts-dialog-content *:data-[slot=button]:top-0 *:data-[slot=button]:bottom-[calc(100%-3.5rem)] *:data-[slot=button]:my-auto",
+        "cn-shortcuts-dialog-content *:data-[slot=button]:top-0 *:data-[slot=button]:right-3 *:data-[slot=button]:bottom-[calc(100%-3.5rem)] *:data-[slot=button]:my-auto",
         className,
       )}
       {...props}
@@ -639,7 +649,10 @@ function ShortcutsDialogStatus({
       className={cn("cn-shortcuts-dialog-status", className)}
       {...props}
     >
-      {message ?? children}
+      {/* The key swaps the content in one step, so it's announced once. */}
+      <span key={message == null ? "status" : "message"}>
+        {message ?? children}
+      </span>
     </p>
   );
 }
