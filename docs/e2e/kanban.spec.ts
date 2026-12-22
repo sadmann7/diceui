@@ -12,6 +12,9 @@ async function openDemo(page: Page, base: string) {
     .locator('[data-slot="kanban-item"]')
     .filter({ hasText: ITEM_TITLE });
   await expect(item).toBeVisible();
+  // dnd-kit adds the element that describes an item after hydration.
+  const descriptionId = await item.getAttribute("aria-describedby");
+  await expect(page.locator(`[id="${descriptionId}"]`)).toBeAttached();
   return { columns, item };
 }
 

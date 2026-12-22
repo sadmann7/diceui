@@ -9,11 +9,12 @@ for (const base of ["radix", "base", "ui-sdk"]) {
         page,
       }) => {
         await page.goto(`/docs/components/${base}/scroll-spy`);
-        const link = page
-          .locator('[data-slot="scroll-spy-link"]')
-          .filter({ hasText: "Usage" })
-          .first();
-        await expect(link).toBeVisible();
+        const links = page
+          .locator('[data-slot="scroll-spy"]')
+          .first()
+          .locator('[data-slot="scroll-spy-link"]');
+        // The first link becomes active only after hydration.
+        await expect(links.first()).toHaveAttribute("data-state", "active");
         await page.addStyleTag({
           content: "* { scroll-behavior: smooth !important; }",
         });
@@ -30,7 +31,7 @@ for (const base of ["radix", "base", "ui-sdk"]) {
           };
         });
 
-        await link.click();
+        await links.filter({ hasText: "Usage" }).click();
 
         await expect(page.locator("body")).toHaveAttribute(
           "data-scrolled",

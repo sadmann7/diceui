@@ -27,8 +27,12 @@ for (const base of ["radix", "base", "ui-sdk"]) {
           };
         });
 
-        await start.click();
-        await page.getByRole("button", { name: "Next" }).click();
+        const next = page.getByRole("button", { name: "Next" });
+        await expect(async () => {
+          await start.click();
+          await expect(next).toBeVisible({ timeout: 1000 });
+        }).toPass();
+        await next.click();
 
         await expect(page.locator("body")).toHaveAttribute(
           "data-scrolled",
