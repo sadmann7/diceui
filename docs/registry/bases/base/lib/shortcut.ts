@@ -31,6 +31,9 @@ const KEY_ALIASES: Record<string, string> = {
   "+": "plus",
 };
 
+const EDITABLE_SELECTOR =
+  "textarea, select, input:not([type=button], [type=checkbox], [type=color], [type=file], [type=image], [type=radio], [type=range], [type=reset], [type=submit])";
+
 const PUNCTUATION_CODES: Record<string, string> = {
   Backquote: "`",
   Backslash: "\\",
@@ -179,13 +182,24 @@ export function getIsModifierPress(event: Pick<KeyboardEvent, "key">) {
   return MODIFIER_EVENT_KEYS.has(event.key);
 }
 
+/** Whether a text field uses a key press, which leaves presses with Control or Command and the F keys to shortcuts. */
+export function getIsTyping(event: KeyboardEvent) {
+  if (event.ctrlKey || event.metaKey || /^F\d+$/.test(event.key)) return false;
+  const target = event.composedPath()[0] ?? event.target;
+  return (
+    target instanceof Element &&
+    (target.matches(EDITABLE_SELECTOR) ||
+      (target instanceof HTMLElement && target.isContentEditable))
+  );
+}
+
 /** The shortcut a key press makes, such as `mod+shift+z`, or `null` when it can't be one. */
 export function getShortcutFromEvent(
   event: ShortcutKeyboardEvent,
   isApple = getIsApple(),
 ) {
   if (!getCanBeShortcut(event, isApple)) return null;
-  const key = getEventKey(event);
+  const key = getEventKey(event, isApple);
   return key && joinShortcut(event, key, isApple);
 }
 
@@ -198,7 +212,7 @@ export function matchesShortcut(
   if (!getCanBeShortcut(event, isApple)) return false;
 
   const combinations = normalizeShortcut(shortcut, isApple).split(" ");
-  return [getEventKey(event), ...getDigitRowKeys(event)].some(
+  return [getEventKey(event, isApple), ...getDigitRowKeys(event)].some(
     (key) => key && combinations.includes(joinShortcut(event, key, isApple)),
   );
 }
@@ -250,7 +264,10 @@ function joinShortcut(
   return [...modifiers, key].join("+");
 }
 
-function getEventKey({ key, code, altKey, shiftKey }: ShortcutKeyboardEvent) {
+function getEventKey(
+  { key, code, altKey, metaKey, shiftKey }: ShortcutKeyboardEvent,
+  isApple: boolean,
+) {
   if (key === " " || (code === "Space" && key.length === 1)) return "space";
   if (key === "+") return "plus";
 
@@ -260,7 +277,15 @@ function getEventKey({ key, code, altKey, shiftKey }: ShortcutKeyboardEvent) {
     null;
 
   if (shiftKey && code.startsWith("Digit") && !/\d/.test(key)) return position;
-  if (/^[\x21-\x7e]$/.test(key)) return key.toLowerCase();
+
+  const isOptionSymbol =
+    isApple && altKey && position !== null && /^[^a-z\d]$/i.test(key);
+  if (/^[\x21-\x7e]$/.test(key) && !isOptionSymbol) {
+    // Browsers on a Mac leave Shift out of the character while Command is held.
+    const isUnshifted =
+      isApple && metaKey && shiftKey && !code.startsWith("Numpad");
+    return (isUnshifted && SHIFTED_SYMBOLS[key]) || key.toLowerCase();
+  }
   // Option types another character on a Mac, and other scripts have no Latin letter.
   if (key.length === 1 || (key === "Dead" && altKey)) {
     return (shiftKey && position && SHIFTED_SYMBOLS[position]) || position;

@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 
 import {
+  getIsTyping,
   getKeyCap,
   getKeyName,
   getShortcutFromEvent,
@@ -115,9 +116,135 @@ describe("other keyboards", () => {
     expect(matchesShortcut(french, "mod+7", false)).toBe(true);
   });
 
+  test.each([
+    ["/", "Slash", "mod+?", "mod+shift+/", "mod+/"],
+    ["[", "BracketLeft", "mod+{", "mod+shift+[", "mod+["],
+    ["=", "Equal", "mod+plus", "mod+shift+=", "mod+="],
+    ["-", "Slash", "mod+_", "mod+shift+-", "mod+-"],
+    ["p", "KeyP", "mod+shift+p", "mod+shift+p", "mod+p"],
+    ["1", "Digit1", "mod+shift+1", "mod+shift+1", "mod+1"],
+  ])(
+    "keeps Shift when Command hides it from %s",
+    (key, code, recorded, written, unshifted) => {
+      const command = press({ key, code, metaKey: true });
+      const shifted = press({ key, code, metaKey: true, shiftKey: true });
+      expect(getShortcutFromEvent(shifted, true)).toBe(recorded);
+      expect(matchesShortcut(shifted, written, true)).toBe(true);
+      expect(matchesShortcut(shifted, recorded, true)).toBe(true);
+      expect(matchesShortcut(shifted, unshifted, true)).toBe(false);
+      expect(matchesShortcut(command, unshifted, true)).toBe(true);
+      expect(matchesShortcut(command, written, true)).toBe(false);
+    },
+  );
+
+  test("reads a shifted symbol pressed with Command", () => {
+    const event = press({
+      key: "?",
+      code: "Slash",
+      metaKey: true,
+      shiftKey: true,
+    });
+    expect(getShortcutFromEvent(event, true)).toBe("mod+?");
+    expect(matchesShortcut(event, "mod+shift+/", true)).toBe(true);
+  });
+
+  test("keeps a number pad symbol pressed with Command and Shift", () => {
+    const event = press({
+      key: "/",
+      code: "NumpadDivide",
+      metaKey: true,
+      shiftKey: true,
+    });
+    expect(getShortcutFromEvent(event, true)).toBe("mod+/");
+  });
+
+  test.each([
+    [{ key: "@", code: "KeyL" }, "alt+l"],
+    [{ key: "~", code: "KeyN" }, "alt+n"],
+    [{ key: "[", code: "Digit5" }, "alt+5"],
+    [{ key: "\\", code: "Digit7", shiftKey: true }, "alt+shift+7"],
+    [{ key: "@", code: "KeyL", metaKey: true }, "mod+alt+l"],
+  ])("reads Option when it types a symbol, %o", (init, shortcut) => {
+    const event = press({ ...init, altKey: true });
+    expect(getShortcutFromEvent(event, true)).toBe(shortcut);
+    expect(matchesShortcut(event, shortcut, true)).toBe(true);
+  });
+
   test("ignores a key press without a key", () => {
     const event = { ...press({}), key: undefined } as unknown as KeyboardEvent;
     expect(matchesShortcut(event, "k", false)).toBe(false);
+  });
+});
+
+describe("getIsTyping", () => {
+  function getIsTypingIn(element: HTMLElement, init: KeyboardEventInit) {
+    let isTyping: boolean | undefined;
+    function onKeyDown(event: KeyboardEvent) {
+      isTyping = getIsTyping(event);
+    }
+    document.body.append(element);
+    document.addEventListener("keydown", onKeyDown, { once: true });
+    element.dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, composed: true, ...init }),
+    );
+    element.remove();
+    return isTyping;
+  }
+
+  function createInput(type: string) {
+    return Object.assign(document.createElement("input"), { type });
+  }
+
+  test("is true for the presses a text field uses", () => {
+    const editor = document.createElement("div");
+    Object.defineProperty(editor, "isContentEditable", { value: true });
+    const fields = [
+      createInput("text"),
+      createInput("search"),
+      document.createElement("textarea"),
+      document.createElement("select"),
+      editor,
+    ];
+    for (const field of fields) {
+      expect(getIsTypingIn(field, { key: "k" })).toBe(true);
+      expect(getIsTypingIn(field, { key: "@", altKey: true })).toBe(true);
+      expect(getIsTypingIn(field, { key: "Enter" })).toBe(true);
+      expect(getIsTypingIn(field, { key: "k", ctrlKey: true })).toBe(false);
+      expect(getIsTypingIn(field, { key: "k", metaKey: true })).toBe(false);
+      expect(getIsTypingIn(field, { key: "F2" })).toBe(false);
+    }
+  });
+
+  test("is false outside a text field", () => {
+    const others = [
+      document.createElement("div"),
+      document.createElement("button"),
+      createInput("checkbox"),
+      createInput("range"),
+    ];
+    for (const other of others) {
+      expect(getIsTypingIn(other, { key: "k" })).toBeFalsy();
+    }
+  });
+
+  test("finds a text field in a shadow root", () => {
+    const host = document.createElement("div");
+    const input = createInput("text");
+    host.attachShadow({ mode: "open" }).append(input);
+    document.body.append(host);
+    let isTyping: boolean | undefined;
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        isTyping = getIsTyping(event);
+      },
+      { once: true },
+    );
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "k", bubbles: true, composed: true }),
+    );
+    host.remove();
+    expect(isTyping).toBe(true);
   });
 });
 

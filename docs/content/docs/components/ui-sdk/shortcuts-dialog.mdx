@@ -165,19 +165,21 @@ A shortcut is a string of keys joined with `+`, such as `mod+shift+z`. `mod` is 
 The recorder doesn't listen for the shortcuts it records. Run them with `matchesShortcut` from `lib/shortcut`, which is installed with the component:
 
 ```tsx
-import { matchesShortcut } from "@/lib/shortcut";
+import { getIsTyping, matchesShortcut } from "@/lib/shortcut";
 
 React.useEffect(() => {
   function onKeyDown(event: KeyboardEvent) {
-    if (!matchesShortcut(event, keys.save)) return;
+    if (getIsTyping(event) || !matchesShortcut(event, keys.save)) return;
     event.preventDefault();
-    onSave();
+    if (!event.repeat) onSave();
   }
 
   document.addEventListener("keydown", onKeyDown);
   return () => document.removeEventListener("keydown", onKeyDown);
 }, [keys.save, onSave]);
 ```
+
+`getIsTyping` leaves a press to the text field it's typed in, so a shortcut such as `s` doesn't run while someone writes. Shortcuts with Control or Command and the F keys still run there. A held key repeats, so check `event.repeat` when an action should run once.
 
 UI SDK's `useShortcut` reads the same format for the shortcuts you write yourself. Use `matchesShortcut` for recorded ones, since it also handles the plus key and symbols that other keyboard layouts type differently.
 
