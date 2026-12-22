@@ -2,8 +2,11 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import BaseDemo from "@/registry/bases/base/examples/tail-view-demo";
 import * as BaseTailView from "@/registry/bases/base/ui/tail-view";
+import RadixDemo from "@/registry/bases/radix/examples/tail-view-demo";
 import * as RadixTailView from "@/registry/bases/radix/ui/tail-view";
+import UiSdkDemo from "@/registry/bases/ui-sdk/examples/tail-view-demo";
 import * as UiSdkTailView from "@/registry/bases/ui-sdk/ui/tail-view";
 
 const LINE_HEIGHT = 20;
@@ -81,16 +84,18 @@ const bases = [
 describe.each(bases)("TailView (%s)", (_, ui) => {
   function Example({
     getMessage = () => null,
+    wrap,
     ...props
   }: Omit<BaseTailView.TailViewProps<string>, "children"> & {
     getMessage?: (lines: readonly string[]) => string | null;
+    wrap?: boolean;
   }) {
     return (
       <ui.TailView {...props}>
         <ui.TailViewFilter />
         <ui.TailViewStatus data-testid="status" />
         <ui.TailViewContent>
-          <ui.TailViewLines>
+          <ui.TailViewLines wrap={wrap}>
             {(line: string) => (
               <ui.TailViewLine>
                 <ui.TailViewLineNumber />
@@ -320,6 +325,64 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     expect(status).toHaveTextContent("1 match ·");
   });
 
+  test("searches again when lineTextKey says the text changed", async () => {
+    const lines = getLines(20);
+    const { update } = await renderExample({ lines, defaultFilter: "error" });
+    const status = screen.getByTestId("status");
+    expect(status).toHaveTextContent("2 matches ·");
+
+    const getLineText = vi.fn((line: string) => `error ${line}`);
+    await update({ lines, getLineText, lineTextKey: "prefixed" });
+    expect(status).toHaveTextContent("20 matches ·");
+
+    getLineText.mockClear();
+    await update({
+      lines: [...lines, "line 21"],
+      getLineText: (line) => getLineText(line),
+      lineTextKey: "prefixed",
+    });
+    expect(status).toHaveTextContent("21 matches ·");
+    expect(getLineText.mock.calls).toEqual([["line 21"]]);
+  });
+
+  test("announces the current matches when it pauses", async () => {
+    const { log, update } = await renderExample({
+      lines: getLines(1000),
+      defaultFilter: "error",
+    });
+    const announced = screen
+      .getByTestId("status")
+      .querySelector('[role="status"]');
+    expect(announced).toHaveTextContent("100 matches · following");
+    await update({ lines: getLines(1200) });
+    expect(announced).toHaveTextContent("100 matches · following");
+
+    await scrollTo(log, 500);
+    expect(announced).toHaveTextContent("120 matches · paused");
+    await update({ lines: getLines(1300) });
+    expect(announced).toHaveTextContent("120 matches · paused");
+  });
+
+  test.each([
+    ["", 601],
+    ["error", 610],
+  ])(
+    "goes to the oldest line left when yours is dropped, filter %j",
+    async (defaultFilter, firstNumber) => {
+      vi.useFakeTimers();
+      const { log, update } = await renderExample({
+        lines: getLines(1000),
+        defaultFilter,
+      });
+      await scrollTo(log, defaultFilter ? 1000 : 10_000);
+      await act(async () => void vi.advanceTimersByTime(1000));
+      await update({ lines: getLines(1000, 601), firstLineNumber: 601 });
+      expect(log.scrollTop).toBe(0);
+      expect(getNumbers(log)[0]).toBe(firstNumber);
+      expect(screen.getByRole("button")).toBeInTheDocument();
+    },
+  );
+
   test("keeps your place when old lines are dropped", async () => {
     vi.useFakeTimers();
     const { log, update } = await renderExample({ lines: getLines(1000) });
@@ -381,6 +444,96 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     expect(getNumbers(log).at(-1)).toBe(1050);
   });
 
+  describe("with wrapped lines", () => {
+    function getHeight(number: number) {
+      return LINE_HEIGHT * (1 + (number % 4));
+    }
+
+    function getTopLine(log: HTMLElement) {
+      const rows = log.querySelector<HTMLElement>('[style*="translateY"]');
+      let start = Number.parseFloat(
+        rows?.style.transform.replace("translateY(", "") ?? "",
+      );
+      for (const number of getNumbers(log)) {
+        const end = start + getHeight(number);
+        if (end > log.scrollTop) {
+          return { number, offset: log.scrollTop - start };
+        }
+        start = end;
+      }
+      return null;
+    }
+
+    async function settle() {
+      await act(async () => void vi.advanceTimersByTime(1000));
+    }
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
+        function (this: HTMLElement) {
+          if (getIsViewport(this)) return VIEWPORT_HEIGHT;
+          const number = this.querySelector(
+            '[data-slot="tail-view-line-number"]',
+          );
+          return number ? getHeight(Number(number.textContent)) : LINE_HEIGHT;
+        },
+      );
+    });
+
+    test("follows to the end of the last line", async () => {
+      const { log, update } = await renderExample({
+        lines: getLines(1000),
+        wrap: true,
+      });
+      await settle();
+      expect(getDistanceFromEnd(log)).toBe(0);
+      expect(getNumbers(log).at(-1)).toBe(1000);
+
+      await update({ lines: getLines(1007), wrap: true });
+      await settle();
+      expect(getDistanceFromEnd(log)).toBe(0);
+      expect(getNumbers(log).at(-1)).toBe(1007);
+      expect(screen.queryByRole("button")).toBeNull();
+    });
+
+    test("keeps your place when old lines are dropped", async () => {
+      const { log, update } = await renderExample({
+        lines: getLines(1000),
+        wrap: true,
+      });
+      await scrollTo(log, 10_010);
+      await settle();
+      const top = getTopLine(log);
+      expect(top?.number).toBeGreaterThan(51);
+
+      await update({
+        lines: getLines(1000, 51),
+        firstLineNumber: 51,
+        wrap: true,
+      });
+      await settle();
+      expect(getTopLine(log)).toEqual(top);
+    });
+
+    test("goes to the oldest line left when yours is dropped", async () => {
+      const { log, update } = await renderExample({
+        lines: getLines(1000),
+        wrap: true,
+      });
+      await scrollTo(log, 5000);
+      await settle();
+      await update({
+        lines: getLines(1000, 601),
+        firstLineNumber: 601,
+        wrap: true,
+      });
+      await settle();
+      expect(getTopLine(log)).toEqual({ number: 601, offset: 0 });
+      expect(screen.getByRole("button")).toBeInTheDocument();
+    });
+  });
+
   test("stays where the parent keeps it when controlled", async () => {
     const onFollowChange = vi.fn();
     const { log, update } = await renderExample({
@@ -416,5 +569,22 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     await update({ lines: getLines(25), getMessage });
     act(() => void vi.advanceTimersByTime(1000));
     expect(announcer).toHaveTextContent("error 20");
+  });
+});
+
+describe.each([
+  ["radix", RadixDemo],
+  ["base", BaseDemo],
+  ["ui-sdk", UiSdkDemo],
+])("TailViewDemo (%s)", (_, Demo) => {
+  test("highlights a match across the level and the message", async () => {
+    render(<Demo />);
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "error POST" },
+    });
+    await act(async () => {});
+    const marks = [...screen.getByRole("log").querySelectorAll("mark")];
+    expect(marks.length).toBeGreaterThan(0);
+    expect(marks.every((mark) => mark.textContent === "error POST")).toBe(true);
   });
 });

@@ -45,6 +45,10 @@ function getLine(index: number): LogLine {
   return { ...message, time };
 }
 
+function getLineText({ level, text }: LogLine) {
+  return `${level} ${text}`;
+}
+
 export default function TailViewDemo() {
   const [lines, setLines] = React.useState(() =>
     Array.from({ length: 200 }, (_, index) => getLine(index)),
@@ -58,10 +62,7 @@ export default function TailViewDemo() {
   }, []);
 
   return (
-    <TailView
-      lines={lines}
-      getLineText={(line) => `${line.level} ${line.text}`}
-    >
+    <TailView lines={lines} getLineText={getLineText}>
       <TailViewToolbar>
         <TailViewFilter />
         <TailViewStatus />
@@ -77,8 +78,7 @@ export default function TailViewDemo() {
               <TailViewLineNumber />
               <span className="whitespace-pre">
                 <span className="text-muted-foreground">{line.time} </span>
-                <TailViewLineText>{line.level.padEnd(6)}</TailViewLineText>
-                <TailViewLineText>{line.text}</TailViewLineText>
+                <TailViewLineText>{getLineText(line)}</TailViewLineText>
               </span>
             </TailViewLine>
           )}

@@ -18,6 +18,11 @@ export interface TailViewProps extends EmptyProps<"div"> {
   getLineText?: (line: TLine) => string;
 
   /**
+   * Change it when `getLineText` returns other text for the same lines, so the filter searches them all again. Otherwise only new lines are searched.
+   */
+  lineTextKey?: string | number;
+
+  /**
    * The controlled filter. Only lines that contain it are shown, ignoring case.
    */
   filter?: string;

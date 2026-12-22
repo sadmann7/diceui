@@ -49,6 +49,7 @@ interface LineSource {
   lines: readonly unknown[];
   firstLineNumber: number;
   filter: string;
+  lineTextKey?: string | number;
 }
 
 function createLineMatcher() {
@@ -56,9 +57,13 @@ function createLineMatcher() {
   let previousMatches: readonly number[] = [];
 
   // Only lines that changed since the last call are searched again.
-  function getUnchangedEnd({ lines, firstLineNumber, filter }: LineSource) {
+  function getUnchangedEnd(source: LineSource) {
+    const { lines, firstLineNumber } = source;
     const offset = firstLineNumber - previous.firstLineNumber;
-    if (filter !== previous.filter || offset < 0) return firstLineNumber;
+    const isSameSearch =
+      source.filter === previous.filter &&
+      source.lineTextKey === previous.lineTextKey;
+    if (!isSameSearch || offset < 0) return firstLineNumber;
 
     let index = 0;
     while (
@@ -123,6 +128,7 @@ interface TailViewProps<TLine> extends React.ComponentProps<"div"> {
   lines: readonly TLine[];
   firstLineNumber?: number;
   getLineText?: (line: TLine) => string;
+  lineTextKey?: string | number;
   filter?: string;
   defaultFilter?: string;
   onFilterChange?: (filter: string) => void;
@@ -135,6 +141,7 @@ function TailView<TLine>({
   lines,
   firstLineNumber = 1,
   getLineText = String,
+  lineTextKey,
   filter: filterProp,
   defaultFilter = "",
   onFilterChange: onFilterChangeProp,
@@ -168,8 +175,8 @@ function TailView<TLine>({
     () =>
       filter === ""
         ? null
-        : getMatches({ lines, firstLineNumber, filter }, getText),
-    [getMatches, lines, firstLineNumber, filter, getText],
+        : getMatches({ lines, firstLineNumber, filter, lineTextKey }, getText),
+    [getMatches, lines, firstLineNumber, filter, lineTextKey, getText],
   );
   const newCount = matches
     ? matches.length - getLowerBound(matches, seenEnd)
@@ -316,9 +323,12 @@ function TailViewStatus({
     isFollowing,
   };
 
-  // The count changes with every line, so only a new filter is announced.
+  // The count changes with every line, so it's announced only with a new filter
+  // or when following pauses or resumes.
   const [announced, setAnnounced] = React.useState(state);
-  if (announced.filter !== filter) setAnnounced(state);
+  if (announced.filter !== filter || announced.isFollowing !== isFollowing) {
+    setAnnounced(state);
+  }
 
   return (
     <div
@@ -328,7 +338,7 @@ function TailViewStatus({
     >
       {children(state)}
       <span role="status" className="sr-only">
-        {filter !== "" && children({ ...announced, isFollowing })}
+        {filter !== "" && children(announced)}
       </span>
     </div>
   );
@@ -432,6 +442,15 @@ function TailViewLines<TLine = string>({
     totalSize,
     viewportHeight,
   ]);
+
+  const topLineNumberRef = React.useRef(firstLineNumber);
+  useIsoLayoutEffect(() => {
+    const isTopLineDropped = topLineNumberRef.current < firstLineNumber;
+    if (isTopLineDropped && !isFollowing) virtualizer.scrollToOffset(0);
+    topLineNumberRef.current = isTopLineDropped
+      ? firstLineNumber
+      : getLineNumber(virtualizer.range?.startIndex ?? 0);
+  });
 
   function onScrollActivity() {
     setIsScrolling(true);

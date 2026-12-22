@@ -115,6 +115,18 @@ Set `wrap` to wrap long lines instead of scrolling sideways. Without a render fu
 
 The log follows new lines while you're at the end. It pauses when you scroll up or select text with a mouse, and resumes when you scroll back to the end or press `TailViewJump`. To control it yourself, use `follow` and `onFollowChange`.
 
+## Filtering Your Own Lines
+
+When lines aren't strings, `getLineText` returns the text the filter searches. New lines are searched as they arrive, and earlier ones aren't searched again. If `getLineText` depends on something else, such as a time zone, pass that as `lineTextKey` too:
+
+```tsx
+<TailView
+  lines={lines}
+  getLineText={(line) => `${formatTime(line.time, timeZone)} ${line.text}`}
+  lineTextKey={timeZone}
+>
+```
+
 ## Limits
 
 - **Browser Find only sees the lines on screen**, because the others aren't in the page. Use `TailViewFilter` to search the whole log.
@@ -152,7 +164,7 @@ An input that narrows the log to matching lines. The log keeps following while i
 
 ### TailViewStatus
 
-How many lines there are or match, and whether the log is following. Screen readers hear the count when the filter changes, not on every new line.
+How many lines there are or match, and whether the log is following. While a filter is set, screen readers hear the count when the filter changes and when following pauses or resumes, not on every new line.
 
 <AutoTypeTable path="./types/ui-sdk/tail-view.ts" name="TailViewStatusProps" />
 
@@ -191,7 +203,7 @@ The number of the line. It's left out when you copy text, and hidden from screen
 
 ### TailViewLineText
 
-The text of the line, with the filter's matches highlighted.
+The text of the line, with the filter's matches highlighted. Pass it what `getLineText` returns: a match that spans two of these isn't highlighted.
 
 <AutoTypeTable path="./types/ui-sdk/tail-view.ts" name="TailViewLineTextProps" />
 
