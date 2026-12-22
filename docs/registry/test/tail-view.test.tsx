@@ -195,6 +195,22 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     ).toBeInTheDocument();
   });
 
+  test.each(["ArrowUp", "PageUp", "Home"])(
+    "pauses on %s before the page scrolls",
+    async (key) => {
+      const { log, update } = await renderExample({ lines: getLines(100) });
+      fireEvent.keyDown(log, { key: "ArrowDown" });
+      expect(screen.queryByRole("button")).toBeNull();
+      fireEvent.keyDown(log, { key });
+      const { scrollTop } = log;
+      await update({ lines: getLines(101) });
+      expect(log.scrollTop).toBe(scrollTop);
+      expect(
+        screen.getByRole("button", { name: "1 new line" }),
+      ).toBeInTheDocument();
+    },
+  );
+
   test("pauses while text is selected", async () => {
     const { log } = await renderExample({ lines: getLines(100) });
     fireEvent.pointerDown(screen.getByText("line 99"));

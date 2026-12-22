@@ -179,7 +179,7 @@ The scrollable log. It renders only the lines on screen.
 
 ### TailViewLine
 
-The row for one line.
+The row for one line. Each child is copied as its own line, so wrap the parts of a line, such as a time and a message, in one `span`.
 
 <AutoTypeTable path="./types/ui-sdk/tail-view.ts" name="TailViewLineProps" />
 

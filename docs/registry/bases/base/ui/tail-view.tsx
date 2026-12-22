@@ -21,6 +21,7 @@ import { IconPlaceholder } from "@/registry/icons/icon-placeholder";
 const LINE_HEIGHT = 20;
 const OVERSCAN = 8;
 const SCROLL_END_DELAY = 200;
+const SCROLL_UP_KEYS = ["ArrowUp", "PageUp", "Home"];
 
 const numberFormat = new Intl.NumberFormat("en-US");
 
@@ -430,6 +431,11 @@ function TailViewLines<TLine = string>({
     scrollEndTimeout.start(SCROLL_END_DELAY, () => setIsScrolling(false));
   }
 
+  // A new line could scroll back to the end before the scroll event.
+  function onScrollUpStart() {
+    if (viewportRef.current?.scrollTop) onFollowChange(false);
+  }
+
   return (
     <div
       role="log"
@@ -460,18 +466,17 @@ function TailViewLines<TLine = string>({
       onWheel={(event) => {
         onWheel?.(event);
         onScrollActivity();
-        // A new line could scroll back to the end before the scroll event.
-        if (
-          event.deltaY < 0 &&
-          !event.ctrlKey &&
-          event.currentTarget.scrollTop > 0
-        ) {
-          onFollowChange(false);
-        }
+        if (event.deltaY < 0 && !event.ctrlKey) onScrollUpStart();
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         onScrollActivity();
+        if (
+          event.target === event.currentTarget &&
+          SCROLL_UP_KEYS.includes(event.key)
+        ) {
+          onScrollUpStart();
+        }
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);

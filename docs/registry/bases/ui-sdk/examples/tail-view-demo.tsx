@@ -75,11 +75,11 @@ export default function TailViewDemo() {
               }
             >
               <TailViewLineNumber />
-              <span className="text-muted-foreground">{line.time}</span>
-              <TailViewLineText className="w-[5ch] shrink-0">
-                {line.level}
-              </TailViewLineText>
-              <TailViewLineText>{line.text}</TailViewLineText>
+              <span className="whitespace-pre">
+                <span className="text-muted-foreground">{line.time} </span>
+                <TailViewLineText>{line.level.padEnd(6)}</TailViewLineText>
+                <TailViewLineText>{line.text}</TailViewLineText>
+              </span>
             </TailViewLine>
           )}
         </TailViewLines>
