@@ -164,6 +164,10 @@ const ITEM_NAME = "KanbanItem";
 const ITEM_HANDLE_NAME = "KanbanItemHandle";
 const OVERLAY_NAME = "KanbanOverlay";
 
+function getPrefersReducedMotion() {
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 interface KanbanPosition {
   column: UniqueIdentifier;
   index: number;
@@ -253,6 +257,7 @@ function Kanban<T>({
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter,
+      scrollBehavior: getPrefersReducedMotion() ? "instant" : "smooth",
     }),
   );
 
@@ -1193,7 +1198,7 @@ function KanbanOverlay({
 
   return ReactDOM.createPortal(
     <DragOverlay
-      dropAnimation={dropAnimation}
+      dropAnimation={getPrefersReducedMotion() ? null : dropAnimation}
       modifiers={context.modifiers}
       className={cn(!context.flatCursor && "cursor-grabbing")}
       {...props}

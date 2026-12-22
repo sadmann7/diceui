@@ -75,6 +75,10 @@ const ITEM_NAME = "SortableItem";
 const ITEM_HANDLE_NAME = "SortableItemHandle";
 const OVERLAY_NAME = "SortableOverlay";
 
+function getPrefersReducedMotion() {
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 interface SortableRootContextValue<T> {
   id: string;
   items: UniqueIdentifier[];
@@ -149,6 +153,7 @@ function Sortable<T>({
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
+      scrollBehavior: getPrefersReducedMotion() ? "instant" : "smooth",
     }),
   );
   const config = React.useMemo(
@@ -574,7 +579,7 @@ function SortableOverlay({
 
   return ReactDOM.createPortal(
     <DragOverlay
-      dropAnimation={dropAnimation}
+      dropAnimation={getPrefersReducedMotion() ? null : dropAnimation}
       modifiers={context.modifiers}
       className={cn(!context.flatCursor && "cursor-grabbing")}
       {...props}

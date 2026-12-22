@@ -29,7 +29,7 @@ type SectionElement = HTMLDivElement;
 function getDefaultScrollBehavior(): ScrollBehavior {
   if (typeof window === "undefined") return "smooth";
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
+    ? "instant"
     : "smooth";
 }
 
