@@ -155,6 +155,21 @@ function createShortcutsDialogStore() {
     updateMatches();
   }
 
+  function refresh() {
+    let isChanged = false;
+    for (const entry of entries.values()) {
+      const { element } = entry;
+      // Hiding the row that has focus would drop the focus.
+      const isMatch =
+        (entry.isMatch &&
+          element.contains(element.ownerDocument.activeElement)) ||
+        getIsMatch(entry, store.state.query, store.state.group);
+      if (isMatch !== entry.isMatch) isChanged = true;
+      entry.isMatch = isMatch;
+    }
+    if (isChanged) updateMatches();
+  }
+
   function register(id: string, entry: Omit<ShortcutsDialogEntry, "isMatch">) {
     const nextEntry = { ...entry, isMatch: false };
     nextEntry.isMatch = getIsMatch(
@@ -170,7 +185,7 @@ function createShortcutsDialogStore() {
     };
   }
 
-  return Object.assign(store, { filter, register });
+  return Object.assign(store, { filter, refresh, register });
 }
 
 const ShortcutsDialogContext = React.createContext<{
@@ -416,6 +431,18 @@ function ShortcutsDialogList({
   useIsoLayoutEffect(() => {
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [query, group]);
+
+  // A row's text can change without the row rendering again.
+  useIsoLayoutEffect(() => {
+    if (!listRef.current) return;
+    const observer = new MutationObserver(store.refresh);
+    observer.observe(listRef.current, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [store]);
 
   return (
     <div

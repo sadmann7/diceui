@@ -70,7 +70,7 @@ export default function ShortcutsDialogDemo() {
     function onKeyDown(event: KeyboardEvent) {
       if (!matchesShortcut(event, OPEN_SHORTCUT)) return;
       event.preventDefault();
-      setOpen((prevOpen) => !prevOpen);
+      if (!event.repeat) setOpen((prevOpen) => !prevOpen);
     }
 
     document.addEventListener("keydown", onKeyDown);

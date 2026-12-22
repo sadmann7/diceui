@@ -1,3 +1,4 @@
+import { Store, useStore } from "@base-ui/utils/store";
 import "@testing-library/jest-dom/vitest";
 import {
   act,
@@ -10,12 +11,15 @@ import {
 import * as React from "react";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
+import BaseDemo from "@/registry/bases/base/examples/shortcuts-dialog-demo";
 import * as BaseKbd from "@/registry/bases/base/ui/kbd-shortcut";
 import * as BaseRecorder from "@/registry/bases/base/ui/shortcut-recorder";
 import * as BaseDialog from "@/registry/bases/base/ui/shortcuts-dialog";
+import RadixDemo from "@/registry/bases/radix/examples/shortcuts-dialog-demo";
 import * as RadixKbd from "@/registry/bases/radix/ui/kbd-shortcut";
 import * as RadixRecorder from "@/registry/bases/radix/ui/shortcut-recorder";
 import * as RadixDialog from "@/registry/bases/radix/ui/shortcuts-dialog";
+import UiSdkDemo from "@/registry/bases/ui-sdk/examples/shortcuts-dialog-demo";
 import * as UiSdkKbd from "@/registry/bases/ui-sdk/ui/kbd-shortcut";
 import * as UiSdkRecorder from "@/registry/bases/ui-sdk/ui/shortcut-recorder";
 import * as UiSdkDialog from "@/registry/bases/ui-sdk/ui/shortcuts-dialog";
@@ -426,6 +430,67 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     expect(search(dialog, "j")).toEqual(["Resize"]);
   });
 
+  test("searches again when keys change from outside", async () => {
+    const store = new Store({ keys: "mod+s" });
+    function SaveKeys() {
+      const keys = useStore(store, (state) => state.keys);
+      return <kbd.KbdShortcut keys={keys} />;
+    }
+
+    render(
+      <ui.ShortcutsDialog defaultOpen>
+        <ui.ShortcutsDialogContent>
+          <ui.ShortcutsDialogTitle>Keyboard shortcuts</ui.ShortcutsDialogTitle>
+          <ui.ShortcutsDialogInput>
+            <ui.ShortcutsDialogCount />
+          </ui.ShortcutsDialogInput>
+          <ui.ShortcutsDialogList>
+            <ui.ShortcutsDialogEmpty>Nothing</ui.ShortcutsDialogEmpty>
+            <ui.ShortcutsDialogGroup heading="Editor">
+              <ui.ShortcutsDialogItem>
+                <ui.ShortcutsDialogItemLabel>Keep</ui.ShortcutsDialogItemLabel>
+                <ui.ShortcutsDialogItemKeys>
+                  <SaveKeys />
+                </ui.ShortcutsDialogItemKeys>
+              </ui.ShortcutsDialogItem>
+              <ui.ShortcutsDialogItem>
+                <ui.ShortcutsDialogItemLabel>Undo</ui.ShortcutsDialogItemLabel>
+                <ui.ShortcutsDialogItemKeys>
+                  <kbd.KbdShortcut keys="mod+z" />
+                </ui.ShortcutsDialogItemKeys>
+              </ui.ShortcutsDialogItem>
+            </ui.ShortcutsDialogGroup>
+          </ui.ShortcutsDialogList>
+        </ui.ShortcutsDialogContent>
+      </ui.ShortcutsDialog>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(search(dialog, "ctrl j")).toEqual([]);
+
+    await act(async () => store.set("keys", "mod+j"));
+    expect(getShown(dialog)).toEqual(["Keep"]);
+    expect(dialog).toHaveTextContent("1 of 2");
+    expect(dialog).not.toHaveTextContent("Nothing");
+
+    await act(async () => store.set("keys", "mod+s"));
+    expect(getShown(dialog)).toEqual([]);
+    expect(dialog).toHaveTextContent("Nothing");
+  });
+
+  test("keeps the row being changed when it no longer matches", async () => {
+    const dialog = await open();
+    expect(search(dialog, "ctrl k")).toEqual(["Resize"]);
+    const button = within(dialog).getByRole("button", { name: /^Resize/ });
+
+    fireEvent.click(button);
+    await act(async () => {
+      pressKey(ctrlJ);
+    });
+    expect(getShown(dialog)).toEqual(["Resize"]);
+    expect(button).toHaveFocus();
+    expect(search(dialog, "ctrl k ")).toEqual([]);
+  });
+
   test("Escape cancels a recording and leaves the dialog open", async () => {
     const dialog = await open();
     const button = within(dialog).getByRole("button", { name: /^Resize/ });
@@ -447,5 +512,22 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     const reopened = await screen.findByRole("dialog");
     expect(within(reopened).getByRole("searchbox")).toHaveValue("");
     expect(getShown(reopened)).toHaveLength(3);
+  });
+});
+
+describe.each([
+  ["radix", RadixDemo],
+  ["base", BaseDemo],
+  ["ui-sdk", UiSdkDemo],
+])("ShortcutsDialogDemo (%s)", (_, Demo) => {
+  test("toggles once while its keys are held", async () => {
+    render(<Demo />);
+    const init = { key: "/", code: "Slash", ctrlKey: true };
+    expect(pressKey(init)).toBe(false);
+    await screen.findByRole("dialog");
+    expect(pressKey({ ...init, repeat: true })).toBe(false);
+    expect(
+      screen.queryByRole("dialog")?.matches('[data-open], [data-state="open"]'),
+    ).toBe(true);
   });
 });
