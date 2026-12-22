@@ -6,7 +6,11 @@ import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { useStableCallback } from "@base-ui/utils/useStableCallback";
 import { useTimeout } from "@base-ui/utils/useTimeout";
-import { elementScroll, useVirtualizer } from "@tanstack/react-virtual";
+import {
+  elementScroll,
+  measureElement,
+  useVirtualizer,
+} from "@tanstack/react-virtual";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -416,6 +420,13 @@ function TailViewLines<TLine = string>({
     estimateSize: () => LINE_HEIGHT,
     getItemKey: getLineNumber,
     overscan: OVERSCAN,
+    measureElement: (element, entry, instance) => {
+      const size = measureElement(element, entry, instance);
+      if (size > 0 || viewportRef.current?.offsetWidth) return size;
+      // A hidden log measures every line as 0, which would move your place.
+      const key = getLineNumber(instance.indexFromElement(element));
+      return instance.itemSizeCache.get(key) ?? LINE_HEIGHT;
+    },
     // Keeps the line being read in place when older lines are dropped.
     anchorTo: "end",
     scrollToFn: (offset, options, instance) => {
@@ -444,12 +455,38 @@ function TailViewLines<TLine = string>({
   ]);
 
   const topLineNumberRef = React.useRef(firstLineNumber);
+  const previousCountRef = React.useRef(count);
+  const hiddenOffsetRef = React.useRef<number | null>(null);
   useIsoLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    const { range } = virtualizer;
+    const scrollOffset = virtualizer.scrollOffset ?? 0;
+    // A hidden log can't be scrolled, so its place is set when it's shown.
+    if (!viewport || !range) {
+      hiddenOffsetRef.current = scrollOffset;
+      return;
+    }
+
     const isTopLineDropped = topLineNumberRef.current < firstLineNumber;
-    if (isTopLineDropped && !isFollowing) virtualizer.scrollToOffset(0);
+    const isShorter = count < previousCountRef.current;
+    const hiddenOffset = hiddenOffsetRef.current;
     topLineNumberRef.current = isTopLineDropped
       ? firstLineNumber
-      : getLineNumber(virtualizer.range?.startIndex ?? 0);
+      : getLineNumber(range.startIndex);
+    previousCountRef.current = count;
+    hiddenOffsetRef.current = null;
+    if (isFollowing) return;
+
+    if (isTopLineDropped) {
+      virtualizer.scrollToOffset(0);
+    } else if (isShorter) {
+      // The virtualizer retries a scroll past the end as the log grows, unless
+      // the log rests more than a pixel away from it.
+      const end = viewport.scrollHeight - viewport.clientHeight - 2;
+      virtualizer.scrollToOffset(Math.max(0, Math.min(scrollOffset, end)));
+    } else if (hiddenOffset !== null) {
+      virtualizer.scrollToOffset(hiddenOffset);
+    }
   });
 
   function onScrollActivity() {
@@ -494,7 +531,10 @@ function TailViewLines<TLine = string>({
       onWheel={(event) => {
         onWheel?.(event);
         onScrollActivity();
-        if (event.deltaY < 0 && !event.ctrlKey) onScrollUpStart();
+        // With Shift the log scrolls sideways, and with Control the page zooms.
+        const isScrollUp =
+          event.deltaY < 0 && !event.shiftKey && !event.ctrlKey;
+        if (isScrollUp) onScrollUpStart();
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);

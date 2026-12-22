@@ -12,6 +12,8 @@ import * as UiSdkTailView from "@/registry/bases/ui-sdk/ui/tail-view";
 const LINE_HEIGHT = 20;
 const VIEWPORT_HEIGHT = 200;
 
+let isHidden = false;
+
 function getIsViewport(element: HTMLElement) {
   return element.dataset.slot === "tail-view-lines";
 }
@@ -22,14 +24,18 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   };
+  isHidden = false;
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
     function (this: HTMLElement) {
+      if (isHidden) return 0;
       return getIsViewport(this) ? VIEWPORT_HEIGHT : LINE_HEIGHT;
     },
   );
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
-  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(
-    VIEWPORT_HEIGHT,
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() =>
+    isHidden ? 0 : 400,
+  );
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(() =>
+    isHidden ? 0 : VIEWPORT_HEIGHT,
   );
   vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(
     function (this: Element) {
@@ -51,6 +57,7 @@ beforeEach(() => {
     this: Element,
     value: number,
   ) {
+    if (isHidden) return;
     const max = this.scrollHeight - this.clientHeight;
     const next = Math.min(Math.max(0, value), max);
     if (next === this.scrollTop) return;
@@ -215,6 +222,95 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
       ).toBeInTheDocument();
     },
   );
+
+  test("keeps following when Shift scrolls sideways", async () => {
+    const { log } = await renderExample({ lines: getLines(100) });
+    fireEvent.wheel(log, { deltaY: -10, shiftKey: true });
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  describe("while hidden", () => {
+    const observers = new Set<{ resize: () => void }>();
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      observers.clear();
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          private readonly targets = new Set<HTMLElement>();
+          private readonly callback: ResizeObserverCallback;
+          constructor(callback: ResizeObserverCallback) {
+            this.callback = callback;
+            observers.add(this);
+          }
+          observe(target: HTMLElement) {
+            this.targets.add(target);
+          }
+          unobserve(target: HTMLElement) {
+            this.targets.delete(target);
+          }
+          disconnect() {
+            this.targets.clear();
+          }
+          resize() {
+            const entries = [...this.targets].map((target) => ({
+              target,
+              borderBoxSize: [
+                { blockSize: target.offsetHeight, inlineSize: 400 },
+              ],
+            }));
+            this.callback(
+              entries as unknown as ResizeObserverEntry[],
+              this as unknown as ResizeObserver,
+            );
+          }
+        },
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function setIsHidden(nextIsHidden: boolean) {
+      isHidden = nextIsHidden;
+      await act(async () => {
+        for (const observer of [...observers].reverse()) observer.resize();
+      });
+      await act(async () => void vi.advanceTimersByTime(1000));
+    }
+
+    async function renderPaused() {
+      const view = await renderExample({ lines: getLines(1000) });
+      await scrollTo(view.log, 10_000);
+      await act(async () => void vi.advanceTimersByTime(1000));
+      return view;
+    }
+
+    test("keeps your place", async () => {
+      const { log } = await renderPaused();
+      await setIsHidden(true);
+      await setIsHidden(false);
+      expect(log.scrollTop).toBe(10_000);
+    });
+
+    test("keeps your place when old lines are dropped", async () => {
+      const { log, update } = await renderPaused();
+      await setIsHidden(true);
+      await update({ lines: getLines(1000, 51), firstLineNumber: 51 });
+      await setIsHidden(false);
+      expect(log.scrollTop).toBe(9000);
+    });
+
+    test("goes to the oldest line left when yours is dropped", async () => {
+      const { log, update } = await renderPaused();
+      await setIsHidden(true);
+      await update({ lines: getLines(1000, 601), firstLineNumber: 601 });
+      await setIsHidden(false);
+      expect(log.scrollTop).toBe(0);
+    });
+  });
 
   test("stays paused when the scroll event of a new line comes late", async () => {
     const onFollowChange = vi.fn();
@@ -514,6 +610,26 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
       });
       await settle();
       expect(getTopLine(log)).toEqual(top);
+    });
+
+    test("stays put when it restarts while paused", async () => {
+      const { log, update } = await renderExample({
+        lines: getLines(1000),
+        wrap: true,
+      });
+      await scrollTo(log, 10_010);
+      await settle();
+      await update({ lines: getLines(30), wrap: true });
+      await settle();
+      const top = getTopLine(log);
+      expect(top?.number).toBeLessThan(31);
+
+      for (let count = 31; count < 60; count++) {
+        await update({ lines: getLines(count), wrap: true });
+      }
+      await settle();
+      expect(getTopLine(log)).toEqual(top);
+      expect(screen.getByRole("button")).toBeInTheDocument();
     });
 
     test("goes to the oldest line left when yours is dropped", async () => {
