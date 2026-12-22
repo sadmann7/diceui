@@ -484,8 +484,15 @@ function TailViewLines<TLine = string>({
 
         const isPageUp = event.key === " " && event.shiftKey;
         if (isPageUp || SCROLL_UP_KEYS.includes(event.key)) onScrollUpStart();
+        // With Shift, these keys extend the selection instead.
+        if (event.shiftKey || event.altKey) return;
+
         // Wrapped lines grow as they're measured, so the browser stops short.
         if (event.key === "End") onFollowChange(true);
+        if (event.key === "Home") {
+          event.preventDefault();
+          virtualizer.scrollToOffset(0);
+        }
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);

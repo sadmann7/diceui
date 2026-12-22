@@ -240,6 +240,24 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  test("stays paused when Shift+End extends a selection", async () => {
+    const { log } = await renderExample({ lines: getLines(100) });
+    await scrollTo(log, 500);
+    fireEvent.keyDown(log, { key: "End", shiftKey: true });
+    await act(async () => {});
+    expect(log.scrollTop).toBe(500);
+    expect(screen.getByRole("button")).toBeInTheDocument();
+  });
+
+  test("goes to the first line on Home", async () => {
+    const { log } = await renderExample({ lines: getLines(1000) });
+    fireEvent.keyDown(log, { key: "Home" });
+    await act(async () => {});
+    expect(log.scrollTop).toBe(0);
+    expect(getNumbers(log)[0]).toBe(1);
+    expect(screen.getByRole("button")).toBeInTheDocument();
+  });
+
   test("pauses while text is selected", async () => {
     const { log } = await renderExample({ lines: getLines(100) });
     fireEvent.pointerDown(screen.getByText("line 99"));
