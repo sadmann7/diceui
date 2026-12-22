@@ -18,7 +18,7 @@ import {
   TourTitle,
 } from "@/registry/bases/base/ui/tour";
 
-const SCROLL_OFFSET = { top: 280, bottom: 180 };
+const SCROLL_OFFSET = { top: 280, bottom: 220 };
 
 export default function TourControlledDemo() {
   const [open, setOpen] = React.useState(false);
@@ -45,10 +45,8 @@ export default function TourControlledDemo() {
 
   return (
     <div className="flex min-h-100 flex-col items-center justify-center gap-6 sm:gap-8 sm:p-8">
-      <div className="flex flex-col items-center gap-4">
-        <h1 id="controlled-title" className="text-2xl font-bold">
-          Controlled Tour
-        </h1>
+      <div id="controlled-header" className="flex flex-col items-center gap-4">
+        <h1 className="text-2xl font-bold">Controlled Tour</h1>
         <div className="flex items-center gap-2">
           <Button id="controlled-start-btn" onClick={onTourStart}>
             Start
@@ -125,7 +123,7 @@ export default function TourControlledDemo() {
         }
       >
         <TourSpotlightRing />
-        <TourStep target="#controlled-title" side="top" align="center">
+        <TourStep target="#controlled-header" side="bottom" align="center">
           <TourArrow />
           <TourHeader>
             <TourTitle>Controlled Tour</TourTitle>
