@@ -231,6 +231,15 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     expect(screen.getByRole("button")).toBeInTheDocument();
   });
 
+  test("resumes on End before the page scrolls", async () => {
+    const { log } = await renderExample({ lines: getLines(100) });
+    await scrollTo(log, 500);
+    fireEvent.keyDown(log, { key: "End" });
+    await act(async () => {});
+    expect(getDistanceFromEnd(log)).toBe(0);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   test("pauses while text is selected", async () => {
     const { log } = await renderExample({ lines: getLines(100) });
     fireEvent.pointerDown(screen.getByText("line 99"));

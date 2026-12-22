@@ -480,12 +480,12 @@ function TailViewLines<TLine = string>({
       onKeyDown={(event) => {
         onKeyDown?.(event);
         onScrollActivity();
-        if (
-          event.target === event.currentTarget &&
-          SCROLL_UP_KEYS.includes(event.key)
-        ) {
-          onScrollUpStart();
-        }
+        if (event.target !== event.currentTarget) return;
+
+        const isPageUp = event.key === " " && event.shiftKey;
+        if (isPageUp || SCROLL_UP_KEYS.includes(event.key)) onScrollUpStart();
+        // Wrapped lines grow as they're measured, so the browser stops short.
+        if (event.key === "End") onFollowChange(true);
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);
