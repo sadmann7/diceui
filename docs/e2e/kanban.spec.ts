@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 const ITEM_TITLE = "Add keyboard shortcuts to the command menu";
 
@@ -13,12 +13,119 @@ async function openDemo(page: Page, base: string) {
     .filter({ hasText: ITEM_TITLE });
   await expect(item).toBeVisible();
   // dnd-kit adds the element that describes an item after hydration.
-  const descriptionId = await item.getAttribute("aria-describedby");
-  await expect(page.locator(`[id="${descriptionId}"]`)).toBeAttached();
+  await expect(async () => {
+    const descriptionId = await item.getAttribute("aria-describedby");
+    await expect(page.locator(`[id="${descriptionId}"]`)).toBeAttached({
+      timeout: 500,
+    });
+  }).toPass({ timeout: 15_000 });
   return { columns, item };
 }
 
+async function dropOnceAnnounced(page: Page, place: string, frames: number) {
+  await page.evaluate(
+    ([place, frames]) => {
+      const observer = new MutationObserver(() => {
+        const regions = document.querySelectorAll('[aria-live="assertive"]');
+        if (![...regions].some((el) => el.textContent?.includes(place))) return;
+        observer.disconnect();
+        document.body.dataset.announced = place;
+        let remaining = frames;
+        requestAnimationFrame(function onFrame() {
+          if (remaining-- > 0) {
+            requestAnimationFrame(onFrame);
+            return;
+          }
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: " ",
+              code: "Space",
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+        });
+      });
+      observer.observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      });
+    },
+    [place, frames] as const,
+  );
+}
+
+async function getOrder(items: Locator) {
+  const tops = await items.evaluateAll((elements) =>
+    elements.map((element) => ({
+      title: element.querySelector("span")?.textContent ?? "",
+      top: element.getBoundingClientRect().top,
+    })),
+  );
+  return tops.toSorted((a, b) => a.top - b.top).map((item) => item.title);
+}
+
 for (const base of ["radix", "base", "ui-sdk"]) {
+  for (const width of [390, 1280]) {
+    test.describe(`${base} kanban at ${width}px`, () => {
+      test.use({ viewport: { width, height: 800 } });
+
+      test("lands the item where it was announced", async ({ page }) => {
+        const { columns, item } = await openDemo(page, base);
+        const items = columns.first().locator('[data-slot="kanban-item"]');
+        await item.evaluate((element) =>
+          element.scrollIntoView({ block: "center" }),
+        );
+
+        for (let frames = 0; frames < 8; frames++) {
+          const isMovingDown = frames % 2 === 0;
+          const position = isMovingDown ? 2 : 1;
+          await item.press("Space");
+          await expect(item).toHaveAttribute("data-dragging");
+          const place = `position ${position} of 3`;
+          await dropOnceAnnounced(page, place, frames);
+          await expect(async () => {
+            await page.keyboard.press(isMovingDown ? "ArrowDown" : "ArrowUp");
+            await expect(page.locator("body")).toHaveAttribute(
+              "data-announced",
+              place,
+              { timeout: 1000 },
+            );
+          }).toPass({ timeout: 5000 });
+
+          await expect(page.locator("[data-dragging]")).toHaveCount(0);
+          await expect(
+            items.nth(position - 1),
+            `Dropped ${frames} frames after the announcement`,
+          ).toContainText(ITEM_TITLE);
+        }
+      });
+
+      test("shows where the item will land", async ({ page }) => {
+        const { columns, item } = await openDemo(page, base);
+        const items = columns.first().locator('[data-slot="kanban-item"]');
+        const [first, second, third] = await getOrder(items);
+        const target = await items.nth(1).boundingBox();
+        if (!target) throw new Error("No target item");
+        await item.hover();
+        await page.mouse.down();
+        await page.mouse.move(
+          target.x + target.width / 2,
+          target.y + target.height / 2,
+          { steps: 12 },
+        );
+
+        const order = [second, first, third];
+        await expect.poll(() => getOrder(items)).toEqual(order);
+        await page.mouse.up();
+        await expect(page.locator("[data-dragging]")).toHaveCount(0);
+        await expect(items.first()).toContainText(second ?? "");
+        await expect.poll(() => getOrder(items)).toEqual(order);
+      });
+    });
+  }
+
   for (const reducedMotion of ["reduce", "no-preference"] as const) {
     test.describe(`${base} kanban with ${reducedMotion} motion`, () => {
       test.use({ contextOptions: { reducedMotion } });
