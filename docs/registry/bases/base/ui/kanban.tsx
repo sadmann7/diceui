@@ -861,14 +861,7 @@ function KanbanColumn({
 
   return (
     <KanbanColumnContext.Provider value={columnContext}>
-      <SortableContext
-        items={items}
-        strategy={
-          context.orientation === "horizontal"
-            ? horizontalListSortingStrategy
-            : verticalListSortingStrategy
-        }
-      >
+      <SortableContext items={items} strategy={context.strategy}>
         {element}
       </SortableContext>
     </KanbanColumnContext.Provider>
