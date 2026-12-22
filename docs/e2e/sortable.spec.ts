@@ -63,7 +63,7 @@ for (const base of ["radix", "base", "ui-sdk"]) {
           await page.keyboard.press("ArrowDown");
           await expect(page.locator("body")).toHaveAttribute(
             "data-scroll-behavior",
-            isReduced ? "auto" : "smooth",
+            isReduced ? "instant" : "smooth",
             { timeout: 500 },
           );
         }).toPass({ timeout: 5000 });

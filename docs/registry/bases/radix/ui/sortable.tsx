@@ -153,7 +153,7 @@ function Sortable<T>({
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-      scrollBehavior: getPrefersReducedMotion() ? "auto" : "smooth",
+      scrollBehavior: getPrefersReducedMotion() ? "instant" : "smooth",
     }),
   );
   const config = React.useMemo(
