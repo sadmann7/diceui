@@ -159,6 +159,49 @@ for (const base of ["radix", "base", "ui-sdk"]) {
     await expect(items.nth(1)).toContainText(title);
   });
 
+  test(`${base} kanban keeps an item dragged slowly across every column`, async ({
+    page,
+  }) => {
+    const { columns } = await openDemo(page, base);
+    const item = columns.last().locator('[data-slot="kanban-item"]').first();
+    const title = await item.locator("span").first().innerText();
+    await columns
+      .first()
+      .evaluate((element) => element.scrollIntoView({ block: "center" }));
+
+    for (const height of [0.3, 0.5, 0.8]) {
+      const from = await columns
+        .locator('[data-slot="kanban-item"]')
+        .filter({ hasText: title })
+        .boundingBox();
+      const to = await columns.first().boundingBox();
+      const back = await columns.last().boundingBox();
+      if (!from || !to || !back) throw new Error("No columns");
+      const start = {
+        x: from.x + from.width / 2,
+        y: from.y + from.height / 2,
+      };
+      const end = { x: to.x + to.width / 2, y: to.y + to.height * height };
+      const steps = 40;
+
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      for (let step = 1; step <= steps; step++) {
+        await page.mouse.move(
+          start.x + ((end.x - start.x) * step) / steps,
+          start.y + ((end.y - start.y) * step) / steps,
+        );
+        await page.waitForTimeout(16);
+      }
+      await expect(columns.first()).toContainText(title);
+      await page.mouse.move(back.x + back.width / 2, start.y, { steps });
+      await expect(columns.last()).toContainText(title);
+      await page.mouse.up();
+      await expect(page.locator("[data-dragging]")).toHaveCount(0);
+      await expect(columns.last()).toContainText(title);
+    }
+  });
+
   for (const reducedMotion of ["reduce", "no-preference"] as const) {
     test.describe(`${base} kanban with ${reducedMotion} motion`, () => {
       test.use({ contextOptions: { reducedMotion } });

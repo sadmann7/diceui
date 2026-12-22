@@ -311,6 +311,19 @@ function Kanban<T>({
           : rectIntersection(args);
       let overId = getFirstCollision(intersections, "id");
 
+      const activeColumn =
+        activeId === null ? undefined : itemColumns.get(activeId);
+      const isPointerBetweenColumns =
+        args.pointerCoordinates !== null && pointerIntersections.length === 0;
+
+      if (
+        activeColumn !== undefined &&
+        isPointerBetweenColumns &&
+        intersections.some((collision) => collision.id === activeColumn)
+      ) {
+        overId = activeColumn;
+      }
+
       if (!overId) {
         if (hasMovedRef.current) {
           lastOverIdRef.current = activeId;
@@ -339,7 +352,7 @@ function Kanban<T>({
       if (
         activeId !== null &&
         isInsertingRef.current &&
-        itemColumns.get(activeId) === itemColumns.get(overId)
+        activeColumn === itemColumns.get(overId)
       ) {
         overId = activeId;
       }
