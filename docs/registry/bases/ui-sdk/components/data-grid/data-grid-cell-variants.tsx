@@ -41,6 +41,8 @@ import {
   formatFileSize,
   formatNumberForDisplay,
   getBooleanCellValue,
+  getCalendarLocale,
+  getCellEditorOrigin,
   getCellEditorPlacement,
   getCellFocusTarget,
   getCellKey,
@@ -64,6 +66,7 @@ import {
 } from "@/lib/data-grid-utils";
 import {
   DataGridCell,
+  useCellFormat,
   useCellValue,
 } from "@/registry/bases/ui-sdk/components/data-grid/data-grid-cell";
 import { Badge } from "@/registry/bases/ui-sdk/ui/badge";
@@ -264,6 +267,7 @@ export function NumberCell<TData extends RowData>(
   const max = numberMeta?.max;
   const step = numberMeta?.step;
   const format = numberMeta?.format;
+  const { locale } = useCellFormat(cell.table);
   const displayNumber = getNumberCellValue(value);
   const inputMode =
     min !== undefined && min >= 0
@@ -392,7 +396,7 @@ export function NumberCell<TData extends RowData>(
         >
           {displayNumber === null
             ? ""
-            : formatNumberForDisplay(displayNumber, format)}
+            : formatNumberForDisplay(displayNumber, format, locale)}
         </span>
       )}
     </DataGridCell>
@@ -626,9 +630,13 @@ export function BooleanCell<TData extends RowData>(
 const DataGridPopupContainerContext = React.createContext<HTMLElement | null>(
   null,
 );
-const DataGridEditorLayerContext = React.createContext<HTMLElement | null>(
-  null,
-);
+interface DataGridEditorLayerContextValue {
+  element: HTMLElement | null;
+  setIsEditorBehindPinned: (isBehind: boolean) => void;
+}
+
+const DataGridEditorLayerContext =
+  React.createContext<DataGridEditorLayerContextValue | null>(null);
 
 export { DataGridEditorLayerContext, DataGridPopupContainerContext };
 
@@ -985,7 +993,10 @@ export function DateCell<TData extends RowData>(
   props: DataGridCellProps<TData>,
 ) {
   const { cell, isEditing, readOnly } = props;
-  const value = getDateCellValue(useCellValue(cell));
+  const cellValue = useCellValue(cell);
+  const value = getDateCellValue(cellValue);
+  const cellFormat = useCellFormat(cell.table);
+  const calendarLocale = getCalendarLocale(cellFormat.locale);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const date = parseLocalDate(value);
   const isInvalidDate = value !== "" && !date;
@@ -1017,6 +1028,7 @@ export function DateCell<TData extends RowData>(
         <Calendar
           captionLayout="dropdown"
           monthFormat="short"
+          locale={calendarLocale.lang}
           mode="single"
           value={selectedDate}
           deselectable
@@ -1029,7 +1041,7 @@ export function DateCell<TData extends RowData>(
         data-invalid={isInvalidDate ? "" : undefined}
         className="data-invalid:text-destructive"
       >
-        {formatDateForDisplay(value)}
+        {formatDateForDisplay(cellValue, cellFormat)}
       </span>
     </DataGridCell>
   );
@@ -1657,7 +1669,7 @@ function CellEditorPopover<TData extends RowData>({
     onOpenChange: onEditorOpenChange,
   });
 
-  const editorLayer = React.use(DataGridEditorLayerContext);
+  const editorLayer = React.use(DataGridEditorLayerContext)?.element;
   const [editorStyle, setEditor] = useCellEditorPosition(containerRef, overlap);
 
   const onEditorKeyDown = React.useCallback(
@@ -1902,6 +1914,9 @@ function useCellEditorPosition(
   anchorRef: React.RefObject<HTMLElement | null>,
   overlap = false,
 ) {
+  const setIsEditorBehindPinned = React.use(
+    DataGridEditorLayerContext,
+  )?.setIsEditorBehindPinned;
   const [editor, setEditor] = React.useState<HTMLElement | null>(null);
   const [style, setStyle] = React.useState<CellEditorStyle>();
 
@@ -1911,6 +1926,8 @@ function useCellEditorPosition(
     // The editor renders in a layer beside the rows, so the cell claims it.
     anchor.setAttribute("aria-owns", editor.id);
 
+    const grid = anchor.closest<HTMLElement>('[role="grid"]');
+    let origin: ReturnType<typeof getCellEditorOrigin>;
     let placement = DEFAULT_CELL_EDITOR_PLACEMENT;
     const position = () => {
       const origin = editor.offsetParent?.getBoundingClientRect();
@@ -1949,12 +1966,21 @@ function useCellEditorPosition(
       );
     };
     const place = () => {
-      placement = getCellEditorPlacement({ anchor, editor, overlap });
+      placement = getCellEditorPlacement({
+        anchor,
+        editor,
+        overlap,
+        origin,
+      });
+      setIsEditorBehindPinned?.(placement.isBehindPinned);
       position();
     };
 
     place();
-    const resizeObserver = new ResizeObserver(place);
+    const resizeObserver = new ResizeObserver(() => {
+      origin = getCellEditorOrigin(grid, origin);
+      place();
+    });
     resizeObserver.observe(editor);
     resizeObserver.observe(anchor);
     // Rows and columns move the cell through style changes, not resizes.
@@ -1969,7 +1995,6 @@ function useCellEditorPosition(
     }
     // Pinned cells stay put while the layer scrolls with the rows.
     const onScroll = () => flushSync(position);
-    const grid = anchor.closest<HTMLElement>('[role="grid"]');
     grid?.addEventListener("scroll", onScroll, { passive: true });
     if (grid) resizeObserver.observe(grid);
     return () => {
@@ -1977,8 +2002,9 @@ function useCellEditorPosition(
       mutationObserver.disconnect();
       grid?.removeEventListener("scroll", onScroll);
       anchor.removeAttribute("aria-owns");
+      setIsEditorBehindPinned?.(false);
     };
-  }, [anchorRef, editor, overlap]);
+  }, [anchorRef, editor, overlap, setIsEditorBehindPinned]);
 
   return [style, setEditor] as const;
 }
