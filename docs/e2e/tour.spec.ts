@@ -3,7 +3,10 @@ import { expect, test } from "@playwright/test";
 for (const base of ["radix", "base", "ui-sdk"]) {
   for (const width of [390, 1280]) {
     test.describe(`${base} controlled tour at ${width}px`, () => {
-      test.use({ viewport: { width, height: 844 } });
+      test.use({
+        contextOptions: { reducedMotion: "reduce" },
+        viewport: { width, height: 844 },
+      });
 
       test("moves through the steps with the external buttons", async ({
         page,
@@ -11,18 +14,41 @@ for (const base of ["radix", "base", "ui-sdk"]) {
         await page.goto(`/docs/components/${base}/tour`);
         await page.locator("#controlled").scrollIntoViewIfNeeded();
         const start = page.locator("#controlled-start-btn");
+        await expect(start).toBeVisible();
+        const controls = start.locator("..");
         const step = page.locator('[data-slot="tour-step"]');
+
+        async function press(name: string) {
+          const button = controls.getByRole("button", { name });
+          await expect
+            .poll(() =>
+              button.evaluate((element) => {
+                const { x, y, width, height } = element.getBoundingClientRect();
+                return element.contains(
+                  document.elementFromPoint(x + width / 2, y + height / 2),
+                );
+              }),
+            )
+            .toBe(true);
+          await button.click();
+        }
+
+        await start.evaluate((element) => {
+          window.scrollBy({
+            top: element.getBoundingClientRect().top - 650,
+            behavior: "instant",
+          });
+        });
         await expect(async () => {
-          await start.click();
+          await press("Start");
           await expect(step).toContainText("1 / 4", { timeout: 1000 });
         }).toPass();
 
-        const controls = start.locator("..");
         for (const count of [2, 3, 4]) {
-          await controls.getByRole("button", { name: "Next" }).click();
+          await press("Next");
           await expect(step).toContainText(`${count} / 4`);
         }
-        await controls.getByRole("button", { name: "Prev" }).click();
+        await press("Prev");
         await expect(step).toContainText("3 / 4");
       });
     });

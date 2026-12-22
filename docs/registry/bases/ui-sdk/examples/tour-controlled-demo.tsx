@@ -18,6 +18,8 @@ import {
   TourTitle,
 } from "@/registry/bases/ui-sdk/ui/tour";
 
+const SCROLL_OFFSET = { top: 280, bottom: 180 };
+
 export default function TourControlledDemo() {
   const [open, setOpen] = React.useState(false);
   const [value, setValue] = React.useState(0);
@@ -109,6 +111,7 @@ export default function TourControlledDemo() {
         onSkip={onSkip}
         dismissible={false}
         modal={false}
+        scrollOffset={SCROLL_OFFSET}
         stepFooter={
           <TourFooter>
             <div className="flex w-full items-center justify-between">
