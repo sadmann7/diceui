@@ -197,9 +197,9 @@ export interface TourProps extends RenderProps {
 
   /**
    * The scroll behavior when navigating to elements.
-   * Respects user preferences by default - uses `"auto"` if `prefers-reduced-motion` is set to `reduce`, otherwise `"smooth"`.
+   * Respects user preferences by default - uses `"instant"` if `prefers-reduced-motion` is set to `reduce`, otherwise `"smooth"`.
    *
-   * @default "auto" if reduced motion, "smooth" otherwise
+   * @default "instant" if reduced motion, "smooth" otherwise
    */
   scrollBehavior?: ScrollBehavior;
 
