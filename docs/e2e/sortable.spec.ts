@@ -53,7 +53,7 @@ for (const base of ["radix", "base", "ui-sdk"]) {
             if (typeof options === "object") {
               document.body.dataset.scrollBehavior = options.behavior;
             }
-            return scrollTo.call(this, options as ScrollToOptions);
+            return Reflect.apply(scrollTo, this, [options]);
           };
         });
 
