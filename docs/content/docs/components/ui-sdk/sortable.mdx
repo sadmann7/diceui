@@ -229,6 +229,10 @@ The overlay component that appears when an item is being dragged.
 
 ## Accessibility
 
+### Reduced Motion
+
+With reduced motion on, dropping an item and scrolling with the keyboard happen at once. A `dropAnimation` you pass to `SortableOverlay` still runs.
+
 ### Screen Reader Announcements
 
 A live region announces when an item is picked up, each new position it moves to, and where it's dropped or returned to on cancel. Pass `getItemLabel` so the announcements name the item instead of its identifier.
