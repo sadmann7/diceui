@@ -361,69 +361,47 @@ function Kanban<T>({
       const activeColumn = getColumn(active.id);
       const overColumn = getColumn(over.id);
 
-      if (!activeColumn || !overColumn) return;
+      if (!activeColumn || !overColumn || activeColumn === overColumn) return;
 
-      if (activeColumn === overColumn) {
-        const items = value[activeColumn];
-        if (!items) return;
+      const activeItems = value[activeColumn];
+      const overItems = value[overColumn];
 
-        const activeIndex = items.findIndex(
-          (item) => getItemValue(item) === active.id,
-        );
-        const overIndex = items.findIndex(
-          (item) => getItemValue(item) === over.id,
-        );
+      if (!activeItems || !overItems) return;
 
-        if (
-          activeIndex !== -1 &&
-          overIndex !== -1 &&
-          activeIndex !== overIndex
-        ) {
-          const newColumns = { ...value };
-          newColumns[activeColumn] = arrayMove(items, activeIndex, overIndex);
-          onValueChange?.(newColumns);
-        }
-      } else {
-        const activeItems = value[activeColumn];
-        const overItems = value[overColumn];
+      const activeIndex = activeItems.findIndex(
+        (item) => getItemValue(item) === active.id,
+      );
 
-        if (!activeItems || !overItems) return;
+      if (activeIndex === -1) return;
 
-        const activeIndex = activeItems.findIndex(
-          (item) => getItemValue(item) === active.id,
-        );
+      const activeItem = activeItems[activeIndex];
+      if (!activeItem) return;
 
-        if (activeIndex === -1) return;
+      const overIndex = overItems.findIndex(
+        (item) => getItemValue(item) === over.id,
+      );
+      const activeRect = active.rect.current.translated;
+      const isBelowOverItem =
+        !!activeRect && activeRect.top > over.rect.top + over.rect.height;
+      const insertIndex =
+        overIndex === -1
+          ? overItems.length
+          : overIndex + (isBelowOverItem ? 1 : 0);
 
-        const activeItem = activeItems[activeIndex];
-        if (!activeItem) return;
+      const updatedItems = {
+        ...value,
+        [activeColumn]: activeItems.filter(
+          (item) => getItemValue(item) !== active.id,
+        ),
+        [overColumn]: [
+          ...overItems.slice(0, insertIndex),
+          activeItem,
+          ...overItems.slice(insertIndex),
+        ],
+      };
 
-        const overIndex = overItems.findIndex(
-          (item) => getItemValue(item) === over.id,
-        );
-        const activeRect = active.rect.current.translated;
-        const isBelowOverItem =
-          !!activeRect && activeRect.top > over.rect.top + over.rect.height;
-        const insertIndex =
-          overIndex === -1
-            ? overItems.length
-            : overIndex + (isBelowOverItem ? 1 : 0);
-
-        const updatedItems = {
-          ...value,
-          [activeColumn]: activeItems.filter(
-            (item) => getItemValue(item) !== active.id,
-          ),
-          [overColumn]: [
-            ...overItems.slice(0, insertIndex),
-            activeItem,
-            ...overItems.slice(insertIndex),
-          ],
-        };
-
-        onValueChange?.(updatedItems);
-        hasMovedRef.current = true;
-      }
+      onValueChange?.(updatedItems);
+      hasMovedRef.current = true;
     },
     [value, getColumn, getItemValue, onValueChange, onDragOverProp],
   );
@@ -484,14 +462,10 @@ function Kanban<T>({
           ) {
             const newColumns = { ...value };
             newColumns[activeColumn] = arrayMove(items, activeIndex, overIndex);
-            if (onMove) {
-              onMove({
-                ...event,
-                activeIndex,
-                overIndex,
-              });
+            if (onValueChange) {
+              onValueChange(newColumns);
             } else {
-              onValueChange?.(newColumns);
+              onMove?.({ ...event, activeIndex, overIndex });
             }
           }
         }
