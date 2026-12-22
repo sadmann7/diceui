@@ -20,7 +20,7 @@ export default function ScrollSpyDemo() {
       scrollContainer={scrollContainer}
       className="h-[400px] w-full border"
     >
-      <ScrollSpyNav className="w-40 border-r p-4">
+      <ScrollSpyNav className="w-35 border-r p-2 sm:w-40 sm:p-4">
         <ScrollSpyLink value="introduction">Introduction</ScrollSpyLink>
         <ScrollSpyLink value="getting-started">Getting Started</ScrollSpyLink>
         <ScrollSpyLink value="usage">Usage</ScrollSpyLink>
