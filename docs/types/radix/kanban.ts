@@ -67,7 +67,9 @@ export interface KanbanProps<T> extends DndContextProps {
   getColumnLabel?: (column: UniqueIdentifier) => string;
 
   /**
-   * Event handler called when an item is moved, replacing the default reordering.
+   * Event handler called when a column is moved, replacing the default reordering.
+   *
+   * Also called when an item is moved within its column if `onValueChange` isn't passed.
    */
   onMove?: (
     event: DragEndEvent & { activeIndex: number; overIndex: number },

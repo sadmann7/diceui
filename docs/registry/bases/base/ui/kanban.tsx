@@ -242,6 +242,7 @@ function Kanban<T>({
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
   const lastOverIdRef = React.useRef<UniqueIdentifier | null>(null);
   const hasMovedRef = React.useRef(false);
+  const isInsertingRef = React.useRef(false);
   const isKeyboardDragRef = React.useRef(false);
   const startPositionRef = React.useRef<KanbanPosition | null>(null);
   const announcedPositionRef = React.useRef<KanbanPosition | null>(null);
@@ -336,6 +337,14 @@ function Kanban<T>({
         }
       }
 
+      if (
+        activeId !== null &&
+        isInsertingRef.current &&
+        itemColumns.get(activeId) === itemColumns.get(overId)
+      ) {
+        overId = activeId;
+      }
+
       lastOverIdRef.current = overId;
       return [{ id: overId }];
     },
@@ -362,7 +371,12 @@ function Kanban<T>({
       const activeColumn = getColumn(active.id);
       const overColumn = getColumn(over.id);
 
-      if (!activeColumn || !overColumn || activeColumn === overColumn) return;
+      if (!activeColumn || !overColumn) return;
+
+      if (activeColumn === overColumn) {
+        isInsertingRef.current = false;
+        return;
+      }
 
       const activeItems = value[activeColumn];
       const overItems = value[overColumn];
@@ -403,6 +417,7 @@ function Kanban<T>({
 
       onValueChange?.(updatedItems);
       hasMovedRef.current = true;
+      isInsertingRef.current = true;
     },
     [value, getColumn, getItemValue, onValueChange, onDragOverProp],
   );
@@ -412,6 +427,7 @@ function Kanban<T>({
       onDragEndProp?.(event);
       setActiveId(null);
       hasMovedRef.current = false;
+      isInsertingRef.current = false;
       valueBeforeDragRef.current = null;
 
       const { active, over } = event;
@@ -480,6 +496,7 @@ function Kanban<T>({
       onDragCancelProp?.(event);
       setActiveId(null);
       hasMovedRef.current = false;
+      isInsertingRef.current = false;
 
       const valueBeforeDrag = valueBeforeDragRef.current;
       valueBeforeDragRef.current = null;

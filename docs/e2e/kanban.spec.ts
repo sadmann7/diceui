@@ -63,7 +63,7 @@ async function getOrder(items: Locator) {
       top: element.getBoundingClientRect().top,
     })),
   );
-  return tops.toSorted((a, b) => a.top - b.top).map((item) => item.title);
+  return tops.sort((a, b) => a.top - b.top).map((item) => item.title);
 }
 
 for (const base of ["radix", "base", "ui-sdk"]) {
@@ -125,6 +125,39 @@ for (const base of ["radix", "base", "ui-sdk"]) {
       });
     });
   }
+
+  test(`${base} kanban announces where an item lands beside a taller one`, async ({
+    page,
+  }) => {
+    const { columns } = await openDemo(page, base);
+    const item = columns.first().locator('[data-slot="kanban-item"]').last();
+    const items = columns.nth(1).locator('[data-slot="kanban-item"]');
+    const title = await item.locator("span").first().innerText();
+    await items.first().evaluate((element) => {
+      element.style.minHeight = "200px";
+    });
+    await item.evaluate((element) =>
+      element.scrollIntoView({ block: "center" }),
+    );
+    const from = await item.boundingBox();
+    const to = await items.first().boundingBox();
+    if (!from || !to) throw new Error("No items");
+    const y = to.y + to.height - 8;
+    await item.hover();
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, y, { steps: 6 });
+    await page.mouse.move(to.x + to.width / 2, y, { steps: 6 });
+
+    await expect.poll(async () => (await getOrder(items))[1]).toBe(title);
+    await expect(
+      page.locator('[aria-live="assertive"]', {
+        hasText: `${title}, position 2 of 3.`,
+      }),
+    ).toBeAttached();
+    await page.mouse.up();
+    await expect(page.locator("[data-dragging]")).toHaveCount(0);
+    await expect(items.nth(1)).toContainText(title);
+  });
 
   for (const reducedMotion of ["reduce", "no-preference"] as const) {
     test.describe(`${base} kanban with ${reducedMotion} motion`, () => {
