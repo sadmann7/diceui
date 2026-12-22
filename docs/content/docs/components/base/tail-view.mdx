@@ -92,7 +92,7 @@ return (
       <TailViewEmpty />
       <TailViewJump />
     </TailViewContent>
-    <TailViewAnnouncer />
+    <TailViewAnnouncer getMessage={getMessage} />
   </TailView>
 )
 ```
@@ -218,7 +218,7 @@ Announces what you choose about new lines to screen readers. It renders nothing 
 The log has the `log` role with announcements turned off, since reading out every line of a busy stream would drown out everything else. Use `TailViewAnnouncer` for the lines that matter, such as errors:
 
 ```tsx
-<TailViewAnnouncer
+<TailViewAnnouncer<LogLine>
   getMessage={(newLines) => {
     const errors = newLines.filter((line) => line.level === "error");
     if (errors.length > 1) return `${errors.length} new errors`;

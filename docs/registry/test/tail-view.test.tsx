@@ -258,12 +258,56 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
   });
 
   test("keeps your place when old lines are dropped", async () => {
+    vi.useFakeTimers();
     const { log, update } = await renderExample({ lines: getLines(1000) });
     await scrollTo(log, 10_000);
+    await act(async () => void vi.advanceTimersByTime(1000));
     await update({ lines: getLines(1000, 51), firstLineNumber: 51 });
     expect(log.scrollTop).toBe(9000);
     expect(
       screen.getByRole("button", { name: "50 new lines" }),
+    ).toBeInTheDocument();
+  });
+
+  test("waits for a scroll to end before old lines are dropped", async () => {
+    vi.useFakeTimers();
+    const { log, update } = await renderExample({ lines: getLines(1000) });
+    await scrollTo(log, 10_000);
+    await update({ lines: getLines(1000, 51), firstLineNumber: 51 });
+    expect(log.scrollTop).toBe(10_000);
+    const [first] = getNumbers(log);
+
+    await act(async () => void vi.advanceTimersByTime(1000));
+    expect(log.scrollTop).toBe(9000);
+    expect(getNumbers(log)[0]).toBe(first);
+  });
+
+  test("keeps following after a click while old lines are dropped", async () => {
+    const onFollowChange = vi.fn();
+    const { log, update } = await renderExample({ lines: getLines(1000) });
+    fireEvent.pointerDown(screen.getByText("line 999"));
+    await update({
+      lines: getLines(1000, 51),
+      firstLineNumber: 51,
+      onFollowChange,
+    });
+    fireEvent.pointerUp(document);
+    await act(async () => {});
+    expect(getDistanceFromEnd(log)).toBe(0);
+    expect(getNumbers(log).at(-1)).toBe(1050);
+    expect(onFollowChange).not.toHaveBeenCalled();
+  });
+
+  test("stays paused when a filter makes the log shorter", async () => {
+    const { log } = await renderExample({ lines: getLines(1000) });
+    await scrollTo(log, 10_000);
+    const input = screen.getByRole("searchbox", { name: "Filter lines" });
+    fireEvent.change(input, { target: { value: "error 99" } });
+    // A browser moves a log that became shorter back within its bounds.
+    await scrollTo(log, 0);
+    expect(getNumbers(log)).toEqual([990]);
+    expect(
+      screen.getByRole("button", { name: "Jump to latest" }),
     ).toBeInTheDocument();
   });
 

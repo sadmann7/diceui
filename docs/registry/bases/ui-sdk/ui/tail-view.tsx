@@ -5,6 +5,7 @@ import { useControlled } from "@base-ui/utils/useControlled";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { useStableCallback } from "@base-ui/utils/useStableCallback";
+import { useTimeout } from "@base-ui/utils/useTimeout";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
 import * as React from "react";
@@ -19,6 +20,7 @@ import { IconPlaceholder } from "@/registry/icons/icon-placeholder";
 
 const LINE_HEIGHT = 20;
 const OVERSCAN = 8;
+const SCROLL_END_DELAY = 200;
 
 const numberFormat = new Intl.NumberFormat("en-US");
 
@@ -356,13 +358,15 @@ function TailViewLines<TLine = string>({
   className,
   onScroll,
   onWheel,
+  onKeyDown,
   onPointerDown,
   ...props
 }: TailViewLinesProps<TLine>) {
   const {
-    lines,
-    firstLineNumber,
-    matches,
+    lines: currentLines,
+    firstLineNumber: currentFirstLineNumber,
+    matches: currentMatches,
+    filter,
     getLineText,
     isFollowing,
     onFollowChange,
@@ -371,6 +375,22 @@ function TailViewLines<TLine = string>({
   const composedRef = useMergedRefs(ref, viewportRef);
   const scrollTopRef = React.useRef(0);
   const [isPressed, setIsPressed] = React.useState(false);
+  const [isScrolling, setIsScrolling] = React.useState(false);
+  const scrollEndTimeout = useTimeout();
+
+  // Moving the lines would cut a scroll or a text selection short, so new and
+  // dropped lines wait until it ends.
+  const isHeld = isPressed || (isScrolling && !isFollowing);
+  const current = {
+    lines: currentLines,
+    firstLineNumber: currentFirstLineNumber,
+    matches: currentMatches,
+    filter,
+  };
+  const [held, setHeld] = React.useState<typeof current | null>(null);
+  const isHeldCurrent = isHeld && held?.filter === filter;
+  if (isHeld ? !isHeldCurrent : held) setHeld(isHeld ? current : null);
+  const { lines, firstLineNumber, matches } = isHeldCurrent ? held : current;
 
   const count = matches?.length ?? lines.length;
   const getLineNumber = React.useCallback(
@@ -393,7 +413,6 @@ function TailViewLines<TLine = string>({
 
   useIsoLayoutEffect(() => {
     const viewport = viewportRef.current;
-    // Scrolling under a held pointer keeps a drag from selecting text.
     if (!viewport || !isFollowing || isPressed) return;
     viewport.scrollTop = viewport.scrollHeight;
   }, [
@@ -405,6 +424,11 @@ function TailViewLines<TLine = string>({
     totalSize,
     viewportHeight,
   ]);
+
+  function onScrollActivity() {
+    setIsScrolling(true);
+    scrollEndTimeout.start(SCROLL_END_DELAY, () => setIsScrolling(false));
+  }
 
   return (
     <div
@@ -423,17 +447,19 @@ function TailViewLines<TLine = string>({
       ref={composedRef}
       onScroll={(event) => {
         onScroll?.(event);
+        onScrollActivity();
         const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
         const change = scrollTop - scrollTopRef.current;
         scrollTopRef.current = scrollTop;
-        if (change === 0) return;
 
         const distance = scrollHeight - clientHeight - scrollTop;
-        if (distance <= (change > 0 ? LINE_HEIGHT : 1)) onFollowChange(true);
-        else if (change < 0) onFollowChange(false);
+        if (change > 0 && distance <= LINE_HEIGHT) onFollowChange(true);
+        // A shorter log also moves up, but stays at its end.
+        if (change < 0 && distance > 1) onFollowChange(false);
       }}
       onWheel={(event) => {
         onWheel?.(event);
+        onScrollActivity();
         // A new line could scroll back to the end before the scroll event.
         if (
           event.deltaY < 0 &&
@@ -442,6 +468,10 @@ function TailViewLines<TLine = string>({
         ) {
           onFollowChange(false);
         }
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        onScrollActivity();
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);
