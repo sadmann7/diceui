@@ -6,7 +6,7 @@ import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { useStableCallback } from "@base-ui/utils/useStableCallback";
 import { useTimeout } from "@base-ui/utils/useTimeout";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { elementScroll, useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -374,6 +374,8 @@ function TailViewLines<TLine = string>({
     viewportRef,
   } = useTailView("TailViewLines");
   const composedRef = useMergedRefs(ref, viewportRef);
+  // Moves made here are recorded too, so their scroll events show no change and
+  // aren't taken for the person's.
   const scrollTopRef = React.useRef(0);
   const [isPressed, setIsPressed] = React.useState(false);
   const [isScrolling, setIsScrolling] = React.useState(false);
@@ -406,6 +408,10 @@ function TailViewLines<TLine = string>({
     overscan: OVERSCAN,
     // Keeps the line being read in place when older lines are dropped.
     anchorTo: "end",
+    scrollToFn: (offset, options, instance) => {
+      elementScroll(offset, options, instance);
+      scrollTopRef.current = viewportRef.current?.scrollTop ?? 0;
+    },
   });
   const virtualLines = virtualizer.getVirtualItems();
   const totalSize = virtualizer.getTotalSize();
@@ -416,6 +422,7 @@ function TailViewLines<TLine = string>({
     const viewport = viewportRef.current;
     if (!viewport || !isFollowing || isPressed) return;
     viewport.scrollTop = viewport.scrollHeight;
+    scrollTopRef.current = viewport.scrollTop;
   }, [
     viewportRef,
     isFollowing,
@@ -459,7 +466,9 @@ function TailViewLines<TLine = string>({
         scrollTopRef.current = scrollTop;
 
         const distance = scrollHeight - clientHeight - scrollTop;
-        if (change > 0 && distance <= LINE_HEIGHT) onFollowChange(true);
+        if (change > 0 && distance <= LINE_HEIGHT && !isPressed) {
+          onFollowChange(true);
+        }
         // A shorter log also moves up, but stays at its end.
         if (change < 0 && distance > 1) onFollowChange(false);
       }}

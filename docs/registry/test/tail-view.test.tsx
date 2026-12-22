@@ -211,6 +211,26 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     },
   );
 
+  test("stays paused when the scroll event of a new line comes late", async () => {
+    const onFollowChange = vi.fn();
+    const { log } = await renderExample({
+      lines: getLines(100),
+      onFollowChange,
+    });
+    fireEvent.keyDown(log, { key: "PageUp" });
+    fireEvent.scroll(log);
+    expect(onFollowChange.mock.calls).toEqual([[false]]);
+  });
+
+  test("doesn't resume while a selection is dragged to the end", async () => {
+    const { log } = await renderExample({ lines: getLines(100) });
+    await scrollTo(log, 1500);
+    fireEvent.pointerDown(screen.getByText("line 81"));
+    await scrollTo(log, log.scrollHeight);
+    fireEvent.pointerUp(document);
+    expect(screen.getByRole("button")).toBeInTheDocument();
+  });
+
   test("pauses while text is selected", async () => {
     const { log } = await renderExample({ lines: getLines(100) });
     fireEvent.pointerDown(screen.getByText("line 99"));
