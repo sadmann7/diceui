@@ -212,7 +212,12 @@ export function matchesShortcut(
   if (!getCanBeShortcut(event, isApple)) return false;
 
   const combinations = normalizeShortcut(shortcut, isApple).split(" ");
-  return [getEventKey(event, isApple), ...getDigitRowKeys(event)].some(
+  const keys = [
+    getEventKey(event, isApple),
+    ...getDigitRowKeys(event),
+    ...(isApple ? getCommandShiftKeys(event) : []),
+  ];
+  return keys.some(
     (key) => key && combinations.includes(joinShortcut(event, key, isApple)),
   );
 }
@@ -264,10 +269,8 @@ function joinShortcut(
   return [...modifiers, key].join("+");
 }
 
-function getEventKey(
-  { key, code, altKey, metaKey, shiftKey }: ShortcutKeyboardEvent,
-  isApple: boolean,
-) {
+function getEventKey(event: ShortcutKeyboardEvent, isApple: boolean) {
+  const { key, code, altKey, shiftKey } = event;
   if (key === " " || (code === "Space" && key.length === 1)) return "space";
   if (key === "+") return "plus";
 
@@ -281,10 +284,8 @@ function getEventKey(
   const isOptionSymbol =
     isApple && altKey && position !== null && /^[^a-z\d]$/i.test(key);
   if (/^[\x21-\x7e]$/.test(key) && !isOptionSymbol) {
-    // Browsers on a Mac leave Shift out of the character while Command is held.
-    const isUnshifted =
-      isApple && metaKey && shiftKey && !code.startsWith("Numpad");
-    return (isUnshifted && SHIFTED_SYMBOLS[key]) || key.toLowerCase();
+    const [commandShiftKey] = isApple ? getCommandShiftKeys(event) : [];
+    return commandShiftKey ?? key.toLowerCase();
   }
   // Option types another character on a Mac, and other scripts have no Latin letter.
   if (key.length === 1 || (key === "Dead" && altKey)) {
@@ -292,6 +293,18 @@ function getEventKey(
   }
   if (/^(?:Dead|Process|Unidentified)$/.test(key)) return null;
   return /^[A-Z][A-Za-z\d]+$/.test(key) ? key.toLowerCase() : null;
+}
+
+// Browsers on a Mac leave Shift out of the character while Command is held,
+// except Safari when Control is held too. Only a symbol in its US position is
+// sure to be unshifted, so the others have both readings, likeliest first.
+function getCommandShiftKeys(event: ShortcutKeyboardEvent) {
+  const { key, code, ctrlKey, metaKey, altKey, shiftKey } = event;
+  const shifted = SHIFTED_SYMBOLS[key];
+  if (!metaKey || !shiftKey || altKey || !shifted) return [];
+  if (code.startsWith("Numpad") || code.startsWith("Digit")) return [];
+  if (PUNCTUATION_CODES[code] === key) return [shifted];
+  return ctrlKey ? [key, shifted] : [shifted, key];
 }
 
 // Layouts disagree on whether the number row types digits or symbols first.

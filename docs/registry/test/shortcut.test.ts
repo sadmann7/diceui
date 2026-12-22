@@ -120,7 +120,6 @@ describe("other keyboards", () => {
     ["/", "Slash", "mod+?", "mod+shift+/", "mod+/"],
     ["[", "BracketLeft", "mod+{", "mod+shift+[", "mod+["],
     ["=", "Equal", "mod+plus", "mod+shift+=", "mod+="],
-    ["-", "Slash", "mod+_", "mod+shift+-", "mod+-"],
     ["p", "KeyP", "mod+shift+p", "mod+shift+p", "mod+p"],
     ["1", "Digit1", "mod+shift+1", "mod+shift+1", "mod+1"],
   ])(
@@ -146,6 +145,31 @@ describe("other keyboards", () => {
     });
     expect(getShortcutFromEvent(event, true)).toBe("mod+?");
     expect(matchesShortcut(event, "mod+shift+/", true)).toBe(true);
+  });
+
+  test.each([
+    ["/", "Period", "mod+?"],
+    [".", "Comma", "mod+>"],
+    [";", "Comma", "mod+:"],
+    ["-", "Slash", "mod+_"],
+  ])(
+    "matches both readings of %s when another layout types it from %s",
+    (key, code, shifted) => {
+      const event = press({ key, code, metaKey: true, shiftKey: true });
+      expect(matchesShortcut(event, `mod+${key}`, true)).toBe(true);
+      expect(matchesShortcut(event, shifted, true)).toBe(true);
+      expect(getShortcutFromEvent(event, true)).toBe(shifted);
+    },
+  );
+
+  test("reads a shifted symbol pressed with Command and Control", () => {
+    const init = { key: "/", metaKey: true, ctrlKey: true, shiftKey: true };
+    const french = press({ ...init, code: "Period" });
+    const us = press({ ...init, code: "Slash" });
+    expect(getShortcutFromEvent(french, true)).toBe("mod+ctrl+/");
+    expect(matchesShortcut(french, "mod+ctrl+/", true)).toBe(true);
+    expect(getShortcutFromEvent(us, true)).toBe("mod+ctrl+?");
+    expect(matchesShortcut(us, "mod+ctrl+/", true)).toBe(false);
   });
 
   test("keeps a number pad symbol pressed with Command and Shift", () => {
