@@ -62,6 +62,15 @@ const SHIFTED_SYMBOLS: Record<string, string> = {
   "/": "?",
 };
 
+// Where French, German and similar layouts type a symbol with Shift that a US
+// layout types without it.
+const SHIFT_POSITIONS = new Set([
+  "/ Period",
+  ". Comma",
+  "; Comma",
+  "' Backslash",
+]);
+
 const KEY_CAPS: Record<string, string> = {
   mod: "Ctrl",
   ctrl: "Ctrl",
@@ -295,16 +304,18 @@ function getEventKey(event: ShortcutKeyboardEvent, isApple: boolean) {
   return /^[A-Z][A-Za-z\d]+$/.test(key) ? key.toLowerCase() : null;
 }
 
-// Browsers on a Mac leave Shift out of the character while Command is held,
-// except Safari when Control is held too. Only a symbol in its US position is
-// sure to be unshifted, so the others have both readings, likeliest first.
+// Browsers on a Mac can leave Shift out of the character while Command is held.
+// Only a symbol in its US position is sure to be unshifted, so the others have
+// both readings, likeliest first.
 function getCommandShiftKeys(event: ShortcutKeyboardEvent) {
-  const { key, code, ctrlKey, metaKey, altKey, shiftKey } = event;
+  const { key, code, metaKey, altKey, shiftKey } = event;
   const shifted = SHIFTED_SYMBOLS[key];
   if (!metaKey || !shiftKey || altKey || !shifted) return [];
   if (code.startsWith("Numpad") || code.startsWith("Digit")) return [];
   if (PUNCTUATION_CODES[code] === key) return [shifted];
-  return ctrlKey ? [key, shifted] : [shifted, key];
+  return SHIFT_POSITIONS.has(`${key} ${code}`)
+    ? [key, shifted]
+    : [shifted, key];
 }
 
 // Layouts disagree on whether the number row types digits or symbols first.

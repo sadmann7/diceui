@@ -148,17 +148,19 @@ describe("other keyboards", () => {
   });
 
   test.each([
-    ["/", "Period", "mod+?"],
-    [".", "Comma", "mod+>"],
-    [";", "Comma", "mod+:"],
-    ["-", "Slash", "mod+_"],
+    ["/", "Period", "mod+?", "mod+/"],
+    [".", "Comma", "mod+>", "mod+."],
+    [";", "Comma", "mod+:", "mod+;"],
+    ["'", "Backslash", 'mod+"', "mod+'"],
+    ["-", "Slash", "mod+_", "mod+_"],
+    ["/", "BracketLeft", "mod+?", "mod+?"],
   ])(
     "matches both readings of %s when another layout types it from %s",
-    (key, code, shifted) => {
+    (key, code, shifted, recorded) => {
       const event = press({ key, code, metaKey: true, shiftKey: true });
       expect(matchesShortcut(event, `mod+${key}`, true)).toBe(true);
       expect(matchesShortcut(event, shifted, true)).toBe(true);
-      expect(getShortcutFromEvent(event, true)).toBe(shifted);
+      expect(getShortcutFromEvent(event, true)).toBe(recorded);
     },
   );
 
