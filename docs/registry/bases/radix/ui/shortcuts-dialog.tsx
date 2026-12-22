@@ -155,15 +155,19 @@ function createShortcutsDialogStore() {
     updateMatches();
   }
 
+  function getIsShown(entry: ShortcutsDialogEntry) {
+    const { element } = entry;
+    // Hiding the row that has focus would drop the focus.
+    return (
+      element.contains(element.ownerDocument.activeElement) ||
+      getIsMatch(entry, store.state.query, store.state.group)
+    );
+  }
+
   function refresh() {
     let isChanged = false;
     for (const entry of entries.values()) {
-      const { element } = entry;
-      // Hiding the row that has focus would drop the focus.
-      const isMatch =
-        (entry.isMatch &&
-          element.contains(element.ownerDocument.activeElement)) ||
-        getIsMatch(entry, store.state.query, store.state.group);
+      const isMatch = getIsShown(entry);
       if (isMatch !== entry.isMatch) isChanged = true;
       entry.isMatch = isMatch;
     }
@@ -172,11 +176,7 @@ function createShortcutsDialogStore() {
 
   function register(id: string, entry: Omit<ShortcutsDialogEntry, "isMatch">) {
     const nextEntry = { ...entry, isMatch: false };
-    nextEntry.isMatch = getIsMatch(
-      nextEntry,
-      store.state.query,
-      store.state.group,
-    );
+    nextEntry.isMatch = getIsShown(nextEntry);
     entries.set(id, nextEntry);
     updateMatches();
     return () => {

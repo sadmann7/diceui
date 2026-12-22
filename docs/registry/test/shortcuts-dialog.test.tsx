@@ -308,7 +308,7 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
                   <kbd.KbdShortcut keys="mod+z" />
                 </ui.ShortcutsDialogItemKeys>
               </ui.ShortcutsDialogItem>
-              <ui.ShortcutsDialogItem>
+              <ui.ShortcutsDialogItem keywords={[keys]}>
                 <ui.ShortcutsDialogItemLabel>
                   Resize
                 </ui.ShortcutsDialogItemLabel>
