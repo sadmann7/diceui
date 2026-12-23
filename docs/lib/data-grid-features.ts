@@ -52,6 +52,7 @@ import type {
   RowUpdate,
   StartEditingOptions,
   StopEditingOptions,
+  UndoRedoSkip,
   UndoRedoState,
   UpdateCellsOptions,
 } from "@/lib/data-grid-types";
@@ -67,13 +68,17 @@ import {
 import {
   getCellKey,
   getColumnValueReader,
+  getDisplayColumns,
   getEmptyCellValue,
   getFocusedCellPosition,
   getHasCellRangeSelection,
   getHasCustomCell,
   getHasCustomCellContent,
   getIsDataColumn,
+  getIsSameCellValue,
   getLineCount,
+  getLocaleDecimalMark,
+  getPastedDecimalMark,
   getRowDisplayIndex,
   getRowHeightValue,
   getTabTargetCell,
@@ -81,7 +86,6 @@ import {
   parseTsv,
   serializeCellValue,
   stringifyUnknown,
-  swapItems,
 } from "@/lib/data-grid-utils";
 
 type DataGridInstance = Table<DataGridFeatures, RowData>;
@@ -115,6 +119,10 @@ interface TableOptions_DataGridCellEditing {
 
 interface ColumnDef_DataGridCellEditing {
   enableCellEditing?: boolean;
+}
+
+interface TableOptions_DataGridColumnOrdering {
+  onColumnMove?: (columnId: string, position: number) => void;
 }
 
 interface ColumnDef_DataGridColumnOrdering {
@@ -163,6 +171,8 @@ interface TableOptions_DataGridData<TData extends RowData> {
   enableUndoRedo?: boolean;
   maxHistory?: number;
   onUndoRedoChange?: OnChangeFn<UndoRedoState>;
+  /** Called when undo or redo leaves cells alone because their values changed since the step was recorded. */
+  onUndoRedoSkip?: (skip: UndoRedoSkip) => void;
   uploadFiles?: (params: {
     files: File[];
     rowId: string;
@@ -215,6 +225,8 @@ interface TableState_DataGridNavigation {
 
 interface TableOptions_DataGridNavigation {
   dir?: Direction;
+  /** Locale for number and date cells, which apps that render the grid on the server should set so the text doesn't switch to the browser's locale after load. */
+  locale?: Intl.LocalesArgument;
   onCellScroll?: (cell: CellPosition) => void;
   onCellFocus?: (cell: CellPosition) => void;
   onFocusedHeaderColumnIdChange?: OnChangeFn<string | null>;
@@ -403,6 +415,7 @@ declare module "@tanstack/react-table" {
   > {
     dataGridRowHeightFeature: TableOptions_DataGridRowHeight;
     dataGridCellEditingFeature: TableOptions_DataGridCellEditing;
+    dataGridColumnOrderingFeature: TableOptions_DataGridColumnOrdering;
     dataGridDataFeature: TableOptions_DataGridData<TData>;
     dataGridNavigationFeature: TableOptions_DataGridNavigation;
     dataGridClipboardFeature: TableOptions_DataGridClipboard;
@@ -660,7 +673,7 @@ const dataGridColumnOrderingFeature: TableFeature = {
       },
       column_getCanMove: {
         fn: (column: DataGridColumnInstance, step: number) =>
-          getMoveTarget(column, step) !== null,
+          getMovePath(column, step) !== null,
       },
       column_move: {
         fn: moveColumn,
@@ -669,41 +682,48 @@ const dataGridColumnOrderingFeature: TableFeature = {
   },
 };
 
-function getMoveTarget(column: DataGridColumnInstance, step: number) {
-  if (!column.getCanOrder()) return null;
+function getMovePath(column: DataGridColumnInstance, step: number) {
+  if (!Number.isInteger(step) || step === 0) return null;
   const position = column.getIsPinned() || "center";
-  const target =
-    column.table.getPinnedVisibleLeafColumns(position)[
-      column.getIndex(position) + step
-    ];
-  return target?.getCanOrder() ? target : null;
+  const columns = column.table.getPinnedVisibleLeafColumns(position);
+  const from = column.getIndex(position);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= columns.length) return null;
+
+  const path = columns.slice(Math.min(from, to), Math.max(from, to) + 1);
+  if (path.some((item) => !item.getCanOrder())) return null;
+  return path;
 }
 
 function moveColumn(column: DataGridColumnInstance, step: number) {
-  const target = getMoveTarget(column, step);
-  if (!target) return;
+  const path = getMovePath(column, step);
+  if (!path) return;
   const { table } = column;
   const position = column.getIsPinned();
+  const index = table.getCellSelectionColumnIndexes()[column.id];
+
+  // Rotate only the visible slots in this region, leaving hidden and pinned columns in place.
+  const replacements = new Map(
+    path.map((item, i) => [
+      item.id,
+      path[i + Math.sign(step)]?.id ?? column.id,
+    ]),
+  );
+  const reorder = (id: string) => replacements.get(id) ?? id;
 
   if (position) {
     table.setColumnPinning((prev) => ({
       ...prev,
-      [position]: swapItems(prev[position] ?? [], column.id, target.id),
+      [position]: prev[position]?.map(reorder),
     }));
-    return;
+  } else {
+    table.setColumnOrder(
+      table.getAllLeafColumns().map(({ id }) => reorder(id)),
+    );
   }
 
-  const leafColumnIds = table.getAllLeafColumns().map(({ id }) => id);
-  table.setColumnOrder((prev) =>
-    swapItems(
-      [
-        ...prev.filter((id) => leafColumnIds.includes(id)),
-        ...leafColumnIds.filter((id) => !prev.includes(id)),
-      ],
-      column.id,
-      target.id,
-    ),
-  );
+  if (index !== undefined)
+    table.options.onColumnMove?.(column.id, index + step + 1);
 }
 
 const DEFAULT_BATCH_UPDATE_DELAY_MS = 500;
@@ -748,6 +768,7 @@ interface CellUpdateStore {
   undoStack: HistoryEntry[];
   redoStack: HistoryEntry[];
   isHistorySealed: boolean;
+  addedRowsEntry: HistoryEntry | null;
   rowIndexes: WeakMap<readonly RowData[], Map<string, number>>;
   reason: DataChangeReason | null;
   isFrameScheduled: boolean;
@@ -943,6 +964,7 @@ function getCellUpdateStore(table: DataGridInstance) {
       undoStack: [],
       redoStack: [],
       isHistorySealed: false,
+      addedRowsEntry: null,
       isFrameScheduled: false,
       frameHandle: 0,
       commitTimer: null,
@@ -1069,6 +1091,8 @@ function runWithReason<T>(
 }
 
 function commitCellUpdates(table: DataGridInstance, store: CellUpdateStore) {
+  const { addedRowsEntry } = store;
+  store.addedRowsEntry = null;
   if (store.commitTimer !== null) {
     clearTimeout(store.commitTimer);
     store.commitTimer = null;
@@ -1131,13 +1155,18 @@ function commitCellUpdates(table: DataGridInstance, store: CellUpdateStore) {
     removedRows: [],
   });
   if (recordedChanges.length > 0) {
-    pushHistory(table, store, {
-      changes: recordedChanges,
-      addedRows: [],
-      removedRows: [],
-      timestamp: Date.now(),
-      editingCellKey: getEditingCellKey(table, recordedChanges),
-    });
+    pushHistory(
+      table,
+      store,
+      {
+        changes: recordedChanges,
+        addedRows: [],
+        removedRows: [],
+        timestamp: Date.now(),
+        editingCellKey: getEditingCellKey(table, recordedChanges),
+      },
+      addedRowsEntry,
+    );
   }
 }
 
@@ -1237,15 +1266,42 @@ function reportDataChange(
     reason: store.reason ?? "update-cells",
     ...details,
   });
+  clearPasteCellErrors(
+    table,
+    new Set(
+      details.changes.map((change) =>
+        getCellKey(change.rowId, change.columnId),
+      ),
+    ),
+  );
+}
+
+const pasteCellErrors = new WeakSet<CellError>();
+
+function clearPasteCellErrors(table: DataGridInstance, cellKeys: Set<string>) {
+  const getIsCleared = (error: CellError) =>
+    pasteCellErrors.has(error) &&
+    cellKeys.has(getCellKey(error.rowId, error.columnId));
+  if (cellKeys.size === 0 || !table.getCellErrors().some(getIsCleared)) return;
+  table.setCellErrors((errors) =>
+    errors.filter((error) => !getIsCleared(error)),
+  );
 }
 
 function pushHistory(
   table: DataGridInstance,
   store: CellUpdateStore,
   entry: HistoryEntry,
+  addedRowsEntry: HistoryEntry | null = null,
 ) {
   if (!getIsUndoRedoEnabled(table)) return;
   const last = store.undoStack.at(-1);
+  if (last && last === addedRowsEntry && getIsCellsOnly(entry)) {
+    mergeIntoAddedRowsEntry(table, last, entry);
+    store.redoStack = [];
+    setUndoRedoState(table, store);
+    return;
+  }
   const byKey = new Map(
     last?.changes.map((change) => [
       getCellKey(change.rowId, change.columnId),
@@ -1261,9 +1317,13 @@ function pushHistory(
     (entry.timestamp - last.timestamp < HISTORY_MERGE_DELAY_MS ||
       (entry.editingCellKey !== undefined &&
         entry.editingCellKey === last.editingCellKey)) &&
-    entry.changes.every((change) =>
-      byKey.has(getCellKey(change.rowId, change.columnId)),
-    )
+    entry.changes.every((change) => {
+      const existing = byKey.get(getCellKey(change.rowId, change.columnId));
+      return (
+        existing !== undefined &&
+        getIsSameCellValue(existing.newValue, change.previousValue)
+      );
+    })
   ) {
     for (const change of entry.changes) {
       const key = getCellKey(change.rowId, change.columnId);
@@ -1287,6 +1347,33 @@ function pushHistory(
   store.isHistorySealed = false;
   store.redoStack = [];
   setUndoRedoState(table, store);
+}
+
+function mergeIntoAddedRowsEntry(
+  table: DataGridInstance,
+  entry: HistoryEntry,
+  cellsEntry: HistoryEntry,
+) {
+  const addedRowsById = new Map<
+    string,
+    { added: IndexedRow; values: RowValues }
+  >(
+    entry.addedRows.map((added) => [
+      table.getRowId(added.row, added.index),
+      { added, values: {} },
+    ]),
+  );
+  for (const change of cellsEntry.changes) {
+    const addedRow = addedRowsById.get(change.rowId);
+    if (addedRow) addedRow.values[change.columnId] = change.newValue;
+    else entry.changes.push(change);
+  }
+  for (const { added, values } of addedRowsById.values()) {
+    if (getHasKeys(values)) {
+      added.row = { ...(added.row as RowValues), ...values };
+    }
+  }
+  entry.timestamp = cellsEntry.timestamp;
 }
 
 function getEditingCellKey(table: DataGridInstance, changes: CellChange[]) {
@@ -1474,7 +1561,7 @@ function deleteRows(table: DataGridInstance, rowIds: string[]) {
   const focusedColumn = table.getFocusedCell()?.column;
   const focusedColumnId =
     focusedColumn && !getIsDataColumn(focusedColumn)
-      ? table.getVisibleLeafColumns().find(getIsDataColumn)?.id
+      ? getDataColumnIds(table)[0]
       : focusedColumn?.id;
 
   applyRowChanges(
@@ -1505,11 +1592,7 @@ function undo(table: DataGridInstance) {
   }
   const entry = store.undoStack.pop();
   if (!entry) return 0;
-  const count = applyHistoryEntry(table, store, entry, true);
-  store.redoStack.push(entry);
-  store.isHistorySealed = true;
-  setUndoRedoState(table, store);
-  return count;
+  return applyHistoryEntry(table, store, entry, "undo");
 }
 
 function getIsHistoryStale(table: DataGridInstance, store: CellUpdateStore) {
@@ -1531,9 +1614,23 @@ function applyHistoryEntry(
   table: DataGridInstance,
   store: CellUpdateStore,
   entry: HistoryEntry,
-  isUndo: boolean,
+  reason: UndoRedoSkip["reason"],
 ) {
-  const applyCells = () =>
+  const isUndo = reason === "undo";
+  const recordedCount = entry.changes.length;
+  const applyCells = () => {
+    const data = getCurrentData(table, store);
+    entry.changes = entry.changes.filter(
+      ({ rowId, columnId, previousValue, newValue }) => {
+        const row = data[getDataIndex(table, data, rowId)] as
+          | RowValues
+          | undefined;
+        return (
+          !!row &&
+          getIsSameCellValue(row[columnId], isUndo ? newValue : previousValue)
+        );
+      },
+    );
     updateCells(
       table,
       entry.changes.map(({ rowId, columnId, previousValue, newValue }) => ({
@@ -1543,6 +1640,7 @@ function applyHistoryEntry(
       })),
       { history: false },
     );
+  };
   const getRowIds = (rows: IndexedRow[]) =>
     rows.map(({ row, index }) => table.getRowId(row, index));
   const getMissingRows = (rows: IndexedRow[]) => {
@@ -1577,9 +1675,20 @@ function applyHistoryEntry(
     applyRows();
     applyCells();
   }
-  return (
-    entry.changes.length + entry.addedRows.length + entry.removedRows.length
-  );
+
+  const appliedCount =
+    entry.changes.length + entry.addedRows.length + entry.removedRows.length;
+  if (appliedCount > 0) {
+    (isUndo ? store.redoStack : store.undoStack).push(entry);
+  }
+  store.isHistorySealed = true;
+  setUndoRedoState(table, store);
+
+  const skippedCount = recordedCount - entry.changes.length;
+  if (skippedCount > 0) {
+    table.options.onUndoRedoSkip?.({ reason, appliedCount, skippedCount });
+  }
+  return appliedCount;
 }
 
 function updateCells(
@@ -1661,11 +1770,7 @@ function redo(table: DataGridInstance) {
   }
   const entry = store.redoStack.pop();
   if (!entry) return 0;
-  const count = applyHistoryEntry(table, store, entry, false);
-  store.undoStack.push(entry);
-  store.isHistorySealed = true;
-  setUndoRedoState(table, store);
-  return count;
+  return applyHistoryEntry(table, store, entry, "redo");
 }
 
 function autoResetHistory(table: DataGridInstance) {
@@ -1769,11 +1874,8 @@ function getNavigationTarget(
   const rowIndex = getRowDisplayIndex(table, from.rowId);
   if (rowIndex === -1) return null;
 
-  const columnIds = table.getVisibleLeafColumns().map((column) => column.id);
-  const dataColumnIds = table
-    .getVisibleLeafColumns()
-    .filter(getIsDataColumn)
-    .map((column) => column.id);
+  const columnIds = getDisplayColumns(table).map((column) => column.id);
+  const dataColumnIds = getDataColumnIds(table);
   const firstDataColumnId = dataColumnIds[0];
   const lastDataColumnId = dataColumnIds[dataColumnIds.length - 1];
   const lastRowIndex = rows.length - 1;
@@ -1943,6 +2045,8 @@ const dataGridClipboardFeature: TableFeature = {
   },
 };
 
+let gridClipboard: { text: string; numberTexts: Set<string> } | null = null;
+
 async function writeSelectedCells(table: DataGridInstance, isCut: boolean) {
   const notify = table.options.onClipboardNotice;
   if (isCut && !(table.getCanCut() && table.getCanEditSelectedCells())) return;
@@ -1977,6 +2081,10 @@ async function writeSelectedCells(table: DataGridInstance, isCut: boolean) {
 
   try {
     await navigator.clipboard.writeText(serialized.text);
+    gridClipboard = {
+      text: serialized.text,
+      numberTexts: getSelectedNumberTexts(table),
+    };
     if (isCut) table.setCutCellGrid(cutCellGrid);
     else if (table.atoms.cutCellGrid.get().length > 0)
       table.resetCutCellGrid(true);
@@ -1993,6 +2101,19 @@ async function writeSelectedCells(table: DataGridInstance, isCut: boolean) {
           : `Failed to ${isCut ? "cut" : "copy"} to clipboard`,
     });
   }
+}
+
+function getSelectedNumberTexts(table: DataGridInstance) {
+  const texts = new Set<string>();
+  for (const { rowId, columnId } of getSelectedCells(table)) {
+    const meta = table.getColumn(columnId)?.columnDef.meta;
+    if (meta?.variant !== "number" || meta.formatValue) continue;
+    const value = table.getRow(rowId, true)?.getValue(columnId);
+    if (typeof value === "number" && Number.isFinite(value)) {
+      texts.add(String(value));
+    }
+  }
+  return texts;
 }
 
 function serializeSelectedCells(
@@ -2162,14 +2283,7 @@ function getSelectionColumnIds(table: DataGridInstance) {
 }
 
 function getDataColumns(table: DataGridInstance) {
-  const columnIndexes = table.getCellSelectionColumnIndexes();
-  return table
-    .getVisibleLeafColumns()
-    .filter(getIsDataColumn)
-    .sort(
-      (a, b) =>
-        (columnIndexes[a.id] ?? Infinity) - (columnIndexes[b.id] ?? Infinity),
-    );
+  return getDisplayColumns(table).filter(getIsDataColumn);
 }
 
 function getDataColumnIds(table: DataGridInstance) {
@@ -2209,6 +2323,7 @@ async function pasteCells(
 
     const rowCount = table.getRowModel().rows.length;
     let addedRowCount = 0;
+    let addedRowsEntry: HistoryEntry | undefined;
     const rowsNeeded = target.rowIndex + target.values.length - rowCount;
 
     if (rowsNeeded > 0 && createRow) {
@@ -2222,7 +2337,12 @@ async function pasteCells(
           const row = await createRow({ reason: "paste" });
           if (row) newRows.push(row);
         }
+        const store = getCellUpdateStore(table);
+        const lastEntry = store.undoStack.at(-1);
         runWithReason(table, "paste", () => table.addRows(newRows));
+        if (store.undoStack.at(-1) !== lastEntry) {
+          addedRowsEntry = store.undoStack.at(-1);
+        }
         addedRowCount = newRows.length;
         await waitForRowCount(table, rowCount + addedRowCount);
       }
@@ -2230,7 +2350,32 @@ async function pasteCells(
 
     const rows = table.getRowModel().rows;
     const cutCellGrid = table.atoms.cutCellGrid.get();
+    const gridNumberTexts =
+      clipboardText === gridClipboard?.text ? gridClipboard.numberTexts : null;
     const updates: CellUpdate[] = [];
+    const cellErrors: CellError[] = [];
+    let localeDecimalMark: ReturnType<typeof getLocaleDecimalMark> | undefined;
+    const getPasteLocaleDecimalMark = () => {
+      if (localeDecimalMark === undefined) {
+        localeDecimalMark = getLocaleDecimalMark();
+      }
+      return localeDecimalMark;
+    };
+    const decimalMarks = new Map<
+      number,
+      ReturnType<typeof getPastedDecimalMark>
+    >();
+    const getColumnDecimalMark = (pasteColumnIndex: number) => {
+      if (!decimalMarks.has(pasteColumnIndex)) {
+        decimalMarks.set(
+          pasteColumnIndex,
+          getPastedDecimalMark(
+            target.values.map((row) => row[pasteColumnIndex] ?? ""),
+          ),
+        );
+      }
+      return decimalMarks.get(pasteColumnIndex) ?? null;
+    };
     const writtenCellKeys = new Set<string>();
     const movedSourceCells: CellPosition[] = [];
     let skippedCount = 0;
@@ -2257,11 +2402,25 @@ async function pasteCells(
         endColumnIndex = Math.max(endColumnIndex, columnIndex);
 
         const column = table.getAllFlatColumnsById()[columnId];
-        const parsed = column?.getCanEdit()
-          ? parsePastedCellValue(text, column.columnDef.meta)
+        const canEdit = !!column?.getCanEdit();
+        const parsed = canEdit
+          ? parsePastedCellValue(text, column?.columnDef.meta, {
+              isGridNumber: !!gridNumberTexts?.has(text),
+              ...(column?.columnDef.meta?.variant === "number" && {
+                decimalMark: getColumnDecimalMark(pasteColumnIndex),
+                localeDecimalMark: getPasteLocaleDecimalMark(),
+              }),
+            })
           : null;
         if (!parsed) {
           skippedCount++;
+          if (canEdit) {
+            cellErrors.push({
+              rowId,
+              columnId,
+              message: getPasteErrorMessage(text),
+            });
+          }
           continue;
         }
 
@@ -2285,9 +2444,15 @@ async function pasteCells(
           value: getEmptyValueForColumn(table, cell.columnId),
         }));
       table.resetCutCellGrid(true);
-      runWithReason(table, "paste", () =>
-        updateEditableCells(table, [...updates, ...clearedSourceUpdates]),
-      );
+      runWithReason(table, "paste", () => {
+        const store = getCellUpdateStore(table);
+        store.addedRowsEntry = addedRowsEntry ?? null;
+        try {
+          updateEditableCells(table, [...updates, ...clearedSourceUpdates]);
+        } finally {
+          store.addedRowsEntry = null;
+        }
+      });
 
       const startRowId = rows[target.rowIndex]?.id;
       const startColumnId = dataColumnIds[target.columnIndex];
@@ -2323,6 +2488,8 @@ async function pasteCells(
       });
     }
 
+    flagPasteCellErrors(table, cellErrors, writtenCellKeys);
+
     if (pasteDialog.open) table.resetPasteDialog(true);
   } catch (error) {
     notify?.({
@@ -2332,6 +2499,26 @@ async function pasteCells(
           ? error.message
           : "Failed to paste. Please try again.",
     });
+  }
+}
+
+function getPasteErrorMessage(text: string) {
+  const shown = text.length > 40 ? `${text.slice(0, 40)}…` : text;
+  return `Couldn't read “${shown}”.`;
+}
+
+function flagPasteCellErrors(
+  table: DataGridInstance,
+  cellErrors: CellError[],
+  writtenCellKeys: Set<string>,
+) {
+  const flaggedKeys = new Set(
+    cellErrors.map((error) => getCellKey(error.rowId, error.columnId)),
+  );
+  for (const error of cellErrors) pasteCellErrors.add(error);
+  clearPasteCellErrors(table, new Set([...flaggedKeys, ...writtenCellKeys]));
+  if (cellErrors.length > 0) {
+    table.setCellErrors((errors) => [...cellErrors, ...errors]);
   }
 }
 

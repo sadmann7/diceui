@@ -32,6 +32,8 @@ import {
   formatFileSize,
   formatNumberForDisplay,
   getBooleanCellValue,
+  getCalendarLocale,
+  getCellEditorOrigin,
   getCellEditorPlacement,
   getCellKey,
   getColumnLabel,
@@ -55,6 +57,7 @@ import {
 } from "@/lib/data-grid-utils";
 import {
   DataGridCell,
+  useCellFormat,
   useCellValue,
 } from "@/registry/bases/radix/components/data-grid/data-grid-cell";
 import { Badge } from "@/registry/bases/radix/ui/badge";
@@ -82,9 +85,13 @@ const CELL_EDITOR_CLASS_NAME =
 const CALENDAR_INITIAL_FOCUS = "[data-day][tabindex='0']";
 const CELL_BADGE_CLASS_NAME = "mt-0.5 mb-px h-4.25 px-1.5 py-0";
 
-const DataGridEditorLayerContext = React.createContext<HTMLElement | null>(
-  null,
-);
+interface DataGridEditorLayerContextValue {
+  element: HTMLElement | null;
+  setIsEditorBehindPinned: (isBehind: boolean) => void;
+}
+
+const DataGridEditorLayerContext =
+  React.createContext<DataGridEditorLayerContextValue | null>(null);
 
 export { DataGridEditorLayerContext };
 
@@ -269,6 +276,7 @@ export function NumberCell<TData extends RowData>(
   const max = numberMeta?.max;
   const step = numberMeta?.step;
   const format = numberMeta?.format;
+  const { locale } = useCellFormat(cell.table);
   const displayNumber = getNumberCellValue(value);
   const inputMode =
     min !== undefined && min >= 0
@@ -397,7 +405,7 @@ export function NumberCell<TData extends RowData>(
         >
           {displayNumber === null
             ? ""
-            : formatNumberForDisplay(displayNumber, format)}
+            : formatNumberForDisplay(displayNumber, format, locale)}
         </span>
       )}
     </DataGridCell>
@@ -970,7 +978,10 @@ export function DateCell<TData extends RowData>(
   props: DataGridCellProps<TData>,
 ) {
   const { cell, isEditing, readOnly } = props;
-  const value = getDateCellValue(useCellValue(cell));
+  const cellValue = useCellValue(cell);
+  const value = getDateCellValue(cellValue);
+  const cellFormat = useCellFormat(cell.table);
+  const calendarLocale = getCalendarLocale(cellFormat.locale);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const calendarRef = React.useRef<HTMLDivElement>(null);
   const isInvalidDate = value !== "" && !parseLocalDate(value);
@@ -1010,6 +1021,8 @@ export function DateCell<TData extends RowData>(
         <div ref={calendarRef} className="contents">
           <Calendar
             captionLayout="dropdown"
+            weekStartsOn={calendarLocale.weekStartsOn}
+            formatters={calendarLocale.formatters}
             mode="single"
             defaultMonth={selectedDate}
             selected={selectedDate}
@@ -1023,7 +1036,7 @@ export function DateCell<TData extends RowData>(
         data-invalid={isInvalidDate ? "" : undefined}
         className="data-invalid:text-destructive"
       >
-        {formatDateForDisplay(value)}
+        {formatDateForDisplay(cellValue, cellFormat)}
       </span>
     </DataGridCell>
   );
@@ -1631,7 +1644,7 @@ function CellEditorPopover<TData extends RowData>({
     }
   });
 
-  const editorLayer = React.use(DataGridEditorLayerContext);
+  const editorLayer = React.use(DataGridEditorLayerContext)?.element;
   const [placement, setEditor] = useCellEditorPlacement(containerRef, overlap);
   useHoldScroll(containerRef, open);
   const { onPointerDownOutside, onCloseAutoFocus } =
@@ -1880,6 +1893,9 @@ function useCellEditorPlacement(
   anchorRef: React.RefObject<HTMLElement | null>,
   overlap = false,
 ) {
+  const setIsEditorBehindPinned = React.use(
+    DataGridEditorLayerContext,
+  )?.setIsEditorBehindPinned;
   const [editor, setEditor] = React.useState<HTMLElement | null>(null);
   const [placement, setPlacement] = React.useState(
     DEFAULT_CELL_EDITOR_PLACEMENT,
@@ -1891,24 +1907,35 @@ function useCellEditorPlacement(
     // The editor renders in a layer beside the rows, so the cell claims it.
     anchor.setAttribute("aria-owns", editor.id);
 
+    const grid = anchor.closest<HTMLElement>('[role="grid"]');
+    let origin: ReturnType<typeof getCellEditorOrigin>;
     const update = () => {
-      const next = getCellEditorPlacement({ anchor, editor, overlap });
+      const next = getCellEditorPlacement({
+        anchor,
+        editor,
+        overlap,
+        origin,
+      });
+      setIsEditorBehindPinned?.(next.isBehindPinned);
       setPlacement((prev) =>
         isSameCellEditorPlacement(prev, next) ? prev : next,
       );
     };
 
     update();
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver(() => {
+      origin = getCellEditorOrigin(grid, origin);
+      update();
+    });
     observer.observe(editor);
     observer.observe(anchor);
-    const grid = anchor.closest<HTMLElement>('[role="grid"]');
     if (grid) observer.observe(grid);
     return () => {
       observer.disconnect();
       anchor.removeAttribute("aria-owns");
+      setIsEditorBehindPinned?.(false);
     };
-  }, [anchorRef, editor, overlap]);
+  }, [anchorRef, editor, overlap, setIsEditorBehindPinned]);
 
   return [placement, setEditor] as const;
 }

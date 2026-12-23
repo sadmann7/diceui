@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { faker } from "@faker-js/faker";
+import { en, Faker, simpleFaker } from "@faker-js/faker";
 import * as React from "react";
 
 import type { DataGridFeatures } from "@/lib/data-grid-features";
@@ -17,6 +17,7 @@ interface SkateTrick {
   skaterName?: string;
   difficulty?: "beginner" | "intermediate" | "advanced" | "expert";
   variant?: "flip" | "grind" | "grab" | "transition" | "manual" | "slide";
+  notes?: string;
   landed?: boolean;
   attempts?: number;
   bestScore?: number;
@@ -161,6 +162,7 @@ function getDifficulty(trick: string): SkateTrick["difficulty"] {
 }
 
 function generateTrickData(): SkateTrick[] {
+  const faker = new Faker({ locale: en, seed: 42 });
   return Array.from({ length: 30 }, () => {
     const variant = faker.helpers.arrayElement(
       Object.keys(skateTricks) as (keyof typeof skateTricks)[],
@@ -177,6 +179,9 @@ function generateTrickData(): SkateTrick[] {
       skaterName,
       difficulty,
       variant,
+      notes: landed
+        ? "Landed cleanly. Try it on a higher ledge next time."
+        : "Keep shoulders over the board and bend knees on landing.",
       landed,
       attempts,
       bestScore: landed
@@ -186,8 +191,8 @@ function generateTrickData(): SkateTrick[] {
       dateAttempted:
         faker.date
           .between({
-            from: new Date(2023, 0, 1),
-            to: new Date(),
+            from: "2023-01-01",
+            to: "2026-12-01",
           })
           .toISOString()
           .split("T")[0] ?? "",
@@ -196,7 +201,7 @@ function generateTrickData(): SkateTrick[] {
 }
 
 export default function DataGridDemo() {
-  const [data, setData] = React.useState<SkateTrick[]>(generateTrickData());
+  const [data, setData] = React.useState(generateTrickData);
 
   const columns = React.useMemo<ColumnDef<DataGridFeatures, SkateTrick>[]>(
     () => [
@@ -249,6 +254,15 @@ export default function DataGridDemo() {
           ],
         },
         minSize: 120,
+      },
+      {
+        id: "notes",
+        accessorKey: "notes",
+        header: "Notes",
+        meta: {
+          variant: "long-text",
+        },
+        size: 240,
       },
       {
         id: "landed",
@@ -305,22 +319,17 @@ export default function DataGridDemo() {
   );
 
   const createRow = React.useCallback(
-    (): SkateTrick => ({ id: faker.string.nanoid() }),
+    (): SkateTrick => ({ id: simpleFaker.string.nanoid() }),
     [],
   );
 
   const { table, ...dataGridProps } = useDataGrid({
     columns,
     data,
+    locale: "en-US",
     onDataChange: setData,
     createRow,
     getRowId: (row) => row.id,
-    initialState: {
-      columnPinning: {
-        start: ["select"],
-        end: [],
-      },
-    },
     enablePaste: true,
   });
 

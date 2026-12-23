@@ -1,4 +1,5 @@
 import type {
+  Cell,
   CellSelectionBounds,
   CellSelectionState,
   Column,
@@ -46,6 +47,17 @@ import type {
 const DOMAIN_REGEX = /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}.*)?$/;
 const UNSAFE_PROTOCOL_REGEX = /^(javascript|data|vbscript|file):/i;
+const NUMBER_TEXT_REGEX =
+  /^([-+\u2212])?\s*(\p{Sc})?\s*([-+\u2212])?\s*([\d.,'\u2019\s]*\d)\s*(%)?\s*(\p{Sc})?$/u;
+const EXPONENT_TEXT_REGEX = /^([-+\u2212])?(\d*)\.?(\d*)e[-+]?\d+$/i;
+const GROUPED_INTEGER_REGEX = /^(?:\d+|\d{1,3}([ .,])\d{3}(?:\1\d{3})*)$/;
+const AMBIGUOUS_NUMBER_REGEX = /^[1-9]\d{0,2}[.,]\d{3}$/;
+
+type DecimalMark = "." | ",";
+
+const COMMA_THOUSANDS_CURRENCIES = new Set(["$", "£", "¥", "₹", "₩"]);
+const MAX_EXACT_DIGITS = 15;
+const MAX_PRECISION_DIGITS = 100;
 
 const TRUTHY_BOOLEANS = new Set(["true", "1", "yes", "checked"]);
 const VALID_BOOLEANS = new Set([
@@ -111,24 +123,32 @@ export function getNumberCellValue(value: unknown): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-let defaultNumberFormat: Intl.NumberFormat | null = null;
-const numberFormatCache = new WeakMap<
-  Intl.NumberFormatOptions,
-  Intl.NumberFormat
+export interface CellFormat {
+  locale?: Intl.LocalesArgument;
+  timeZone?: string;
+}
+
+const DEFAULT_NUMBER_FORMAT_OPTIONS: Intl.NumberFormatOptions = {};
+const numberFormatCache = new Map<
+  string,
+  WeakMap<Intl.NumberFormatOptions, Intl.NumberFormat>
 >();
 
 export function formatNumberForDisplay(
   value: number,
-  options?: Intl.NumberFormatOptions,
+  options: Intl.NumberFormatOptions = DEFAULT_NUMBER_FORMAT_OPTIONS,
+  locale?: Intl.LocalesArgument,
 ): string {
-  if (!options) {
-    defaultNumberFormat ??= new Intl.NumberFormat();
-    return defaultNumberFormat.format(value);
+  const localeKey = String(locale ?? "");
+  let formatters = numberFormatCache.get(localeKey);
+  if (!formatters) {
+    formatters = new WeakMap();
+    numberFormatCache.set(localeKey, formatters);
   }
-  let formatter = numberFormatCache.get(options);
+  let formatter = formatters.get(options);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(undefined, options);
-    numberFormatCache.set(options, formatter);
+    formatter = new Intl.NumberFormat(locale, options);
+    formatters.set(options, formatter);
   }
   return formatter.format(value);
 }
@@ -176,6 +196,36 @@ export function getEmptyCellValue(
   return "";
 }
 
+// Saved data can come back as copies, with dates and decimals as text or text dates as `Date`.
+export function getIsSameCellValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (getIsBlankValue(a) || getIsBlankValue(b)) {
+    return getIsBlankValue(a) && getIsBlankValue(b);
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return (
+      a.length === b.length &&
+      a.every((item, index) => getIsSameCellValue(item, b[index]))
+    );
+  }
+  if (typeof a === "boolean") return b === Number(a) || b === String(a);
+  if (typeof b === "boolean") return getIsSameCellValue(b, a);
+  if (typeof a === "number" || typeof b === "number") {
+    const number = getNumberCellValue(a);
+    return number !== null && number === getNumberCellValue(b);
+  }
+  const timeA = getDateTime(a);
+  const timeB = getDateTime(b);
+  if (timeA !== null && timeB !== null) {
+    return timeA === timeB || getIsOnDay(timeA, b) || getIsOnDay(timeB, a);
+  }
+  if (getIsFileCellData(a) && getIsFileCellData(b)) return a.id === b.id;
+  if (!getIsPlainObject(a) || !getIsPlainObject(b)) return false;
+  return Object.keys({ ...a, ...b }).every((key) =>
+    getIsSameCellValue(a[key], b[key]),
+  );
+}
+
 export function serializeCellValue(
   value: unknown,
   meta: DataGridColumnMeta | undefined,
@@ -188,9 +238,20 @@ export function serializeCellValue(
   return stringifyUnknown(value);
 }
 
+interface ParsePastedCellValueOptions {
+  isGridNumber?: boolean;
+  decimalMark?: DecimalMark | null;
+  localeDecimalMark?: DecimalMark | null;
+}
+
 export function parsePastedCellValue(
   text: string,
   meta: DataGridColumnMeta | undefined,
+  {
+    isGridNumber = false,
+    decimalMark = null,
+    localeDecimalMark,
+  }: ParsePastedCellValueOptions = {},
 ): { value: unknown } | null {
   if (meta?.parseValue) {
     const value = meta.parseValue(text);
@@ -200,9 +261,14 @@ export function parsePastedCellValue(
 
   switch (meta?.variant) {
     case "number": {
-      if (!text) return { value: null };
-      const num = Number.parseFloat(text);
-      return Number.isNaN(num) ? null : { value: num };
+      if (!text.trim()) return { value: null };
+      const num = isGridNumber
+        ? Number(text)
+        : parseNumberText(text, {
+            pasted: decimalMark,
+            locale: localeDecimalMark,
+          });
+      return num === null ? null : { value: num };
     }
     case "boolean": {
       if (!text) return { value: false };
@@ -383,6 +449,25 @@ export function getRowCellSelectionKey(
   return key;
 }
 
+// `cell.row` can be a row from before the last data update.
+export function getIsCellSelectedAt<TData extends RowData>(
+  cell: Cell<DataGridFeatures, TData>,
+  rowIndex: number,
+) {
+  const { table } = cell;
+  const columnIndex = table.getCellSelectionColumnIndexes()[cell.column.id];
+  if (columnIndex === undefined || !cell.getCanSelect()) return false;
+  return table
+    .getCellSelectionBounds()
+    .some(
+      (bound) =>
+        rowIndex >= bound.minRowIndex &&
+        rowIndex <= bound.maxRowIndex &&
+        columnIndex >= bound.minColumnIndex &&
+        columnIndex <= bound.maxColumnIndex,
+    );
+}
+
 export function getFocusedCellPosition(
   ranges: CellSelectionState,
 ): CellPosition | null {
@@ -438,6 +523,16 @@ export function getIsDataColumn<TData extends RowData>(
   column: Column<DataGridFeatures, TData> | undefined,
 ) {
   return column?.columnDef.enableCellSelection !== false;
+}
+
+export function getDisplayColumns<TData extends RowData>(
+  table: Table<DataGridFeatures, TData>,
+) {
+  const columnIndexes = table.getCellSelectionColumnIndexes();
+  return [...table.getVisibleLeafColumns()].sort(
+    (a, b) =>
+      (columnIndexes[a.id] ?? Infinity) - (columnIndexes[b.id] ?? Infinity),
+  );
 }
 
 export function getColumnValueReader<TData extends RowData>(
@@ -590,6 +685,19 @@ export function getWindowedColumns<T>(
   }
 
   return entries;
+}
+
+export function pinColumn<TData extends RowData, TValue>(
+  column: Column<DataGridFeatures, TData, TValue>,
+  position: ColumnPinningPosition,
+) {
+  if (position !== "end") return column.pin(position);
+
+  const ids = column.getLeafColumns().map((leaf) => leaf.id);
+  column.table.setColumnPinning((prev) => ({
+    start: prev.start.filter((id) => !ids.includes(id)),
+    end: [...ids, ...prev.end.filter((id) => !ids.includes(id))],
+  }));
 }
 
 export function getColumnPinningStyle<TData extends RowData>(
@@ -761,6 +869,178 @@ export function getTabTargetCell({
   }
 }
 
+export function getPastedDecimalMark(texts: string[]): DecimalMark | null {
+  let found: DecimalMark | null = null;
+  for (const text of texts) {
+    const rest = text
+      .trim()
+      .replace(/^\((.*)\)$/, "$1")
+      .trim();
+    const digits = NUMBER_TEXT_REGEX.exec(rest)?.[4];
+    const mark = digits
+      ? getDecimalMarkEvidence(normalizeGroups(digits))
+      : null;
+    if (!mark || parseNumberText(text, { locale: null }) === null) continue;
+    if (found && found !== mark) return null;
+    found = mark;
+  }
+  return found;
+}
+
+export function getLocaleDecimalMark(): DecimalMark | null {
+  const decimal = new Intl.NumberFormat()
+    .formatToParts(1.5)
+    .find((part) => part.type === "decimal")?.value;
+  return decimal === "." || decimal === "," ? decimal : null;
+}
+
+function getIsBlankValue(value: unknown) {
+  return (
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+function getDateTime(value: unknown) {
+  if (typeof value === "string" && !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) {
+    return null;
+  }
+  if (typeof value !== "string" && !(value instanceof Date)) return null;
+  const time = new Date(value).getTime();
+  return Number.isNaN(time) ? null : time;
+}
+
+// Midnight in UTC already names a calendar day, which is the day before in timezones behind UTC.
+function getIsOnDay(time: number, day: unknown) {
+  if (time % 86_400_000 === 0) return false;
+  return formatDateToString(new Date(time)) === day;
+}
+
+function getIsPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function parseNumberText(
+  text: string,
+  decimalMarks: {
+    pasted?: DecimalMark | null;
+    locale?: DecimalMark | null;
+  },
+): number | null {
+  let rest = text.trim();
+  const isParenthesized = rest.startsWith("(") && rest.endsWith(")");
+  if (isParenthesized) rest = rest.slice(1, -1).trim();
+
+  const exponentMatch = EXPONENT_TEXT_REGEX.exec(rest);
+  if (exponentMatch) {
+    const [, sign, integer = "", fraction = ""] = exponentMatch;
+    if (!integer && !fraction) return null;
+    if (isParenthesized && sign) return null;
+    return finishNumber(
+      Number(rest.replace("\u2212", "-")),
+      integer + fraction,
+      isParenthesized,
+    );
+  }
+
+  const match = NUMBER_TEXT_REGEX.exec(rest);
+  if (!match) return null;
+  const [, leadingSign, leadingCurrency, innerSign, digits = "", percent] =
+    match;
+  const trailingCurrency = match[6];
+  const sign = leadingSign ?? innerSign;
+  if (leadingSign && innerSign) return null;
+  if (leadingCurrency && trailingCurrency) return null;
+  if (isParenthesized && sign) return null;
+
+  const grouped = normalizeGroups(digits);
+  const decimalMark =
+    getDecimalMark(grouped) ??
+    resolveDecimalMark(
+      grouped,
+      decimalMarks.pasted ??
+        (COMMA_THOUSANDS_CURRENCIES.has(leadingCurrency ?? "") &&
+        grouped.includes(",")
+          ? "."
+          : null) ??
+        (decimalMarks.locale === undefined
+          ? getLocaleDecimalMark()
+          : decimalMarks.locale),
+    );
+  if (decimalMark === null) return null;
+  const [integer = "", fraction = "", extra] = decimalMark
+    ? grouped.split(decimalMark)
+    : [grouped];
+  if (extra !== undefined || !/^\d*$/.test(fraction)) return null;
+  if (integer && !GROUPED_INTEGER_REGEX.test(integer)) return null;
+
+  const integerDigits = integer.replace(/\D/g, "");
+  const value = Number(
+    `${integerDigits || "0"}.${fraction || "0"}${percent ? "e-2" : ""}`,
+  );
+  const isNegative = isParenthesized || sign === "-" || sign === "\u2212";
+  return finishNumber(value, integerDigits + fraction, isNegative);
+}
+
+function finishNumber(
+  value: number,
+  digits: string,
+  isNegative: boolean,
+): number | null {
+  if (!Number.isFinite(value)) return null;
+  const significant = digits.replace(/^0+/, "").replace(/0+$/, "");
+  if (significant.length > MAX_PRECISION_DIGITS) return null;
+  if (significant.length > MAX_EXACT_DIGITS) {
+    const [mantissa = ""] = value.toPrecision(significant.length).split("e");
+    const exact = mantissa
+      .replace(/\D/g, "")
+      .replace(/^0+/, "")
+      .replace(/0+$/, "");
+    if (exact !== significant) return null;
+  }
+  if (value === 0) return significant ? null : 0;
+  return isNegative ? -Math.abs(value) : value;
+}
+
+function getDecimalMark(digits: string): DecimalMark | "" | null {
+  if (!digits.includes(".") && !digits.includes(",")) return "";
+  const mark = getDecimalMarkEvidence(digits);
+  if (!mark) return null;
+  return digits.includes(mark) ? mark : "";
+}
+
+function resolveDecimalMark(
+  digits: string,
+  decimalMark: DecimalMark | null,
+): DecimalMark | "" | null {
+  if (!decimalMark) return null;
+  return digits.includes(decimalMark) ? decimalMark : "";
+}
+
+function getDecimalMarkEvidence(digits: string): DecimalMark | null {
+  const lastDot = digits.lastIndexOf(".");
+  const lastComma = digits.lastIndexOf(",");
+  if (lastDot === -1 && lastComma === -1) return null;
+  if (lastDot !== -1 && lastComma !== -1) {
+    return lastDot > lastComma ? "." : ",";
+  }
+  const mark = lastDot === -1 ? "," : ".";
+  if (digits.indexOf(mark) !== digits.lastIndexOf(mark)) {
+    return mark === "." ? "," : ".";
+  }
+  // A lone mark before three digits is a decimal point in some locales and a
+  // thousands separator in others.
+  return AMBIGUOUS_NUMBER_REGEX.test(digits) ? null : mark;
+}
+
+function normalizeGroups(digits: string) {
+  return digits.replace(/[\s'\u2019]/g, " ");
+}
+
 function matchSelectOption(
   value: string,
   options: { value: string; label: string }[],
@@ -851,8 +1131,11 @@ export function getRootFontScale(): number {
   return rootFontScale;
 }
 
-export function getRowHeightValue(rowHeight: RowHeightValue): number {
-  return Math.round(ROW_HEIGHTS[rowHeight] * getRootFontScale());
+export function getRowHeightValue(
+  rowHeight: RowHeightValue,
+  fontScale = getRootFontScale(),
+): number {
+  return Math.round(ROW_HEIGHTS[rowHeight] * fontScale);
 }
 
 export function getLineCount(rowHeight: RowHeightValue): number {
@@ -870,7 +1153,9 @@ export function scrollCellIntoView<TData extends RowData>(params: {
   const { container, targetCell, tableRef, direction, viewportOffset, isRtl } =
     params;
 
-  const containerRect = container.getBoundingClientRect();
+  const containerLeft =
+    container.getBoundingClientRect().left + container.clientLeft;
+  const containerRight = containerLeft + container.clientWidth;
   const cellRect = targetCell.getBoundingClientRect();
 
   const hasNegativeScroll = container.scrollLeft < 0;
@@ -893,11 +1178,11 @@ export function scrollCellIntoView<TData extends RowData>(params: {
   );
 
   const viewportLeft = isActuallyRtl
-    ? containerRect.left + rightPinnedWidth + viewportOffset
-    : containerRect.left + leftPinnedWidth + viewportOffset;
+    ? containerLeft + rightPinnedWidth + viewportOffset
+    : containerLeft + leftPinnedWidth + viewportOffset;
   const viewportRight = isActuallyRtl
-    ? containerRect.right - leftPinnedWidth - viewportOffset
-    : containerRect.right - rightPinnedWidth - viewportOffset;
+    ? containerRight - leftPinnedWidth - viewportOffset
+    : containerRight - rightPinnedWidth - viewportOffset;
 
   const isFullyVisible =
     cellRect.left >= viewportLeft && cellRect.right <= viewportRight;
@@ -910,7 +1195,11 @@ export function scrollCellIntoView<TData extends RowData>(params: {
   let scrollDelta = 0;
 
   if (!direction) {
-    if (isClippedRight) {
+    if (cellRect.width > viewportRight - viewportLeft) {
+      scrollDelta = isActuallyRtl
+        ? cellRect.right - viewportRight
+        : cellRect.left - viewportLeft;
+    } else if (isClippedRight) {
       scrollDelta = cellRect.right - viewportRight;
     } else if (isClippedLeft) {
       scrollDelta = cellRect.left - viewportLeft;
@@ -1135,10 +1424,20 @@ export function formatDateToString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-export function formatDateForDisplay(dateStr: unknown): string {
-  const date = parseLocalDate(dateStr);
-  if (!date) return typeof dateStr === "string" ? dateStr : "";
-  return date.toLocaleDateString();
+export function formatDateForDisplay(
+  value: unknown,
+  { locale, timeZone }: CellFormat = {},
+): string {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return "";
+    return getDateFormat(locale, timeZone).format(value);
+  }
+  const date = parseLocalDate(value);
+  if (!date) return typeof value === "string" ? value : "";
+  // A date string names a calendar day, so it is formatted in UTC to stay on that day in any timezone.
+  const day = new Date(0);
+  day.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  return getDateFormat(locale, "UTC").format(day);
 }
 
 export function formatFileSize(bytes: number): string {
@@ -1189,6 +1488,125 @@ export function execInsertText(text: string) {
     typeof document.execCommand === "function" &&
     document.execCommand("insertText", false, text)
   );
+}
+
+type WeekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+interface CalendarLocale {
+  lang: string;
+  weekStartsOn: WeekDay | undefined;
+  formatters: {
+    formatCaption: (month: Date) => string;
+    formatDay: (date: Date) => string;
+    formatMonthDropdown: (month: Date) => string;
+    formatWeekdayName: (weekday: Date) => string;
+    formatYearDropdown: (year: Date) => string;
+  };
+  formatDate: (date: Date) => string;
+}
+
+const calendarLocaleCache = new Map<string, CalendarLocale>();
+
+export function getCalendarLocale(locale?: Intl.LocalesArgument) {
+  const key = String(locale ?? "");
+  let calendarLocale = calendarLocaleCache.get(key);
+  if (!calendarLocale) {
+    calendarLocale = createCalendarLocale(locale);
+    calendarLocaleCache.set(key, calendarLocale);
+  }
+  return calendarLocale;
+}
+
+function createCalendarLocale(locale: Intl.LocalesArgument): CalendarLocale {
+  const lang = new Intl.DateTimeFormat(locale).resolvedOptions().locale;
+  const digits = new Intl.NumberFormat(lang, { useGrouping: false });
+  // The picker's grid is always Gregorian, even where the locale's default calendar isn't.
+  const month = new Intl.DateTimeFormat(lang, {
+    calendar: "gregory",
+    month: "short",
+  });
+  const caption = new Intl.DateTimeFormat(lang, {
+    calendar: "gregory",
+    month: "long",
+    year: "numeric",
+  });
+  const fullDate = new Intl.DateTimeFormat(lang, {
+    calendar: "gregory",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const weekdays = getWeekdayNames(lang);
+
+  return {
+    lang,
+    weekStartsOn: getWeekStart(lang),
+    formatters: {
+      formatCaption: (date) => caption.format(date),
+      formatDay: (date) => digits.format(date.getDate()),
+      formatMonthDropdown: (date) => month.format(date),
+      formatWeekdayName: (date) => weekdays[date.getDay()] ?? "",
+      formatYearDropdown: (date) => digits.format(date.getFullYear()),
+    },
+    formatDate: (date) =>
+      Number.isNaN(date.getTime()) ? "" : fullDate.format(date),
+  };
+}
+
+function getWeekdayNames(lang: string) {
+  const narrow = formatWeek(lang, "narrow");
+  if (isUnique(narrow)) return narrow;
+  const names = formatWeek(lang, "short");
+  const graphemes =
+    typeof Intl.Segmenter === "function"
+      ? new Intl.Segmenter(lang, { granularity: "grapheme" })
+      : undefined;
+  const twoLetter = names.map((name) =>
+    (graphemes
+      ? Array.from(graphemes.segment(name), ({ segment }) => segment)
+      : Array.from(name)
+    )
+      .slice(0, 2)
+      .join(""),
+  );
+  return isUnique(twoLetter) ? twoLetter : names;
+}
+
+function formatWeek(lang: string, weekday: "narrow" | "short") {
+  const format = new Intl.DateTimeFormat(lang, { weekday });
+  // 2023-01-01 is a Sunday, so index 0 is Sunday like Date.getDay().
+  return Array.from({ length: 7 }, (_, day) =>
+    format.format(new Date(2023, 0, 1 + day)),
+  );
+}
+
+function isUnique(names: string[]) {
+  return new Set(names).size === names.length;
+}
+
+function getWeekStart(lang: string): WeekDay | undefined {
+  const intlLocale = new Intl.Locale(lang) as Intl.Locale & {
+    getWeekInfo?: () => { firstDay: number };
+    weekInfo?: { firstDay: number };
+  };
+  const firstDay = (intlLocale.getWeekInfo?.() ?? intlLocale.weekInfo)
+    ?.firstDay;
+  return firstDay ? ((firstDay % 7) as WeekDay) : undefined;
+}
+
+const dateFormatCache = new Map<string, Intl.DateTimeFormat>();
+
+function getDateFormat(
+  locale: Intl.LocalesArgument,
+  timeZone: string | undefined,
+) {
+  const key = `${String(locale ?? "")}|${timeZone ?? ""}`;
+  let formatter = dateFormatCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { timeZone });
+    dateFormatCache.set(key, formatter);
+  }
+  return formatter;
 }
 
 function escapeAttributeValue(value: string) {
@@ -1293,15 +1711,19 @@ function getSizeVar(prefix: string, id: string) {
   return `calc(var(--${prefix}-${id.replace(/[^\w-]/g, "\\$&")}-size) * 1px)`;
 }
 
+const MIN_CELL_EDITOR_ROOM = 288;
+
 export interface CellEditorPlacement {
   side: "top" | "bottom";
   alignOffset: number;
   maxWidth?: number;
+  isBehindPinned: boolean;
 }
 
 export const DEFAULT_CELL_EDITOR_PLACEMENT: CellEditorPlacement = {
   side: "bottom",
   alignOffset: 0,
+  isBehindPinned: false,
 };
 
 export function isSameCellEditorPlacement(
@@ -1315,14 +1737,29 @@ export function isSameCellEditorPlacement(
   );
 }
 
+interface CellEditorOrigin {
+  scrollLeft: number;
+  gridWidth: number;
+}
+
+export function getCellEditorOrigin(
+  grid: HTMLElement | null,
+  previous: CellEditorOrigin | undefined,
+) {
+  if (!grid || previous?.gridWidth === grid.clientWidth) return previous;
+  return { scrollLeft: grid.scrollLeft, gridWidth: grid.clientWidth };
+}
+
 export function getCellEditorPlacement({
   anchor,
   editor,
   overlap,
+  origin,
 }: {
   anchor: HTMLElement;
   editor: HTMLElement;
   overlap: boolean;
+  origin?: CellEditorOrigin;
 }): CellEditorPlacement {
   const grid = anchor.closest<HTMLElement>('[role="grid"]');
   if (!grid) return DEFAULT_CELL_EDITOR_PLACEMENT;
@@ -1340,8 +1777,18 @@ export function getCellEditorPlacement({
     grid.clientTop +
     grid.clientHeight -
     (footer?.getBoundingClientRect().height ?? 0);
-  const left = gridRect.left + grid.clientLeft;
-  const right = left + grid.clientWidth;
+  let left = gridRect.left + grid.clientLeft;
+  let right = left + grid.clientWidth;
+
+  const isRtl = getComputedStyle(grid).direction === "rtl";
+  const center = getCenterBounds(anchor, { left, right }, isRtl);
+  // With less room, the editor would open cut off. It may already be capped to
+  // this room, so an editor as wide as its cell counts the cell instead.
+  const isBehindPinned =
+    center !== null &&
+    center.right - center.left >=
+      Math.min(Math.max(editor.offsetWidth, cell.width), MIN_CELL_EDITOR_ROOM);
+  if (isBehindPinned) ({ left, right } = center);
 
   const roomBelow = bottom - (overlap ? cell.top : cell.bottom);
   const roomAbove = (overlap ? cell.bottom : cell.top) - top;
@@ -1350,19 +1797,46 @@ export function getCellEditorPlacement({
       ? "bottom"
       : "top";
 
-  const isRtl = getComputedStyle(grid).direction === "rtl";
-  const overflow = isRtl
-    ? left - (cell.right - editor.offsetWidth)
-    : cell.left + editor.offsetWidth - right;
-  const room = Math.min(
-    isRtl ? right - cell.right : cell.left - left,
-    editor.offsetWidth - cell.width,
-  );
-  const shift = clamp(overflow, 0, Math.max(room, 0));
+  const scrolledBy =
+    isBehindPinned ||
+    origin === undefined ||
+    anchor.dataset.pinned !== undefined
+      ? 0
+      : grid.scrollLeft - origin.scrollLeft;
+  const cellInset = isRtl
+    ? right - cell.right - scrolledBy
+    : cell.left - left + scrolledBy;
+  const maxInset = Math.max(right - left - editor.offsetWidth, 0);
+  let shift = cellInset - clamp(cellInset, 0, maxInset);
+  if (isBehindPinned) {
+    shift = clamp(shift, 0, Math.max(editor.offsetWidth - cell.width, 0));
+  }
 
   return {
     side,
     alignOffset: shift === 0 ? 0 : -Math.round(shift),
-    maxWidth: grid.clientWidth,
+    maxWidth: right - left,
+    isBehindPinned,
   };
+}
+
+function getCenterBounds(
+  cell: HTMLElement,
+  { left, right }: { left: number; right: number },
+  isRtl: boolean,
+) {
+  if (cell.dataset.pinned !== undefined) return null;
+  const pinnedCells = cell.parentElement?.querySelectorAll<HTMLElement>(
+    ':scope > [data-slot="data-grid-cell"][data-pinned]',
+  );
+  if (!pinnedCells?.length) return null;
+  for (const pinnedCell of pinnedCells) {
+    const rect = pinnedCell.getBoundingClientRect();
+    if ((pinnedCell.dataset.pinned === "start") !== isRtl) {
+      left = Math.max(left, rect.right);
+    } else {
+      right = Math.min(right, rect.left);
+    }
+  }
+  return { left, right };
 }
