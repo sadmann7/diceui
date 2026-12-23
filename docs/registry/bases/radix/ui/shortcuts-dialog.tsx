@@ -60,11 +60,15 @@ interface ShortcutsDialogState {
   message: React.ReactNode;
 }
 
-function getSearchText({ element, keywords }: ShortcutsDialogEntry) {
+function getSearchText({
+  element,
+  groupValue = "",
+  keywords,
+}: ShortcutsDialogEntry) {
   const heading = element
     .closest(`[data-slot="${GROUP_SLOT}"]`)
     ?.querySelector(`[data-slot="${GROUP_HEADING_SLOT}"]`);
-  const texts = [heading?.textContent ?? "", keywords];
+  const texts = [heading?.textContent ?? groupValue, keywords];
 
   const walker = element.ownerDocument.createTreeWalker(
     element,
@@ -523,7 +527,11 @@ function ShortcutsDialogGroup({
         data-slot={GROUP_SLOT}
         aria-labelledby={heading ? headingId : undefined}
         hidden={!isVisible}
-        className={cn("cn-shortcuts-dialog-group", className)}
+        className={cn(
+          "cn-shortcuts-dialog-group",
+          !heading && "nth-[1_of_section:not([hidden])]:pt-2.25",
+          className,
+        )}
         {...props}
       >
         {heading && (

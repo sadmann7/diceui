@@ -99,7 +99,7 @@ export interface ShortcutsDialogEmptyProps extends EmptyProps<"p"> {
 
 export interface ShortcutsDialogGroupProps extends EmptyProps<"section"> {
   /**
-   * The heading above the group's shortcuts. The search matches it too.
+   * The heading above the group's shortcuts, which the search matches too. Leave it out for a flat list.
    */
   heading?: React.ReactNode;
 

@@ -2514,11 +2514,11 @@
   }
 
   .cn-shortcuts-dialog-filter-item {
-    @apply inline-flex h-7 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-[color,box-shadow] outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-accent-foreground;
+    @apply inline-flex h-7 items-center rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-[color,box-shadow] outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-accent aria-pressed:text-accent-foreground forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText] forced-colors:aria-pressed:forced-color-adjust-none;
   }
 
   .cn-shortcuts-dialog-list {
-    @apply min-h-0 flex-1 scroll-pt-10 overflow-y-auto border-3 border-transparent bg-inherit outline-none focus-visible:border-ring/50;
+    @apply min-h-0 flex-1 scroll-pt-10 overflow-y-auto [scrollbar-gutter:stable] border-3 border-transparent bg-inherit outline-none focus-visible:border-ring/50;
   }
 
   .cn-shortcuts-dialog-empty {
