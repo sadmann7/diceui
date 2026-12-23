@@ -95,7 +95,6 @@ function getIsMatch(entry: ShortcutsDialogEntry, query: string, group: string) {
 
   const texts = getSearchText(entry);
   const getHasWord = (word: string) =>
-    // A single letter is usually a key, and always one next to a modifier.
     texts.some((text) => {
       if (word.length > 1) return text.includes(word);
       return hasModifier ? text === word : text.startsWith(word);
@@ -161,7 +160,6 @@ function createShortcutsDialogStore() {
 
   function getIsShown(entry: ShortcutsDialogEntry) {
     const { element } = entry;
-    // Hiding the row that has focus would drop the focus.
     return (
       element.contains(element.ownerDocument.activeElement) ||
       getIsMatch(entry, store.state.query, store.state.group)
@@ -234,7 +232,6 @@ function ShortcutsDialogContent({
 
   return (
     <DialogContent
-      // Radix warns when a dialog has no description, unless this is unset.
       aria-describedby={undefined}
       onOpenAutoFocus={(event) => {
         onOpenAutoFocus?.(event);
@@ -255,7 +252,6 @@ function ShortcutsDialogContent({
   );
 }
 
-// The dialog unmounts this when it closes, so each opening starts unfiltered.
 function ShortcutsDialogProvider({
   inputRef,
   children,
@@ -397,7 +393,6 @@ function ShortcutsDialogFilter({
 
   return (
     <ToggleGroup.Root
-      // The items of a "single" group are radios, which can't be pressed again.
       type="multiple"
       data-slot="shortcuts-dialog-filter"
       aria-label={ariaLabel}
@@ -445,7 +440,6 @@ function ShortcutsDialogList({
     if (listRef.current) listRef.current.scrollTop = 0;
   }, [query, group]);
 
-  // A row's text can change without the row rendering again.
   useIsoLayoutEffect(() => {
     if (!listRef.current) return;
     const observer = new MutationObserver(store.refresh);
@@ -463,7 +457,6 @@ function ShortcutsDialogList({
       tabIndex={0}
       aria-label={ariaLabel}
       data-slot="shortcuts-dialog-list"
-      // The border is the focus ring, which the sticky headings would cover.
       className={cn(
         "cn-shortcuts-dialog-list px-2.25 pb-2.25 not-has-data-[slot=shortcuts-dialog-group-heading]:pt-2.25",
         className,
@@ -694,7 +687,6 @@ function ShortcutsDialogStatus({
       className={cn("cn-shortcuts-dialog-status", className)}
       {...props}
     >
-      {/* The key swaps the content in one step, so it's announced once. */}
       <span key={message == null ? "status" : "message"}>
         {message ?? children}
       </span>

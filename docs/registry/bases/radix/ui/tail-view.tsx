@@ -39,7 +39,6 @@ function getFilterSource(filter: string) {
   return filter.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 }
 
-/** Returns the index of the first number that is at least `target`. */
 function getLowerBound(numbers: readonly number[], target: number) {
   let low = 0;
   let high = numbers.length;
@@ -51,10 +50,6 @@ function getLowerBound(numbers: readonly number[], target: number) {
   return low;
 }
 
-// Whether to scroll by as much as a line's height changed. The virtualizer's own
-// rule compares positions from before the last lines were measured, skips lines
-// remeasured on the way up, and also scrolls a log that follows its end or just
-// became shorter.
 function getIsHeightCompensated(
   { index, key }: VirtualItem,
   _delta: number,
@@ -82,7 +77,6 @@ function createLineMatcher() {
   let previous: LineSource = { lines: [], firstLineNumber: 1, filter: "" };
   let previousMatches: readonly number[] = [];
 
-  // Only lines that changed since the last call are searched again.
   function getUnchangedEnd(source: LineSource) {
     const { lines, firstLineNumber } = source;
     const offset = firstLineNumber - previous.firstLineNumber;
@@ -349,8 +343,6 @@ function TailViewStatus({
     isFollowing,
   };
 
-  // The count changes with every line, so it's announced only with a new filter
-  // or when following pauses or resumes.
   const [announced, setAnnounced] = React.useState(state);
   if (announced.filter !== filter || announced.isFollowing !== isFollowing) {
     setAnnounced(state);
@@ -410,15 +402,11 @@ function TailViewLines<TLine = string>({
     viewportRef,
   } = useTailView("TailViewLines");
   const composedRef = useMergedRefs(ref, viewportRef);
-  // Moves made here are recorded too, so their scroll events show no change and
-  // aren't taken for the person's.
   const scrollTopRef = React.useRef(0);
   const [isPressed, setIsPressed] = React.useState(false);
   const [isScrolling, setIsScrolling] = React.useState(false);
   const scrollEndTimeout = useTimeout();
 
-  // Moving the lines would cut a scroll or a text selection short, so new and
-  // dropped lines wait until it ends.
   const isHeld = isPressed || (isScrolling && !isFollowing);
   const current = {
     lines: currentLines,
@@ -445,13 +433,10 @@ function TailViewLines<TLine = string>({
     measureElement: (element, entry, instance) => {
       const size = measureElement(element, entry, instance);
       if (size > 0 || viewportRef.current?.offsetWidth) return size;
-      // A hidden log measures every line as 0, which would move your place.
       const key = getLineNumber(instance.indexFromElement(element));
       return instance.itemSizeCache.get(key) ?? LINE_HEIGHT;
     },
-    // Keeps the line being read in place when older lines are dropped.
     anchorTo: isFollowing ? "start" : "end",
-    // A paused log stays put even at its end.
     scrollEndThreshold: -1,
     scrollToFn: (offset, options, instance) => {
       elementScroll(offset, options, instance);
@@ -487,7 +472,6 @@ function TailViewLines<TLine = string>({
   useIsoLayoutEffect(() => {
     const { range } = virtualizer;
     const scrollOffset = virtualizer.scrollOffset ?? 0;
-    // A hidden log can't be scrolled, so its place is set when it's shown.
     if (!range) {
       hiddenOffsetRef.current = scrollOffset;
       return;
@@ -513,7 +497,6 @@ function TailViewLines<TLine = string>({
     scrollEndTimeout.start(SCROLL_END_DELAY, () => setIsScrolling(false));
   }
 
-  // A new line could scroll back to the end before the scroll event.
   function onScrollUpStart() {
     if (viewportRef.current?.scrollTop) onFollowChange(false);
   }
@@ -544,13 +527,11 @@ function TailViewLines<TLine = string>({
         if (change > 0 && distance <= LINE_HEIGHT && !isPressed) {
           onFollowChange(true);
         }
-        // A shorter log also moves up, but stays at its end.
         if (change < 0 && distance > 1) onFollowChange(false);
       }}
       onWheel={(event) => {
         onWheel?.(event);
         onScrollActivity();
-        // With Shift the log scrolls sideways, and with Control the page zooms.
         const isScrollUp =
           event.deltaY < 0 && !event.shiftKey && !event.ctrlKey;
         if (isScrollUp) onScrollUpStart();
@@ -562,10 +543,8 @@ function TailViewLines<TLine = string>({
 
         const isPageUp = event.key === " " && event.shiftKey;
         if (isPageUp || SCROLL_UP_KEYS.includes(event.key)) onScrollUpStart();
-        // With Shift, these keys extend the selection instead.
         if (event.shiftKey || event.altKey) return;
 
-        // Wrapped lines grow as they're measured, so the browser stops short.
         if (event.key === "End") onFollowChange(true);
         if (event.key === "Home") {
           event.preventDefault();
@@ -574,7 +553,6 @@ function TailViewLines<TLine = string>({
       }}
       onPointerDown={(event) => {
         onPointerDown?.(event);
-        // A press on the scrollbar targets the log itself.
         if (event.button !== 0 || event.target === event.currentTarget) return;
 
         setIsPressed(true);
@@ -821,7 +799,6 @@ function TailViewAnnouncer<TLine = string>({
       className={cn("sr-only", className)}
       {...props}
     >
-      {/* The key makes a repeated message a change, so it's announced again. */}
       <span key={announcement.id}>{announcement.text}</span>
     </div>
   );
