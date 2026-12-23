@@ -338,6 +338,57 @@ describe("Combobox", () => {
     },
   );
 
+  test("continues from the highlighted option after its options suspend and return", async () => {
+    const user = userEvent.setup({ delay: null });
+    let resolve = () => {};
+    let suspend = () => {};
+
+    function Options() {
+      const [promise, setPromise] = React.useState<Promise<void> | null>(null);
+      suspend = () =>
+        setPromise(
+          new Promise((onResolve) => {
+            resolve = onResolve;
+          }),
+        );
+      if (promise) React.use(promise);
+
+      return ["kickflip", "heelflip", "fs-540"].map((value) => (
+        <Combobox.Item key={value} value={value}>
+          {value}
+        </Combobox.Item>
+      ));
+    }
+
+    render(
+      <Combobox.Root defaultOpen manualFiltering>
+        <Combobox.Input />
+        <Combobox.Content>
+          <React.Suspense>
+            <Options />
+          </React.Suspense>
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await user.type(input, "{ArrowDown}{ArrowDown}");
+    act(() => suspend());
+    await user.keyboard("f");
+    expect(input).not.toHaveAttribute("aria-activedescendant");
+
+    await act(async () => resolve());
+    expect(input).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { name: "heelflip" }).id,
+    );
+    await user.keyboard("{ArrowDown}");
+    expect(input).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { name: "fs-540" }).id,
+    );
+  });
+
   test.each(["pointer", "keyboard"])(
     "follows a highlighted option that changes on its own (%s)",
     async (highlightedWith) => {

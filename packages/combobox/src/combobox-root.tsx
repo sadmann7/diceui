@@ -393,8 +393,8 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   }
 
   const highlightStore = useItemStore(highlightedRef);
-  const { onHighlightMove } = useListHighlighting({
-    highlightedItem: (highlightedRef && itemMap.get(highlightedRef)) ?? null,
+  const { onHighlightMove } = useListHighlighting<ItemElement>({
+    highlightedItem: highlightedRef && { ref: highlightedRef },
     onHighlightedItemChange,
     onItemScroll: (element) => {
       // A portaled list starts at the top of the document until Floating UI positions it.
@@ -411,7 +411,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     }, [getItems, getIsItemVisible]),
     getIsItemSelected: (item) => {
       const selectedValue = Array.isArray(value) ? value[0] : value;
-      return item.value === selectedValue;
+      return itemMap.get(item.ref)?.value === selectedValue;
     },
     loop,
   });
