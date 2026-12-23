@@ -549,8 +549,11 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
   });
 
   describe("with wrapped lines", () => {
+    let isNarrow = false;
+
     function getHeight(number: number) {
-      return LINE_HEIGHT * (1 + (number % 4));
+      const height = LINE_HEIGHT * (1 + (number % 4));
+      return isNarrow ? height * 2 : height;
     }
 
     function getTopLine(log: HTMLElement) {
@@ -568,6 +571,19 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
       return null;
     }
 
+    function getLineTop(log: HTMLElement, target: number) {
+      const rows = log.querySelector<HTMLElement>('[style*="translateY"]');
+      const start = Number.parseFloat(
+        rows?.style.transform.replace("translateY(", "") ?? "",
+      );
+      return getNumbers(log)
+        .filter((number) => number < target)
+        .reduce(
+          (top, number) => top + getHeight(number),
+          start - log.scrollTop,
+        );
+    }
+
     async function settle() {
       // Each pass can bring lines on screen that aren't measured yet.
       for (let pass = 0; pass < 5; pass++) await notifyObservers();
@@ -575,6 +591,7 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     }
 
     beforeEach(() => {
+      isNarrow = false;
       vi.useFakeTimers();
       stubResizeObserver();
       vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
@@ -686,6 +703,30 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
         expect(getTopLine(log)).toEqual(top);
       },
     );
+
+    test("scrolls up evenly after its width changes", async () => {
+      const { log } = await renderExample({
+        lines: getLines(1000),
+        wrap: true,
+      });
+      await scrollTo(log, 0);
+      await settle();
+      for (let top = 100; top <= 3000; top += 100) {
+        await scrollTo(log, top);
+        await notifyObservers();
+      }
+      await settle();
+      isNarrow = true;
+      await settle();
+
+      for (let step = 0; step < 30; step++) {
+        const number = getTopLine(log)?.number ?? 0;
+        const top = getLineTop(log, number);
+        await scrollTo(log, log.scrollTop - 60);
+        await notifyObservers();
+        expect(getLineTop(log, number)).toBe(top + 60);
+      }
+    });
 
     test("goes to the oldest line left when yours is dropped", async () => {
       const { log, update } = await renderExample({

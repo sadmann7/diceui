@@ -52,21 +52,22 @@ function getLowerBound(numbers: readonly number[], target: number) {
 }
 
 // Whether to scroll by as much as a line's height changed. The virtualizer's own
-// rule compares positions from before the last lines were measured, and also
-// scrolls a log that follows its end or just became shorter.
+// rule compares positions from before the last lines were measured, skips lines
+// remeasured on the way up, and also scrolls a log that follows its end or just
+// became shorter.
 function getIsHeightCompensated(
   { index, key }: VirtualItem,
   _delta: number,
   instance: Virtualizer<HTMLDivElement, Element>,
 ) {
-  const { options, scrollOffset, scrollDirection } = instance;
+  const { options, scrollOffset } = instance;
   if (options.anchorTo !== "end" || scrollOffset === null) return false;
   if (scrollOffset >= instance.getTotalSize()) return false;
 
   const line = instance.measurementsCache[index];
   if (!line) return false;
   return instance.itemSizeCache.has(key)
-    ? line.end <= scrollOffset && scrollDirection !== "backward"
+    ? line.end <= scrollOffset
     : line.start < scrollOffset;
 }
 
