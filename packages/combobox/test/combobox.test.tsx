@@ -7,6 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as React from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import * as Combobox from "../src/index";
@@ -254,6 +255,143 @@ describe("Combobox", () => {
     expect(returnedHeelflip).toHaveAttribute("data-highlighted");
     expect(input).toHaveAttribute("aria-activedescendant", returnedHeelflip.id);
   });
+
+  test("calls the latest onSelect when Enter picks an option highlighted with the pointer", async () => {
+    const user = userEvent.setup({ delay: null });
+    const onStaleSelect = vi.fn();
+    const onSelect = vi.fn();
+    const onValueChange = vi.fn();
+
+    function renderOptions(onItemSelect: (value: string) => void) {
+      return (
+        <Combobox.Root defaultOpen onValueChange={onValueChange}>
+          <Combobox.Input />
+          <Combobox.Content>
+            <Combobox.Item value="kickflip" onSelect={onItemSelect}>
+              kickflip
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(renderOptions(onStaleSelect));
+    await user.click(screen.getByRole("combobox"));
+    fireEvent.pointerMove(screen.getByRole("option"));
+    rerender(renderOptions(onSelect));
+    await user.keyboard("{Enter}");
+
+    expect(onStaleSelect).not.toHaveBeenCalled();
+    expect(onSelect.mock.calls).toEqual([["kickflip"]]);
+    expect(onValueChange).toHaveBeenCalledWith("kickflip");
+  });
+
+  test.each([false, true])(
+    "points the input to a highlighted option that is filtered out and back (controlled input: %s)",
+    async (isInputControlled) => {
+      const user = userEvent.setup({ delay: null });
+
+      function Tricks() {
+        const [inputValue, setInputValue] = React.useState("");
+        return (
+          <Combobox.Root
+            defaultOpen
+            inputValue={isInputControlled ? inputValue : undefined}
+            onInputValueChange={setInputValue}
+          >
+            <Combobox.Input />
+            <Combobox.Content>
+              {["kickflip", "heelflip", "fs-540"].map((value) => (
+                <Combobox.Item key={value} value={value}>
+                  {value}
+                </Combobox.Item>
+              ))}
+            </Combobox.Content>
+          </Combobox.Root>
+        );
+      }
+
+      render(<Tricks />);
+      const input = screen.getByRole("combobox");
+      await user.type(input, "f{ArrowDown}{ArrowDown}");
+      expect(input).toHaveAttribute(
+        "aria-activedescendant",
+        screen.getByRole("option", { name: "heelflip" }).id,
+      );
+
+      await user.keyboard("s");
+      expect(
+        screen.queryByRole("option", { name: "heelflip" }),
+      ).not.toBeInTheDocument();
+      expect(input).not.toHaveAttribute("aria-activedescendant");
+
+      await user.keyboard("{Backspace}");
+      const heelflip = screen.getByRole("option", { name: "heelflip" });
+      expect(heelflip).toHaveAttribute("data-highlighted");
+      expect(input).toHaveAttribute("aria-activedescendant", heelflip.id);
+
+      await user.keyboard("{ArrowDown}");
+      expect(input).toHaveAttribute(
+        "aria-activedescendant",
+        screen.getByRole("option", { name: "fs-540" }).id,
+      );
+    },
+  );
+
+  test.each(["pointer", "keyboard"])(
+    "follows a highlighted option that changes on its own (%s)",
+    async (highlightedWith) => {
+      const user = userEvent.setup({ delay: null });
+      const onValueChange = vi.fn();
+      let setItemProps: React.Dispatch<
+        React.SetStateAction<Combobox.ComboboxItemProps | null>
+      >;
+
+      function Trick() {
+        const [itemProps, setProps] =
+          React.useState<Combobox.ComboboxItemProps | null>({
+            value: "kickflip",
+          });
+        setItemProps = setProps;
+        return itemProps && <Combobox.Item {...itemProps}>trick</Combobox.Item>;
+      }
+
+      render(
+        <Combobox.Root defaultOpen multiple onValueChange={onValueChange}>
+          <Combobox.Input />
+          <Combobox.Content>
+            <Trick />
+          </Combobox.Content>
+        </Combobox.Root>,
+      );
+
+      const input = screen.getByRole("combobox");
+      const option = screen.getByRole("option");
+      await user.click(input);
+      if (highlightedWith === "pointer") fireEvent.pointerMove(option);
+      else await user.keyboard("{ArrowDown}");
+      expect(input).toHaveAttribute("aria-activedescendant", option.id);
+
+      act(() => setItemProps({ value: "heelflip" }));
+      expect(option).toHaveAttribute("data-highlighted");
+      await user.keyboard("{Enter}");
+      expect(onValueChange.mock.calls).toEqual([[["heelflip"]]]);
+
+      act(() => setItemProps({ value: "heelflip", disabled: true }));
+      expect(option).not.toHaveAttribute("data-highlighted");
+      expect(input).not.toHaveAttribute("aria-activedescendant");
+      await user.keyboard("{Enter}");
+      expect(onValueChange).toHaveBeenCalledTimes(1);
+
+      await user.keyboard("{ArrowDown}");
+      act(() => setItemProps({ value: "heelflip" }));
+      const enabledOption = screen.getByRole("option");
+      fireEvent.pointerMove(enabledOption);
+      expect(input).toHaveAttribute("aria-activedescendant", enabledOption.id);
+      act(() => setItemProps(null));
+      expect(input).not.toHaveAttribute("aria-activedescendant");
+    },
+  );
 
   test("only updates changed selections in a mounted controlled list", () => {
     const { Option, onRender } = createRenderCounter();
