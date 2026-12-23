@@ -322,6 +322,22 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     ItemElement,
     ItemData
   > | null>(null);
+  const onHighlightedItemChange = React.useCallback(
+    (item: CollectionItem<ItemElement, ItemData> | null) => {
+      setHighlightedItem((prevItem) => {
+        if (prevItem === item) return prevItem;
+        if (!prevItem || !item) return item;
+        const isSameItem =
+          prevItem.ref === item.ref &&
+          prevItem.value === item.value &&
+          prevItem.label === item.label &&
+          prevItem.disabled === item.disabled &&
+          prevItem.onSelect === item.onSelect;
+        return isSameItem ? prevItem : item;
+      });
+    },
+    [],
+  );
   const [highlightedBadgeIndex, setHighlightedBadgeIndex] = React.useState(-1);
   const [hasBadgeList, setHasBadgeList] = React.useState(false);
 
@@ -407,7 +423,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   const highlightStore = useItemStore(highlightedItem?.ref);
   const { onHighlightMove } = useListHighlighting({
     highlightedItem,
-    onHighlightedItemChange: setHighlightedItem,
+    onHighlightedItemChange,
     onItemScroll: (element) => {
       // A portaled list starts at the top of the document until Floating UI positions it.
       requestAnimationFrame(() => {
@@ -448,7 +464,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       onFilter={onFilter}
       onItemsFilter={onItemsFilter}
       highlightedItem={highlightedItem}
-      onHighlightedItemChange={setHighlightedItem}
+      onHighlightedItemChange={onHighlightedItemChange}
       highlightedBadgeIndex={highlightedBadgeIndex}
       onHighlightedBadgeIndexChange={setHighlightedBadgeIndex}
       subscribeToItems={subscribeToItems}
@@ -489,7 +505,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
         multiple={multiple}
         isResolvingDefault={isResolvingDefault}
         onItemRegister={manualFiltering ? onItemRegister : registerItem}
-        onHighlightedItemChange={setHighlightedItem}
+        onHighlightedItemChange={onHighlightedItemChange}
         onSelectedTextChange={setSelectedText}
         onInputValueChange={onItemInputChange}
         onOpenChange={onItemOpenChange}

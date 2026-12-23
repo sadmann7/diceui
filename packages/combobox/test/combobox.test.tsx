@@ -141,6 +141,86 @@ describe("Combobox", () => {
     }
   });
 
+  test("does not re-render on pointer moves over the highlighted option", () => {
+    const { Option, onRender } = createRenderCounter();
+    const onPartRender = vi.fn();
+    const onPointerMove = vi.fn();
+
+    function InputField(props: React.ComponentPropsWithRef<"input">) {
+      onPartRender("input");
+      return <input {...props} />;
+    }
+    function TriggerButton(props: React.ComponentPropsWithRef<"button">) {
+      onPartRender("trigger");
+      return <button {...props} />;
+    }
+    function ContentBox(props: React.ComponentPropsWithRef<"div">) {
+      onPartRender("content");
+      return <div {...props} />;
+    }
+
+    render(
+      <Combobox.Root defaultOpen>
+        <Combobox.Input asChild>
+          <InputField />
+        </Combobox.Input>
+        <Combobox.Trigger asChild>
+          <TriggerButton>Toggle</TriggerButton>
+        </Combobox.Trigger>
+        <Combobox.Content asChild>
+          <ContentBox>
+            {["kickflip", "heelflip", "fs-540"].map((value) => (
+              <Combobox.Item
+                key={value}
+                value={value}
+                asChild
+                onPointerMove={onPointerMove}
+              >
+                <Option>{value}</Option>
+              </Combobox.Item>
+            ))}
+          </ContentBox>
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    const heelflip = screen.getByRole("option", { name: "heelflip" });
+    const fs540 = screen.getByRole("option", { name: "fs-540" });
+    onRender.mockClear();
+    onPartRender.mockClear();
+
+    for (let index = 0; index < 5; index++) {
+      fireEvent.pointerMove(heelflip);
+    }
+    expect(onPointerMove).toHaveBeenCalledTimes(5);
+    expect(heelflip).toHaveAttribute("data-highlighted");
+    expect(input).toHaveAttribute("aria-activedescendant", heelflip.id);
+    expect(onRender.mock.calls).toEqual([["heelflip"]]);
+    expect(onPartRender.mock.calls).toEqual([
+      ["input"],
+      ["trigger"],
+      ["content"],
+    ]);
+
+    onRender.mockClear();
+    onPartRender.mockClear();
+    onPointerMove.mockClear();
+    for (let index = 0; index < 5; index++) {
+      fireEvent.pointerMove(fs540);
+    }
+    expect(onPointerMove).toHaveBeenCalledTimes(5);
+    expect(fs540).toHaveAttribute("data-highlighted");
+    expect(heelflip).not.toHaveAttribute("data-highlighted");
+    expect(input).toHaveAttribute("aria-activedescendant", fs540.id);
+    expect(onRender.mock.calls).toEqual([["heelflip"], ["fs-540"]]);
+    expect(onPartRender.mock.calls).toEqual([
+      ["input"],
+      ["trigger"],
+      ["content"],
+    ]);
+  });
+
   test("only updates changed selections in a mounted controlled list", () => {
     const { Option, onRender } = createRenderCounter();
     const onValueChange = vi.fn();
