@@ -89,4 +89,48 @@ describe.each([
       expect.objectContaining({ activeIndex: 0, overIndex: 1 }),
     );
   });
+
+  test.each(["onValueChange", "onMove"])(
+    "reports a card's move once, on drop, through %s",
+    async (name) => {
+      const onValueChange = vi.fn();
+      const onMove = vi.fn();
+      const isValueChange = name === "onValueChange";
+
+      render(
+        <Kanban.Kanban
+          value={{ todo: ["a", "b", "c"] }}
+          getItemValue={(item) => item}
+          onValueChange={isValueChange ? onValueChange : undefined}
+          onMove={onMove}
+        >
+          <Kanban.KanbanBoard>
+            <Kanban.KanbanColumn value="todo">
+              {["a", "b", "c"].map((item) => (
+                <Kanban.KanbanItem key={item} value={item} asHandle>
+                  {item}
+                </Kanban.KanbanItem>
+              ))}
+            </Kanban.KanbanColumn>
+          </Kanban.KanbanBoard>
+        </Kanban.Kanban>,
+      );
+
+      const item = screen.getByText("a");
+      item.focus();
+      await pressKey(item, " ", "Space");
+      await pressKey(item, "ArrowDown");
+      expect(onValueChange).not.toHaveBeenCalled();
+      await pressKey(item, " ", "Space");
+
+      expect(onValueChange.mock.calls).toEqual(
+        isValueChange ? [[{ todo: ["b", "a", "c"] }]] : [],
+      );
+      expect(onMove.mock.calls).toEqual(
+        isValueChange
+          ? []
+          : [[expect.objectContaining({ activeIndex: 0, overIndex: 1 })]],
+      );
+    },
+  );
 });
