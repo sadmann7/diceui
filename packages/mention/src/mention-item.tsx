@@ -55,18 +55,23 @@ const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
     );
     const isVisible = useItemVisibility(context.visibilityStore, value);
 
+    const item = React.useMemo(
+      () => ({
+        ref: { current: itemNode },
+        value,
+        label,
+        disabled: isDisabled,
+      }),
+      [itemNode, value, label, isDisabled],
+    );
+
     useIsomorphicLayoutEffect(() => {
       if (value === "") {
         throw new Error(`\`${ITEM_NAME}\` value cannot be an empty string`);
       }
 
-      return context.onItemRegister({
-        ref: { current: itemNode },
-        value,
-        label,
-        disabled: isDisabled,
-      });
-    }, [label, value, isDisabled, itemNode, context.onItemRegister]);
+      return context.onItemRegister(item);
+    }, [item, value, context.onItemRegister]);
 
     if (!isVisible) return null;
 
@@ -110,12 +115,7 @@ const MentionItem = React.forwardRef<ItemElement, MentionItemProps>(
           )}
           onPointerMove={composeEventHandlers(itemProps.onPointerMove, () => {
             if (isDisabled || !itemNode) return;
-            context.onHighlightedItemChange({
-              ref: { current: itemNode },
-              label,
-              value,
-              disabled: isDisabled,
-            });
+            context.onHighlightedItemChange(item);
           })}
         />
       </MentionItemProvider>
