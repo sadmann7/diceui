@@ -93,6 +93,10 @@ const DROP_ANIMATION: DropAnimation = {
   sideEffects: defaultDropAnimationSideEffects({ styles: { active: {} } }),
 };
 
+function getPrefersReducedMotion() {
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 const TEXT_COLORS = [
   { name: "Black", value: "#000000" },
   { name: "Red", value: "#dc2626" },
@@ -468,7 +472,11 @@ function SortableThumbnailList({ store }: SortableThumbnailListProps) {
               {orderedIds.map((slideId) => (
                 <SortableThumbnailItem key={slideId} slideId={slideId} />
               ))}
-              <DragOverlay dropAnimation={DROP_ANIMATION}>
+              <DragOverlay
+                dropAnimation={
+                  getPrefersReducedMotion() ? null : DROP_ANIMATION
+                }
+              >
                 {draggedId ? (
                   <PresentationThumbnailItem
                     decorative

@@ -24,7 +24,7 @@ export default function TourDemo() {
   const [open, setOpen] = React.useState(false);
 
   return (
-    <div className="flex min-h-[400px] flex-col items-center justify-center gap-8 p-8">
+    <div className="flex min-h-[400px] flex-col items-center justify-center gap-6 sm:gap-8 sm:p-8">
       <div className="flex flex-col items-center gap-4">
         <div className="flex flex-col items-center gap-1">
           <h1 id="welcome-title" className="text-center text-2xl font-bold">

@@ -40,6 +40,42 @@ for (const base of BASES) {
     await expect.poll(() => slide.innerHTML()).toBe(firstSlide);
   });
 
+  for (const reducedMotion of ["reduce", "no-preference"] as const) {
+    test.describe(`${base} presentation with ${reducedMotion} motion`, () => {
+      test.use({ contextOptions: { reducedMotion } });
+
+      test("drops a slide in the editing demo", async ({ page }) => {
+        await page.goto(`/docs/components/${base}/presentation`);
+        await page.locator("#editing").scrollIntoViewIfNeeded();
+        const slides = demo(page, 1).getByRole("option");
+        await expect(slides.nth(1)).toBeVisible({ timeout: 30_000 });
+        await slides.first().scrollIntoViewIfNeeded();
+        await page.evaluate(() => {
+          const animate = Element.prototype.animate;
+          Element.prototype.animate = function (...args) {
+            document.body.dataset.animated = "";
+            return animate.apply(this, args);
+          };
+        });
+
+        const target = await slides.nth(1).boundingBox();
+        if (!target) throw new Error("No target slide");
+        await slides.first().hover();
+        await page.mouse.down();
+        await page.mouse.move(
+          target.x + target.width / 2,
+          target.y + target.height / 2,
+          { steps: 12 },
+        );
+        await page.mouse.up();
+
+        await expect(page.locator("body[data-animated]")).toHaveCount(
+          reducedMotion === "reduce" ? 0 : 1,
+        );
+      });
+    });
+  }
+
   test(`${base} sets the zoom and text color from the editing toolbar`, async ({
     page,
   }) => {

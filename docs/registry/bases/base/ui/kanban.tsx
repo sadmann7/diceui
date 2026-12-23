@@ -46,7 +46,7 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS, isKeyboardEvent } from "@dnd-kit/utilities";
+import { type Coordinates, CSS, isKeyboardEvent } from "@dnd-kit/utilities";
 import { cn } from "cn";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
@@ -164,6 +164,10 @@ const ITEM_NAME = "KanbanItem";
 const ITEM_HANDLE_NAME = "KanbanItemHandle";
 const OVERLAY_NAME = "KanbanOverlay";
 
+function getPrefersReducedMotion() {
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 interface KanbanPosition {
   column: UniqueIdentifier;
   index: number;
@@ -238,6 +242,12 @@ function Kanban<T>({
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
   const lastOverIdRef = React.useRef<UniqueIdentifier | null>(null);
   const hasMovedRef = React.useRef(false);
+  const isInsertingRef = React.useRef(false);
+  const boardPointerRef = React.useRef<Coordinates | null>(null);
+  const insertionRef = React.useRef<{
+    column: UniqueIdentifier;
+    pointer: Coordinates;
+  } | null>(null);
   const isKeyboardDragRef = React.useRef(false);
   const startPositionRef = React.useRef<KanbanPosition | null>(null);
   const announcedPositionRef = React.useRef<KanbanPosition | null>(null);
@@ -253,6 +263,7 @@ function Kanban<T>({
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter,
+      scrollBehavior: getPrefersReducedMotion() ? "instant" : "smooth",
     }),
   );
 
@@ -306,6 +317,55 @@ function Kanban<T>({
           : rectIntersection(args);
       let overId = getFirstCollision(intersections, "id");
 
+      const activeColumn =
+        activeId === null ? undefined : itemColumns.get(activeId);
+      const isPointerBetweenColumns =
+        args.pointerCoordinates !== null && pointerIntersections.length === 0;
+
+      if (
+        activeColumn !== undefined &&
+        isPointerBetweenColumns &&
+        intersections.some((collision) => collision.id === activeColumn)
+      ) {
+        overId = activeColumn;
+      }
+
+      const firstColumn = Object.keys(value)[0];
+      const boardRect =
+        firstColumn === undefined
+          ? undefined
+          : args.droppableRects.get(firstColumn);
+      const boardPointer =
+        args.pointerCoordinates && boardRect
+          ? {
+              x: args.pointerCoordinates.x - boardRect.left,
+              y: args.pointerCoordinates.y - boardRect.top,
+            }
+          : null;
+      boardPointerRef.current = boardPointer;
+
+      const insertion = insertionRef.current;
+      if (
+        activeId !== null &&
+        boardPointer &&
+        insertion &&
+        insertion.column === activeColumn
+      ) {
+        const distance = Math.hypot(
+          boardPointer.x - insertion.pointer.x,
+          boardPointer.y - insertion.pointer.y,
+        );
+        const isPointerInActiveColumn = pointerIntersections.some(
+          (collision) => collision.id === activeColumn,
+        );
+
+        if (!isPointerInActiveColumn && distance < args.collisionRect.height) {
+          lastOverIdRef.current = activeId;
+          return [{ id: activeId }];
+        }
+        if (distance >= 1) insertionRef.current = null;
+      }
+
       if (!overId) {
         if (hasMovedRef.current) {
           lastOverIdRef.current = activeId;
@@ -329,6 +389,14 @@ function Kanban<T>({
             overId = closestItem[0]?.id ?? overId;
           }
         }
+      }
+
+      if (
+        activeId !== null &&
+        isInsertingRef.current &&
+        activeColumn === itemColumns.get(overId)
+      ) {
+        overId = activeId;
       }
 
       lastOverIdRef.current = overId;
@@ -360,66 +428,54 @@ function Kanban<T>({
       if (!activeColumn || !overColumn) return;
 
       if (activeColumn === overColumn) {
-        const items = value[activeColumn];
-        if (!items) return;
-
-        const activeIndex = items.findIndex(
-          (item) => getItemValue(item) === active.id,
-        );
-        const overIndex = items.findIndex(
-          (item) => getItemValue(item) === over.id,
-        );
-
-        if (
-          activeIndex !== -1 &&
-          overIndex !== -1 &&
-          activeIndex !== overIndex
-        ) {
-          const newColumns = { ...value };
-          newColumns[activeColumn] = arrayMove(items, activeIndex, overIndex);
-          onValueChange?.(newColumns);
-        }
-      } else {
-        const activeItems = value[activeColumn];
-        const overItems = value[overColumn];
-
-        if (!activeItems || !overItems) return;
-
-        const activeIndex = activeItems.findIndex(
-          (item) => getItemValue(item) === active.id,
-        );
-
-        if (activeIndex === -1) return;
-
-        const activeItem = activeItems[activeIndex];
-        if (!activeItem) return;
-
-        const overIndex = overItems.findIndex(
-          (item) => getItemValue(item) === over.id,
-        );
-        const activeRect = active.rect.current.translated;
-        const isBelowOverItem =
-          !!activeRect && activeRect.top > over.rect.top + over.rect.height;
-        const insertIndex =
-          overIndex === -1
-            ? overItems.length
-            : overIndex + (isBelowOverItem ? 1 : 0);
-
-        const updatedItems = {
-          ...value,
-          [activeColumn]: activeItems.filter(
-            (item) => getItemValue(item) !== active.id,
-          ),
-          [overColumn]: [
-            ...overItems.slice(0, insertIndex),
-            activeItem,
-            ...overItems.slice(insertIndex),
-          ],
-        };
-
-        onValueChange?.(updatedItems);
-        hasMovedRef.current = true;
+        isInsertingRef.current = false;
+        return;
       }
+
+      const activeItems = value[activeColumn];
+      const overItems = value[overColumn];
+
+      if (!activeItems || !overItems) return;
+
+      const activeIndex = activeItems.findIndex(
+        (item) => getItemValue(item) === active.id,
+      );
+
+      if (activeIndex === -1) return;
+
+      const activeItem = activeItems[activeIndex];
+      if (!activeItem) return;
+
+      const overIndex = overItems.findIndex(
+        (item) => getItemValue(item) === over.id,
+      );
+      const activeRect = active.rect.current.translated;
+      const isBelowOverItem =
+        !!activeRect && activeRect.top > over.rect.top + over.rect.height;
+      const insertIndex =
+        overIndex === -1
+          ? overItems.length
+          : overIndex + (isBelowOverItem ? 1 : 0);
+
+      const updatedItems = {
+        ...value,
+        [activeColumn]: activeItems.filter(
+          (item) => getItemValue(item) !== active.id,
+        ),
+        [overColumn]: [
+          ...overItems.slice(0, insertIndex),
+          activeItem,
+          ...overItems.slice(insertIndex),
+        ],
+      };
+
+      onValueChange?.(updatedItems);
+      hasMovedRef.current = true;
+      isInsertingRef.current = true;
+      insertionRef.current = boardPointerRef.current && {
+        column: overColumn,
+        pointer: boardPointerRef.current,
+      };
     },
     [value, getColumn, getItemValue, onValueChange, onDragOverProp],
   );
@@ -429,6 +485,8 @@ function Kanban<T>({
       onDragEndProp?.(event);
       setActiveId(null);
       hasMovedRef.current = false;
+      isInsertingRef.current = false;
+      insertionRef.current = null;
       valueBeforeDragRef.current = null;
 
       const { active, over } = event;
@@ -480,14 +538,10 @@ function Kanban<T>({
           ) {
             const newColumns = { ...value };
             newColumns[activeColumn] = arrayMove(items, activeIndex, overIndex);
-            if (onMove) {
-              onMove({
-                ...event,
-                activeIndex,
-                overIndex,
-              });
+            if (onValueChange) {
+              onValueChange(newColumns);
             } else {
-              onValueChange?.(newColumns);
+              onMove?.({ ...event, activeIndex, overIndex });
             }
           }
         }
@@ -501,6 +555,8 @@ function Kanban<T>({
       onDragCancelProp?.(event);
       setActiveId(null);
       hasMovedRef.current = false;
+      isInsertingRef.current = false;
+      insertionRef.current = null;
 
       const valueBeforeDrag = valueBeforeDragRef.current;
       valueBeforeDragRef.current = null;
@@ -882,14 +938,7 @@ function KanbanColumn({
 
   return (
     <KanbanColumnContext.Provider value={columnContext}>
-      <SortableContext
-        items={items}
-        strategy={
-          context.orientation === "horizontal"
-            ? horizontalListSortingStrategy
-            : verticalListSortingStrategy
-        }
-      >
+      <SortableContext items={items} strategy={context.strategy}>
         {element}
       </SortableContext>
     </KanbanColumnContext.Provider>
@@ -1193,7 +1242,7 @@ function KanbanOverlay({
 
   return ReactDOM.createPortal(
     <DragOverlay
-      dropAnimation={dropAnimation}
+      dropAnimation={getPrefersReducedMotion() ? null : dropAnimation}
       modifiers={context.modifiers}
       className={cn(!context.flatCursor && "cursor-grabbing")}
       {...props}

@@ -82,6 +82,8 @@ const useWhen: Record<string, string> = {
     "several related values read as one field, such as first and last name or RGB channels.",
   "selection-toolbar":
     "selecting text should show a floating toolbar with formatting or actions.",
+  "shortcuts-dialog":
+    "an app has keyboard shortcuts that people look up, search or change.",
   sortable: "items in a list or grid are reordered by drag and drop.",
   "speed-dial": "a floating action button expands into a few related actions.",
   stack: "cards or notifications stack and expand on hover.",

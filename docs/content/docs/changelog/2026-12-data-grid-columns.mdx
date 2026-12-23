@@ -1,0 +1,34 @@
+---
+title: December 2026 - Data Grid Columns and Cell Editors
+description: Drag columns by their headers and keep pinned columns visible while editing. Includes breaking changes.
+date: 2026-12-21T12:00:00Z
+---
+
+In [Data Grid](/docs/components/data-grid), drag a header to reorder columns or long-press it on touch. A box follows the pointer and stops at the edge of a pinned column. The dragged column’s leading edge determines the drop position, so a wide column only needs to cross the midpoint of its narrower neighbor. The drop and resize lines use the muted foreground color in both themes.
+
+The header menu adds new pins next to the scrolling columns, so **Actions** stays at the outer edge in both left-to-right and right-to-left layouts.
+
+Open cell editors now scroll behind pinned columns. Editors for pinned cells and editors that need more room than the space between pinned columns stay on top and move to fit inside the grid.
+
+## Breaking changes
+
+Reinstall the Data Grid files together. If you maintain a customized copy, merge every grid file in the same change. These are the parts that depend on each other:
+
+- **Header dragging.** Update `data-grid.tsx`, `data-grid-column-header.tsx`, `use-data-grid.ts` and `use-data-grid-column-drag.ts` together. The hook now needs the source highlight and the moving box in addition to the drop line. If you pass props individually, forward `onColumnPointerDown` from `useDataGrid` to `DataGrid`. Spreading the hook result already does this.
+- **Pin order.** Update `data-grid-column-header.tsx` and `lib/data-grid-utils.ts` together. In a custom header menu, replace `column.pin("end")` with `pinColumn(column, "end")` to keep existing pins at the edge.
+- **Editor placement.** Update `data-grid.tsx`, `data-grid-row.tsx`, `data-grid-cell.tsx`, `data-grid-cell-preview.tsx`, `data-grid-cell-variants.tsx` and `lib/data-grid-utils.ts` together. Editors stay on top of pinned columns if the cells don’t set `data-pinned`. `DataGridEditorLayerContext` previously held the layer element itself. It now holds `{ element, setIsEditorBehindPinned }` when mounted.
+- **Pasted numbers.** Pasting into a number cell now reads the whole text, not just its leading digits. In an English browser, `1,234` becomes 1234 instead of 1, and `12%` becomes 0.12 instead of 12. Text such as `12abc` is skipped instead of saved as 12. Skipped cells are marked invalid, so `onCellErrorsChange` can run after a paste.
+
+If you import `getIsSameCellValue` directly, update its path.
+
+```tsx
+import { getIsSameCellValue } from "@/lib/data-grid-announcer"; // [!code --]
+import { getIsSameCellValue } from "@/lib/data-grid-utils"; // [!code ++]
+```
+
+## Other changes
+
+- Checked rows keep every cell selected when columns move or get pinned.
+- `useDataGrid` accepts `onColumnMove` and `onFocusedCellChange`. Set `locale` to keep number and date formatting consistent across server and browser.
+- Pasted cells stay selected. Undo removes rows added by a paste in the same step, even if someone else has edited those rows.
+- In existing rows, undo and redo skip cells with newer values. Use `onUndoRedoSkip` to replace the default notification.

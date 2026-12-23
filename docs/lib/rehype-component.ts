@@ -10,6 +10,7 @@ import { visit } from "unist-util-visit";
 import type { UnistNode, UnistTree } from "@/types/unist";
 
 import { DEFAULT_BASE } from "@/lib/constants";
+import { normalizeSource } from "@/lib/normalize-source";
 
 function resolveExamplePath(
   name: string,
@@ -20,12 +21,6 @@ function resolveExamplePath(
     `registry/bases/${base}/examples/${name}.tsx`,
   );
   return fs.existsSync(p) ? p : null;
-}
-
-function normalizeSource(source: string, base: string = DEFAULT_BASE): string {
-  return source
-    .replaceAll(`@/registry/bases/${base}/`, "@/components/")
-    .replaceAll("export default", "export");
 }
 
 export function rehypeComponent() {
@@ -46,7 +41,7 @@ export function rehypeComponent() {
         }
 
         const raw = fs.readFileSync(filePath, "utf8");
-        const source = normalizeSource(raw);
+        const source = normalizeSource(raw, DEFAULT_BASE);
 
         node.children?.push(
           u("element", {

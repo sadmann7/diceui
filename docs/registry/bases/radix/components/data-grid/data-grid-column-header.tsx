@@ -23,6 +23,7 @@ import {
   getColumnVariantLabel,
   getIsEventOnScrollbar,
   getIsFileCellData,
+  pinColumn,
 } from "@/lib/data-grid-utils";
 import {
   DropdownMenu,
@@ -70,15 +71,19 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
   table,
   header,
   resizingColumnId,
+  onClick,
   onPointerDown,
   className,
   ...props
 }: DataGridColumnHeaderProps<TData, TValue> & {
   resizingColumnId: string | false;
 }) {
+  const [isOpen, setIsOpen] = React.useState(false);
+  const wasOpenOnPressRef = React.useRef(false);
   const column = header.column;
   const isAnyColumnResizing = resizingColumnId !== false;
   const label = getColumnLabel(column);
+  const canDrag = column.getCanOrder() && !column.columns.length;
 
   const meta = column.columnDef.meta;
   const columnVariant = getColumnVariantLabel(meta);
@@ -86,6 +91,7 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
 
   const onTriggerPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
+      wasOpenOnPressRef.current = isOpen;
       onPointerDown?.(event);
       if (event.defaultPrevented) return;
 
@@ -94,22 +100,38 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
         return;
       }
 
-      if (event.button !== 0) return;
-      table.selectColumnCells(column.id);
+      if (event.button === 0 && !canDrag) table.selectColumnCells(column.id);
     },
-    [table, column.id, onPointerDown],
+    [table, column.id, onPointerDown, canDrag, isOpen],
   );
 
   return (
     <>
-      <DropdownMenu modal={false}>
+      <DropdownMenu modal={false} open={isOpen} onOpenChange={setIsOpen}>
         <DropdownMenuTrigger
+          data-column-drag={canDrag ? column.id : undefined}
           tabIndex={-1}
           className={cn(
             "flex size-full items-center justify-between gap-2 p-2 text-sm outline-none hover:bg-accent/40 focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset data-[state=open]:bg-accent/40 [&_svg]:size-4",
+            canDrag && "select-none",
             isAnyColumnResizing && "pointer-events-none",
             className,
           )}
+          onClick={(event) => {
+            onClick?.(event);
+            if (
+              event.defaultPrevented ||
+              !canDrag ||
+              getIsEventOnScrollbar(event)
+            )
+              return;
+            const isPress = event.detail > 0;
+            if (isPress) table.selectColumnCells(column.id);
+
+            const shouldClose = isPress ? wasOpenOnPressRef.current : isOpen;
+            setIsOpen(!shouldClose);
+            if (shouldClose) event.currentTarget.focus({ preventScroll: true });
+          }}
           onPointerDown={onTriggerPointerDown}
           {...props}
         >
@@ -250,7 +272,9 @@ function DataGridColumnMenuItems<TData extends RowData, TValue>({
                 <DropdownMenuItem
                   key={side}
                   className="[&_svg]:text-muted-foreground"
-                  onSelect={() => column.pin(isPinned ? false : position)}
+                  onSelect={() =>
+                    pinColumn(column, isPinned ? false : position)
+                  }
                 >
                   {isPinned ? (
                     <IconPlaceholder
@@ -424,11 +448,13 @@ function DataGridColumnResizerImpl<TData extends RowData, TValue>({
       aria-valuemax={Number.isFinite(maxSize) ? maxSize : undefined}
       tabIndex={-1}
       className={cn(
-        "absolute top-0 h-full w-0.5 cursor-ew-resize touch-none bg-border transition-opacity select-none after:absolute after:inset-y-0 after:content-[''] hover:bg-primary focus:bg-primary focus:outline-none",
+        "absolute top-0 h-full w-0.5 cursor-ew-resize touch-none bg-border transition-opacity select-none after:absolute after:inset-y-0 after:content-[''] hover:bg-muted-foreground focus:bg-muted-foreground focus:outline-none",
         isNextColumnPinned
           ? "inset-e-0 after:-inset-s-4 after:inset-e-0"
           : "-inset-e-px after:-inset-x-2",
-        isResizing ? "z-30 bg-primary" : "z-10 opacity-0 hover:opacity-100",
+        isResizing
+          ? "z-30 bg-muted-foreground"
+          : "z-10 opacity-0 hover:opacity-100",
       )}
       onPointerDown={onPointerDown}
       onMouseDown={onResizeStart}
