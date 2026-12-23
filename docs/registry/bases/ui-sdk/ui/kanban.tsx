@@ -8,6 +8,7 @@ import {
   closestCenter,
   closestCorners,
   type CollisionDetection,
+  type Coordinates,
   defaultDropAnimationSideEffects,
   DndContext,
   type DndContextProps,
@@ -249,6 +250,8 @@ function Kanban<T>(props: KanbanProps<T>) {
   const lastOverIdRef = React.useRef<UniqueIdentifier | null>(null);
   const hasMovedRef = React.useRef(false);
   const isInsertingRef = React.useRef(false);
+  const boardPointerRef = React.useRef<Coordinates | null>(null);
+  const insertPointerRef = React.useRef<Coordinates | null>(null);
   const isKeyboardDragRef = React.useRef(false);
   const startPositionRef = React.useRef<KanbanPosition | null>(null);
   const announcedPositionRef = React.useRef<KanbanPosition | null>(null);
@@ -329,6 +332,39 @@ function Kanban<T>(props: KanbanProps<T>) {
         intersections.some((collision) => collision.id === activeColumn)
       ) {
         overId = activeColumn;
+      }
+
+      const firstColumn = Object.keys(value)[0];
+      const boardRect =
+        firstColumn === undefined
+          ? undefined
+          : args.droppableRects.get(firstColumn);
+      const boardPointer =
+        args.pointerCoordinates && boardRect
+          ? {
+              x: args.pointerCoordinates.x - boardRect.left,
+              y: args.pointerCoordinates.y - boardRect.top,
+            }
+          : null;
+      boardPointerRef.current = boardPointer;
+
+      if (activeId !== null && boardPointer && insertPointerRef.current) {
+        const distance = Math.hypot(
+          boardPointer.x - insertPointerRef.current.x,
+          boardPointer.y - insertPointerRef.current.y,
+        );
+        const isPointerInActiveColumn = pointerIntersections.some(
+          (collision) => collision.id === activeColumn,
+        );
+
+        if (
+          distance < 1 ||
+          (!isPointerInActiveColumn && distance < args.collisionRect.height)
+        ) {
+          lastOverIdRef.current = activeId;
+          return [{ id: activeId }];
+        }
+        insertPointerRef.current = null;
       }
 
       if (!overId) {
@@ -437,6 +473,7 @@ function Kanban<T>(props: KanbanProps<T>) {
       onValueChange?.(updatedItems);
       hasMovedRef.current = true;
       isInsertingRef.current = true;
+      insertPointerRef.current = boardPointerRef.current;
     },
     [value, getColumn, getItemValue, onValueChange, onDragOverProp],
   );
@@ -447,6 +484,7 @@ function Kanban<T>(props: KanbanProps<T>) {
       setActiveId(null);
       hasMovedRef.current = false;
       isInsertingRef.current = false;
+      insertPointerRef.current = null;
       valueBeforeDragRef.current = null;
 
       const { active, over } = event;
@@ -516,6 +554,7 @@ function Kanban<T>(props: KanbanProps<T>) {
       setActiveId(null);
       hasMovedRef.current = false;
       isInsertingRef.current = false;
+      insertPointerRef.current = null;
 
       const valueBeforeDrag = valueBeforeDragRef.current;
       valueBeforeDragRef.current = null;

@@ -202,6 +202,81 @@ for (const base of ["radix", "base", "ui-sdk"]) {
     }
   });
 
+  test.describe(`${base} kanban with stacked columns`, () => {
+    test.use({ viewport: { width: 390, height: 2000 } });
+
+    test("keeps an item in place while the pointer is still", async ({
+      page,
+    }) => {
+      const { columns } = await openDemo(page, base);
+      await columns.first().evaluate((element) => {
+        for (
+          let parent = element.parentElement;
+          parent && parent !== document.body;
+          parent = parent.parentElement
+        ) {
+          if (getComputedStyle(parent).overflowY === "visible") continue;
+          parent.style.overflow = "visible";
+          parent.style.height = "auto";
+          parent.style.maxHeight = "none";
+        }
+      });
+      const source = columns.first().locator('[data-slot="kanban-item"]');
+      const target = columns.nth(1).locator('[data-slot="kanban-item"]');
+
+      const last = await target.last().boundingBox();
+      if (!last) throw new Error("No target item");
+      await source.first().hover();
+      await page.mouse.down();
+      await page.mouse.move(last.x + last.width / 2, last.y - 30, {
+        steps: 12,
+      });
+      await expect(target).toHaveCount(3);
+      await page.mouse.up();
+      await expect(page.locator("[data-dragging]")).toHaveCount(0);
+
+      const title = await source.first().locator("span").first().innerText();
+      const from = await source.first().boundingBox();
+      const column = await columns.nth(1).boundingBox();
+      if (!from || !column) throw new Error("No item or column");
+      const x = from.x + from.width / 2;
+      await page.mouse.move(x, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x, column.y - 40, { steps: 12 });
+      await page.evaluate(
+        ([title]) => {
+          document.body.dataset.columnChanges = "0";
+          let previous = 0;
+          new MutationObserver(() => {
+            const current = [
+              ...document.querySelectorAll(
+                '[data-slot="kanban-board"]:first-of-type [data-slot="kanban-column"]',
+              ),
+            ].findIndex((element) => element.textContent?.includes(title));
+            if (current === previous || current === -1) return;
+            previous = current;
+            const { dataset } = document.body;
+            dataset.columnChanges = String(Number(dataset.columnChanges) + 1);
+          }).observe(document.body, { subtree: true, childList: true });
+        },
+        [title] as const,
+      );
+      for (let y = column.y - 40; y < column.y + 120; y += 8) {
+        await page.mouse.move(x, y);
+        await page.waitForTimeout(100);
+      }
+
+      await expect(columns.nth(1)).toContainText(title);
+      await expect(page.locator("body")).toHaveAttribute(
+        "data-column-changes",
+        "1",
+      );
+      await page.mouse.up();
+      await expect(page.locator("[data-dragging]")).toHaveCount(0);
+      await expect(columns.nth(1)).toContainText(title);
+    });
+  });
+
   for (const reducedMotion of ["reduce", "no-preference"] as const) {
     test.describe(`${base} kanban with ${reducedMotion} motion`, () => {
       test.use({ contextOptions: { reducedMotion } });
