@@ -31,8 +31,9 @@ async function getLayout(dialog: Locator) {
       ...element.querySelectorAll(`[data-slot="shortcuts-dialog-${slot}"]`),
     ];
     const getRect = (target: Element | undefined) => {
-      const rect = target?.getBoundingClientRect();
-      return rect && [rect.x, rect.y, rect.width, rect.height];
+      if (!target) return null;
+      const { x, y, width, height } = target.getBoundingClientRect();
+      return { x, y, width, height };
     };
     const row = getSlot("item").find((item) => item.checkVisibility());
     return {
@@ -65,9 +66,9 @@ for (const base of ["radix", "base", "ui-sdk"]) {
           ["changing-keys", "Customize shortcuts"],
         ] as const) {
           const dialog = await openDialog(page, sectionId, name);
-          const filters = dialog
-            .getByRole("group", { name: "Show" })
-            .getByRole("button");
+          const filters = dialog.locator(
+            '[data-slot="shortcuts-dialog-filter-item"]',
+          );
           for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 640 });
             await filters.first().click();
@@ -95,7 +96,7 @@ for (const base of ["radix", "base", "ui-sdk"]) {
           await page.setViewportSize({ width, height: 640 });
           const { list, row } = await getLayout(dialog);
           if (!list || !row) throw new Error("No list");
-          expect.soft(row[1] - list[1], `${width}px`).toBe(row[0] - list[0]);
+          expect.soft(row.y - list.y, `${width}px`).toBe(row.x - list.x);
         }
       });
     });
