@@ -533,6 +533,39 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "tail-view-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/tail-view-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["@diceui/tail-view"],
+  },
+  {
+    name: "tail-view-large-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/tail-view-large-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["button", "@diceui/tail-view"],
+  },
+  {
+    name: "tail-view-wrap-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/tail-view-wrap-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["@diceui/tail-view"],
+  },
+  {
     name: "tags-input-sortable-demo",
     type: "registry:example",
     dependencies: ["@dnd-kit/core"],

@@ -1,0 +1,269 @@
+---
+base: base
+title: Tail View
+description: A log viewer that follows new lines until you scroll up, and stays fast with 100,000 of them.
+new: true
+links:
+  api: /docs/components/base/tail-view#api-reference
+---
+
+<ComponentTabs name="tail-view-demo" />
+
+## Installation
+
+<CodeTabs>
+
+<TabsList>
+  <TabsTrigger value="cli">Command</TabsTrigger>
+  <TabsTrigger value="manual">Manual</TabsTrigger>
+</TabsList>
+
+<TabsContent value="cli">
+
+```package-install
+npx shadcn@latest add @diceui/tail-view
+```
+
+</TabsContent>
+
+<TabsContent value="manual">
+
+<Steps className="pt-2">
+
+<Step>Install the button and input group components from shadcn/ui.</Step>
+
+```package-install
+npx shadcn@latest add button input-group
+```
+
+<Step>Install the following dependencies:</Step>
+
+```package-install
+@base-ui/utils @tanstack/react-virtual
+```
+
+<Step>Copy and paste the following code into your project.</Step>
+
+<ComponentSource name="tail-view" />
+
+<Step>Update the import paths to match your project setup.</Step>
+
+</Steps>
+
+</TabsContent>
+
+</CodeTabs>
+
+## Layout
+
+Import the parts and compose them together.
+
+```tsx
+import {
+  TailView,
+  TailViewAnnouncer,
+  TailViewContent,
+  TailViewEmpty,
+  TailViewFilter,
+  TailViewJump,
+  TailViewLine,
+  TailViewLineNumber,
+  TailViewLines,
+  TailViewLineText,
+  TailViewStatus,
+  TailViewToolbar,
+} from "@/components/ui/tail-view";
+
+return (
+  <TailView lines={lines}>
+    <TailViewToolbar>
+      <TailViewFilter />
+      <TailViewStatus />
+    </TailViewToolbar>
+    <TailViewContent>
+      <TailViewLines>
+        {(line) => (
+          <TailViewLine>
+            <TailViewLineNumber />
+            <TailViewLineText>{line}</TailViewLineText>
+          </TailViewLine>
+        )}
+      </TailViewLines>
+      <TailViewEmpty />
+      <TailViewJump />
+    </TailViewContent>
+    <TailViewAnnouncer getMessage={getMessage} />
+  </TailView>
+)
+```
+
+## Examples
+
+### 100,000 Lines
+
+Only the lines on screen are in the page. This log keeps the latest 100,000: it drops the oldest lines as new ones arrive and raises `firstLineNumber` by the same amount, so line numbers and your place in the log stay right.
+
+<ComponentTabs name="tail-view-large-demo" />
+
+### Wrapped Lines
+
+Set `wrap` to wrap long lines instead of scrolling sideways. Without a render function, each line shows its text.
+
+<ComponentTabs name="tail-view-wrap-demo" />
+
+## Following New Lines
+
+The log follows new lines while you're at the end. It pauses when you scroll up or select text with a mouse, and resumes when you scroll back to the end or press `TailViewJump`. To control it yourself, use `follow` and `onFollowChange`.
+
+## Filtering Your Own Lines
+
+When lines aren't strings, `getLineText` returns the text the filter searches. New lines are searched as they arrive, and earlier ones aren't searched again. If `getLineText` depends on something else, such as a time zone, pass that as `lineTextKey` too:
+
+```tsx
+<TailView
+  lines={lines}
+  getLineText={(line) => `${formatTime(line.time, timeZone)} ${line.text}`}
+  lineTextKey={timeZone}
+>
+```
+
+## Limits
+
+- **Browser Find only sees the lines on screen**, because the others aren't in the page. Use `TailViewFilter` to search the whole log.
+- For the same reason, a selection can't reach past the lines on screen. To copy a whole log, copy the `lines` you pass in.
+- ANSI color codes aren't parsed. Strip them before passing the lines, or turn them into elements in the render function.
+
+## API Reference
+
+### TailView
+
+The root component. It holds the lines, the filter and whether new lines are followed.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewProps" />
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-following]",
+      value: "Present while new lines are followed.",
+    },
+  ]}
+/>
+
+### TailViewToolbar
+
+The row above the log.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewToolbarProps" />
+
+### TailViewFilter
+
+An input that narrows the log to matching lines. The log keeps following while it's filtered.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewFilterProps" />
+
+### TailViewStatus
+
+How many lines there are or match, and whether the log is following. While a filter is set, screen readers hear the count when the filter changes and when following pauses or resumes, not on every new line.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewStatusProps" />
+
+### TailViewContent
+
+The frame around the lines, the empty message and the jump button.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewContentProps" />
+
+### TailViewLines
+
+The scrollable log. It renders only the lines on screen.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewLinesProps" />
+
+<DataAttributesTable
+  data={[
+    {
+      title: "[data-wrap]",
+      value: "Present when long lines wrap.",
+    },
+  ]}
+/>
+
+### TailViewLine
+
+The row for one line. Each child is copied as its own line, so wrap the parts of a line, such as a time and a message, in one `span`.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewLineProps" />
+
+### TailViewLineNumber
+
+The number of the line. It's left out when you copy text, and hidden from screen readers.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewLineNumberProps" />
+
+### TailViewLineText
+
+The text of the line, with the filter's matches highlighted. Pass it what `getLineText` returns: a match that spans two of these isn't highlighted.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewLineTextProps" />
+
+### TailViewEmpty
+
+Shown when there are no lines, or none match.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewEmptyProps" />
+
+### TailViewJump
+
+A button that shows how many lines arrived since the log paused, and jumps back to the latest. It only renders while the log is paused.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewJumpProps" />
+
+### TailViewAnnouncer
+
+Announces what you choose about new lines to screen readers. It renders nothing people can see.
+
+<AutoTypeTable path="./types/base/tail-view.ts" name="TailViewAnnouncerProps" />
+
+## Accessibility
+
+The log has the `log` role with announcements turned off, since reading out every line of a busy stream would drown out everything else. Use `TailViewAnnouncer` for the lines that matter, such as errors:
+
+```tsx
+<TailViewAnnouncer<LogLine>
+  getMessage={(newLines) => {
+    const errors = newLines.filter((line) => line.level === "error");
+    if (errors.length > 1) return `${errors.length} new errors`;
+    return errors[0]?.text;
+  }}
+/>
+```
+
+Name the log with `aria-label` on `TailViewLines`. The lines read left to right on a right-to-left page, as logs usually do. Set `dir` on `TailViewLines` to change that.
+
+### Keyboard Interactions
+
+<KeyboardShortcutsTable
+  data={[
+    {
+      keys: ["Tab"],
+      description: "Moves between the filter, the log and the jump button.",
+    },
+    {
+      keys: ["ArrowUp", "PageUp", "Home"],
+      description: "On the log, scrolls up and pauses following.",
+    },
+    {
+      keys: ["ArrowDown", "PageDown"],
+      description: "On the log, scrolls down. Reaching the end resumes following.",
+    },
+    {
+      keys: ["End"],
+      description: "On the log, jumps to the latest line and resumes following.",
+    },
+    {
+      keys: ["Enter", "Space"],
+      description: "On the jump button, jumps to the latest line and moves focus to the log.",
+    },
+  ]}
+/>
