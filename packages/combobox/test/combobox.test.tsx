@@ -341,17 +341,12 @@ describe("Combobox", () => {
   test("continues from the highlighted option after its options suspend and return", async () => {
     const user = userEvent.setup({ delay: null });
     let resolve = () => {};
-    let suspend = () => {};
+    const promise = new Promise<void>((onResolve) => {
+      resolve = onResolve;
+    });
 
-    function Options() {
-      const [promise, setPromise] = React.useState<Promise<void> | null>(null);
-      suspend = () =>
-        setPromise(
-          new Promise((onResolve) => {
-            resolve = onResolve;
-          }),
-        );
-      if (promise) React.use(promise);
+    function Options({ isSuspended }: { isSuspended: boolean }) {
+      if (isSuspended) React.use(promise);
 
       return ["kickflip", "heelflip", "fs-540"].map((value) => (
         <Combobox.Item key={value} value={value}>
@@ -360,28 +355,31 @@ describe("Combobox", () => {
       ));
     }
 
-    render(
-      <Combobox.Root defaultOpen manualFiltering>
-        <Combobox.Input />
-        <Combobox.Content>
-          <React.Suspense>
-            <Options />
-          </React.Suspense>
-        </Combobox.Content>
-      </Combobox.Root>,
-    );
+    function renderOptions(isSuspended: boolean) {
+      return (
+        <Combobox.Root defaultOpen manualFiltering>
+          <Combobox.Input />
+          <Combobox.Content>
+            <React.Suspense>
+              <Options isSuspended={isSuspended} />
+            </React.Suspense>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
 
+    const { rerender } = render(renderOptions(false));
     const input = screen.getByRole("combobox");
     await user.type(input, "{ArrowDown}{ArrowDown}");
-    act(() => suspend());
-    await user.keyboard("f");
+    await act(async () => rerender(renderOptions(true)));
+    await act(async () => {
+      fireEvent.change(input, { target: { value: "f" } });
+    });
     expect(input).not.toHaveAttribute("aria-activedescendant");
 
     await act(async () => resolve());
-    expect(input).toHaveAttribute(
-      "aria-activedescendant",
-      screen.getByRole("option", { name: "heelflip" }).id,
-    );
+    const heelflip = screen.getByRole("option", { name: "heelflip" });
+    expect(input).toHaveAttribute("aria-activedescendant", heelflip.id);
     await user.keyboard("{ArrowDown}");
     expect(input).toHaveAttribute(
       "aria-activedescendant",
@@ -394,16 +392,19 @@ describe("Combobox", () => {
     async (highlightedWith) => {
       const user = userEvent.setup({ delay: null });
       const onValueChange = vi.fn();
-      let setItemProps: React.Dispatch<
-        React.SetStateAction<Combobox.ComboboxItemProps | null>
-      >;
+      const trickRef =
+        React.createRef<
+          React.Dispatch<
+            React.SetStateAction<Combobox.ComboboxItemProps | null>
+          >
+        >();
 
-      function Trick() {
+      function Trick({ ref }: { ref: typeof trickRef }) {
         const [itemProps, setProps] =
           React.useState<Combobox.ComboboxItemProps | null>({
             value: "kickflip",
           });
-        setItemProps = setProps;
+        React.useImperativeHandle(ref, () => setProps, []);
         return itemProps && <Combobox.Item {...itemProps}>trick</Combobox.Item>;
       }
 
@@ -411,7 +412,7 @@ describe("Combobox", () => {
         <Combobox.Root defaultOpen multiple onValueChange={onValueChange}>
           <Combobox.Input />
           <Combobox.Content>
-            <Trick />
+            <Trick ref={trickRef} />
           </Combobox.Content>
         </Combobox.Root>,
       );
@@ -423,23 +424,23 @@ describe("Combobox", () => {
       else await user.keyboard("{ArrowDown}");
       expect(input).toHaveAttribute("aria-activedescendant", option.id);
 
-      act(() => setItemProps({ value: "heelflip" }));
+      act(() => trickRef.current?.({ value: "heelflip" }));
       expect(option).toHaveAttribute("data-highlighted");
       await user.keyboard("{Enter}");
       expect(onValueChange.mock.calls).toEqual([[["heelflip"]]]);
 
-      act(() => setItemProps({ value: "heelflip", disabled: true }));
+      act(() => trickRef.current?.({ value: "heelflip", disabled: true }));
       expect(option).not.toHaveAttribute("data-highlighted");
       expect(input).not.toHaveAttribute("aria-activedescendant");
       await user.keyboard("{Enter}");
       expect(onValueChange).toHaveBeenCalledTimes(1);
 
       await user.keyboard("{ArrowDown}");
-      act(() => setItemProps({ value: "heelflip" }));
+      act(() => trickRef.current?.({ value: "heelflip" }));
       const enabledOption = screen.getByRole("option");
       fireEvent.pointerMove(enabledOption);
       expect(input).toHaveAttribute("aria-activedescendant", enabledOption.id);
-      act(() => setItemProps(null));
+      act(() => trickRef.current?.(null));
       expect(input).not.toHaveAttribute("aria-activedescendant");
     },
   );
