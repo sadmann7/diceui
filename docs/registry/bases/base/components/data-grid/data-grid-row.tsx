@@ -31,10 +31,10 @@ import {
   getCellLayoutStyle,
   getColumnBorderVisibility,
   getFocusedCellPosition,
+  getIsCellSelectedAt,
   getIsDataColumn,
   getIsInGridPopup,
   getRowCellSelectionKey,
-  getRowHeightValue,
   getWindowedColumns,
 } from "@/lib/data-grid-utils";
 import { DataGridDataCell } from "@/registry/bases/base/components/data-grid/data-grid-data-cell";
@@ -48,6 +48,8 @@ interface DataGridRowContextValue {
   rowMapRef: React.RefObject<Map<number, HTMLDivElement>>;
   headerRowCount: number;
   isRowSelectionEnabled: boolean;
+  rowSize: number;
+  locale: string;
 }
 
 export const DataGridRowContext =
@@ -187,6 +189,8 @@ function DataGridRowContent<TData extends RowData>({
     rowMapRef,
     headerRowCount,
     isRowSelectionEnabled,
+    rowSize,
+    locale,
   } = useDataGridRowContext();
   const virtualRowIndex = virtualItem.index;
   const {
@@ -227,7 +231,7 @@ function DataGridRowContent<TData extends RowData>({
       ref={rowRef}
       className={cn("absolute flex w-full border-b", className)}
       style={{
-        height: `${getRowHeightValue(rowHeight)}px`,
+        height: `${rowSize}px`,
         ...(adjustLayout
           ? { top: `${virtualItem.start}px` }
           : { transform: `translateY(${virtualItem.start}px)` }),
@@ -251,7 +255,8 @@ function DataGridRowContent<TData extends RowData>({
 
         const isCellFocused = focusedColumnId === columnId;
         const isCellEditing = editingColumnId === columnId;
-        const isCellSelected = cellSelectionKey !== "" && cell.getIsSelected();
+        const isCellSelected =
+          cellSelectionKey !== "" && getIsCellSelectedAt(cell, virtualRowIndex);
         const isUtilityCell = !getIsDataColumn(cell.column);
 
         const isSearchMatch = searchMatchColumns?.has(columnId) ?? false;
@@ -312,6 +317,7 @@ function DataGridRowContent<TData extends RowData>({
             showStartBorder={showStartBorder}
             showEndBorder={showEndBorder}
             isScrolling={isScrolling}
+            locale={locale}
           />
         );
       })}
@@ -396,6 +402,7 @@ function DataGridUtilityCellImpl<TData extends RowData>({
       data-row-id={cell.row.id}
       data-column-id={cell.column.id}
       data-focused={isFocused ? "" : undefined}
+      data-pinned={pinned || undefined}
       tabIndex={-1}
       onFocus={onFocus}
       className={cn("h-full px-3 pt-1.75 pb-2 outline-none", {

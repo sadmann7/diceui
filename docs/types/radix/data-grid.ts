@@ -32,6 +32,7 @@ import type {
   FileCellData,
   RowHeightValue,
   StopEditingOptions,
+  UndoRedoSkip,
 } from "@/lib/data-grid-types";
 import type { PopoverContent } from "@/registry/bases/radix/ui/popover";
 import type { EmptyProps } from "@/types";
@@ -88,6 +89,9 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
    * @default 100
    */
   maxHistory?: number;
+
+  /** Replaces the default notification when undo or redo skips cells with newer values. */
+  onUndoRedoSkip?: (skip: UndoRedoSkip) => void;
 
   /**
    * How often, in milliseconds, `onDataChange` runs for `table.updateCells(updates, { batch: true })`.
@@ -147,6 +151,13 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
   dir?: Direction;
 
   /**
+   * Locale for number cells, date cells and date pickers, such as `"de-DE"`.
+   * Uses the browser's locale when not set. Set it when rendering on the server,
+   * so the text doesn't change after the page loads.
+   */
+  locale?: Intl.LocalesArgument;
+
+  /**
    * Number of items to render outside of the visible area for smoother scrolling.
    * @default 3
    */
@@ -174,7 +185,15 @@ export interface UseDataGridProps<TData extends RowData> extends Pick<
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
 
   /**
-   * Messages the grid announces to screen readers for sorting, row selection, and cell edits.
+   * Event handler called when the focused cell changes, with `null` when no cell is focused.
+   */
+  onFocusedCellChange?: (cell: CellPosition | null) => void;
+
+  /** Receives the moved column's ID and its new position, starting at 1. */
+  onColumnMove?: (columnId: string, position: number) => void;
+
+  /**
+   * Messages the grid announces to screen readers for column moves, sorting, row selection, and cell edits.
    * Return an empty string to silence one.
    *
    * ```ts
@@ -293,6 +312,11 @@ export interface DataGridProps<
    * Event handlers and styles for the grid body, from useDataGrid.
    */
   dataGridBodyProps: React.HTMLAttributes<HTMLDivElement>;
+
+  /**
+   * Event handler that starts dragging a column by its header, from useDataGrid.
+   */
+  onColumnPointerDown: React.PointerEventHandler<HTMLDivElement>;
 
   /**
    * Reference to the row virtualizer, set once the grid renders its rows.

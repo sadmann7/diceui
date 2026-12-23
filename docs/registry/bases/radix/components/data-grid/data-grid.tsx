@@ -29,6 +29,7 @@ import {
   getColumnPinningStyle,
   getHeaderSizeVar,
   getRowDisplayIndex,
+  getRowHeightValue,
   getWindowedColumns,
 } from "@/lib/data-grid-utils";
 import { DataGridEditorLayerContext } from "@/registry/bases/radix/components/data-grid/data-grid-cell-variants";
@@ -47,6 +48,7 @@ import { IconPlaceholder } from "@/registry/icons/icon-placeholder";
 
 const VIEWPORT_OFFSET = 1;
 const COLUMN_OVERSCAN = 2;
+const SERVER_VIEWPORT_WIDTH = 1920;
 const SCROLL_JUMP_EXIT_ROWS_PER_COMMIT = 2;
 
 interface DataGridProps<TData extends RowData>
@@ -72,6 +74,7 @@ export function DataGrid<TData extends RowData>({
   columnVirtualizerRef,
   rowVirtualizerOptions,
   dataGridBodyProps,
+  onColumnPointerDown,
   columnSizeVars,
   dir,
   adjustLayout,
@@ -112,6 +115,7 @@ export function DataGrid<TData extends RowData>({
         columnVirtualizerRef={columnVirtualizerRef}
         rowVirtualizerOptions={rowVirtualizerOptions}
         dataGridBodyProps={dataGridBodyProps}
+        onColumnPointerDown={onColumnPointerDown}
         columnSizeVars={columnSizeVars}
         dir={dir}
         adjustLayout={adjustLayout}
@@ -152,6 +156,7 @@ type DataGridViewportProps<TData extends RowData> = Pick<
   | "columnVirtualizerRef"
   | "rowVirtualizerOptions"
   | "dataGridBodyProps"
+  | "onColumnPointerDown"
   | "columnSizeVars"
   | "dir"
   | "adjustLayout"
@@ -172,6 +177,7 @@ function DataGridViewport<TData extends RowData>({
   columnVirtualizerRef,
   rowVirtualizerOptions,
   dataGridBodyProps,
+  onColumnPointerDown,
   columnSizeVars,
   dir,
   adjustLayout,
@@ -182,8 +188,17 @@ function DataGridViewport<TData extends RowData>({
   "aria-labelledby": ariaLabelledBy,
   "aria-describedby": ariaDescribedBy,
 }: DataGridViewportProps<TData>) {
+  const isHydrated = React.useSyncExternalStore(
+    subscribeToNothing,
+    getIsHydrated,
+    getIsServer,
+  );
   const rows = table.getRowModel().rows;
-  const rowSize = table.getRowSize();
+  // The server can't read the root font size, so the server and hydration
+  // renders size rows at the default scale.
+  const rowSize = isHydrated
+    ? table.getRowSize()
+    : getRowHeightValue(table.getRowHeight(), 1);
   const readOnly = table.getIsReadOnly();
   const leafColumns = table.getAllLeafColumns();
   const visibleColumnCount = table.getVisibleLeafColumns().length;
@@ -196,6 +211,11 @@ function DataGridViewport<TData extends RowData>({
   const [insets, setInsets] = React.useState(EMPTY_VIEWPORT_INSETS);
   const [editorLayer, setEditorLayer] = React.useState<HTMLDivElement | null>(
     null,
+  );
+  const [isEditorBehindPinned, setIsEditorBehindPinned] = React.useState(false);
+  const editorLayerContext = React.useMemo(
+    () => ({ element: editorLayer, setIsEditorBehindPinned }),
+    [editorLayer],
   );
 
   const isColumnVirtualizationEnabled =
@@ -291,7 +311,24 @@ function DataGridViewport<TData extends RowData>({
     [rowSize],
   );
 
+  const preHydrationScrollRef = React.useRef<{
+    top: number;
+    left: number;
+  } | null>(null);
+
+  useIsoLayoutEffect(() => {
+    const dataGrid = dataGridRef.current;
+    if (!dataGrid) return;
+    preHydrationScrollRef.current = {
+      top: dataGrid.scrollTop,
+      left: dataGrid.scrollLeft,
+    };
+  }, [dataGridRef]);
+
   const rowVirtualizer = useVirtualizer({
+    // The server can't measure the grid, so the server and hydration renders
+    // size the row window from the height prop.
+    initialRect: isHydrated ? undefined : { width: 0, height },
     ...rowVirtualizerOptions,
     rangeExtractor: rowRangeExtractor,
     count: rows.length,
@@ -325,6 +362,9 @@ function DataGridViewport<TData extends RowData>({
 
   const columnVirtualizer = useVirtualizer({
     horizontal: true,
+    initialRect: isHydrated
+      ? undefined
+      : { width: SERVER_VIEWPORT_WIDTH, height },
     enabled: isColumnVirtualizationEnabled,
     isRtl: dir === "rtl",
     count: centerColumns.length,
@@ -337,6 +377,26 @@ function DataGridViewport<TData extends RowData>({
     scrollPaddingEnd: endWidth + VIEWPORT_OFFSET,
     rangeExtractor: columnRangeExtractor,
   });
+
+  // The virtualizers scroll to their initial offset when they attach, which
+  // would undo a scroll made in the server-rendered grid before hydration.
+  useIsoLayoutEffect(() => {
+    const dataGrid = dataGridRef.current;
+    const scroll = preHydrationScrollRef.current;
+    preHydrationScrollRef.current = null;
+    if (!dataGrid || !scroll) return;
+    if (
+      dataGrid.scrollTop === scroll.top &&
+      dataGrid.scrollLeft === scroll.left
+    ) {
+      return;
+    }
+    dataGrid.scrollTo({ top: scroll.top, left: scroll.left });
+    // Scrolling back within the same task fires no scroll event, so the
+    // virtualizers wouldn't learn the restored offset. A microtask keeps their
+    // synchronous rerender out of the commit.
+    queueMicrotask(() => dataGrid.dispatchEvent(new Event("scroll")));
+  }, [dataGridRef]);
 
   const scrollOffset = rowVirtualizer.scrollOffset ?? 0;
   const committedScrollRef = React.useRef({
@@ -355,6 +415,8 @@ function DataGridViewport<TData extends RowData>({
         (committedScrollRef.current.isJumping
           ? SCROLL_JUMP_EXIT_ROWS_PER_COMMIT
           : rowVirtualizer.options.overscan * 2);
+  // Pinning the rows transforms them, which would put the editor over the pinned cells.
+  const isRowsPinned = isScrollJumping && !isEditorBehindPinned;
   const deferredIsScrolling = React.useDeferredValue(isScrolling);
 
   useIsoLayoutEffect(() => {
@@ -437,22 +499,29 @@ function DataGridViewport<TData extends RowData>({
     table.options.enableRowSelection !== false &&
     leafColumns.some((column) => column.id === "select");
 
+  const locale = String(table.options.locale ?? "");
   const rowContext = React.useMemo(
     () => ({
       stretchColumns,
-      adjustLayout,
+      // A transformed row would keep its pinned cells under the editor layer.
+      adjustLayout: adjustLayout || isEditorBehindPinned,
       readOnlyColumnIds,
       rowMapRef,
       headerRowCount,
       isRowSelectionEnabled,
+      rowSize,
+      locale,
     }),
     [
       stretchColumns,
       adjustLayout,
+      isEditorBehindPinned,
       readOnlyColumnIds,
       rowMapRef,
       headerRowCount,
       isRowSelectionEnabled,
+      rowSize,
+      locale,
     ],
   );
 
@@ -512,6 +581,7 @@ function DataGridViewport<TData extends RowData>({
         ...columnSizeVars,
         maxHeight: `${height}px`,
       }}
+      onPointerDownCapture={onColumnPointerDown}
       onContextMenu={onDataGridContextMenu}
     >
       <DataGridHeader
@@ -525,18 +595,24 @@ function DataGridViewport<TData extends RowData>({
         role="rowgroup"
         data-slot="data-grid-body"
         {...dataGridBodyProps}
-        className="relative grid"
+        className={cn(
+          "relative grid",
+          // Row borders run under the pinned cells, where the editor would cover them.
+          isEditorBehindPinned &&
+            "[&_[data-pinned]]:shadow-[0_1px_var(--border),0_1px_var(--background)]",
+        )}
         style={{
           ...dataGridBodyProps.style,
+          ...(isEditorBehindPinned && { contain: "none" }),
           height: `${rowVirtualizer.getTotalSize()}px`,
         }}
       >
         <div
           data-slot="data-grid-rows"
-          data-pinned={isScrollJumping ? "" : undefined}
+          data-pinned={isRowsPinned ? "" : undefined}
           className="relative h-0 data-pinned:sticky"
           style={
-            isScrollJumping
+            isRowsPinned
               ? {
                   top: insets.headerHeight,
                   transform: `translateY(${-scrollOffset}px)`,
@@ -545,7 +621,7 @@ function DataGridViewport<TData extends RowData>({
           }
         >
           <DataGridRowContext value={rowContext}>
-            <DataGridEditorLayerContext value={editorLayer}>
+            <DataGridEditorLayerContext value={editorLayerContext}>
               {virtualRows.map((virtualItem) => {
                 const row = rows[virtualItem.index];
                 if (!row) return null;
@@ -568,7 +644,10 @@ function DataGridViewport<TData extends RowData>({
       <div
         ref={setEditorLayer}
         data-slot="data-grid-editor-layer"
-        className="absolute start-0 top-0 z-20 w-full will-change-transform select-text"
+        className={cn(
+          "absolute start-0 top-0 w-full will-change-transform select-text",
+          isEditorBehindPinned ? "z-10" : "z-20",
+        )}
       />
       {hasFooter && (
         <div
@@ -612,6 +691,18 @@ function DataGridViewport<TData extends RowData>({
       )}
     </div>
   );
+}
+
+function subscribeToNothing() {
+  return () => {};
+}
+
+function getIsHydrated() {
+  return true;
+}
+
+function getIsServer() {
+  return false;
 }
 
 function getColumnsWidth<TData extends RowData>(
@@ -793,6 +884,24 @@ function DataGridHeaderImpl<TData extends RowData>({
           ref={headerRef}
           className="sticky top-0 z-30 grid border-b bg-background"
         >
+          <div
+            data-slot="data-grid-column-source"
+            aria-hidden="true"
+            hidden
+            className="pointer-events-none absolute top-0 z-20 bg-foreground/5"
+          />
+          <div
+            data-slot="data-grid-column-ghost"
+            aria-hidden="true"
+            hidden
+            className="pointer-events-none absolute top-0 z-20 bg-foreground/10"
+          />
+          <div
+            data-slot="data-grid-column-drop"
+            aria-hidden="true"
+            hidden
+            className="pointer-events-none absolute top-0 z-30 w-0.5 -translate-x-1/2 bg-muted-foreground"
+          />
           {headerGroups.map((headerGroup, rowIndex) => (
             <div
               key={headerGroup.id}
