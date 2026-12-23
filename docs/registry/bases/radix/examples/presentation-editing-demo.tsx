@@ -93,6 +93,10 @@ const DROP_ANIMATION: DropAnimation = {
   sideEffects: defaultDropAnimationSideEffects({ styles: { active: {} } }),
 };
 
+function getPrefersReducedMotion() {
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 const TEXT_COLORS = [
   { name: "Black", value: "#000000" },
   { name: "Red", value: "#dc2626" },
@@ -471,7 +475,11 @@ function SortableThumbnailList({ store }: { store: PresentationStore }) {
                * it needs to paint a real miniature. It is fixed-positioned, so
                * the strip's overflow does not clip it.
                */}
-              <DragOverlay dropAnimation={DROP_ANIMATION}>
+              <DragOverlay
+                dropAnimation={
+                  getPrefersReducedMotion() ? null : DROP_ANIMATION
+                }
+              >
                 {draggedId ? (
                   <PresentationThumbnailItem
                     decorative

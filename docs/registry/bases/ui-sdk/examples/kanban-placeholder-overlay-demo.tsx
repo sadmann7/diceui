@@ -95,7 +95,7 @@ export default function KanbanPlaceholderOverlayDemo() {
       getItemLabel={(item) => item.title}
       getColumnLabel={(column) => COLUMN_TITLES[column] ?? String(column)}
     >
-      <KanbanBoard className="grid auto-rows-fr sm:grid-cols-3">
+      <KanbanBoard className="grid h-fit auto-rows-fr sm:grid-cols-3">
         {Object.entries(columns).map(([columnValue, tasks]) => (
           <KanbanColumn key={columnValue} value={columnValue}>
             <div className="flex items-center justify-between">

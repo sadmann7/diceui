@@ -12,12 +12,13 @@ import {
   TourHeader,
   TourNext,
   TourPrev,
-  TourSpotlight,
   TourSpotlightRing,
   TourStep,
   TourStepCounter,
   TourTitle,
 } from "@/registry/bases/base/ui/tour";
+
+const SCROLL_OFFSET = { top: 280, bottom: 220 };
 
 export default function TourControlledDemo() {
   const [open, setOpen] = React.useState(false);
@@ -43,11 +44,9 @@ export default function TourControlledDemo() {
   }, []);
 
   return (
-    <div className="flex min-h-100 flex-col items-center justify-center gap-8 p-8">
-      <div className="flex flex-col items-center gap-4">
-        <h1 id="controlled-title" className="text-2xl font-bold">
-          Controlled Tour
-        </h1>
+    <div className="flex min-h-100 flex-col items-center justify-center gap-6 sm:gap-8 sm:p-8">
+      <div id="controlled-header" className="flex flex-col items-center gap-4">
+        <h1 className="text-2xl font-bold">Controlled Tour</h1>
         <div className="flex items-center gap-2">
           <Button id="controlled-start-btn" onClick={onTourStart}>
             Start
@@ -69,10 +68,10 @@ export default function TourControlledDemo() {
         </div>
       </div>
       <div className="flex w-full flex-col gap-6">
-        <div className="grid grid-cols-2 gap-6">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6">
           <div
             id="controlled-step-1"
-            className="rounded-lg border p-6 text-center"
+            className="rounded-lg border p-4 text-center sm:p-6"
           >
             <h3 className="font-semibold">Step 1</h3>
             <p className="text-sm text-muted-foreground">
@@ -81,7 +80,7 @@ export default function TourControlledDemo() {
           </div>
           <div
             id="controlled-step-2"
-            className="rounded-lg border p-6 text-center"
+            className="rounded-lg border p-4 text-center sm:p-6"
           >
             <h3 className="font-semibold">Step 2</h3>
             <p className="text-sm text-muted-foreground">
@@ -108,6 +107,9 @@ export default function TourControlledDemo() {
         onValueChange={onStepChange}
         onComplete={onComplete}
         onSkip={onSkip}
+        dismissible={false}
+        modal={false}
+        scrollOffset={SCROLL_OFFSET}
         stepFooter={
           <TourFooter>
             <div className="flex w-full items-center justify-between">
@@ -120,9 +122,8 @@ export default function TourControlledDemo() {
           </TourFooter>
         }
       >
-        <TourSpotlight />
         <TourSpotlightRing />
-        <TourStep target="#controlled-title" side="bottom" align="center">
+        <TourStep target="#controlled-header" side="bottom" align="center">
           <TourArrow />
           <TourHeader>
             <TourTitle>Controlled Tour</TourTitle>
@@ -133,7 +134,7 @@ export default function TourControlledDemo() {
           </TourHeader>
           <TourClose />
         </TourStep>
-        <TourStep target="#controlled-step-1" side="top" align="center">
+        <TourStep target="#controlled-step-1" side="bottom" align="center">
           <TourArrow />
           <TourHeader>
             <TourTitle>External Controls</TourTitle>
@@ -144,7 +145,7 @@ export default function TourControlledDemo() {
           </TourHeader>
           <TourClose />
         </TourStep>
-        <TourStep target="#controlled-step-2" side="top" align="center">
+        <TourStep target="#controlled-step-2" side="bottom" align="center">
           <TourArrow />
           <TourHeader>
             <TourTitle>Second Feature</TourTitle>
@@ -155,7 +156,7 @@ export default function TourControlledDemo() {
           </TourHeader>
           <TourClose />
         </TourStep>
-        <TourStep target="#controlled-step-3" side="top" align="center">
+        <TourStep target="#controlled-step-3" side="bottom" align="center">
           <TourArrow />
           <TourHeader>
             <TourTitle>Dynamic Layout</TourTitle>
