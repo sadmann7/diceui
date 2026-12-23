@@ -3,16 +3,11 @@ import path from "node:path";
 import { transformStyle } from "shadcn/utils";
 
 import { DEFAULT_BASE, DEFAULT_STYLE } from "@/lib/constants";
+import { normalizeSource } from "@/lib/normalize-source";
 import { STYLE_MAPS } from "@/registry/styles/__generated__/style-maps";
 
 const SOURCE_DIRS = ["ui", "components", "lib", "hooks", "internal"];
 const SOURCE_EXTENSIONS = [".tsx", ".ts"];
-
-export function normalizeSource(source: string, base: string): string {
-  return source
-    .replaceAll(`@/registry/bases/${base}/`, "@/components/")
-    .replaceAll("export default", "export");
-}
 
 function resolveSourcePath(
   name: string,
