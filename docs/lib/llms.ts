@@ -94,6 +94,8 @@ const useWhen: Record<string, string> = {
   swap: "one element toggles between two states, such as a light and dark mode icon.",
   "tags-input":
     "people type free-form values that become removable tags in one field.",
+  "tail-view":
+    "build output or a server log streams in and people read or filter it.",
   "time-picker":
     "a form needs a time of day, in 12-hour or 24-hour format based on locale.",
   timeline: "events are shown in chronological order.",
