@@ -4,6 +4,8 @@ const STYLES = ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea"];
 
 const WIDTHS = [1280, 390];
 
+const FILTERS = '[aria-label="Show"] button';
+
 // Playwright hides scrollbars, so they'd take up no space.
 test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 
@@ -16,14 +18,16 @@ async function openDialog(page: Page, sectionId: string | null, name: string) {
   }
   const dialog = page.getByRole("dialog");
   await expect(async () => {
-    await page.getByRole("button", { name }).click({ timeout: 1000 });
+    if (!(await dialog.isVisible())) {
+      await page.getByRole("button", { name }).click({ timeout: 1000 });
+    }
     await expect(dialog).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 20_000 });
   return dialog;
 }
 
 async function getLayout(dialog: Locator) {
-  return dialog.evaluate(async (element) => {
+  return dialog.evaluate(async (element, filters) => {
     await Promise.all(
       element.getAnimations({ subtree: true }).map((item) => item.finished),
     );
@@ -38,11 +42,11 @@ async function getLayout(dialog: Locator) {
     const row = getSlot("item").find((item) => item.checkVisibility());
     return {
       search: getRect(getSlot("input-wrapper")[0]),
-      filters: getSlot("filter-item").map(getRect),
+      filters: [...element.querySelectorAll(filters)].map(getRect),
       list: getRect(getSlot("list")[0]),
       row: getRect(row),
     };
-  });
+  }, FILTERS);
 }
 
 for (const base of ["radix", "base", "ui-sdk"]) {
@@ -66,9 +70,7 @@ for (const base of ["radix", "base", "ui-sdk"]) {
           ["changing-keys", "Customize shortcuts"],
         ] as const) {
           const dialog = await openDialog(page, sectionId, name);
-          const filters = dialog.locator(
-            '[data-slot="shortcuts-dialog-filter-item"]',
-          );
+          const filters = dialog.locator(FILTERS);
           for (const width of WIDTHS) {
             await page.setViewportSize({ width, height: 640 });
             await filters.first().click();

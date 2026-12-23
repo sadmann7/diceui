@@ -457,10 +457,7 @@ function ShortcutsDialogList({
       tabIndex={0}
       aria-label={ariaLabel}
       data-slot="shortcuts-dialog-list"
-      className={cn(
-        "cn-shortcuts-dialog-list px-2.25 pb-2.25 not-has-data-[slot=shortcuts-dialog-group-heading]:pt-2.25",
-        className,
-      )}
+      className={cn("cn-shortcuts-dialog-list px-2.25 pb-2.25", className)}
       {...props}
       ref={composedRef}
     />
@@ -523,7 +520,11 @@ function ShortcutsDialogGroup({
         data-slot={GROUP_SLOT}
         aria-labelledby={heading ? headingId : undefined}
         hidden={!isVisible}
-        className={cn("cn-shortcuts-dialog-group", className)}
+        className={cn(
+          "cn-shortcuts-dialog-group",
+          !heading && "nth-[1_of_section:not([hidden])]:pt-2.25",
+          className,
+        )}
         {...props}
       >
         {heading && (
