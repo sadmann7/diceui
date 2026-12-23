@@ -325,7 +325,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   const onHighlightedItemChange = React.useCallback(
     (item: CollectionItem<ItemElement, ItemData> | null) => {
       setHighlightedItem((prevItem) => {
-        if (prevItem === item) return prevItem;
         if (!prevItem || !item) return item;
         const isSameItem =
           prevItem.ref === item.ref &&
@@ -333,7 +332,13 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
           prevItem.label === item.label &&
           prevItem.disabled === item.disabled &&
           prevItem.onSelect === item.onSelect;
-        return isSameItem ? prevItem : item;
+        if (!isSameItem) return item;
+        const itemId = item.ref.current?.id;
+        const inputPointsAtItem =
+          !!itemId &&
+          inputRef.current?.getAttribute("aria-activedescendant") === itemId;
+        if (inputPointsAtItem) return prevItem;
+        return prevItem === item ? { ...item } : item;
       });
     },
     [],

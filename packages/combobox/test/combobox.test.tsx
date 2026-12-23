@@ -221,6 +221,40 @@ describe("Combobox", () => {
     ]);
   });
 
+  test("restores aria-activedescendant when a filtered out highlighted option returns and is hovered", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <Combobox.Root defaultOpen>
+        <Combobox.Input />
+        <Combobox.Content>
+          {["kickflip", "heelflip", "fs-540"].map((value) => (
+            <Combobox.Item key={value} value={value}>
+              {value}
+            </Combobox.Item>
+          ))}
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    const heelflip = screen.getByRole("option", { name: "heelflip" });
+
+    fireEvent.pointerMove(heelflip);
+    expect(input).toHaveAttribute("aria-activedescendant", heelflip.id);
+
+    await user.type(input, "heelx");
+    expect(
+      screen.queryByRole("option", { name: "heelflip" }),
+    ).not.toBeInTheDocument();
+
+    await user.type(input, "{Backspace}");
+    const returnedHeelflip = screen.getByRole("option", { name: "heelflip" });
+    fireEvent.pointerMove(returnedHeelflip);
+
+    expect(returnedHeelflip).toHaveAttribute("data-highlighted");
+    expect(input).toHaveAttribute("aria-activedescendant", returnedHeelflip.id);
+  });
+
   test("only updates changed selections in a mounted controlled list", () => {
     const { Option, onRender } = createRenderCounter();
     const onValueChange = vi.fn();
