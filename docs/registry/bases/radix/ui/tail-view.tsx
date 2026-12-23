@@ -10,6 +10,8 @@ import {
   elementScroll,
   measureElement,
   useVirtualizer,
+  type VirtualItem,
+  type Virtualizer,
 } from "@tanstack/react-virtual";
 import { cn } from "cn";
 import * as React from "react";
@@ -47,6 +49,25 @@ function getLowerBound(numbers: readonly number[], target: number) {
     else high = middle;
   }
   return low;
+}
+
+// Whether to scroll by as much as a line's height changed. The virtualizer's own
+// rule compares positions from before the last lines were measured, and also
+// scrolls a log that follows its end or just became shorter.
+function getIsHeightCompensated(
+  { index, key }: VirtualItem,
+  _delta: number,
+  instance: Virtualizer<HTMLDivElement, Element>,
+) {
+  const { options, scrollOffset, scrollDirection } = instance;
+  if (options.anchorTo !== "end" || scrollOffset === null) return false;
+  if (scrollOffset >= instance.getTotalSize()) return false;
+
+  const line = instance.measurementsCache[index];
+  if (!line) return false;
+  return instance.itemSizeCache.has(key)
+    ? line.end <= scrollOffset && scrollDirection !== "backward"
+    : line.start < scrollOffset;
 }
 
 interface LineSource {
@@ -428,12 +449,18 @@ function TailViewLines<TLine = string>({
       return instance.itemSizeCache.get(key) ?? LINE_HEIGHT;
     },
     // Keeps the line being read in place when older lines are dropped.
-    anchorTo: "end",
+    anchorTo: isFollowing ? "start" : "end",
+    // A paused log stays put even at its end.
+    scrollEndThreshold: -1,
     scrollToFn: (offset, options, instance) => {
       elementScroll(offset, options, instance);
       scrollTopRef.current = viewportRef.current?.scrollTop ?? 0;
     },
   });
+  useIsoLayoutEffect(() => {
+    virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
+      getIsHeightCompensated;
+  }, [virtualizer]);
   const virtualLines = virtualizer.getVirtualItems();
   const totalSize = virtualizer.getTotalSize();
   const viewportHeight = virtualizer.scrollRect?.height;
@@ -455,35 +482,26 @@ function TailViewLines<TLine = string>({
   ]);
 
   const topLineNumberRef = React.useRef(firstLineNumber);
-  const previousCountRef = React.useRef(count);
   const hiddenOffsetRef = React.useRef<number | null>(null);
   useIsoLayoutEffect(() => {
-    const viewport = viewportRef.current;
     const { range } = virtualizer;
     const scrollOffset = virtualizer.scrollOffset ?? 0;
     // A hidden log can't be scrolled, so its place is set when it's shown.
-    if (!viewport || !range) {
+    if (!range) {
       hiddenOffsetRef.current = scrollOffset;
       return;
     }
 
     const isTopLineDropped = topLineNumberRef.current < firstLineNumber;
-    const isShorter = count < previousCountRef.current;
     const hiddenOffset = hiddenOffsetRef.current;
     topLineNumberRef.current = isTopLineDropped
       ? firstLineNumber
       : getLineNumber(range.startIndex);
-    previousCountRef.current = count;
     hiddenOffsetRef.current = null;
     if (isFollowing) return;
 
     if (isTopLineDropped) {
       virtualizer.scrollToOffset(0);
-    } else if (isShorter) {
-      // The virtualizer retries a scroll past the end as the log grows, unless
-      // the log rests more than a pixel away from it.
-      const end = viewport.scrollHeight - viewport.clientHeight - 2;
-      virtualizer.scrollToOffset(Math.max(0, Math.min(scrollOffset, end)));
     } else if (hiddenOffset !== null) {
       virtualizer.scrollToOffset(hiddenOffset);
     }

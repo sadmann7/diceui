@@ -51,7 +51,12 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, "scrollTop", "get").mockImplementation(function (
     this: Element,
   ) {
-    return positions.get(this) ?? 0;
+    const position = positions.get(this) ?? 0;
+    const max = this.scrollHeight - this.clientHeight;
+    if (isHidden || position <= max) return position;
+    positions.set(this, max);
+    queueMicrotask(() => act(() => void fireEvent.scroll(this)));
+    return max;
   });
   vi.spyOn(Element.prototype, "scrollTop", "set").mockImplementation(function (
     this: Element,
@@ -71,6 +76,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -80,6 +86,48 @@ function getLines(count: number, start = 1) {
       ? `error ${start + index}`
       : `line ${start + index}`,
   );
+}
+
+const observers = new Set<{ resize: () => void }>();
+
+function stubResizeObserver() {
+  observers.clear();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly targets = new Set<HTMLElement>();
+      private readonly callback: ResizeObserverCallback;
+      constructor(callback: ResizeObserverCallback) {
+        this.callback = callback;
+        observers.add(this);
+      }
+      observe(target: HTMLElement) {
+        this.targets.add(target);
+      }
+      unobserve(target: HTMLElement) {
+        this.targets.delete(target);
+      }
+      disconnect() {
+        this.targets.clear();
+      }
+      resize() {
+        const entries = [...this.targets].map((target) => ({
+          target,
+          borderBoxSize: [{ blockSize: target.offsetHeight, inlineSize: 400 }],
+        }));
+        this.callback(
+          entries as unknown as ResizeObserverEntry[],
+          this as unknown as ResizeObserver,
+        );
+      }
+    },
+  );
+}
+
+async function notifyObservers() {
+  await act(async () => {
+    for (const observer of [...observers].reverse()) observer.resize();
+  });
 }
 
 const bases = [
@@ -230,54 +278,14 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
   });
 
   describe("while hidden", () => {
-    const observers = new Set<{ resize: () => void }>();
-
     beforeEach(() => {
       vi.useFakeTimers();
-      observers.clear();
-      vi.stubGlobal(
-        "ResizeObserver",
-        class {
-          private readonly targets = new Set<HTMLElement>();
-          private readonly callback: ResizeObserverCallback;
-          constructor(callback: ResizeObserverCallback) {
-            this.callback = callback;
-            observers.add(this);
-          }
-          observe(target: HTMLElement) {
-            this.targets.add(target);
-          }
-          unobserve(target: HTMLElement) {
-            this.targets.delete(target);
-          }
-          disconnect() {
-            this.targets.clear();
-          }
-          resize() {
-            const entries = [...this.targets].map((target) => ({
-              target,
-              borderBoxSize: [
-                { blockSize: target.offsetHeight, inlineSize: 400 },
-              ],
-            }));
-            this.callback(
-              entries as unknown as ResizeObserverEntry[],
-              this as unknown as ResizeObserver,
-            );
-          }
-        },
-      );
-    });
-
-    afterEach(() => {
-      vi.unstubAllGlobals();
+      stubResizeObserver();
     });
 
     async function setIsHidden(nextIsHidden: boolean) {
       isHidden = nextIsHidden;
-      await act(async () => {
-        for (const observer of [...observers].reverse()) observer.resize();
-      });
+      await notifyObservers();
       await act(async () => void vi.advanceTimersByTime(1000));
     }
 
@@ -561,11 +569,14 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
     }
 
     async function settle() {
+      // Each pass can bring lines on screen that aren't measured yet.
+      for (let pass = 0; pass < 5; pass++) await notifyObservers();
       await act(async () => void vi.advanceTimersByTime(1000));
     }
 
     beforeEach(() => {
       vi.useFakeTimers();
+      stubResizeObserver();
       vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(
         function (this: HTMLElement) {
           if (getIsViewport(this)) return VIEWPORT_HEIGHT;
@@ -626,11 +637,55 @@ describe.each(bases)("TailView (%s)", (_, ui) => {
 
       for (let count = 31; count < 60; count++) {
         await update({ lines: getLines(count), wrap: true });
+        await notifyObservers();
       }
       await settle();
       expect(getTopLine(log)).toEqual(top);
       expect(screen.getByRole("button")).toBeInTheDocument();
     });
+
+    test("stays put when it's paused without a scroll", async () => {
+      const { log, update } = await renderExample({
+        lines: getLines(1000),
+        wrap: true,
+        follow: true,
+      });
+      await settle();
+      for (let count = 1001; count <= 1007; count++) {
+        await update({ lines: getLines(count), wrap: true, follow: true });
+      }
+      const lines = getLines(1007);
+      await update({ lines, wrap: true, follow: false });
+      const top = getTopLine(log);
+      expect(top?.number).toBeGreaterThan(990);
+
+      for (let count = 1008; count < 1030; count++) {
+        await update({ lines: getLines(count), wrap: true, follow: false });
+        await notifyObservers();
+      }
+      await settle();
+      expect(getTopLine(log)).toEqual(top);
+    });
+
+    test.each([1510, 2030])(
+      "keeps your place when the filter is cleared at %i",
+      async (offset) => {
+        const lines = getLines(1000);
+        const { log, update } = await renderExample({
+          lines,
+          wrap: true,
+          filter: "error",
+        });
+        await scrollTo(log, offset);
+        await settle();
+        const top = getTopLine(log);
+        expect(top?.number).toBeGreaterThan(100);
+
+        await update({ lines, wrap: true, filter: "" });
+        await settle();
+        expect(getTopLine(log)).toEqual(top);
+      },
+    );
 
     test("goes to the oldest line left when yours is dropped", async () => {
       const { log, update } = await renderExample({
