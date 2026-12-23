@@ -60,11 +60,15 @@ interface ShortcutsDialogState {
   message: React.ReactNode;
 }
 
-function getSearchText({ element, keywords }: ShortcutsDialogEntry) {
+function getSearchText({
+  element,
+  groupValue = "",
+  keywords,
+}: ShortcutsDialogEntry) {
   const heading = element
     .closest(`[data-slot="${GROUP_SLOT}"]`)
     ?.querySelector(`[data-slot="${GROUP_HEADING_SLOT}"]`);
-  const texts = [heading?.textContent ?? "", keywords];
+  const texts = [heading?.textContent ?? groupValue, keywords];
 
   const walker = element.ownerDocument.createTreeWalker(
     element,
@@ -460,7 +464,10 @@ function ShortcutsDialogList({
       aria-label={ariaLabel}
       data-slot="shortcuts-dialog-list"
       // The border is the focus ring, which the sticky headings would cover.
-      className={cn("cn-shortcuts-dialog-list px-2.25 pb-2.25", className)}
+      className={cn(
+        "cn-shortcuts-dialog-list px-2.25 pb-2.25 not-has-data-[slot=shortcuts-dialog-group-heading]:pt-2.25",
+        className,
+      )}
       {...props}
       ref={composedRef}
     />

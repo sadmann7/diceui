@@ -412,6 +412,49 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     expect(getShown(dialog)).toEqual(["Undo"]);
   });
 
+  test("filters and searches groups without headings", async () => {
+    render(
+      <ui.ShortcutsDialog defaultOpen>
+        <ui.ShortcutsDialogContent>
+          <ui.ShortcutsDialogTitle>Keyboard shortcuts</ui.ShortcutsDialogTitle>
+          <ui.ShortcutsDialogInput />
+          <ui.ShortcutsDialogFilter>
+            <ui.ShortcutsDialogFilterItem>All</ui.ShortcutsDialogFilterItem>
+            <ui.ShortcutsDialogFilterItem value="map">
+              Map
+            </ui.ShortcutsDialogFilterItem>
+          </ui.ShortcutsDialogFilter>
+          <ui.ShortcutsDialogList>
+            <ui.ShortcutsDialogGroup value="editor">
+              <ui.ShortcutsDialogItem>
+                <ui.ShortcutsDialogItemLabel>Undo</ui.ShortcutsDialogItemLabel>
+              </ui.ShortcutsDialogItem>
+            </ui.ShortcutsDialogGroup>
+            <ui.ShortcutsDialogGroup value="map" aria-label="Map">
+              <ui.ShortcutsDialogItem>
+                <ui.ShortcutsDialogItemLabel>Pan</ui.ShortcutsDialogItemLabel>
+              </ui.ShortcutsDialogItem>
+            </ui.ShortcutsDialogGroup>
+            <ui.ShortcutsDialogGroup>
+              <ui.ShortcutsDialogItem>
+                <ui.ShortcutsDialogItemLabel>Quit</ui.ShortcutsDialogItemLabel>
+              </ui.ShortcutsDialogItem>
+            </ui.ShortcutsDialogGroup>
+          </ui.ShortcutsDialogList>
+        </ui.ShortcutsDialogContent>
+      </ui.ShortcutsDialog>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(getShown(dialog)).toEqual(["Undo", "Pan", "Quit"]);
+    expect(within(dialog).queryByRole("heading", { level: 3 })).toBeNull();
+    const map = within(dialog).getByRole("region", { name: "Map" });
+    expect(getShown(map)).toEqual(["Pan"]);
+    expect(search(dialog, "editor")).toEqual(["Undo"]);
+    expect(search(dialog, "")).toHaveLength(3);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Map" }));
+    expect(getShown(dialog)).toEqual(["Pan"]);
+  });
+
   test("changes a row's keys in place", async () => {
     const dialog = await open();
     const button = within(dialog).getByRole("button", { name: /^Resize/ });

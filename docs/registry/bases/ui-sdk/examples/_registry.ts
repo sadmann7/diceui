@@ -2416,6 +2416,17 @@ export const examples: Registry["items"] = [
     registryDependencies: ["button", "kbd", "@diceui/shortcuts-dialog"],
   },
   {
+    name: "shortcuts-dialog-flat-demo",
+    type: "registry:example",
+    files: [
+      {
+        path: "examples/shortcuts-dialog-flat-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+    registryDependencies: ["button", "@diceui/shortcuts-dialog"],
+  },
+  {
     name: "shortcuts-dialog-editable-demo",
     type: "registry:example",
     files: [

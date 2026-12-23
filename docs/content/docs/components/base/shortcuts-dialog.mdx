@@ -134,6 +134,12 @@ return (
 
 ## Examples
 
+### Without Groups
+
+For one plain list, leave out `ShortcutsDialogFilter` and the group's `heading`. The two are independent, so you can also keep the filter and drop the headings. Then give each group an `aria-label`, so screen readers still get its name.
+
+<ComponentTabs name="shortcuts-dialog-flat-demo" />
+
 ### Changing Keys
 
 Put a `ShortcutsDialogRecorder` in a row to change its keys in place. Your app owns the keys: `validate` refuses the ones it can't use, and `onValueChange` saves the rest. In this example, keys that belong to another action move to the new one, and the status names the action that lost them. The key sets and the reset button are ordinary controls in the header and footer.
@@ -239,7 +245,7 @@ The search and the filter, above the list.
 
 ### ShortcutsDialogInput
 
-The search. Every word has to match the row's label, keys, keywords or group heading. Keys match by their cap or their name, so <Kbd>⌘</Kbd> is found by `cmd` and `command`. A single letter only matches the start of a word, so `z` finds the <Kbd>Z</Kbd> key. Next to a modifier it matches only that key, as in `ctrl k` or `ctrl+k`.
+The search. Every word has to match the row's label, keys, keywords or group heading, or the group's `value` when it has no heading. Keys match by their cap or their name, so <Kbd>⌘</Kbd> is found by `cmd` and `command`. A single letter only matches the start of a word, so `z` finds the <Kbd>Z</Kbd> key. Next to a modifier it matches only that key, as in `ctrl k` or `ctrl+k`.
 
 <AutoTypeTable
   path="./types/base/shortcuts-dialog.ts"
@@ -293,7 +299,7 @@ Shown when no shortcuts match.
 
 ### ShortcutsDialogGroup
 
-A group of shortcuts. Items have to be inside one, since it renders the description list they belong to.
+A group of shortcuts. Items have to be inside one, since it renders the description list they belong to. Without a `heading`, its rows follow the previous group's with no gap.
 
 <AutoTypeTable
   path="./types/base/shortcuts-dialog.ts"
