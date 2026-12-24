@@ -361,12 +361,11 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     return getShown(dialog);
   }
 
-  test("focuses the search and counts the shortcuts", async () => {
+  test("focuses the search and lists the shortcuts", async () => {
     const dialog = await open();
     await waitFor(() =>
       expect(within(dialog).getByRole("searchbox")).toHaveFocus(),
     );
-    expect(dialog).toHaveTextContent("3 shortcuts");
     expect(getShown(dialog)).toEqual([
       "Undo",
       "Resize",
@@ -391,6 +390,56 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     ).toBeNull();
     expect(search(dialog, "change")).toEqual([]);
     expect(dialog).toHaveTextContent("Nothing for change");
+  });
+
+  test("counts the matches only while searching", async () => {
+    const dialog = await open();
+    const count = dialog.querySelector('[data-slot="shortcuts-dialog-count"]');
+    expect(count).toHaveAttribute("aria-live", "polite");
+    expect(count).toBeEmptyDOMElement();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Map" }));
+    expect(count).toBeEmptyDOMElement();
+    search(dialog, "selection");
+    expect(count).toHaveTextContent(/^1 of 3$/);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "All" }));
+    search(dialog, "to");
+    expect(count).toHaveTextContent(/^3 of 3$/);
+    search(dialog, "  ");
+    expect(count).toBeEmptyDOMElement();
+    search(dialog, "");
+    expect(count).toBeEmptyDOMElement();
+    expect(count).toBeInTheDocument();
+  });
+
+  test("shows a custom count only while searching", async () => {
+    const getCount = vi.fn(
+      (count: number, total: number) => `${count} / ${total}`,
+    );
+    render(
+      <ui.ShortcutsDialog defaultOpen>
+        <ui.ShortcutsDialogContent>
+          <ui.ShortcutsDialogTitle>Keyboard shortcuts</ui.ShortcutsDialogTitle>
+          <ui.ShortcutsDialogInput>
+            <ui.ShortcutsDialogCount>{getCount}</ui.ShortcutsDialogCount>
+          </ui.ShortcutsDialogInput>
+          <ui.ShortcutsDialogList>
+            <ui.ShortcutsDialogItem>
+              <ui.ShortcutsDialogItemLabel>Undo</ui.ShortcutsDialogItemLabel>
+            </ui.ShortcutsDialogItem>
+          </ui.ShortcutsDialogList>
+        </ui.ShortcutsDialogContent>
+      </ui.ShortcutsDialog>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    const count = dialog.querySelector('[data-slot="shortcuts-dialog-count"]');
+    expect(count).toBeEmptyDOMElement();
+    expect(getCount).not.toHaveBeenCalled();
+    search(dialog, "redo");
+    expect(count).toHaveTextContent(/^0 \/ 1$/);
+    search(dialog, "");
+    expect(count).toBeEmptyDOMElement();
   });
 
   test("shows one group at a time", async () => {
