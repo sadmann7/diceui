@@ -119,6 +119,7 @@ const columns: ColumnDef<DataTableFeatures, Project>[] = [
         </div>
       );
     },
+    meta: { label: "Budget" },
   },
   {
     id: "actions",

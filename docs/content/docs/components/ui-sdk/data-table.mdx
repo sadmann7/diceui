@@ -486,23 +486,9 @@ const { table } = useDataTable({
 });
 ```
 
-<PropsTable
-  variant="title"
-  data={[
-    {
-      title: "Loading",
-      description: "`data` is `undefined`. The table shows skeleton rows. Pass `undefined` until the first rows arrive, not `[]`, which means there are no results.",
-    },
-    {
-      title: "Refreshing",
-      description: "`isFetching` is `true` and there are rows to keep on screen. The rows dim under a progress bar.",
-    },
-    {
-      title: "Error",
-      description: "`error` is set and nothing is fetching. The message shows above the table, with a Retry button when you pass `onRetry`.",
-    },
-  ]}
-/>
+- **Loading** - `data` is `undefined`. The table shows skeleton rows. Pass `undefined` until the first rows arrive, not `[]`, which means there are no results.
+- **Refreshing** - `isFetching` is `true` and there are rows to keep on screen. The rows dim under a progress bar.
+- **Error** - `error` is set and nothing is fetching. The message shows above the table, with a Retry button when you pass `onRetry`.
 
 These props also work without a `queryState`, for a table that loads all its rows at once.
 
