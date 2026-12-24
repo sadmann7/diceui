@@ -149,7 +149,7 @@ export default function DataTableUrlStateDemo() {
   });
 
   return (
-    <div className="data-table-container">
+    <div className="data-table-container w-full min-w-0">
       <DataTable table={table}>
         <DataTableToolbar table={table} />
       </DataTable>
