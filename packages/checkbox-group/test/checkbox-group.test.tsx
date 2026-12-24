@@ -251,4 +251,31 @@ describe("CheckboxGroup", () => {
     const disabledCheckbox = screen.getByRole("checkbox", { name: "Kickflip" });
     expect(disabledCheckbox).toHaveAttribute("aria-disabled", "true");
   });
+
+  test("submits the value of each checked item", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <form data-testid="form">
+        <CheckboxGroup.Root defaultValue={["kickflip"]}>
+          <CheckboxGroup.List>
+            <CheckboxGroup.Item name="tricks" value="kickflip">
+              Kickflip
+            </CheckboxGroup.Item>
+            <CheckboxGroup.Item name="tricks" value="heelflip">
+              Heelflip
+            </CheckboxGroup.Item>
+          </CheckboxGroup.List>
+        </CheckboxGroup.Root>
+      </form>,
+    );
+    const form = screen.getByTestId<HTMLFormElement>("form");
+    expect(new FormData(form).getAll("tricks")).toEqual(["kickflip"]);
+
+    await user.click(screen.getByRole("checkbox", { name: "Heelflip" }));
+    expect(new FormData(form).getAll("tricks")).toEqual([
+      "kickflip",
+      "heelflip",
+    ]);
+  });
 });

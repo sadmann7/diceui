@@ -715,4 +715,83 @@ describe("Listbox", () => {
       expect(option).toHaveAttribute("tabIndex", "-1");
     }
   });
+
+  describe("form values", () => {
+    function renderForm<T extends boolean>(props: Listbox.ListboxRootProps<T>) {
+      const onInput = vi.fn();
+      render(
+        <form data-testid="form" onInput={onInput}>
+          <Listbox.Root name="trick" {...props}>
+            <Listbox.Item value="kickflip">Kickflip</Listbox.Item>
+            <Listbox.Item value="heelflip">Heelflip</Listbox.Item>
+          </Listbox.Root>
+        </form>,
+      );
+      const form = screen.getByTestId<HTMLFormElement>("form");
+      return {
+        form,
+        onInput,
+        getSubmitted: () => new FormData(form).get("trick"),
+      };
+    }
+
+    test("submits the untouched default value", () => {
+      const { form, getSubmitted, onInput } = renderForm({
+        defaultValue: "kickflip",
+      });
+
+      expect(getSubmitted()).toBe("kickflip");
+      expect(onInput).not.toHaveBeenCalled();
+
+      form.reset();
+      expect(getSubmitted()).toBe("kickflip");
+    });
+
+    test("submits the untouched controlled value", () => {
+      const { getSubmitted, onInput } = renderForm({ value: "kickflip" });
+
+      expect(getSubmitted()).toBe("kickflip");
+      expect(onInput).not.toHaveBeenCalled();
+    });
+
+    test("submits an uncontrolled change and a cleared value", async () => {
+      const { getSubmitted, onInput } = renderForm({
+        defaultValue: "kickflip",
+      });
+      const heelflip = screen.getByRole("option", { name: "Heelflip" });
+
+      await act(async () => {
+        fireEvent.click(heelflip);
+      });
+      expect(getSubmitted()).toBe("heelflip");
+      expect(onInput).toHaveBeenCalledOnce();
+
+      await act(async () => {
+        fireEvent.click(heelflip);
+      });
+      expect(getSubmitted()).toBe("");
+    });
+
+    test("submits every selected value when multiple", async () => {
+      const { getSubmitted } = renderForm({
+        multiple: true,
+        defaultValue: ["kickflip"],
+      });
+      expect(getSubmitted()).toBe('["kickflip"]');
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole("option", { name: "Heelflip" }));
+      });
+      expect(getSubmitted()).toBe('["kickflip","heelflip"]');
+    });
+
+    test("submits nothing while disabled", () => {
+      const { getSubmitted } = renderForm({
+        defaultValue: "kickflip",
+        disabled: true,
+      });
+
+      expect(getSubmitted()).toBeNull();
+    });
+  });
 });

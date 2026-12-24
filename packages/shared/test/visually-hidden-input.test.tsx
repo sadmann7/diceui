@@ -142,6 +142,48 @@ describe("VisuallyHiddenInput", () => {
     });
   });
 
+  describe("input events", () => {
+    function renderForm() {
+      const onEvent = vi.fn();
+      const getForm = (
+        props: Partial<React.ComponentProps<typeof VisuallyHiddenInput>>,
+      ) => (
+        <form onInput={onEvent} onClick={onEvent}>
+          <VisuallyHiddenInput
+            name="field"
+            data-testid="input"
+            control={mockControl}
+            {...props}
+          />
+        </form>
+      );
+      return { onEvent, getForm };
+    }
+
+    it("should dispatch an input event only when the value changes", () => {
+      const { onEvent, getForm } = renderForm();
+
+      const { rerender } = render(getForm({ value: ["item1"] }));
+      rerender(getForm({ value: ["item1"] }));
+      expect(onEvent).not.toHaveBeenCalled();
+
+      rerender(getForm({ value: ["item1", "item2"] }));
+      expect(onEvent).toHaveBeenCalledOnce();
+      expect(screen.getByTestId("input")).toHaveValue('["item1","item2"]');
+    });
+
+    it("should submit the value of a checked checkbox", () => {
+      const { onEvent, getForm } = renderForm();
+
+      render(getForm({ type: "checkbox", value: "item1", checked: true }));
+
+      const form = screen.getByTestId<HTMLInputElement>("input").form;
+      if (!form) throw new Error("Form not found");
+      expect(new FormData(form).get("field")).toBe("item1");
+      expect(onEvent).not.toHaveBeenCalled();
+    });
+  });
+
   describe("form reset", () => {
     it("should call onReset with default value when form is reset", async () => {
       const onReset = vi.fn();
