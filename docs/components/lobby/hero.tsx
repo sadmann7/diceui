@@ -16,7 +16,7 @@ export function Hero() {
       <div className="mx-auto flex max-w-312 flex-col items-center gap-16 px-6 pt-16 pb-18 md:pt-24">
         <div className="flex flex-col items-center text-center">
           <Link
-            href="/docs/components/base/query-builder"
+            href="/docs/components/base/tail-view"
             className={cn(
               FADE_UP_CLASS_NAME,
               "group flex items-center gap-2 rounded-full border bg-card py-1 ps-1 pe-3 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
@@ -25,7 +25,7 @@ export function Hero() {
             <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
               New
             </span>
-            <span>Query Builder and Presentation</span>
+            <span>Tail View and Shortcuts Dialog</span>
             <ArrowRight className="size-3.25 text-muted-foreground/70 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
           </Link>
           <h1

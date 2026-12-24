@@ -8,7 +8,6 @@ interface Tile {
   name: string;
   hint: string;
   slug: PreviewName;
-  isNew?: boolean;
   className?: string;
 }
 
@@ -17,7 +16,6 @@ const tiles: Tile[] = [
     name: "Action Bar",
     hint: "Act on a selection",
     slug: "action-bar",
-    isNew: true,
     className: "md:col-span-2",
   },
   { name: "Gauge", hint: "Show a value against a range", slug: "gauge" },
@@ -36,7 +34,6 @@ const tiles: Tile[] = [
     name: "Command Stack",
     hint: "Nested pages in one palette",
     slug: "command-stack",
-    isNew: true,
   },
   {
     name: "Data Grid",
@@ -79,11 +76,6 @@ export function Catalog() {
                   <span className="truncate text-xs text-muted-foreground">
                     {tile.hint}
                   </span>
-                  {tile.isNew ? (
-                    <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 font-mono text-[9px] leading-3 text-emerald-700 dark:text-emerald-300">
-                      NEW
-                    </span>
-                  ) : null}
                   <ArrowUpRight className="size-[13px] shrink-0 text-muted-foreground transition-[color,translate] group-hover:translate-x-px group-hover:-translate-y-px group-hover:text-foreground motion-reduce:transition-none" />
                 </span>
               </Link>
