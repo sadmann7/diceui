@@ -62,6 +62,97 @@ describe("Mention", () => {
     return { Option, onRender };
   }
 
+  test("does not re-render on pointer moves over the highlighted option", async () => {
+    const { Option, onRender } = createRenderCounter();
+    const onPartRender = vi.fn();
+    const onPointerMove = vi.fn();
+
+    function InputField(props: React.ComponentPropsWithRef<"input">) {
+      onPartRender("input");
+      return <input {...props} />;
+    }
+    function ContentBox(props: React.ComponentPropsWithRef<"div">) {
+      onPartRender("content");
+      return <div {...props} />;
+    }
+
+    render(
+      <Mention.Root>
+        <Mention.Input asChild>
+          <InputField />
+        </Mention.Input>
+        <Mention.Content asChild>
+          <ContentBox>
+            {["kickflip", "heelflip", "fs-540"].map((value) => (
+              <Mention.Item
+                key={value}
+                value={value}
+                asChild
+                onPointerMove={onPointerMove}
+              >
+                <Option>{value}</Option>
+              </Mention.Item>
+            ))}
+          </ContentBox>
+        </Mention.Content>
+      </Mention.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    await userEvent.type(input, "@");
+    const kickflip = await screen.findByRole("option", { name: "kickflip" });
+    const heelflip = screen.getByRole("option", { name: "heelflip" });
+    await waitFor(() =>
+      expect(input).toHaveAttribute("aria-activedescendant", kickflip.id),
+    );
+    onRender.mockClear();
+    onPartRender.mockClear();
+
+    for (let index = 0; index < 10; index++) fireEvent.pointerMove(kickflip);
+    expect(onPointerMove).toHaveBeenCalledTimes(10);
+    expect(onRender).not.toHaveBeenCalled();
+    expect(onPartRender).not.toHaveBeenCalled();
+
+    for (let index = 0; index < 10; index++) fireEvent.pointerMove(heelflip);
+    expect(heelflip).toHaveAttribute("data-highlighted");
+    expect(input).toHaveAttribute("aria-activedescendant", heelflip.id);
+    expect(onRender.mock.calls).toEqual([["kickflip"], ["heelflip"]]);
+    expect(onPartRender.mock.calls).toEqual([["input"], ["content"]]);
+  });
+
+  test("keeps the input pointed at a highlighted option that is filtered out and back", async () => {
+    const user = userEvent.setup({ delay: null });
+    renderMention();
+    const input = screen.getByRole("combobox");
+
+    await user.type(input, "@");
+    const kickflip = await screen.findByRole("option", { name: "Kickflip" });
+    await waitFor(() =>
+      expect(input).toHaveAttribute("aria-activedescendant", kickflip.id),
+    );
+    fireEvent.pointerMove(kickflip);
+
+    await user.keyboard("h");
+    expect(
+      screen.queryByRole("option", { name: "Kickflip" }),
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Backspace}");
+    const returnedKickflip = screen.getByRole("option", { name: "Kickflip" });
+    fireEvent.pointerMove(returnedKickflip);
+    expect(returnedKickflip).toHaveAttribute("data-highlighted");
+    expect(input).toHaveAttribute("aria-activedescendant", returnedKickflip.id);
+
+    fireEvent.pointerMove(screen.getByRole("option", { name: "Heelflip" }));
+    fireEvent.pointerMove(returnedKickflip);
+    expect(input).toHaveAttribute("aria-activedescendant", returnedKickflip.id);
+
+    await user.keyboard("{ArrowDown}");
+    expect(input).toHaveAttribute(
+      "aria-activedescendant",
+      screen.getByRole("option", { name: "Heelflip" }).id,
+    );
+  });
+
   test.each([false, true])(
     "only re-renders changed highlights with function children %s",
     async (hasRenderProp) => {
