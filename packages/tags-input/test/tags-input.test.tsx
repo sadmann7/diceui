@@ -283,6 +283,23 @@ describe("TagsInput", () => {
     expect(screen.getByText("short tag")).toBeInTheDocument();
   });
 
+  test("does not count pasted duplicates toward max", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    renderTagsInput({
+      defaultValue: ["a", "b"],
+      max: 3,
+      addOnPaste: true,
+      onValueChange,
+    });
+
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.click(input);
+    await user.paste("a,c");
+
+    expect(onValueChange).toHaveBeenCalledWith(["a", "b", "c"]);
+  });
+
   test("supports custom display value function", async () => {
     const user = userEvent.setup();
     const displayValue = vi
