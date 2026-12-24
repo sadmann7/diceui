@@ -108,6 +108,7 @@ function getIsMatch(entry: ShortcutsDialogEntry, query: string, group: string) {
 
 const shortcutsDialogSelectors = {
   query: (state: ShortcutsDialogState) => state.query,
+  isSearching: (state: ShortcutsDialogState) => state.query.trim() !== "",
   group: (state: ShortcutsDialogState) => state.group,
   total: (state: ShortcutsDialogState) => state.total,
   count: (state: ShortcutsDialogState) => state.matchIds.size,
@@ -358,6 +359,7 @@ function ShortcutsDialogCount({
   const { store } = useShortcutsDialog("ShortcutsDialogCount");
   const count = useStore(store, shortcutsDialogSelectors.count);
   const total = useStore(store, shortcutsDialogSelectors.total);
+  const isSearching = useStore(store, shortcutsDialogSelectors.isSearching);
 
   return (
     <InputGroupText
@@ -367,8 +369,7 @@ function ShortcutsDialogCount({
       className={cn("cn-shortcuts-dialog-count", className)}
       {...props}
     >
-      {children?.(count, total) ??
-        (count === total ? `${total} shortcuts` : `${count} of ${total}`)}
+      {isSearching && (children?.(count, total) ?? `${count} of ${total}`)}
     </InputGroupText>
   );
 }
