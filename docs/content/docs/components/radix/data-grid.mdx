@@ -114,7 +114,7 @@ export default function MyDataGrid() {
 }
 ```
 
-To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus. Set `locale` (for example, `"de-DE"`) to format numbers, dates and the date picker consistently on the server and in the browser.
+To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus.
 
 ### With Toolbar Menus
 
@@ -247,6 +247,37 @@ const { table, ...dataGridProps } = useDataGrid({
 });
 ```
 
+#### Pasted Numbers
+
+A `number` column reads thousands separators, currency signs, percentages, and accounting negatives. For example, `1,234.50` becomes 1234.5, `12%` becomes 0.12, and `(12.50)` becomes -12.5.
+
+A single `.` or `,` before three digits, as in `1.234` or `$2,000`, can be a decimal point or a thousands separator. The grid decides from the first of these that gives an answer:
+
+1. The other values pasted into the same column.
+2. A leading `$`, `£`, `¥`, `₹`, or `₩` sign, where a comma marks thousands.
+3. The browser's locale. The `locale` option isn't used here.
+
+The grid skips a value if it's still ambiguous, isn't finite, or would lose precision, and [marks the cell invalid](#marking-invalid-cells).
+
+If you know the format of the source data, set `meta.parseValue` on the column to read pasted text yourself. Return `undefined` to skip the cell:
+
+```tsx
+{
+  id: "price",
+  accessorKey: "price",
+  header: "Price",
+  meta: {
+    variant: "number",
+    // Reads "1.234,50" as 1234.5
+    parseValue: (text) => {
+      if (!text.trim()) return null;
+      const value = Number(text.replaceAll(".", "").replace(",", "."));
+      return Number.isNaN(value) ? undefined : value;
+    },
+  },
+}
+```
+
 ### With Undo/Redo
 
 Undo/redo is built in. Edits, pastes, `table.updateCells` calls, and added or deleted rows go into the history. Users undo with <Kbd>Ctrl</Kbd> / <Kbd>Cmd</Kbd> + <Kbd>Z</Kbd> and redo with <Kbd>Ctrl</Kbd> / <Kbd>Cmd</Kbd> + <Kbd>Shift</Kbd> + <Kbd>Z</Kbd> or <Kbd>Ctrl</Kbd> / <Kbd>Cmd</Kbd> + <Kbd>Y</Kbd>. It's on unless the grid is read-only. Set `enableUndoRedo: false` to turn it off, and `maxHistory` to keep more or fewer steps than the default 100.
@@ -321,6 +352,57 @@ For the fastest updates, give a column `meta.writeCell`. The grid then skips ren
 }
 ```
 
+### Marking Invalid Cells
+
+Validate rows in your app after an edit, a paste, an import, or a save, then pass the problems to `table.setCellErrors`. Each `CellError` has a `rowId`, a `columnId`, and a `message`. Set `getRowId` so errors stay with their rows:
+
+```tsx
+import type { CellError } from "@/lib/data-grid-types";
+
+const { table, ...dataGridProps } = useDataGrid({
+  data,
+  columns,
+  getRowId: (row) => row.id,
+  onDataChange: setData,
+});
+
+function onSaveRejected(errors: CellError[]) {
+  table.setCellErrors(errors);
+}
+
+function onRowSaved(rowId: string) {
+  table.setCellErrors((errors) =>
+    errors.filter((error) => error.rowId !== rowId),
+  );
+}
+```
+
+Call `table.setCellErrors` from an event handler or a save callback, not during render. Pass `[]` to clear every error.
+
+The grid marks each cell with `aria-invalid` and links its message with `aria-describedby`. Hover over the cell to read the message when it isn't being edited. The [tablecn demo](https://tablecn.com/data-grid) checks edited and pasted email addresses this way.
+
+Errors stay until your app updates them, with one exception. When the grid can't read pasted text, it skips the cell and adds an error itself. It removes that error once an edit, a paste, or `table.updateCells` changes the cell.
+
+Use `initialState.cellErrors` to start with errors, or control them with React state:
+
+```tsx
+const [cellErrors, setCellErrors] = React.useState<CellError[]>([]);
+
+const { table, ...dataGridProps } = useDataGrid({
+  data,
+  columns,
+  getRowId: (row) => row.id,
+  state: { cellErrors },
+  onCellErrorsChange: setCellErrors,
+});
+```
+
+To read errors:
+
+- `table.getCellErrors()` returns the full list.
+- `table.getCellErrorsByRowId()` returns a memoized map keyed by row ID, then column ID.
+- `cell.getError()` returns the cell's first error, or `null`.
+
 ### Read-Only Mode
 
 Use the `readOnly` prop to make the grid read-only:
@@ -332,6 +414,22 @@ const { table, ...dataGridProps } = useDataGrid({
   readOnly: true, // Disable all editing
 });
 ```
+
+### Locale and Server Rendering
+
+Number cells, date cells, and the date picker use the browser's locale. Set `locale` to choose one yourself:
+
+```tsx
+const { table, ...dataGridProps } = useDataGrid({
+  data,
+  columns,
+  locale: "de-DE",
+});
+```
+
+Set it if you render the grid on the server, for example from the request's `Accept-Language` header or the user's settings. Without it, the server and the first render in the browser use `en-US`, and the text switches to the browser's locale after the page loads.
+
+Date strings like `2024-01-15` show the same day in every timezone. `Date` values show the browser's local day.
 
 ### RTL Support
 
@@ -829,8 +927,44 @@ Right-click on cells to access context menu options:
 
 - **Copy** (Ctrl/Cmd+C): Copy selected cells to clipboard
 - **Cut** (Ctrl/Cmd+X): Cut selected cells (shows visual indicator)
+- **Paste** (Ctrl/Cmd+V): Paste from the clipboard (only available when `enablePaste` is set)
 - **Clear** (Delete/Backspace): Clear content from selected cells
 - **Delete rows** (Ctrl/Cmd+Backspace): Remove selected rows (only available when `enableRowDeletion` is set)
+
+### Customizing the Context Menu
+
+Pass `contextMenuItems` to `DataGrid` to add your own items. It receives the IDs of the rows in the selection, in grid order. Return any of these, or `undefined` to leave the menu as it is:
+
+- `label`: a heading at the top of the menu
+- `start`: items before the built-in ones
+- `end`: items after the built-in ones
+
+```tsx
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+
+<DataGrid
+  {...dataGridProps}
+  table={table}
+  contextMenuHiddenItems={["clear"]}
+  contextMenuItems={(rowIds) => ({
+    label: `${rowIds.length} selected`,
+    start: (
+      <DropdownMenuItem onSelect={() => openDetails(rowIds)}>
+        Details
+      </DropdownMenuItem>
+    ),
+    end: (
+      <DropdownMenuItem variant="destructive" onSelect={() => archive(rowIds)}>
+        Archive
+      </DropdownMenuItem>
+    ),
+  })}
+/>
+```
+
+Use `contextMenuHiddenItems` to hide built-in items: `"copy"`, `"cut"`, `"paste"`, `"clear"`, or `"deleteRows"`. Their keyboard shortcuts keep working.
+
+To turn cutting off completely, set `enableCut: false` in `useDataGrid`. This disables <Kbd>Ctrl</Kbd> / <Kbd>Cmd</Kbd> + <Kbd>X</Kbd>, the menu item, and `table.cutSelectedCells()`.
 
 ## API Reference
 
