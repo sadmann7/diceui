@@ -48,22 +48,9 @@ export interface ShortcutsDialogInputProps extends EmptyProps<"input"> {
   placeholder?: string;
 
   /**
-   * Content shown at the end of the input, such as `ShortcutsDialogCount`.
+   * Content shown at the end of the input.
    */
   children?: React.ReactNode;
-}
-
-export interface ShortcutsDialogCountProps extends EmptyProps<"span"> {
-  /**
-   * A function that returns the text shown while searching, from how many shortcuts match and how many there are.
-   *
-   * ```tsx
-   * <ShortcutsDialogCount>
-   *   {(count, total) => `${count} / ${total}`}
-   * </ShortcutsDialogCount>
-   * ```
-   */
-  children?: (count: number, total: number) => React.ReactNode;
 }
 
 export interface ShortcutsDialogFilterProps extends EmptyProps<"div"> {

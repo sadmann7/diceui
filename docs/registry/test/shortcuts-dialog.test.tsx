@@ -43,6 +43,7 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function pressKey(init: KeyboardEventInit) {
@@ -288,9 +289,7 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
         <ui.ShortcutsDialogTrigger>Open</ui.ShortcutsDialogTrigger>
         <ui.ShortcutsDialogContent>
           <ui.ShortcutsDialogTitle>Keyboard shortcuts</ui.ShortcutsDialogTitle>
-          <ui.ShortcutsDialogInput>
-            <ui.ShortcutsDialogCount />
-          </ui.ShortcutsDialogInput>
+          <ui.ShortcutsDialogInput />
           <ui.ShortcutsDialogFilter>
             <ui.ShortcutsDialogFilterItem>All</ui.ShortcutsDialogFilterItem>
             <ui.ShortcutsDialogFilterItem value="map">
@@ -384,7 +383,6 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     expect(search(dialog, "shift click")).toEqual(["Add to the selection"]);
     expect(search(dialog, "map")).toEqual(["Add to the selection"]);
     expect(search(dialog, "multiple")).toEqual(["Add to the selection"]);
-    expect(dialog).toHaveTextContent("1 of 3");
     expect(
       within(dialog).queryByRole("heading", { name: "Editor" }),
     ).toBeNull();
@@ -392,54 +390,53 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     expect(dialog).toHaveTextContent("Nothing for change");
   });
 
-  test("counts the matches only while searching", async () => {
+  test("announces when a search finds nothing", async () => {
     const dialog = await open();
-    const count = dialog.querySelector('[data-slot="shortcuts-dialog-count"]');
-    expect(count).toHaveAttribute("aria-live", "polite");
-    expect(count).toBeEmptyDOMElement();
+    const status = dialog.querySelector('[aria-live="polite"]')!;
+    const announcements: string[] = [];
+    const observer = new MutationObserver(() => {
+      if (status.textContent) announcements.push(status.textContent);
+    });
+    observer.observe(status, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    vi.useFakeTimers();
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Map" }));
-    expect(count).toBeEmptyDOMElement();
-    search(dialog, "selection");
-    expect(count).toHaveTextContent(/^1 of 3$/);
+    async function wait(ms: number) {
+      await act(async () => vi.advanceTimersByTimeAsync(ms));
+    }
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "All" }));
-    search(dialog, "to");
-    expect(count).toHaveTextContent(/^3 of 3$/);
-    search(dialog, "  ");
-    expect(count).toBeEmptyDOMElement();
-    search(dialog, "");
-    expect(count).toBeEmptyDOMElement();
-    expect(count).toBeInTheDocument();
-  });
+    async function searchAndWait(value: string) {
+      search(dialog, value);
+      await wait(600);
+      await wait(1000);
+    }
 
-  test("shows a custom count only while searching", async () => {
-    const getCount = vi.fn(
-      (count: number, total: number) => `${count} / ${total}`,
-    );
-    render(
-      <ui.ShortcutsDialog defaultOpen>
-        <ui.ShortcutsDialogContent>
-          <ui.ShortcutsDialogTitle>Keyboard shortcuts</ui.ShortcutsDialogTitle>
-          <ui.ShortcutsDialogInput>
-            <ui.ShortcutsDialogCount>{getCount}</ui.ShortcutsDialogCount>
-          </ui.ShortcutsDialogInput>
-          <ui.ShortcutsDialogList>
-            <ui.ShortcutsDialogItem>
-              <ui.ShortcutsDialogItemLabel>Undo</ui.ShortcutsDialogItemLabel>
-            </ui.ShortcutsDialogItem>
-          </ui.ShortcutsDialogList>
-        </ui.ShortcutsDialogContent>
-      </ui.ShortcutsDialog>,
-    );
-    const dialog = await screen.findByRole("dialog");
-    const count = dialog.querySelector('[data-slot="shortcuts-dialog-count"]');
-    expect(count).toBeEmptyDOMElement();
-    expect(getCount).not.toHaveBeenCalled();
-    search(dialog, "redo");
-    expect(count).toHaveTextContent(/^0 \/ 1$/);
-    search(dialog, "");
-    expect(count).toBeEmptyDOMElement();
+    await searchAndWait("undo");
+    expect(announcements).toEqual([]);
+
+    search(dialog, "x");
+    await wait(100);
+    search(dialog, "xy");
+    await wait(100);
+    await searchAndWait("xyz");
+    expect(announcements).toEqual(["Nothing for xyz"]);
+    expect(status).toBeEmptyDOMElement();
+    expect(within(dialog).getAllByText("Nothing for xyz")).toHaveLength(1);
+
+    await searchAndWait("xyz ");
+    expect(announcements).toHaveLength(1);
+    await searchAndWait("xyzz");
+    expect(announcements).toEqual(["Nothing for xyz", "Nothing for xyzz"]);
+
+    search(dialog, "q");
+    await wait(100);
+    await searchAndWait("");
+    await searchAndWait("undo");
+    expect(announcements).toHaveLength(2);
+    observer.disconnect();
   });
 
   test("shows one group at a time", async () => {
@@ -533,9 +530,7 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
       <ui.ShortcutsDialog defaultOpen>
         <ui.ShortcutsDialogContent>
           <ui.ShortcutsDialogTitle>Keyboard shortcuts</ui.ShortcutsDialogTitle>
-          <ui.ShortcutsDialogInput>
-            <ui.ShortcutsDialogCount />
-          </ui.ShortcutsDialogInput>
+          <ui.ShortcutsDialogInput />
           <ui.ShortcutsDialogList>
             <ui.ShortcutsDialogEmpty>Nothing</ui.ShortcutsDialogEmpty>
             <ui.ShortcutsDialogGroup heading="Editor">
@@ -561,7 +556,6 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
 
     await act(async () => store.set("keys", "mod+j"));
     expect(getShown(dialog)).toEqual(["Keep"]);
-    expect(dialog).toHaveTextContent("1 of 2");
     expect(dialog).not.toHaveTextContent("Nothing");
 
     await act(async () => store.set("keys", "mod+s"));

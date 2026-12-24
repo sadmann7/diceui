@@ -3,7 +3,6 @@ import { KbdShortcut } from "@/registry/bases/ui-sdk/ui/kbd-shortcut";
 import {
   ShortcutsDialog,
   ShortcutsDialogContent,
-  ShortcutsDialogCount,
   ShortcutsDialogEmpty,
   ShortcutsDialogGroup,
   ShortcutsDialogHeader,
@@ -39,9 +38,7 @@ export default function ShortcutsDialogFlatDemo() {
           <ShortcutsDialogTitle>Mail shortcuts</ShortcutsDialogTitle>
         </ShortcutsDialogHeader>
         <ShortcutsDialogToolbar>
-          <ShortcutsDialogInput>
-            <ShortcutsDialogCount />
-          </ShortcutsDialogInput>
+          <ShortcutsDialogInput />
         </ShortcutsDialogToolbar>
         <ShortcutsDialogList>
           <ShortcutsDialogEmpty />

@@ -73,7 +73,6 @@ import { KbdShortcut } from "@/components/ui/kbd-shortcut";
 import {
   ShortcutsDialog,
   ShortcutsDialogContent,
-  ShortcutsDialogCount,
   ShortcutsDialogEmpty,
   ShortcutsDialogFilter,
   ShortcutsDialogFilterItem,
@@ -100,9 +99,7 @@ return (
         <ShortcutsDialogTitle />
       </ShortcutsDialogHeader>
       <ShortcutsDialogToolbar>
-        <ShortcutsDialogInput>
-          <ShortcutsDialogCount />
-        </ShortcutsDialogInput>
+        <ShortcutsDialogInput />
         <ShortcutsDialogFilter>
           <ShortcutsDialogFilterItem />
         </ShortcutsDialogFilter>
@@ -252,15 +249,6 @@ The search. Every word has to match the row's label, keys, keywords or group hea
   name="ShortcutsDialogInputProps"
 />
 
-### ShortcutsDialogCount
-
-How many shortcuts match, shown only while searching and announced as it changes.
-
-<AutoTypeTable
-  path="./types/base/shortcuts-dialog.ts"
-  name="ShortcutsDialogCountProps"
-/>
-
 ### ShortcutsDialogFilter
 
 A row of toggles that shows one group at a time. The arrow keys move between them.
@@ -290,7 +278,7 @@ The scrollable list. Group headings stay in view while it scrolls.
 
 ### ShortcutsDialogEmpty
 
-Shown when no shortcuts match.
+Shown when no shortcuts match. Screen readers announce its text once you stop typing a search.
 
 <AutoTypeTable
   path="./types/base/shortcuts-dialog.ts"
