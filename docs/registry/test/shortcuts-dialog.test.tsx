@@ -43,6 +43,7 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function pressKey(init: KeyboardEventInit) {
@@ -387,6 +388,55 @@ describe.each(bases)("ShortcutsDialog (%s)", (_, kbd, _recorder, ui) => {
     ).toBeNull();
     expect(search(dialog, "change")).toEqual([]);
     expect(dialog).toHaveTextContent("Nothing for change");
+  });
+
+  test("announces when a search finds nothing", async () => {
+    const dialog = await open();
+    const status = dialog.querySelector('[aria-live="polite"]')!;
+    const announcements: string[] = [];
+    const observer = new MutationObserver(() => {
+      if (status.textContent) announcements.push(status.textContent);
+    });
+    observer.observe(status, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    vi.useFakeTimers();
+
+    async function wait(ms: number) {
+      await act(async () => vi.advanceTimersByTimeAsync(ms));
+    }
+
+    async function searchAndWait(value: string) {
+      search(dialog, value);
+      await wait(600);
+      await wait(1000);
+    }
+
+    await searchAndWait("undo");
+    expect(announcements).toEqual([]);
+
+    search(dialog, "x");
+    await wait(100);
+    search(dialog, "xy");
+    await wait(100);
+    await searchAndWait("xyz");
+    expect(announcements).toEqual(["Nothing for xyz"]);
+    expect(status).toBeEmptyDOMElement();
+    expect(within(dialog).getAllByText("Nothing for xyz")).toHaveLength(1);
+
+    await searchAndWait("xyz ");
+    expect(announcements).toHaveLength(1);
+    await searchAndWait("xyzz");
+    expect(announcements).toEqual(["Nothing for xyz", "Nothing for xyzz"]);
+
+    search(dialog, "q");
+    await wait(100);
+    await searchAndWait("");
+    await searchAndWait("undo");
+    expect(announcements).toHaveLength(2);
+    observer.disconnect();
   });
 
   test("shows one group at a time", async () => {

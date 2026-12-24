@@ -6,6 +6,7 @@ import { EMPTY_ARRAY } from "@base-ui/utils/empty";
 import { ReactStore, useStore } from "@base-ui/utils/store";
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
+import { useTimeout } from "@base-ui/utils/useTimeout";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -31,6 +32,8 @@ const ALL_GROUPS = "all";
 const GROUP_SLOT = "shortcuts-dialog-group";
 const GROUP_HEADING_SLOT = "shortcuts-dialog-group-heading";
 const HINT_SLOT = "shortcuts-dialog-hint";
+const ANNOUNCE_DELAY = 500;
+const ANNOUNCEMENT_DURATION = 1000;
 
 const QUERY_ALIASES: Record<string, string> = {
   alt: "option",
@@ -432,23 +435,59 @@ interface ShortcutsDialogEmptyProps extends Omit<
 }
 
 function ShortcutsDialogEmpty({
+  ref,
   className,
   children = "No shortcuts found.",
   ...props
 }: ShortcutsDialogEmptyProps) {
   const { store } = useShortcutsDialog("ShortcutsDialogEmpty");
   const isEmpty = useStore(store, shortcutsDialogSelectors.isEmpty);
-  const query = useStore(store, shortcutsDialogSelectors.query);
-  if (!isEmpty) return null;
+  const query = useStore(store, shortcutsDialogSelectors.query).trim();
+  const [announcement, setAnnouncement] = React.useState("");
+  const announcedRef = React.useRef("");
+  const messageRef = React.useRef<HTMLParagraphElement>(null);
+  const composedRef = useMergedRefs(ref, messageRef);
+  const announceTimeout = useTimeout();
+  const clearAnnouncementTimeout = useTimeout();
+  const hasNoResults = isEmpty && query !== "";
+
+  useIsoLayoutEffect(() => {
+    if (!hasNoResults) {
+      announceTimeout.clear();
+      clearAnnouncementTimeout.clear();
+      announcedRef.current = "";
+      setAnnouncement("");
+      return;
+    }
+
+    announceTimeout.start(ANNOUNCE_DELAY, () => {
+      const message = messageRef.current?.textContent ?? "";
+      if (message === announcedRef.current) return;
+      announcedRef.current = message;
+      setAnnouncement(message);
+      // Left in place, the copy would be read again before the visible message.
+      clearAnnouncementTimeout.start(ANNOUNCEMENT_DURATION, () =>
+        setAnnouncement(""),
+      );
+    });
+  }, [hasNoResults, query, announceTimeout, clearAnnouncementTimeout]);
 
   return (
-    <p
-      data-slot="shortcuts-dialog-empty"
-      className={cn("cn-shortcuts-dialog-empty", className)}
-      {...props}
-    >
-      {typeof children === "function" ? children(query.trim()) : children}
-    </p>
+    <>
+      <span aria-live="polite" aria-atomic="true" className="sr-only">
+        {announcement}
+      </span>
+      {isEmpty && (
+        <p
+          data-slot="shortcuts-dialog-empty"
+          className={cn("cn-shortcuts-dialog-empty", className)}
+          {...props}
+          ref={composedRef}
+        >
+          {typeof children === "function" ? children(query) : children}
+        </p>
+      )}
+    </>
   );
 }
 

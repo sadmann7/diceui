@@ -8,7 +8,7 @@ The search in [Shortcuts Dialog](/docs/components/shortcuts-dialog) no longer sh
 
 ## Breaking changes
 
-- **`ShortcutsDialogCount` is removed.** Delete it from your dialog when you update the component. Nothing replaces it, so screen readers no longer announce the number of matches.
+- **`ShortcutsDialogCount` is removed.** Delete it from your dialog when you update the component. Screen readers no longer announce the number of matches. When a search finds nothing, they announce the `ShortcutsDialogEmpty` message instead.
 
   ```tsx
   import {
