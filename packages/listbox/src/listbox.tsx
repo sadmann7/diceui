@@ -866,15 +866,40 @@ function ListboxRootImpl<Multiple extends boolean = false>(
         onBlur={onBlur}
       />
       {isFormControl && (
-        <VisuallyHiddenInput
-          type="hidden"
+        <ListboxHiddenInput
           control={rootElement}
           name={name}
           value={value}
+          multiple={multiple}
           disabled={disabled}
         />
       )}
     </ListboxContext.Provider>
+  );
+}
+
+interface ListboxHiddenInputProps {
+  control: RootElement | null;
+  name?: string;
+  value?: string | string[];
+  multiple: boolean;
+  disabled: boolean;
+}
+
+function ListboxHiddenInput({
+  value,
+  multiple,
+  ...props
+}: ListboxHiddenInputProps) {
+  const selectedValues = useListboxState((state) => state.selectedValues);
+  const selected = [...selectedValues];
+
+  return (
+    <VisuallyHiddenInput
+      type="hidden"
+      {...props}
+      value={value ?? (multiple ? selected : (selected[0] ?? ""))}
+    />
   );
 }
 

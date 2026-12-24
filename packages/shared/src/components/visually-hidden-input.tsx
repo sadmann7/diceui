@@ -33,7 +33,11 @@ export function VisuallyHiddenInput<T = InputValue>(
   const isCheckInput =
     type === "checkbox" || type === "radio" || type === "switch";
   const [input, setInput] = React.useState<HTMLInputElement | null>(null);
-  const prevValue = usePrevious(type === "hidden" ? value : checked);
+  const inputValue = isCheckInput
+    ? String(value ?? "on")
+    : (JSON.stringify(value) ?? "");
+  const currentValue = isCheckInput ? checked : inputValue;
+  const prevValue = usePrevious(currentValue);
   const controlSize = useSize(control);
 
   // Bubble value/checked change to parents.
@@ -43,7 +47,6 @@ export function VisuallyHiddenInput<T = InputValue>(
 
     const propertyKey = isCheckInput ? "checked" : "value";
     const eventType = isCheckInput ? "click" : "input";
-    const currentValue = isCheckInput ? checked : JSON.stringify(value);
 
     const descriptor = Object.getOwnPropertyDescriptor(
       inputProto,
@@ -56,7 +59,7 @@ export function VisuallyHiddenInput<T = InputValue>(
       setter.call(input, currentValue);
       input.dispatchEvent(event);
     }
-  }, [input, prevValue, value, checked, bubbles, isCheckInput]);
+  }, [input, prevValue, currentValue, bubbles, isCheckInput]);
 
   useFormReset({
     form: input?.form ?? null,
@@ -83,6 +86,7 @@ export function VisuallyHiddenInput<T = InputValue>(
       ref={setInput}
       aria-hidden={isCheckInput}
       tabIndex={-1}
+      defaultValue={inputValue}
       defaultChecked={isCheckInput ? checked : undefined}
       style={composedStyle}
     />
