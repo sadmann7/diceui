@@ -1,5 +1,5 @@
 {
-  "ref": "377c4d532392742ce1b7bc5e84e1bc9718ed6586",
+  "ref": "ad2eac4807216e3b9e3d7dd50b3105a807f66830",
   "files": [
     "hooks/use-badge-overflow.ts",
     "hooks/use-data-grid-column-drag.ts",
@@ -17,6 +17,7 @@
     "lib/data-table-types.ts",
     "lib/data-table-utils.ts",
     "lib/format.ts",
+    "lib/hide-column.ts",
     "lib/id.ts",
     "registry/bases/base/components/data-grid/data-grid-actions-column.tsx",
     "registry/bases/base/components/data-grid/data-grid-cell-preview.tsx",
