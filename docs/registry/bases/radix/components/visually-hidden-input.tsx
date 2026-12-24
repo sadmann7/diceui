@@ -31,9 +31,12 @@ function VisuallyHiddenInput<T = InputValue>({
   );
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  const prevValueRef = React.useRef<T | boolean | undefined>(
-    isCheckInput ? checked : value,
-  );
+  const inputValue =
+    typeof value === "object" && value !== null
+      ? JSON.stringify(value)
+      : String(value ?? (isCheckInput ? "on" : ""));
+  const currentValue = isCheckInput ? checked : inputValue;
+  const prevValueRef = React.useRef(currentValue);
 
   const [measuredSize, setMeasuredSize] = React.useState<{
     control: HTMLElement;
@@ -88,7 +91,6 @@ function VisuallyHiddenInput<T = InputValue>({
   }, [control]);
 
   React.useEffect(() => {
-    const currentValue = isCheckInput ? checked : value;
     const prevValue = prevValueRef.current;
     prevValueRef.current = currentValue;
 
@@ -99,22 +101,16 @@ function VisuallyHiddenInput<T = InputValue>({
     const propertyKey = isCheckInput ? "checked" : "value";
     const eventType = isCheckInput ? "click" : "input";
 
-    const serializedCurrentValue = isCheckInput
-      ? checked
-      : typeof value === "object" && value !== null
-        ? JSON.stringify(value)
-        : value;
-
     const descriptor = Object.getOwnPropertyDescriptor(inputProto, propertyKey);
 
     const setter = descriptor?.set;
 
     if (prevValue !== currentValue && setter) {
       const event = new Event(eventType, { bubbles });
-      setter.call(input, serializedCurrentValue);
+      setter.call(input, currentValue);
       input.dispatchEvent(event);
     }
-  }, [value, checked, bubbles, isCheckInput]);
+  }, [currentValue, bubbles, isCheckInput]);
 
   const composedStyle = React.useMemo<React.CSSProperties>(() => {
     return {
@@ -133,6 +129,7 @@ function VisuallyHiddenInput<T = InputValue>({
       ref={inputRef}
       aria-hidden={isCheckInput}
       tabIndex={-1}
+      defaultValue={inputValue}
       defaultChecked={isCheckInput ? checked : undefined}
       style={composedStyle}
     />

@@ -412,6 +412,7 @@ function FileUpload({
 
   const progressFrame = useAnimationFrame();
   const invalidTimeout = useTimeout();
+  const resetTimeout = useTimeout();
 
   const [onProgress] = React.useState(() => (file: File, progress: number) => {
     if (progressFrame.currentId !== null) return;
@@ -597,13 +598,36 @@ function FileUpload({
     ],
   );
 
+  const syncInputFiles = React.useCallback(() => {
+    if (inputRef.current) {
+      setInputFiles(inputRef.current, [...store.state.files.keys()]);
+    }
+  }, [store]);
+
+  useIsoLayoutEffect(() => {
+    syncInputFiles();
+    return store.subscribe(syncInputFiles);
+  }, [store, syncInputFiles]);
+
+  React.useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form) return;
+
+    // The browser empties the input after the reset event.
+    function onFormReset() {
+      resetTimeout.start(0, syncInputFiles);
+    }
+
+    form.addEventListener("reset", onFormReset);
+    return () => form.removeEventListener("reset", onFormReset);
+  }, [resetTimeout, syncInputFiles]);
+
   const onInputChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const files = Array.from(event.target.files ?? []);
-      onFilesChange(files);
-      event.target.value = "";
+      onFilesChange(Array.from(event.target.files ?? []));
+      syncInputFiles();
     },
-    [onFilesChange],
+    [onFilesChange, syncInputFiles],
   );
 
   const contextValue = React.useMemo<FileUploadContextValue>(
@@ -674,13 +698,25 @@ function FileUpload({
 }
 
 function setInputFiles(input: HTMLInputElement, files: File[]) {
+  if (
+    files.length === input.files?.length &&
+    files.every((file, index) => file === input.files?.[index])
+  ) {
+    return;
+  }
+
+  // jsdom has no DataTransfer.
+  if (typeof DataTransfer === "undefined") {
+    input.value = "";
+    return;
+  }
+
   const dataTransfer = new DataTransfer();
   for (const file of files) {
     dataTransfer.items.add(file);
   }
 
   input.files = dataTransfer.files;
-  input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 interface FileUploadDropzoneProps
@@ -790,6 +826,7 @@ function FileUploadDropzone({
       if (!inputElement) return;
 
       setInputFiles(inputElement, files);
+      inputElement.dispatchEvent(new Event("change", { bubbles: true }));
     },
     [store, context.inputRef, propsRef],
   );
@@ -823,6 +860,7 @@ function FileUploadDropzone({
       if (!inputElement) return;
 
       setInputFiles(inputElement, files);
+      inputElement.dispatchEvent(new Event("change", { bubbles: true }));
     },
     [store, context.inputRef, propsRef],
   );

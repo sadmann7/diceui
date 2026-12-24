@@ -33,11 +33,12 @@ function VisuallyHiddenInput<T = InputValue>(
   );
   const [input, setInput] = React.useState<HTMLInputElement | null>(null);
 
-  const currentValue = isCheckInput ? checked : value;
-  const [prevValueState, setPrevValueState] = React.useState<{
-    value: T | boolean | undefined;
-    previous: T | boolean | undefined;
-  }>({
+  const inputValue =
+    typeof value === "object" && value !== null
+      ? JSON.stringify(value)
+      : String(value ?? (isCheckInput ? "on" : ""));
+  const currentValue = isCheckInput ? checked : inputValue;
+  const [prevValueState, setPrevValueState] = React.useState({
     value: currentValue,
     previous: currentValue,
   });
@@ -92,13 +93,6 @@ function VisuallyHiddenInput<T = InputValue>(
     const inputProto = window.HTMLInputElement.prototype;
     const propertyKey = isCheckInput ? "checked" : "value";
     const eventType = isCheckInput ? "click" : "input";
-    const currentValue = isCheckInput ? checked : value;
-
-    const serializedCurrentValue = isCheckInput
-      ? checked
-      : typeof value === "object" && value !== null
-        ? JSON.stringify(value)
-        : value;
 
     const descriptor = Object.getOwnPropertyDescriptor(inputProto, propertyKey);
 
@@ -106,10 +100,10 @@ function VisuallyHiddenInput<T = InputValue>(
 
     if (prevValue !== currentValue && setter) {
       const event = new Event(eventType, { bubbles });
-      setter.call(input, serializedCurrentValue);
+      setter.call(input, currentValue);
       input.dispatchEvent(event);
     }
-  }, [input, prevValue, value, checked, bubbles, isCheckInput]);
+  }, [input, prevValue, currentValue, bubbles, isCheckInput]);
 
   const composedStyle = React.useMemo<React.CSSProperties>(() => {
     return {
@@ -137,6 +131,7 @@ function VisuallyHiddenInput<T = InputValue>(
       ref={setInput}
       aria-hidden={isCheckInput}
       tabIndex={-1}
+      defaultValue={inputValue}
       defaultChecked={isCheckInput ? checked : undefined}
       style={composedStyle}
     />

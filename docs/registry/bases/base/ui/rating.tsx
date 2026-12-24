@@ -599,8 +599,6 @@ function RatingItem({
     step < 1 && displayValue >= itemValue - step && displayValue < itemValue;
   const isHovered = hoveredValue !== null && hoveredValue < itemValue;
 
-  const isMouseClickRef = React.useRef(false);
-
   const propsRef = useValueAsRef({
     onClick: onClickProp,
     onFocus: onFocusProp,
@@ -681,38 +679,8 @@ function RatingItem({
       if (event.defaultPrevented) return;
 
       focusContext.onItemFocus(itemId);
-
-      const isKeyboardFocus = !isMouseClickRef.current;
-
-      if (
-        !isDisabled &&
-        !isReadOnly &&
-        activationMode !== "manual" &&
-        isKeyboardFocus
-      ) {
-        const isHalfStepValue = step < 1 && value === itemValue - step;
-
-        if (!isHalfStepValue) {
-          const newValue = clearable && value === itemValue ? 0 : itemValue;
-          store.setValue(newValue);
-        }
-      }
-
-      isMouseClickRef.current = false;
     },
-    [
-      focusContext,
-      itemId,
-      activationMode,
-      isDisabled,
-      isReadOnly,
-      clearable,
-      value,
-      itemValue,
-      step,
-      store,
-      propsRef,
-    ],
+    [focusContext, itemId, propsRef],
   );
 
   const onKeyDown = React.useCallback(
@@ -774,20 +742,30 @@ function RatingItem({
           return;
         }
 
-        const items = focusContext.getItems().filter((item) => !item.disabled);
-        let candidateRefs = items.map((item) => item.ref);
+        let items = focusContext.getItems().filter((item) => !item.disabled);
 
         if (focusIntent === "last") {
-          candidateRefs.reverse();
+          items.reverse();
         } else if (focusIntent === "prev" || focusIntent === "next") {
-          if (focusIntent === "prev") candidateRefs.reverse();
-          const currentIndex = candidateRefs.findIndex(
-            (ref) => ref.current === event.currentTarget,
+          if (focusIntent === "prev") items.reverse();
+          const currentIndex = items.findIndex(
+            (item) => item.ref.current === event.currentTarget,
           );
-          candidateRefs = candidateRefs.slice(currentIndex + 1);
+          items = items.slice(currentIndex + 1);
         }
 
-        queueMicrotask(() => focusFirst(candidateRefs));
+        const doc = ownerDocument(event.currentTarget);
+        queueMicrotask(() => {
+          focusFirst(items.map((item) => item.ref));
+
+          if (activationMode === "manual" || isReadOnly) return;
+
+          const focusedElement = activeElement(doc);
+          const focusedItem = items.find(
+            (item) => item.ref.current === focusedElement,
+          );
+          if (focusedItem) store.setValue(focusedItem.value);
+        });
       }
     },
     [
@@ -809,8 +787,6 @@ function RatingItem({
     (event: React.MouseEvent<ItemElement>) => {
       propsRef.current.onMouseDown?.(event);
       if (event.defaultPrevented) return;
-
-      isMouseClickRef.current = true;
 
       if (isDisabled) {
         event.preventDefault();

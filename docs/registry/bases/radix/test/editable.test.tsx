@@ -325,7 +325,7 @@ describe("Editable", () => {
         data-testid="test-form"
         onSubmit={(e) => {
           e.preventDefault();
-          onSubmit(e);
+          onSubmit(new FormData(e.currentTarget).get("title"));
         }}
       >
         <Editable name="title" defaultValue="Form Value">
@@ -344,9 +344,7 @@ describe("Editable", () => {
     const formSubmitButton = screen.getByTestId("form-submit");
     fireEvent.click(formSubmitButton);
 
-    expect(onSubmit).toHaveBeenCalled();
-
-    // The hidden input value isn't readable here, so only the submission is checked.
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith("Form Value");
   });
 
   test("handles invalid state", async () => {

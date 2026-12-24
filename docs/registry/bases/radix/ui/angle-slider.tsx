@@ -716,7 +716,6 @@ function AngleSliderThumb({
   const values = useStore(store, selectors.values);
   const min = useStore(store, selectors.min);
   const max = useStore(store, selectors.max);
-  const step = useStore(store, selectors.step);
   const disabled = useStore(store, selectors.disabled);
   const size = useStore(store, selectors.size);
 
@@ -806,9 +805,7 @@ function AngleSliderThumb({
           form={context.form}
           value={value.toString()}
           type="number"
-          min={min}
-          max={max}
-          step={step}
+          step="any"
           disabled={disabled}
         />
       )}
