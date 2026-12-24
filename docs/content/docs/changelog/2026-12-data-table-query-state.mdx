@@ -181,11 +181,13 @@ date: 2026-12-24T12:00:00Z
 - **Error.** `error` shows a message above the table, with a Retry button when you pass `onRetry`.
 - **Unknown totals.** Leave `rowCount` out and the pagination works without a page total.
 - **Filters without a config.** Setting `meta.variant` on a column turns on its filter. `enableColumnFilter: true` is no longer needed.
+- **Header menu in Base UI.** Choosing Asc or Desc closes the menu and returns focus to the header, as in the other bases.
 
 ## Data Grid
 
 - **Header clicks after an edit.** Clicking a column header after editing a cell saves the edit and leaves the grid where it was scrolled. It used to jump back to the edited cell, and the header menu could fail to open.
 - **Search.** Search scrolls to its match even when that cell already has focus.
+- **Header menu in Base UI.** Choosing a sort closes the menu, as in the other bases.
 
 ## Migrating
 
