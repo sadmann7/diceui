@@ -259,7 +259,7 @@ A single `.` or `,` before three digits, as in `1.234` or `$2,000`, can be a dec
 
 The grid skips a value if it's still ambiguous, isn't finite, or would lose precision, and [marks the cell invalid](#marking-invalid-cells).
 
-If you know the format of the source data, set `meta.parseValue` on the column to read pasted text yourself. Return `undefined` to skip the cell:
+If you know the format of the source data, set `meta.parseValue` on the column to read pasted text yourself. Return `undefined` to skip the cell. `parseValue` also reads cells copied from the grid, so set `meta.formatValue` to copy them in the same format:
 
 ```tsx
 {
@@ -274,6 +274,9 @@ If you know the format of the source data, set `meta.parseValue` on the column t
       const value = Number(text.replaceAll(".", "").replace(",", "."));
       return Number.isNaN(value) ? undefined : value;
     },
+    // Copies 1234.5 as "1234,5"
+    formatValue: (value) =>
+      typeof value === "number" ? String(value).replace(".", ",") : "",
   },
 }
 ```
