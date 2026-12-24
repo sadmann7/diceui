@@ -55,7 +55,7 @@ export interface ShortcutsDialogInputProps extends EmptyProps<"input"> {
 
 export interface ShortcutsDialogCountProps extends EmptyProps<"span"> {
   /**
-   * A function that returns the text, from how many shortcuts match and how many there are.
+   * A function that returns the text shown while searching, from how many shortcuts match and how many there are.
    *
    * ```tsx
    * <ShortcutsDialogCount>
