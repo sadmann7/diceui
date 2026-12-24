@@ -1,0 +1,203 @@
+---
+title: December 2026 - Data Table Query State
+description: Data Table works without URL state, takes a controlled query, and shows loading and error states. Includes breaking changes.
+date: 2026-12-24T12:00:00Z
+---
+
+[Data Table](/docs/components/data-table) now works with `useDataTable({ data, columns })` alone. To control its sorting, filters, and page, pass a `queryState` from the URL, a router, or React state. `useDataTable` also takes `isFetching`, `error`, and `onRetry`, and the table shows the matching state.
+
+## Breaking changes
+
+- **URL state is its own hook.** `useDataTable` no longer reads or writes the URL. Install `data-table-url-state` and pass its result as `queryState`. `data-table` no longer installs `nuqs` or `zod`.
+
+  ```package-install
+  npx shadcn@latest add "@diceui/data-table-url-state"
+  ```
+
+  ```tsx
+  import { useDataTable } from "@/hooks/use-data-table";
+  import { useDataTableUrlState } from "@/hooks/use-data-table-url-state"; // [!code ++]
+
+  const queryState = useDataTableUrlState(tasksTableConfig); // [!code ++]
+
+  const { table } = useDataTable({
+    config: tasksTableConfig, // [!code --]
+    queryState, // [!code ++]
+    mode: "client",
+    data,
+    columns,
+  });
+  ```
+
+  Skip this if the table doesn't need the URL. Remove `mode` and `config`, and set the defaults with `initialState`. Such a table always processes `data` in the browser.
+
+  ```tsx
+  const { table } = useDataTable({
+    mode: "client", // [!code --]
+    config: { defaultSorting: [{ id: "title", desc: true }], defaultPageSize: 20 }, // [!code --]
+    initialState: { // [!code ++]
+      sorting: [{ id: "title", desc: true }], // [!code ++]
+      pagination: { pageIndex: 0, pageSize: 20 }, // [!code ++]
+    }, // [!code ++]
+    data,
+    columns,
+  });
+  ```
+
+- **URL and server tables need a table config.** Inline options such as `config: { defaultSorting }` are removed, and a table with a `queryState` doesn't read filters and sorting from the columns. Create a config that lists every column people can sort or filter, and move `meta.variant` into it. A column the config leaves out can't be sorted or filtered. Use `{}` for a column that only sorts.
+
+  ```tsx
+  const tasksTableConfig = createDataTableConfig<Task>()({ // [!code ++]
+    columns: { // [!code ++]
+      title: { variant: "text" }, // [!code ++]
+      createdAt: {}, // [!code ++]
+    }, // [!code ++]
+    defaultSorting: [{ id: "createdAt", desc: true }], // [!code ++]
+  }); // [!code ++]
+
+  const columns = [
+    {
+      accessorKey: "title",
+      meta: { label: "Title", variant: "text" }, // [!code --]
+      enableColumnFilter: true, // [!code --]
+      meta: { label: "Title" }, // [!code ++]
+    },
+    { accessorKey: "createdAt" },
+  ];
+
+  const queryState = useDataTableUrlState(tasksTableConfig); // [!code ++]
+
+  useDataTable({
+    config: { defaultSorting: [{ id: "createdAt", desc: true }] }, // [!code --]
+    queryState, // [!code ++]
+    data,
+    columns,
+    pageCount, // [!code --]
+    rowCount, // [!code ++]
+  });
+  ```
+
+- **`rowCount` replaces `pageCount`.** Return the total number of rows from the server, not the number of pages.
+
+  ```tsx
+  const { data, pageCount } = await getTasks(query); // [!code --]
+  const { data, rowCount } = await getTasks(query); // [!code ++]
+
+  useDataTable({
+    queryState,
+    data,
+    columns,
+    pageCount, // [!code --]
+    rowCount, // [!code ++]
+  });
+  ```
+
+- **URL options move to `useDataTableUrlState`.** These are `shallow`, `history`, `scroll`, and `clearOnDefault`. `startTransition` is removed: pass the hook's `isPending` as `isFetching` instead. `debounceMs` is removed: typed text and number filters and the global filter always wait 300ms.
+
+  ```tsx
+  const [isPending, startTransition] = React.useTransition(); // [!code --]
+  const queryState = useDataTableUrlState(tasksTableConfig, { // [!code ++]
+    shallow: false, // [!code ++]
+    history: "push", // [!code ++]
+  }); // [!code ++]
+
+  useDataTable({
+    config: tasksTableConfig, // [!code --]
+    shallow: false, // [!code --]
+    history: "push", // [!code --]
+    debounceMs: 500, // [!code --]
+    startTransition, // [!code --]
+    queryState, // [!code ++]
+    isFetching: queryState.isPending, // [!code ++]
+    data,
+    rowCount,
+    columns,
+  });
+  ```
+
+- **Configs name their row type.** Call `createDataTableConfig<Task>()` first, then pass the options. A misspelled column id, or a config for other rows, is now a type error. The `DataTableColumnConfigs` type is removed.
+
+  ```ts
+  import type { DataTableColumnConfigs } from "@/lib/data-table-types"; // [!code --]
+  import { createDataTableConfig } from "@/lib/data-table-config";
+
+  export const tasksTableConfig = createDataTableConfig({ // [!code --]
+  export const tasksTableConfig = createDataTableConfig<Task>()({ // [!code ++]
+    columns: {
+      title: { variant: "text" },
+      status: { variant: "select" },
+    } satisfies DataTableColumnConfigs<Task>, // [!code --]
+    }, // [!code ++]
+  });
+  ```
+
+  Name computed column ids second, as in `createDataTableConfig<Task, "total">()({ ... })`. A finished config can't be spread to give it another `id`. Wrap the call in a function that takes the `id` instead.
+
+- **The global filter is off by default.** Turn it on in the config if a toolbar has a `globalFilterPlaceholder` or the server reads `query.globalFilter`. Otherwise the search input disappears and `?search=` is ignored.
+
+  ```ts
+  createDataTableConfig<Task>()({
+    columns,
+    enableGlobalFilter: true, // [!code ++]
+  });
+  ```
+
+  For a table without a `queryState`, pass `enableGlobalFilter: true` to `useDataTable`.
+
+- **Defaults are read from `config.defaultQuery`.** The config's own `columns`, `urlKeys`, and parsers are now private.
+
+  ```ts
+  tasksTableConfig.defaultSorting; // [!code --]
+  tasksTableConfig.defaultPageSize; // [!code --]
+  tasksTableConfig.defaultJoinOperator; // [!code --]
+  tasksTableConfig.defaultQuery.sorting; // [!code ++]
+  tasksTableConfig.defaultQuery.perPage; // [!code ++]
+  tasksTableConfig.defaultQuery.joinOperator; // [!code ++]
+  ```
+
+  To build a link, use `tasksTableConfig.serialize(query)`, which returns a search string with this table's params.
+
+  In `lib/data-table-parsers`, `getColumnFilterCodec` and `getSortingCodec` replace `getColumnFilterParser` and `getSortingStateParser`. They return plain objects. With `nuqs`, use `createParser(getSortingCodec(ids))` and `parseAsNativeArrayOf(createParser(getColumnFilterCodec(id, variant)))`.
+
+- **Pages that no longer exist.** When rows shrink and the current page no longer exists, the table moves to the last page that does, without adding a browser history entry. Server tables need `rowCount` and `isFetching` for this. `onQueryChange` receives `{ replace: true }` as a second argument for this move.
+
+  A server table moves only once `data` is empty and nothing is fetching. `useDataTableUrlState` already replaces the entry. If you write `onQueryChange` yourself and push history entries, check the second argument:
+
+  ```tsx
+  onQueryChange: (query, options) => {
+    const url = `${pathname}${tasksTableConfig.serialize(query)}`;
+    if (options?.replace) router.replace(url);
+    else router.push(url);
+  },
+  ```
+
+- **Unsent filter text is dropped.** Text typed less than 300ms before the table unmounts no longer reaches the query.
+
+## Data Table
+
+- **Controlled query.** `queryState` is `{ config, query, onQueryChange }`, so the query can live anywhere. `onQueryChange` can return a promise when the final query arrives later.
+- **Loading.** The table shows skeleton rows while `data` is `undefined`. Pass `undefined` until the first rows arrive, not `[]`, which means there are no results.
+- **Refreshing.** While `isFetching` is `true`, the current rows dim under a progress bar.
+- **Error.** `error` shows a message above the table, with a Retry button when you pass `onRetry`.
+- **Unknown totals.** Leave `rowCount` out and the pagination works without a page total.
+- **Filters without a config.** Setting `meta.variant` on a column turns on its filter. `enableColumnFilter: true` is no longer needed.
+- **Header menu in Base UI.** Choosing Asc or Desc closes the menu and returns focus to the header, as in the other bases.
+
+## Data Grid
+
+- **Header clicks after an edit.** Clicking a column header after editing a cell saves the edit and leaves the grid where it was scrolled. It used to jump back to the edited cell, and the header menu could fail to open.
+- **Search.** Search scrolls to its match even when that cell already has focus.
+- **Header menu in Base UI.** Choosing a sort closes the menu, as in the other bases.
+
+## Migrating
+
+1. Reinstall the Data Table and Data Grid components you use.
+2. Install `data-table-url-state` for each table that keeps its query in the URL, and pass `useDataTableUrlState(config)` as `queryState`.
+3. Change `createDataTableConfig({ ... })` to `createDataTableConfig<Task>()({ ... })`, and remove `satisfies DataTableColumnConfigs<Task>`.
+4. If a URL or server table has no config yet, create one that lists every column people can sort or filter, and move `meta.variant` into it.
+5. Set `enableGlobalFilter: true` on configs whose table has a search input.
+6. Return `rowCount` from the server instead of `pageCount`.
+7. Move `shallow`, `history`, `scroll`, and `clearOnDefault` to `useDataTableUrlState`, and remove `debounceMs` and `startTransition`.
+8. Read defaults from `config.defaultQuery`.
+9. Pass `isFetching`, `error`, and `onRetry` for the loading and error states.
+10. Remove `zod` if nothing else in your app uses it, and `nuqs` too if no table keeps its query in the URL.

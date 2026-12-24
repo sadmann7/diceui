@@ -1,5 +1,5 @@
 {
-  "ref": "ea7a5dcfc49d87c7eda4a9bd7497495dea93efa9",
+  "ref": "377c4d532392742ce1b7bc5e84e1bc9718ed6586",
   "files": [
     "hooks/use-badge-overflow.ts",
     "hooks/use-data-grid-column-drag.ts",
@@ -53,6 +53,7 @@
     "registry/bases/base/components/data-table/data-table-view-options.tsx",
     "registry/bases/base/components/data-table/data-table.tsx",
     "registry/bases/base/hooks/use-data-grid.ts",
+    "registry/bases/base/hooks/use-data-table-url-state.ts",
     "registry/bases/base/hooks/use-data-table.ts",
     "registry/bases/radix/components/data-grid/data-grid-actions-column.tsx",
     "registry/bases/radix/components/data-grid/data-grid-cell-preview.tsx",
@@ -89,6 +90,7 @@
     "registry/bases/radix/components/data-table/data-table-view-options.tsx",
     "registry/bases/radix/components/data-table/data-table.tsx",
     "registry/bases/radix/hooks/use-data-grid.ts",
+    "registry/bases/radix/hooks/use-data-table-url-state.ts",
     "registry/bases/radix/hooks/use-data-table.ts",
     "registry/bases/ui-sdk/components/data-grid/data-grid-actions-column.tsx",
     "registry/bases/ui-sdk/components/data-grid/data-grid-cell-preview.tsx",
@@ -125,6 +127,7 @@
     "registry/bases/ui-sdk/components/data-table/data-table-view-options.tsx",
     "registry/bases/ui-sdk/components/data-table/data-table.tsx",
     "registry/bases/ui-sdk/hooks/use-data-grid.ts",
+    "registry/bases/ui-sdk/hooks/use-data-table-url-state.ts",
     "registry/bases/ui-sdk/hooks/use-data-table.ts"
   ]
 }

@@ -135,6 +135,10 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
               getIsEventOnScrollbar(event)
             )
               return;
+            if (table.getEditingCell()) {
+              event.currentTarget.focus({ preventScroll: true });
+              table.stopEditing();
+            }
             if (event.detail > 0) table.selectColumnCells(column.id);
           }}
           onPointerDown={onTriggerPointerDown}
@@ -222,6 +226,7 @@ function DataGridColumnMenuItems<TData extends RowData, TValue>({
       {canSort && (
         <DropdownMenuGroup>
           <DropdownMenuCheckboxItem
+            closeOnClick
             className="relative ltr:pr-8 ltr:pl-2 rtl:pr-2 rtl:pl-8 [&_svg]:text-muted-foreground [&>span:first-child]:ltr:right-2 [&>span:first-child]:ltr:left-auto [&>span:first-child]:rtl:right-auto [&>span:first-child]:rtl:left-2"
             checked={sortDirection === "asc"}
             onClick={() => onSortingChange("asc")}
@@ -236,6 +241,7 @@ function DataGridColumnMenuItems<TData extends RowData, TValue>({
             Sort ascending
           </DropdownMenuCheckboxItem>
           <DropdownMenuCheckboxItem
+            closeOnClick
             className="relative ltr:pr-8 ltr:pl-2 rtl:pr-2 rtl:pl-8 [&_svg]:text-muted-foreground [&>span:first-child]:ltr:right-2 [&>span:first-child]:ltr:left-auto [&>span:first-child]:rtl:right-auto [&>span:first-child]:rtl:left-2"
             checked={sortDirection === "desc"}
             onClick={() => onSortingChange("desc")}

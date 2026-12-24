@@ -35,6 +35,34 @@ export const examples: Registry["items"] = [
     ],
   },
   {
+    name: "data-table-url-state-demo",
+    type: "registry:example",
+    dependencies: ["@tanstack/react-table"],
+    registryDependencies: [
+      "@diceui/data-table",
+      "@diceui/data-table-url-state",
+      "badge",
+    ],
+    files: [
+      {
+        path: "examples/data-table-url-state-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
+    name: "data-table-async-demo",
+    type: "registry:example",
+    dependencies: ["@tanstack/react-table"],
+    registryDependencies: ["@diceui/data-table", "badge", "button"],
+    files: [
+      {
+        path: "examples/data-table-async-demo.tsx",
+        type: "registry:example",
+      },
+    ],
+  },
+  {
     name: "color-swatch-demo",
     type: "registry:example",
     registryDependencies: ["@diceui/color-swatch"],
