@@ -395,7 +395,7 @@ const { table } = useDataTable({
 });
 ```
 
-A router can write the query with `serialize`. `onQueryChange` receives `{ replace: true }` as its second argument when the table leaves a page that no longer exists:
+A router can write the query with `serialize`, which returns only this table's params. Merge them with any others the page keeps in the URL. `onQueryChange` receives `{ replace: true }` as its second argument when the table leaves a page that no longer exists:
 
 ```tsx
 const { table } = useDataTable({

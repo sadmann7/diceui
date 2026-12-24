@@ -44,6 +44,39 @@ date: 2026-12-24T12:00:00Z
   });
   ```
 
+- **URL and server tables need a table config.** Inline options such as `config: { defaultSorting }` are removed, and `queryState` no longer reads filters and sorting from the columns. Create a config that lists every column people can sort or filter, and move `meta.variant` into it. A column the config leaves out can't be sorted or filtered. Use `{}` for a column that only sorts.
+
+  ```tsx
+  const tasksTableConfig = createDataTableConfig<Task>()({ // [!code ++]
+    columns: { // [!code ++]
+      title: { variant: "text" }, // [!code ++]
+      createdAt: {}, // [!code ++]
+    }, // [!code ++]
+    defaultSorting: [{ id: "createdAt", desc: true }], // [!code ++]
+  }); // [!code ++]
+
+  const columns = [
+    {
+      accessorKey: "title",
+      meta: { label: "Title", variant: "text" }, // [!code --]
+      enableColumnFilter: true, // [!code --]
+      meta: { label: "Title" }, // [!code ++]
+    },
+    { accessorKey: "createdAt" },
+  ];
+
+  const queryState = useDataTableUrlState(tasksTableConfig); // [!code ++]
+
+  useDataTable({
+    config: { defaultSorting: [{ id: "createdAt", desc: true }] }, // [!code --]
+    queryState, // [!code ++]
+    data,
+    columns,
+    pageCount, // [!code --]
+    rowCount, // [!code ++]
+  });
+  ```
+
 - **`rowCount` replaces `pageCount`.** Return the total number of rows from the server, not the number of pages.
 
   ```tsx
@@ -122,7 +155,9 @@ date: 2026-12-24T12:00:00Z
   tasksTableConfig.defaultQuery.joinOperator; // [!code ++]
   ```
 
-  To build a link, use `tasksTableConfig.serialize(query)`, which returns a search string.
+  To build a link, use `tasksTableConfig.serialize(query)`, which returns a search string with this table's params.
+
+  In `lib/data-table-parsers`, `getColumnFilterCodec` and `getSortingCodec` replace `getColumnFilterParser` and `getSortingStateParser`. They return plain objects, so wrap one in `createParser` if you use it with `nuqs`.
 
 - **Pages that no longer exist.** When rows shrink and the current page no longer exists, the table moves to the last page that does, without adding a browser history entry. Server tables need `rowCount` and `isFetching` for this. `onQueryChange` receives `{ replace: true }` as a second argument for this move.
 
@@ -157,9 +192,10 @@ date: 2026-12-24T12:00:00Z
 1. Reinstall the Data Table and Data Grid components you use.
 2. Install `data-table-url-state` for each table that keeps its query in the URL, and pass `useDataTableUrlState(config)` as `queryState`.
 3. Change `createDataTableConfig({ ... })` to `createDataTableConfig<Task>()({ ... })`, and remove `satisfies DataTableColumnConfigs<Task>`.
-4. Set `enableGlobalFilter: true` on configs whose table has a search input.
-5. Return `rowCount` from the server instead of `pageCount`.
-6. Move `shallow`, `history`, `scroll`, and `clearOnDefault` to `useDataTableUrlState`, and remove `debounceMs` and `startTransition`.
-7. Read defaults from `config.defaultQuery`.
-8. Pass `isFetching`, `error`, and `onRetry` for the loading and error states.
-9. Remove `zod` if nothing else in your app uses it, and `nuqs` too if no table keeps its query in the URL.
+4. If a URL or server table has no config yet, create one that lists every column people can sort or filter, and move `meta.variant` into it.
+5. Set `enableGlobalFilter: true` on configs whose table has a search input.
+6. Return `rowCount` from the server instead of `pageCount`.
+7. Move `shallow`, `history`, `scroll`, and `clearOnDefault` to `useDataTableUrlState`, and remove `debounceMs` and `startTransition`.
+8. Read defaults from `config.defaultQuery`.
+9. Pass `isFetching`, `error`, and `onRetry` for the loading and error states.
+10. Remove `zod` if nothing else in your app uses it, and `nuqs` too if no table keeps its query in the URL.
