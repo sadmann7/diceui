@@ -259,6 +259,18 @@ describe("TagsInput", () => {
     expect(screen.getByText("c@d.com")).toBeInTheDocument();
   });
 
+  test("ignores whitespace-only input", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    renderTagsInput({ onValueChange });
+
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.type(input, "   {Enter}");
+    await user.type(input, " ,");
+
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   test("handles custom validation", async () => {
     const user = userEvent.setup();
     const onValidate = vi
