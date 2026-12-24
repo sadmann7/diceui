@@ -1,5 +1,6 @@
 export const TABLECN_ITEMS = [
   "data-table",
+  "data-table-url-state",
   "data-table-select-column",
   "data-table-actions-column",
   "data-table-sort-menu",

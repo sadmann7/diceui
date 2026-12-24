@@ -38,7 +38,7 @@ const useWhen: Record<string, string> = {
   "data-grid":
     "people edit tabular data cell by cell like a spreadsheet, with keyboard navigation and many rows.",
   "data-table":
-    "tabular data needs sorting, filtering and pagination kept in the URL, on the server or the client, without editing cells.",
+    "tabular data needs sorting, filtering and pagination, on the server or the client and optionally kept in the URL, without editing cells.",
   editable: "a piece of text is edited in place instead of in a form.",
   editor:
     "people write formatted text, such as comments, notes or posts, with a toolbar, a slash menu and HTML, Markdown or JSON output.",

@@ -22,18 +22,13 @@ links:
     Filter and sort menu installs bundle a `sortable` component. Primitives come from [`Base UI`](https://base-ui.com).
   </Step>
   <Step>
-    Wrap your application with the [`NuqsAdapter`](https://nuqs.47ng.com/docs/adapters) for query state management:
+    Install the following optional items:
 
-    ```tsx
-    import { NuqsAdapter } from "nuqs/adapters/next/app";
+    [`useDataTableUrlState`](#url-state), to keep the query in the URL:
 
-    <NuqsAdapter>
-      <App />
-    </NuqsAdapter>
+    ```package-install
+    npx shadcn@latest add "@diceui/data-table-url-state"
     ```
-  </Step>
-  <Step>
-    Install the following optional components:
 
     [`DataTableSortMenu`](#datatablesortmenu):
 
@@ -69,7 +64,7 @@ links:
 
 ## Layout
 
-Import the components and compose them together:
+Import the components and compose them together. `useDataTable({ data, columns })` sorts, filters, and paginates `data` in the browser and keeps its own state:
 
 ```tsx
 import { DataTable } from "@/components/data-table/data-table";
@@ -77,11 +72,7 @@ import { DataTableSortMenu } from "@/components/data-table/data-table-sort-menu"
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useDataTable } from "@/hooks/use-data-table";
 
-const { table } = useDataTable({
-  data,
-  columns,
-  pageCount,
-});
+const { table } = useDataTable({ data, columns });
 
 return (
   <DataTable table={table}>
@@ -120,7 +111,7 @@ return (
 
     const columns = React.useMemo(() => [
       {
-        // The column id defaults to the `accessorKey` and is the URL key of its filter
+        // The column id defaults to the `accessorKey`
         accessorKey: "title", // [!code highlight]
         header: ({ column }) => <DataTableColumnHeader column={column} />,
         cell: ({ row }) => <div>{row.getValue("title")}</div>,
@@ -128,11 +119,10 @@ return (
         meta: { // [!code highlight]
           label: "Title", // [!code highlight]
           placeholder: "Search titles...", // [!code highlight]
+          // Turns on the column's filter
           variant: "text", // [!code highlight]
           icon: Text, // [!code highlight]
-        }, // [!code highlight] 
-        // By default, the column will not be filtered. Set to `true` to enable filtering.
-        enableColumnFilter: true, // [!code highlight]
+        }, // [!code highlight]
       },
     ], []);
     ```
@@ -148,13 +138,10 @@ return (
       const { table } = useDataTable({
         data,
         columns,
-        // Pass the total number of pages for server-side data,
-        // or set `mode: "client"` to sort, filter, and paginate in the browser
-        pageCount, // [!code highlight]
-        // Defaults used when the URL has no sorting or page size
-        config: { // [!code highlight]
-          defaultSorting: [{ id: "createdAt", desc: true }], // [!code highlight]
-          defaultPageSize: 10, // [!code highlight]
+        // The sorting and page size to start with
+        initialState: { // [!code highlight]
+          sorting: [{ id: "createdAt", desc: true }], // [!code highlight]
+          pagination: { pageIndex: 0, pageSize: 20 }, // [!code highlight]
         }, // [!code highlight]
         // Unique identifier for rows, can be used for unique row selection
         getRowId: (row) => row.id, // [!code highlight]
@@ -271,6 +258,254 @@ return (
   </Step>
 </Steps>
 
+## Query State
+
+Sorting, filters, the page, and the page size make up the table's query. Leave `queryState` out and the table keeps the query itself. Pass it to keep the query in the URL, a router, or React state, or to load rows from a server.
+
+### Table Config
+
+`createDataTableConfig` lists the columns that can be filtered and sorted, and sets the defaults. Put it in a file both the server and the client can import:
+
+```ts title="lib/validations.ts"
+import { createDataTableConfig } from "@/lib/data-table-config";
+
+export const tasksTableConfig = createDataTableConfig<Task>()({
+  columns: {
+    // Sortable, not filterable
+    code: {},
+    // Filterable, not sortable
+    title: { variant: "text", enableSorting: false },
+    status: { variant: "select" },
+    estimatedHours: { variant: "number" },
+    createdAt: { variant: "date" },
+  },
+  defaultSorting: [{ id: "createdAt", desc: true }],
+});
+```
+
+- `columns` is an allowlist: a column it doesn't list can't be filtered or sorted, even from the URL. `variant` turns on filtering, and `enableSorting: false` turns off sorting. The column definitions don't need `meta.variant` or `enableColumnFilter`.
+- Naming the row type makes a misspelled column id a type error. The call has two steps because TypeScript can't infer the columns in a call that already names the row type.
+- A nested field joins its path with `_`, as in `owner_name`. Name computed column ids, and any other `id` you set yourself, second: `createDataTableConfig<Task, "total">()({ ... })`.
+- `tasksTableConfig.defaultQuery` holds the defaults, `parse(searchParams)` reads a query, and `serialize(query)` writes one as a search string.
+
+### URL State
+
+<ComponentTabs name="data-table-url-state-demo" className="p-4" />
+
+`useDataTableUrlState` keeps the query in the URL with [nuqs](https://nuqs.dev), so a reload or a shared link opens the same view.
+
+<Steps>
+  <Step>
+    Install the hook:
+
+    ```package-install
+    npx shadcn@latest add "@diceui/data-table-url-state"
+    ```
+  </Step>
+  <Step>
+    Wrap your application with the [`NuqsAdapter`](https://nuqs.dev/docs/adapters) for your framework:
+
+    ```tsx
+    import { NuqsAdapter } from "nuqs/adapters/next/app";
+
+    <NuqsAdapter>
+      <App />
+    </NuqsAdapter>
+    ```
+  </Step>
+  <Step>
+    Pass the hook's result to `useDataTable`. With `mode: "client"`, `data` holds every row and the browser sorts, filters, and paginates them:
+
+    ```tsx
+    import { useDataTable } from "@/hooks/use-data-table";
+    import { useDataTableUrlState } from "@/hooks/use-data-table-url-state";
+
+    const queryState = useDataTableUrlState(tasksTableConfig); // [!code highlight]
+
+    const { table } = useDataTable({
+      queryState, // [!code highlight]
+      mode: "client",
+      data,
+      columns,
+    });
+    ```
+  </Step>
+</Steps>
+
+Table changes replace the current history entry by default, so Back skips them. Pass `{ history: "push" }` to make Back step through them, as the demo does.
+
+### Server Rows
+
+Without `mode`, a table with a `queryState` is in server mode: `data` holds only the current page, and `rowCount` is the total number of rows.
+
+<Steps>
+  <Step>
+    Parse the search params on the server and turn them into a query:
+
+    ```tsx title="app/page.tsx"
+    export default async function Page(props: {
+      searchParams: Promise<Record<string, string | string[] | undefined>>;
+    }) {
+      // { page, perPage, sorting, filters, joinOperator, globalFilter }
+      const query = tasksTableConfig.parse(await props.searchParams);
+      const { data, rowCount } = await getTasks(query);
+
+      return <TasksTable data={data} rowCount={rowCount} />;
+    }
+    ```
+
+    Type the query function's input with `InferDataTableQuery<typeof tasksTableConfig>` from `@/lib/data-table-config`. Each filter has an `id`, `variant`, `operator`, and `value` to map onto your database query.
+  </Step>
+
+  <Step>
+    Set `shallow: false` so a URL change renders the server again, and pass `isPending` as `isFetching` to show that new rows are on the way:
+
+    ```tsx
+    const queryState = useDataTableUrlState(tasksTableConfig, {
+      shallow: false, // [!code highlight]
+    });
+
+    const { table } = useDataTable({
+      queryState,
+      data,
+      rowCount, // [!code highlight]
+      isFetching: queryState.isPending, // [!code highlight]
+      columns,
+    });
+    ```
+  </Step>
+</Steps>
+
+Leave `rowCount` out when the total is unknown. The pagination then shows the page number without a total until the last page.
+
+When rows are deleted or filtered away and the current page no longer exists, the table moves to the last page that does, without adding a browser history entry. A server table does this once `data` is empty, nothing is fetching, and `rowCount` is known, so pass both `rowCount` and `isFetching`.
+
+### Other Places for the Query
+
+`queryState` is `{ config, query, onQueryChange }`, so any state works. React state needs no extra hook:
+
+```tsx
+const [query, setQuery] = React.useState(tasksTableConfig.defaultQuery);
+
+const { table } = useDataTable({
+  queryState: { config: tasksTableConfig, query, onQueryChange: setQuery },
+  data,
+  rowCount,
+  columns,
+});
+```
+
+A router can write the query with `serialize`. `onQueryChange` receives `{ replace: true }` as its second argument when the table leaves a page that no longer exists:
+
+```tsx
+const { table } = useDataTable({
+  queryState: {
+    config: tasksTableConfig,
+    query: tasksTableConfig.parse(searchParams),
+    onQueryChange: (query, options) => {
+      const url = `${pathname}${tasksTableConfig.serialize(query)}`;
+      if (options?.replace) router.replace(url);
+      else router.push(url);
+    },
+  },
+  data,
+  rowCount,
+  columns,
+});
+```
+
+Typed text and number filters and the global filter reach `onQueryChange` once typing pauses for 300ms. Everything else reaches it at once. Text still waiting when the table unmounts is dropped.
+
+### Global Filter
+
+The global filter is off by default. Turn it on with `enableGlobalFilter`, and pass `globalFilterPlaceholder` to `DataTableToolbar` or `DataTableAdvancedToolbar` to render its search input:
+
+```tsx
+export const tasksTableConfig = createDataTableConfig<Task>()({
+  columns,
+  enableGlobalFilter: true, // [!code highlight]
+});
+
+<DataTableToolbar table={table} globalFilterPlaceholder="Search tasks..." />
+```
+
+The server reads it as `query.globalFilter`. For a table without a `queryState`, pass `enableGlobalFilter` to `useDataTable`.
+
+### Multiple Tables
+
+Give each config an `id` to keep several tables in one URL. The id prefixes every search param, so the tables don't share state:
+
+```ts
+export const tasksTableConfig = createDataTableConfig<Task>()({
+  id: "tasks",
+  columns,
+});
+// ?tasks.page=2&tasks.status=todo
+```
+
+### URL Format
+
+Each filterable column has its own search param, keyed by column id. The value is the operator followed by the filter value. When a filter uses the column's default operator, the operator is left out.
+
+```txt
+?title=report                     # text, default operator (contains)
+?title=eq.Weekly%20report         # text, "is"
+?status=todo,done                 # select, default operator (has any of)
+?estimatedHours=2,8               # number, two values (between)
+?estimatedHours=gt.4              # number, "is greater than"
+?createdAt=is.empty               # no value
+?sort=createdAt.desc,title.asc
+?joinOperator=or
+?search=report                    # global filter
+```
+
+## Loading and Error States
+
+<ComponentTabs name="data-table-async-demo" className="p-4" />
+
+Pass `isFetching`, `error`, and `onRetry` with your rows, and `DataTable` shows the right state. With [TanStack Query](https://tanstack.com/query/latest):
+
+```tsx
+const queryState = useDataTableUrlState(tasksTableConfig);
+const { query } = queryState;
+
+const tasks = useQuery({
+  queryKey: ["tasks", query],
+  queryFn: () => fetchTasks(query),
+  placeholderData: keepPreviousData,
+});
+
+const { table } = useDataTable({
+  queryState,
+  columns,
+  data: tasks.data?.rows, // [!code highlight]
+  rowCount: tasks.data?.rowCount,
+  isFetching: tasks.fetchStatus !== "idle", // [!code highlight]
+  error: tasks.error, // [!code highlight]
+  onRetry: () => void tasks.refetch(), // [!code highlight]
+});
+```
+
+<PropsTable
+  variant="title"
+  data={[
+    {
+      title: "Loading",
+      description: "`data` is `undefined`. The table shows skeleton rows. Pass `undefined` until the first rows arrive, not `[]`, which means there are no results.",
+    },
+    {
+      title: "Refreshing",
+      description: "`isFetching` is `true` and there are rows to keep on screen. The rows dim under a progress bar.",
+    },
+    {
+      title: "Error",
+      description: "`error` is set and nothing is fetching. The message shows above the table, with a Retry button when you pass `onRetry`.",
+    },
+  ]}
+/>
+
+These props also work without a `queryState`, for a table that loads all its rows at once.
+
 ## Row Selection
 
 Use `getDataTableSelectColumn` to add a checkbox column for selecting rows:
@@ -344,144 +579,6 @@ Set `stickyHeader` to scroll the rows inside the table and keep the header in vi
 </DataTable>
 ```
 
-## Client and Server Mode
-
-`useDataTable` runs in one of two modes. Both keep pagination, sorting, and filters in the URL.
-
-<PropsTable
-  variant="title"
-  data={[
-    {
-      title: "server",
-      description: "Default. Pass the current page of `data` and the total `pageCount` (required). Read the URL state on the server and query your database.",
-    },
-    {
-      title: "client",
-      description: "Pass all rows as `data` and omit `pageCount`. The hook sorts, filters, and paginates them in the browser and derives the page count.",
-    },
-  ]}
-/>
-
-`pageCount` is required in server mode and not allowed in client mode. TypeScript reports an error if you pass it in client mode or leave it out in server mode.
-
-### Client Mode
-
-Use client mode when the full dataset fits in the browser:
-
-```tsx
-const { table } = useDataTable({
-  mode: "client",
-  data,
-  columns,
-  getRowId: (row) => row.id,
-});
-```
-
-### Server Mode
-
-Use server mode for large datasets. Describe the table once with `createDataTableConfig`, and share that config between the server and `useDataTable`.
-
-<Steps>
-  <Step>
-    Create the table config in a file both the server and the client can import:
-
-    ```ts title="lib/validations.ts"
-    import type { DataTableColumnConfigs } from "@/lib/data-table-types";
-    import { createDataTableConfig } from "@/lib/data-table-config";
-
-    export const tasksTableConfig = createDataTableConfig({
-      columns: {
-        // Sortable, not filterable
-        code: {},
-        // Filterable, not sortable
-        title: { variant: "text", enableSorting: false },
-        status: { variant: "select" },
-        estimatedHours: { variant: "number" },
-        createdAt: { variant: "date" },
-      } satisfies DataTableColumnConfigs<Task>,
-      defaultSorting: [{ id: "createdAt", desc: true }],
-    });
-    ```
-
-    The config's `columns` is an allowlist: a column it doesn't list can't be filtered or sorted, even from the URL. `variant` turns on filtering for the column, and `enableSorting: false` turns off sorting. `DataTableColumnConfigs<Task>` checks the column ids against your row type.
-  </Step>
-
-  <Step>
-    Parse the search params on the server and turn them into a query:
-
-    ```tsx title="app/page.tsx"
-    export default async function Page(props: {
-      searchParams: Promise<Record<string, string | string[] | undefined>>;
-    }) {
-      // { page, perPage, sorting, filters, joinOperator, globalFilter }
-      const query = tasksTableConfig.parse(await props.searchParams);
-      const { data, pageCount } = await getTasks(query);
-
-      return <TasksTable data={data} pageCount={pageCount} />;
-    }
-    ```
-
-    Type the query function's input with `InferDataTableQuery<typeof tasksTableConfig>` from `@/lib/data-table-config`. Each filter has an `id`, `variant`, `operator`, and `value` to map onto your database query.
-  </Step>
-
-  <Step>
-    Pass the config, the server data, and `pageCount` to `useDataTable`. The config sets each column's filter and sorting, so the column definitions don't need `enableColumnFilter` or `meta.variant`. Pass `startTransition` from `React.useTransition()` and set `shallow` to `false` to show loading states while the server re-renders:
-
-    ```tsx
-    import { tasksTableConfig } from "@/lib/validations";
-
-    const [isPending, startTransition] = React.useTransition();
-
-    const { table } = useDataTable({
-      config: tasksTableConfig, // [!code highlight]
-      data,
-      columns,
-      pageCount,
-      shallow: false,
-      startTransition,
-    });
-    ```
-  </Step>
-</Steps>
-
-### Global Filter
-
-The global filter is stored in the URL as `?search=` and comes back from `config.parse` as `globalFilter`. Pass `globalFilterPlaceholder` to `DataTableToolbar` or `DataTableAdvancedToolbar` to render a search input for it:
-
-```tsx
-<DataTableToolbar table={table} globalFilterPlaceholder="Search tasks..." />
-```
-
-In client mode, TanStack Table's global filter runs over the rows. Set `enableGlobalFilter: false` in the config to turn it off.
-
-### Multiple Tables
-
-Give each config an `id` to render several tables on one page. The id prefixes every URL key, so the tables don't share state:
-
-```ts
-export const tasksTableConfig = createDataTableConfig({
-  id: "tasks",
-  columns,
-});
-// ?tasks.page=2&tasks.status=todo
-```
-
-### URL Format
-
-Each filterable column has its own search param, keyed by column id. The value is the operator followed by the filter value. When a filter uses the column's default operator, the operator is left out.
-
-```txt
-?title=report                     # text, default operator (contains)
-?title=eq.Weekly%20report         # text, "is"
-?status=todo,done                 # select, default operator (has any of)
-?estimatedHours=2,8               # number, two values (between)
-?estimatedHours=gt.4              # number, "is greater than"
-?createdAt=is.empty               # no value
-?sort=createdAt.desc,title.asc
-?joinOperator=or
-?search=report                    # global filter
-```
-
 ## API Reference
 
 ### Column Definitions
@@ -489,7 +586,7 @@ Each filterable column has its own search param, keyed by column id. The value i
 The column definitions are used to define the columns of the data table.
 
 ```tsx
-const columns = React.useMemo<ColumnDef<Project>[]>(() => [
+const columns = React.useMemo<ColumnDef<DataTableFeatures, Project>[]>(() => [
   {
     // Required: Key to access the data, also used as the column id
     accessorKey: "title", // [!code highlight]
@@ -501,11 +598,10 @@ const columns = React.useMemo<ColumnDef<Project>[]>(() => [
     meta: {
       label: "Title",
       placeholder: "Search titles...",
-      variant: "text",
+      // Turns on the column's filter
+      variant: "text", // [!code highlight]
       icon: Text,
     },
-    // By default, the column will not be filtered. Set to `true` to enable filtering.
-    enableColumnFilter: true, // [!code highlight]
   },
   {
     // Required with `accessorFn`: Unique identifier for the column
@@ -521,7 +617,6 @@ const columns = React.useMemo<ColumnDef<Project>[]>(() => [
         { label: "Inactive", value: "inactive" },
       ],
     },
-    enableColumnFilter: true,
   },
 ], []);
 ```
@@ -534,7 +629,7 @@ Core configuration options for defining columns.
   data={[
     {
       title: "id",
-      description: "Unique identifier for the column, used as its URL key. Defaults to `accessorKey`; required with `accessorFn`",
+      description: "Unique identifier for the column, used as its key in the config and the URL. Defaults to `accessorKey`; required with `accessorFn`",
     },
     {
       title: "accessorKey",
@@ -558,11 +653,11 @@ Core configuration options for defining columns.
     },
     {
       title: "enableColumnFilter",
-      description: "By default, the column will not be filtered. Set to `true` to enable filtering. A config from `createDataTableConfig` sets this from its `variant`",
+      description: "Whether the column can be filtered. Defaults to `true` when `meta.variant` is set. With a `queryState`, the config's `variant` decides instead",
     },
     {
       title: "enableSorting",
-      description: "Enable sorting for this column. A config from `createDataTableConfig` sets this from its `enableSorting`",
+      description: "Whether the column can be sorted. With a `queryState`, the config decides instead",
     },
     {
       title: "enableHiding",
@@ -587,7 +682,7 @@ Column meta options for filtering, sorting, and view options.
     },
     {
       title: "variant",
-      description: "The column's data type, which picks its filter (`text`, `number`, `date`, `boolean`, `select`). A config from `createDataTableConfig` sets this",
+      description: "The column's data type, which turns on its filter and picks the input (`text`, `number`, `date`, `boolean`, `select`). With a `queryState`, set it on the config instead",
     },
     {
       title: "options",
@@ -630,7 +725,7 @@ Available variants for the table config and [column meta](#column-meta).
     {
       title: "number",
       description:
-        "Numeric filters with equals, greater than, less than, between, etc. The toolbar shows a slider when the column sets `min` and `max`, or in client mode.",
+        "Numeric filters with equals, greater than, less than, between, etc. The toolbar shows a slider when the column sets `min` and `max`, or when `data` holds every row.",
     },
     {
       title: "date",
@@ -652,7 +747,7 @@ Reference the [TanStack Table Column Definitions Guide](https://tanstack.com/tab
 
 ### createDataTableConfig
 
-Creates the table config shared by the server and `useDataTable`. Read the URL on the server with `config.parse(searchParams)`.
+Creates the [table config](#table-config) shared by the server and the client. Call it with the row type first, as in `createDataTableConfig<Task>()({ ... })`.
 
 <AutoTypeTable
   path="./types/base/data-table.ts"
@@ -661,11 +756,29 @@ Creates the table config shared by the server and `useDataTable`. Read the URL o
 
 ### useDataTable
 
-A hook for initializing the data table with state management.
+Creates the table instance.
 
 <AutoTypeTable
   path="./types/base/data-table.ts"
   name="UseDataTableProps"
+/>
+
+#### queryState
+
+The controlled query that `useDataTable` takes.
+
+<AutoTypeTable
+  path="./types/base/data-table.ts"
+  name="DataTableQueryStateProps"
+/>
+
+### useDataTableUrlState
+
+Keeps the query in the URL. Call it as `useDataTableUrlState(config, options)`. It returns a `queryState` for `useDataTable`, plus `isPending`, which is `true` while a `shallow: false` update renders the server.
+
+<AutoTypeTable
+  path="./types/base/data-table.ts"
+  name="UseDataTableUrlStateProps"
 />
 
 ### DataTable
@@ -764,6 +877,8 @@ Pagination controls for the data table.
 
 `DataTable` renders a visually hidden status that reads the result count once it has stayed the same for 500ms, with the page when there's more than one, like "42 results, page 2 of 5". Typing a search is announced once, and paging is announced too. Sorting from a column header isn't announced separately, since `aria-sort` on the header that keeps focus already says it.
 
+Skeleton rows are hidden from screen readers, the table is marked busy while rows load or refresh, and an error is announced as an alert. After Retry, focus moves to the table.
+
 ### Keyboard Interactions
 
 <KeyboardShortcutsTable
@@ -790,9 +905,10 @@ Pagination controls for the data table.
 ## Features
 
 - **Advanced Filtering** - Multiple filter types (text, number, date, boolean, select) with customizable operators
-- **Shared Config** - One config per table for the server and the client, with an optional id for multiple tables on a page
-- **URL State Management** - Sync pagination, sorting, filters, and the global filter with URL search params using [nuqs](https://nuqs.47ng.com)
-- **Sorting** - Multi-column sorting with persistent state
+- **Controlled Query** - Keep pagination, sorting, filters, and the global filter in the table, React state, a router, or the URL with [nuqs](https://nuqs.dev)
+- **Shared Config** - One typed config per table for the server and the client, with an optional id for multiple tables on a page
+- **Loading and Error States** - Skeleton rows, a progress bar over the current rows, and an error with Retry
+- **Sorting** - Multi-column sorting
 - **Sticky Header** - Keep the header in view while the rows scroll
 - **Pagination** - Server-side or client-side pagination with customizable page sizes
 - **Column Visibility** - Toggle column visibility with view options menu

@@ -30,6 +30,10 @@ describe("tablecn registry redirects", () => {
   it.each([
     ["/r/data-table.json", "https://tablecn.com/r/data-table.json"],
     [
+      "/r/base-nova/data-table-url-state.json",
+      "https://tablecn.com/r/base-nova/data-table-url-state.json",
+    ],
+    [
       "/r/data-grid-skeleton.json",
       "https://tablecn.com/r/data-grid-skeleton.json",
     ],
@@ -51,6 +55,7 @@ describe("tablecn registry redirects", () => {
 
   it.each([
     "/r/data-table-demo.json",
+    "/r/base-nova/data-table-url-state-demo.json",
     "/r/data-grid-demo.json",
     "/r/base-nova/data-table-demo.json",
     "/r/radix-vega/data-grid-demo.json",

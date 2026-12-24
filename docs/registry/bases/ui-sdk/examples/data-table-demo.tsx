@@ -76,7 +76,6 @@ const columns: ColumnDef<DataTableFeatures, Project>[] = [
       variant: "text",
       icon: Text,
     },
-    enableColumnFilter: true,
   },
   {
     id: "status",
@@ -103,7 +102,6 @@ const columns: ColumnDef<DataTableFeatures, Project>[] = [
         { label: "Inactive", value: "inactive", icon: XCircle },
       ],
     },
-    enableColumnFilter: true,
   },
   {
     id: "budget",
@@ -147,13 +145,11 @@ const columns: ColumnDef<DataTableFeatures, Project>[] = [
 ];
 
 export default function DataTableDemo() {
-  // Client mode sorts, filters, and paginates `data` in the browser.
   const { table } = useDataTable({
-    mode: "client",
     data,
     columns,
-    config: { defaultSorting: [{ id: "title", desc: true }] },
     initialState: {
+      sorting: [{ id: "title", desc: true }],
       columnPinning: { start: [], end: ["actions"] },
     },
     getRowId: (row) => row.id,

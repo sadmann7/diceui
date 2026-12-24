@@ -10,13 +10,17 @@ import type {
 } from "@tanstack/react-table";
 import type * as React from "react";
 
-import type { DataTableConfig } from "@/lib/data-table-config";
+import type {
+  AnyDataTableConfig,
+  DataTableQueryChangeOptions,
+} from "@/lib/data-table-config";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import type {
   ColumnFilterItem,
   ColumnSelectOption,
   ColumnSortItem,
-  DataTableColumnConfigs,
+  DataTableColumnConfig,
+  DataTableQuery,
   JoinOperator,
 } from "@/lib/data-table-types";
 import type { DropdownMenuTrigger } from "@/registry/bases/base/ui/dropdown-menu";
@@ -24,18 +28,18 @@ import type { EmptyProps } from "@/types";
 
 export interface CreateDataTableConfigProps {
   /**
-   * Prefixes every URL key as `id.key`, for rendering multiple tables on the same page.
+   * Prefixes every search param as `id.key`, for rendering multiple tables on the same page.
    *
    * ```ts
    * // ?tasks.page=2&tasks.status=todo
-   * createDataTableConfig({ id: "tasks", columns })
+   * createDataTableConfig<Task>()({ id: "tasks", columns })
    * ```
    */
   id?: string;
 
   /**
    * The columns that can be filtered or sorted, keyed by column id.
-   * Columns not listed can't be filtered or sorted.
+   * Columns not listed can't be filtered or sorted, and an id the row type doesn't have is a type error.
    * `variant` turns on filtering, and `enableSorting: false` turns off sorting.
    *
    * ```ts
@@ -46,17 +50,17 @@ export interface CreateDataTableConfigProps {
    * }
    * ```
    */
-  columns: DataTableColumnConfigs;
+  columns: Record<string, DataTableColumnConfig>;
 
   /**
-   * The sorting used when the URL has none.
+   * The sorting used when the query has none.
    *
    * @default []
    */
   defaultSorting?: ColumnSortItem[];
 
   /**
-   * The page size used when the URL has none.
+   * The page size used when the query has none.
    *
    * @default 10
    */
@@ -70,76 +74,46 @@ export interface CreateDataTableConfigProps {
   pageSizeOptions?: readonly number[];
 
   /**
-   * The join operator used when the URL has none.
+   * The join operator used when the query has none.
    *
    * @default "and"
    */
   defaultJoinOperator?: JoinOperator;
 
   /**
-   * Whether the global filter is read from and written to the `search` URL key.
+   * Whether the global filter is on. In the URL it uses the `search` key.
    *
-   * @default true
+   * @default false
    */
   enableGlobalFilter?: boolean;
 }
 
-export interface UseDataTableProps<TData extends RowData> extends Pick<
-  TableOptions<DataTableFeatures, TData>,
-  "data" | "columns" | "getRowId" | "defaultColumn"
-> {
-  /**
-   * The table config from `createDataTableConfig`, shared with the server.
-   * Also accepts inline options without `columns`, like `{ id, defaultSorting, defaultPageSize }`.
-   * Without a built config, filtering and sorting come from the column definitions.
-   */
-  config?: DataTableConfig | Omit<CreateDataTableConfigProps, "columns">;
+export interface DataTableQueryStateProps {
+  /** The table config from `createDataTableConfig`. */
+  config: AnyDataTableConfig;
+
+  /** The current page, page size, sorting, filters, join operator, and global filter. */
+  query: DataTableQuery;
 
   /**
-   * Where sorting, filtering, and pagination run.
-   * `server` expects pre-processed `data` and a `pageCount`.
-   * `client` processes `data` in the browser.
-   *
-   * @default "server"
+   * Called with the next query when the user changes the table. Typed text and number filters and the global filter wait 300ms first.
+   * Return a promise when the final `query` arrives later. The table shows the change as refreshing until it settles.
+   * `options.replace` is `true` when the table leaves a page that no longer exists, so a router can replace the history entry.
    */
-  mode?: "server" | "client";
+  onQueryChange: (
+    query: DataTableQuery,
+    options?: DataTableQueryChangeOptions,
+  ) => unknown;
+}
 
-  /**
-   * The total number of pages. Required in `server` mode, not allowed in `client` mode.
-   */
-  pageCount?: number;
-
-  /**
-   * The initial table state.
-   * Sorting, pagination, filters, the global filter, and the join operator come from the URL and the config instead.
-   */
-  initialState?: Omit<
-    Partial<TableState<DataTableFeatures>>,
-    "columnFilters" | "globalFilter" | "sorting" | "pagination" | "joinOperator"
-  >;
-
+export interface UseDataTableUrlStateProps {
   /**
    * Determines how query updates affect history.
-   * `push` creates a new history entry; `replace` (default) updates the current entry.
+   * `push` creates a new history entry; `replace` updates the current entry.
    *
    * @default "replace"
    */
   history?: "push" | "replace";
-
-  /**
-   * Debounce time (ms) for URL updates from filters and the global filter.
-   * Only applies when `shallow` is `false` in `server` mode. Clearing a filter updates the URL right away.
-   *
-   * @default 300
-   */
-  debounceMs?: number;
-
-  /**
-   * Clear URL query key-value pair when state is set to default.
-   *
-   * @default true
-   */
-  clearOnDefault?: boolean;
 
   /**
    * Whether the page should scroll to the top when the URL changes.
@@ -149,20 +123,82 @@ export interface UseDataTableProps<TData extends RowData> extends Pick<
   scroll?: boolean;
 
   /**
-   * Whether to keep query states client-side, avoiding server calls.
-   * Setting to `false` triggers a network request with the updated querystring.
-   * Always `true` in `client` mode.
+   * Whether to keep URL updates client-side, avoiding server calls.
+   * Set to `false` to render Server Components again with the new search params.
    *
    * @default true
    */
   shallow?: boolean;
 
   /**
-   * Observe Server Component loading states for non-shallow updates.
-   * Pass `startTransition` from `React.useTransition()` and set `shallow` to `false`.
-   * @see https://react.dev/reference/react/useTransition
+   * Whether to leave a value out of the URL when it matches the config's default.
+   *
+   * @default true
    */
-  startTransition?: React.TransitionStartFunction;
+  clearOnDefault?: boolean;
+}
+
+export interface UseDataTableProps<TData extends RowData> extends Pick<
+  TableOptions<DataTableFeatures, TData>,
+  "columns" | "getRowId" | "defaultColumn"
+> {
+  /** The rows to show. Pass `undefined` until the first rows arrive, since `[]` means there are no results. */
+  data: readonly TData[] | undefined;
+
+  /**
+   * The controlled query, as `{ config, query, onQueryChange }`. `useDataTableUrlState` returns one for the URL.
+   * Without it, the table keeps its own state and processes `data` in the browser.
+   */
+  queryState?: DataTableQueryStateProps;
+
+  /**
+   * Where sorting, filtering, and pagination run when `queryState` is set.
+   * `server` expects `data` to hold the current page.
+   * `client` processes every row of `data` in the browser.
+   * Not allowed without `queryState`.
+   *
+   * @default "server"
+   */
+  mode?: "server" | "client";
+
+  /**
+   * The total number of rows on the server, used to count the pages.
+   * Only allowed with `queryState` in `server` mode. Without it, the total stays unknown.
+   */
+  rowCount?: number;
+
+  /**
+   * Whether rows are being fetched. Shows a progress bar over dimmed rows once `data` is set.
+   *
+   * @default false
+   */
+  isFetching?: boolean;
+
+  /** The error to show above the table. `undefined` and `null` mean there is none. */
+  error?: unknown;
+
+  /** Called when the Retry button is clicked. The button only renders with this and an `error`. */
+  onRetry?: () => void;
+
+  /**
+   * The initial table state.
+   * With `queryState`, the sorting, pagination, filters, global filter, and join operator come from the query instead.
+   */
+  initialState?: Partial<TableState<DataTableFeatures>>;
+
+  /**
+   * Whether the global filter is on. With `queryState`, set it on the config instead.
+   *
+   * @default false
+   */
+  enableGlobalFilter?: boolean;
+
+  /**
+   * The page sizes shown in the pagination. With `queryState`, set them on the config instead.
+   *
+   * @default [10, 20, 30, 40, 50]
+   */
+  pageSizeOptions?: readonly number[];
 }
 
 export interface DataTableProps<

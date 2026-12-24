@@ -3,9 +3,13 @@ import type * as React from "react";
 
 import type { DataGridFeatures } from "@/lib/data-grid-features";
 import type { DataGridCellProps as RealDataGridCellProps } from "@/lib/data-grid-types";
-import type { DataTableConfigOptions } from "@/lib/data-table-config";
+import type {
+  AnyDataTableConfig,
+  DataTableConfigOptions,
+  DataTableQueryState,
+} from "@/lib/data-table-config";
 import type { DataTableFeatures } from "@/lib/data-table-features";
-import type { DataTableColumnConfigs } from "@/lib/data-table-types";
+import type { DataTableColumnConfig } from "@/lib/data-table-types";
 import type { DataGrid } from "@/registry/bases/radix/components/data-grid/data-grid";
 import type { getDataGridActionsColumn } from "@/registry/bases/radix/components/data-grid/data-grid-actions-column";
 import type { DataGridCell } from "@/registry/bases/radix/components/data-grid/data-grid-cell";
@@ -42,6 +46,7 @@ import type { DataTableToolbar } from "@/registry/bases/radix/components/data-ta
 import type { DataTableViewOptions } from "@/registry/bases/radix/components/data-table/data-table-view-options";
 import type { UseDataGridProps as RealUseDataGridProps } from "@/registry/bases/radix/hooks/use-data-grid";
 import type { UseDataTableProps as RealUseDataTableProps } from "@/registry/bases/radix/hooks/use-data-table";
+import type { UseDataTableUrlStateOptions } from "@/registry/bases/radix/hooks/use-data-table-url-state";
 import type { DropdownMenuTrigger } from "@/registry/bases/radix/ui/dropdown-menu";
 import type { FacetedContent } from "@/registry/bases/radix/ui/faceted";
 import type { PopoverContent } from "@/registry/bases/radix/ui/popover";
@@ -80,7 +85,7 @@ export type DataTableDocs = [
   Expect<
     Drift<
       Table.CreateDataTableConfigProps,
-      DataTableConfigOptions<DataTableColumnConfigs>
+      DataTableConfigOptions<Record<string, DataTableColumnConfig>>
     >
   >,
   Expect<
@@ -90,6 +95,13 @@ export type DataTableDocs = [
       TableOptions<DataTableFeatures, RowData>
     >
   >,
+  Expect<
+    Drift<
+      Table.DataTableQueryStateProps,
+      DataTableQueryState<AnyDataTableConfig>
+    >
+  >,
+  Expect<Drift<Table.UseDataTableUrlStateProps, UseDataTableUrlStateOptions>>,
   Expect<Drift<Table.DataTableProps<RowData>, Props<typeof DataTable>>>,
   Expect<
     Drift<Table.DataTableToolbarProps<RowData>, Props<typeof DataTableToolbar>>
