@@ -64,10 +64,8 @@ interface ComboboxContextValue<Multiple extends boolean = false> {
   filterStore: FilterStore;
   onFilter?: (options: string[], term: string) => string[];
   onItemsFilter: () => void;
-  highlightedItem: CollectionItem<ItemElement, ItemData> | null;
-  onHighlightedItemChange: (
-    item: CollectionItem<ItemElement, ItemData> | null,
-  ) => void;
+  getHighlightedItem: () => CollectionItem<ItemElement, ItemData> | null;
+  onHighlightedItemChange: (item: CollectionItem<ItemElement> | null) => void;
   highlightedBadgeIndex: number;
   onHighlightedBadgeIndexChange: (index: number) => void;
   onItemRemove: (value: string) => void;
@@ -116,12 +114,13 @@ interface ComboboxListContextValue extends Pick<
   | "readOnly"
 > {
   valueStore: ItemStore<string | string[]>;
-  highlightStore: ItemStore<React.RefObject<ItemElement | null> | undefined>;
+  highlightStore: ItemStore<React.RefObject<ItemElement | null> | null>;
   visibilityStore: ItemVisibility;
   onItemRegister: (
     item: CollectionItem<ItemElement, ItemData>,
     groupId?: string,
   ) => () => void;
+  onItemsChange: () => void;
 }
 
 const [ComboboxListProvider, useComboboxListContext] =
@@ -272,15 +271,10 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   const listId = useId();
 
   const dir = useDirection(dirProp);
-  const {
-    collectionRef,
-    getItems,
-    itemMap,
-    groupMap,
-    onItemRegister: registerItem,
-  } = useCollection<ItemElement, ItemData>({
-    grouped: true,
-  });
+  const { collectionRef, getItems, itemMap, groupMap, onItemRegister } =
+    useCollection<ItemElement, ItemData>({
+      grouped: true,
+    });
   const [itemListeners] = React.useState(() => new Set<() => void>());
   const subscribeToItems = React.useCallback(
     (listener: () => void) => {
@@ -289,23 +283,9 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     },
     [itemListeners],
   );
-  const onItemRegister = React.useCallback<
-    ComboboxListContextValue["onItemRegister"]
-  >(
-    (item, groupId) => {
-      const unregister = registerItem(item, groupId);
-      if (itemMap.size === 1) {
-        for (const listener of itemListeners) listener();
-      }
-      return () => {
-        unregister();
-        if (itemMap.size === 0) {
-          for (const listener of itemListeners) listener();
-        }
-      };
-    },
-    [registerItem, itemMap, itemListeners],
-  );
+  const onItemsChange = React.useCallback(() => {
+    for (const listener of itemListeners) listener();
+  }, [itemListeners]);
 
   const { anchorRef, hasAnchor, onHasAnchorChange } =
     useAnchor<AnchorElement>();
@@ -318,29 +298,11 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   const [itemText, setSelectedText] = React.useState(() =>
     !multiple && valueProp === undefined && defaultValue ? undefined : "",
   );
-  const [highlightedItem, setHighlightedItem] = React.useState<CollectionItem<
-    ItemElement,
-    ItemData
-  > | null>(null);
+  const [highlightedRef, setHighlightedRef] =
+    React.useState<React.RefObject<ItemElement | null> | null>(null);
   const onHighlightedItemChange = React.useCallback(
-    (item: CollectionItem<ItemElement, ItemData> | null) => {
-      setHighlightedItem((prevItem) => {
-        if (!prevItem || !item) return item;
-        const isSameItem =
-          prevItem.ref === item.ref &&
-          prevItem.value === item.value &&
-          prevItem.label === item.label &&
-          prevItem.disabled === item.disabled &&
-          prevItem.onSelect === item.onSelect;
-        if (!isSameItem) return item;
-        const itemId = item.ref.current?.id;
-        const inputPointsAtItem =
-          !!itemId &&
-          inputRef.current?.getAttribute("aria-activedescendant") === itemId;
-        if (inputPointsAtItem) return prevItem;
-        return prevItem === item ? { ...item } : item;
-      });
-    },
+    (item: CollectionItem<ItemElement> | null) =>
+      setHighlightedRef(item?.ref ?? null),
     [],
   );
   const [highlightedBadgeIndex, setHighlightedBadgeIndex] = React.useState(-1);
@@ -425,9 +387,14 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     [setValue, value],
   );
 
-  const highlightStore = useItemStore(highlightedItem?.ref);
-  const { onHighlightMove } = useListHighlighting({
-    highlightedItem,
+  function getHighlightedItem() {
+    const item = highlightedRef && itemMap.get(highlightedRef);
+    return item?.ref.current && !item.disabled ? item : null;
+  }
+
+  const highlightStore = useItemStore(highlightedRef);
+  const { onHighlightMove } = useListHighlighting<ItemElement>({
+    highlightedItem: highlightedRef && { ref: highlightedRef },
     onHighlightedItemChange,
     onItemScroll: (element) => {
       // A portaled list starts at the top of the document until Floating UI positions it.
@@ -444,7 +411,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     }, [getItems, getIsItemVisible]),
     getIsItemSelected: (item) => {
       const selectedValue = Array.isArray(value) ? value[0] : value;
-      return item.value === selectedValue;
+      return itemMap.get(item.ref)?.value === selectedValue;
     },
     loop,
   });
@@ -468,7 +435,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       filterStore={filterStore}
       onFilter={onFilter}
       onItemsFilter={onItemsFilter}
-      highlightedItem={highlightedItem}
+      getHighlightedItem={getHighlightedItem}
       onHighlightedItemChange={onHighlightedItemChange}
       highlightedBadgeIndex={highlightedBadgeIndex}
       onHighlightedBadgeIndexChange={setHighlightedBadgeIndex}
@@ -509,7 +476,8 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
         readOnly={readOnly}
         multiple={multiple}
         isResolvingDefault={isResolvingDefault}
-        onItemRegister={manualFiltering ? onItemRegister : registerItem}
+        onItemRegister={onItemRegister}
+        onItemsChange={onItemsChange}
         onHighlightedItemChange={onHighlightedItemChange}
         onSelectedTextChange={setSelectedText}
         onInputValueChange={onItemInputChange}

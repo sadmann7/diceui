@@ -26,9 +26,9 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
     const {
       disabled,
       filterStore,
+      getHighlightedItem,
       hasBadgeList,
       highlightedBadgeIndex,
-      highlightedItem,
       inputValue,
       modal,
       multiple,
@@ -49,6 +49,12 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
       value: contextValue,
     } = context;
     const composedRef = useComposedRefs(forwardedRef, context.inputRef);
+    const getHighlightedItemId = () => getHighlightedItem()?.ref.current?.id;
+    const highlightedItemId = React.useSyncExternalStore(
+      context.subscribeToItems,
+      getHighlightedItemId,
+      getHighlightedItemId,
+    );
     const [openingValue, setOpeningValue] = React.useState<string>();
 
     const onChange = React.useCallback(
@@ -122,6 +128,8 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
 
     const onKeyDown = React.useCallback(
       (event: React.KeyboardEvent<HTMLInputElement>) => {
+        const highlightedItem = getHighlightedItem();
+
         function onHighlightMove(direction: HighlightingDirection) {
           if (direction === "selected" && contextValue.length > 0) {
             onContextHighlightMove("selected");
@@ -216,7 +224,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
               return;
             }
 
-            if (!highlightedItem?.ref.current) {
+            if (!highlightedItem) {
               if (!multiple && contextValue) {
                 onInputValueChange(selectedText);
               } else {
@@ -357,7 +365,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
         onInputValueChange,
         onHighlightedItemChange,
         contextValue,
-        highlightedItem,
+        getHighlightedItem,
         onContextHighlightMove,
         selectedText,
         highlightedBadgeIndex,
@@ -386,7 +394,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
         aria-controls={context.open ? context.listId : undefined}
         aria-labelledby={context.labelId}
         aria-autocomplete="list"
-        aria-activedescendant={context.highlightedItem?.ref?.current?.id}
+        aria-activedescendant={highlightedItemId}
         aria-disabled={context.disabled}
         aria-readonly={context.readOnly}
         dir={context.dir}

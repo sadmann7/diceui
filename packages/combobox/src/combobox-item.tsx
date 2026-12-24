@@ -88,12 +88,12 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
     const isSelected = useItemSelector(context.valueStore, (selected) =>
       Array.isArray(selected) ? selected.includes(value) : selected === value,
     );
-    const isHighlighted = useItemSelector(
-      context.highlightStore,
-      (ref) => ref === itemRef,
-    );
     const isVisible = useItemVisibility(context.visibilityStore, value);
     const isDisabled = disabled || context.disabled || false;
+    const isHighlighted = useItemSelector(
+      context.highlightStore,
+      (ref) => ref === itemRef && !isDisabled,
+    );
 
     const onDefaultItem = React.useCallback(
       (node: ItemElement | null) => {
@@ -181,6 +181,11 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       context.onItemRegister,
     ]);
 
+    useIsomorphicLayoutEffect(() => {
+      context.onItemsChange();
+      return context.onItemsChange;
+    }, [isVisible, isDisabled, context.onItemsChange]);
+
     const onClick = React.useCallback(
       (event: React.MouseEvent<ItemElement>) => {
         onClickProp?.(event);
@@ -236,14 +241,9 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
 
         if (isDisabled) return;
 
-        context.onHighlightedItemChange({
-          ref: itemRef,
-          label,
-          value,
-          disabled: isDisabled,
-        });
+        onHighlightedItemChange({ ref: itemRef });
       },
-      [onPointerMoveProp, isDisabled, context, label, value],
+      [onPointerMoveProp, isDisabled, onHighlightedItemChange],
     );
 
     if (!isVisible) return null;
