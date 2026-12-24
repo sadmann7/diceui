@@ -44,7 +44,7 @@ date: 2026-12-24T12:00:00Z
   });
   ```
 
-- **URL and server tables need a table config.** Inline options such as `config: { defaultSorting }` are removed, and `queryState` no longer reads filters and sorting from the columns. Create a config that lists every column people can sort or filter, and move `meta.variant` into it. A column the config leaves out can't be sorted or filtered. Use `{}` for a column that only sorts.
+- **URL and server tables need a table config.** Inline options such as `config: { defaultSorting }` are removed, and a table with a `queryState` doesn't read filters and sorting from the columns. Create a config that lists every column people can sort or filter, and move `meta.variant` into it. A column the config leaves out can't be sorted or filtered. Use `{}` for a column that only sorts.
 
   ```tsx
   const tasksTableConfig = createDataTableConfig<Task>()({ // [!code ++]
@@ -157,7 +157,7 @@ date: 2026-12-24T12:00:00Z
 
   To build a link, use `tasksTableConfig.serialize(query)`, which returns a search string with this table's params.
 
-  In `lib/data-table-parsers`, `getColumnFilterCodec` and `getSortingCodec` replace `getColumnFilterParser` and `getSortingStateParser`. They return plain objects, so wrap one in `createParser` if you use it with `nuqs`.
+  In `lib/data-table-parsers`, `getColumnFilterCodec` and `getSortingCodec` replace `getColumnFilterParser` and `getSortingStateParser`. They return plain objects. With `nuqs`, use `createParser(getSortingCodec(ids))` and `parseAsNativeArrayOf(createParser(getColumnFilterCodec(id, variant)))`.
 
 - **Pages that no longer exist.** When rows shrink and the current page no longer exists, the table moves to the last page that does, without adding a browser history entry. Server tables need `rowCount` and `isFetching` for this. `onQueryChange` receives `{ replace: true }` as a second argument for this move.
 
