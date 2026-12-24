@@ -19,7 +19,6 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  InputGroupText,
 } from "@/registry/bases/base/ui/input-group";
 import {
   ShortcutRecorder,
@@ -109,10 +108,7 @@ function getIsMatch(entry: ShortcutsDialogEntry, query: string, group: string) {
 
 const shortcutsDialogSelectors = {
   query: (state: ShortcutsDialogState) => state.query,
-  isSearching: (state: ShortcutsDialogState) => state.query.trim() !== "",
   group: (state: ShortcutsDialogState) => state.group,
-  total: (state: ShortcutsDialogState) => state.total,
-  count: (state: ShortcutsDialogState) => state.matchIds.size,
   message: (state: ShortcutsDialogState) => state.message,
   isEmpty: (state: ShortcutsDialogState) =>
     state.total > 0 && state.matchIds.size === 0,
@@ -342,36 +338,6 @@ function ShortcutsDialogInput({
         <InputGroupAddon align="inline-end">{children}</InputGroupAddon>
       )}
     </InputGroup>
-  );
-}
-
-interface ShortcutsDialogCountProps extends Omit<
-  React.ComponentProps<typeof InputGroupText>,
-  "children"
-> {
-  children?: (count: number, total: number) => React.ReactNode;
-}
-
-function ShortcutsDialogCount({
-  className,
-  children,
-  ...props
-}: ShortcutsDialogCountProps) {
-  const { store } = useShortcutsDialog("ShortcutsDialogCount");
-  const count = useStore(store, shortcutsDialogSelectors.count);
-  const total = useStore(store, shortcutsDialogSelectors.total);
-  const isSearching = useStore(store, shortcutsDialogSelectors.isSearching);
-
-  return (
-    <InputGroupText
-      data-slot="shortcuts-dialog-count"
-      aria-live="polite"
-      aria-atomic="true"
-      className={cn("cn-shortcuts-dialog-count", className)}
-      {...props}
-    >
-      {isSearching && (children?.(count, total) ?? `${count} of ${total}`)}
-    </InputGroupText>
   );
 }
 
@@ -692,7 +658,6 @@ function ShortcutsDialogStatus({
 export {
   ShortcutsDialog,
   ShortcutsDialogContent,
-  ShortcutsDialogCount,
   ShortcutsDialogEmpty,
   ShortcutsDialogFilter,
   ShortcutsDialogFilterItem,

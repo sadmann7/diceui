@@ -1,0 +1,23 @@
+---
+title: December 2026 - Shortcuts Dialog Without a Count
+description: The result count is gone from the Shortcuts Dialog search. Includes breaking changes.
+date: 2026-12-24T20:00:00Z
+---
+
+The search in [Shortcuts Dialog](/docs/components/shortcuts-dialog) no longer shows how many shortcuts match.
+
+## Breaking changes
+
+- **`ShortcutsDialogCount` is removed.** Delete it from your dialog when you update the component. Nothing replaces it, so screen readers no longer announce the number of matches.
+
+  ```tsx
+  import {
+    ShortcutsDialogCount, // [!code --]
+    ShortcutsDialogInput,
+  } from "@/components/ui/shortcuts-dialog";
+
+  <ShortcutsDialogInput> // [!code --]
+    <ShortcutsDialogCount /> // [!code --]
+  </ShortcutsDialogInput> // [!code --]
+  <ShortcutsDialogInput /> // [!code ++]
+  ```

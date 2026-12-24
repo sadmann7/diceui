@@ -9,7 +9,6 @@ import { KbdShortcut } from "@/registry/bases/radix/ui/kbd-shortcut";
 import {
   ShortcutsDialog,
   ShortcutsDialogContent,
-  ShortcutsDialogCount,
   ShortcutsDialogEmpty,
   ShortcutsDialogFilter,
   ShortcutsDialogFilterItem,
@@ -90,9 +89,7 @@ export default function ShortcutsDialogDemo() {
           <ShortcutsDialogTitle>Keyboard shortcuts</ShortcutsDialogTitle>
         </ShortcutsDialogHeader>
         <ShortcutsDialogToolbar>
-          <ShortcutsDialogInput>
-            <ShortcutsDialogCount />
-          </ShortcutsDialogInput>
+          <ShortcutsDialogInput />
           <ShortcutsDialogFilter>
             <ShortcutsDialogFilterItem>All</ShortcutsDialogFilterItem>
             {groups.map((group) => (

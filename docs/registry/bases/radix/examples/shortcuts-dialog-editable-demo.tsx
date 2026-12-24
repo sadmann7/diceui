@@ -14,7 +14,6 @@ import {
 import {
   ShortcutsDialog,
   ShortcutsDialogContent,
-  ShortcutsDialogCount,
   ShortcutsDialogEmpty,
   ShortcutsDialogFilter,
   ShortcutsDialogFilterItem,
@@ -144,9 +143,7 @@ export default function ShortcutsDialogEditableDemo() {
           </Select>
         </ShortcutsDialogHeader>
         <ShortcutsDialogToolbar>
-          <ShortcutsDialogInput>
-            <ShortcutsDialogCount />
-          </ShortcutsDialogInput>
+          <ShortcutsDialogInput />
           <ShortcutsDialogFilter>
             <ShortcutsDialogFilterItem>All</ShortcutsDialogFilterItem>
             {groups.map((group) => (

@@ -73,7 +73,6 @@ import { KbdShortcut } from "@/components/ui/kbd-shortcut";
 import {
   ShortcutsDialog,
   ShortcutsDialogContent,
-  ShortcutsDialogCount,
   ShortcutsDialogEmpty,
   ShortcutsDialogFilter,
   ShortcutsDialogFilterItem,
@@ -100,9 +99,7 @@ return (
         <ShortcutsDialogTitle />
       </ShortcutsDialogHeader>
       <ShortcutsDialogToolbar>
-        <ShortcutsDialogInput>
-          <ShortcutsDialogCount />
-        </ShortcutsDialogInput>
+        <ShortcutsDialogInput />
         <ShortcutsDialogFilter>
           <ShortcutsDialogFilterItem />
         </ShortcutsDialogFilter>
@@ -250,15 +247,6 @@ The search. Every word has to match the row's label, keys, keywords or group hea
 <AutoTypeTable
   path="./types/radix/shortcuts-dialog.ts"
   name="ShortcutsDialogInputProps"
-/>
-
-### ShortcutsDialogCount
-
-How many shortcuts match, shown only while searching and announced as it changes.
-
-<AutoTypeTable
-  path="./types/radix/shortcuts-dialog.ts"
-  name="ShortcutsDialogCountProps"
 />
 
 ### ShortcutsDialogFilter

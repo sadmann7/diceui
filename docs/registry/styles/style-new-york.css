@@ -2505,10 +2505,6 @@
     @apply [&::-webkit-search-cancel-button]:appearance-none;
   }
 
-  .cn-shortcuts-dialog-count {
-    @apply text-xs font-normal whitespace-nowrap tabular-nums;
-  }
-
   .cn-shortcuts-dialog-filter {
     @apply flex flex-wrap gap-1;
   }
