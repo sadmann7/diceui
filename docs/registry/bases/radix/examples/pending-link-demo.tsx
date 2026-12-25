@@ -23,7 +23,7 @@ export default function PendingLinkDemo() {
     <div className="flex items-center justify-center">
       <Pending isPending={isPending}>
         <a
-          href="/docs/components/pending"
+          href="/docs/utilities/radix/pending"
           onClick={onNavigate}
           className="text-primary underline-offset-4 hover:underline"
         >

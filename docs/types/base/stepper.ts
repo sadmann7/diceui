@@ -181,7 +181,14 @@ export interface StepperIndicatorProps extends Omit<RenderProps, "children"> {
     | ((dataState: "inactive" | "active" | "completed") => React.ReactNode);
 }
 
-export interface StepperSeparatorProps extends RenderProps {}
+export interface StepperSeparatorProps extends RenderProps {
+  /**
+   * When `true`, forces the separator to be rendered even on the last step.
+   *
+   * @default false
+   */
+  forceMount?: boolean;
+}
 
 export interface StepperTitleProps extends RenderProps {}
 

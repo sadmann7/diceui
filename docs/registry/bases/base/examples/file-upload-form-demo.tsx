@@ -35,7 +35,6 @@ const formSchema = z.object({
     .max(2, "Please select up to 2 files")
     .refine((files) => files.every((file) => file.size <= 5 * 1024 * 1024), {
       message: "File size must be less than 5MB",
-      path: ["files"],
     }),
 });
 
