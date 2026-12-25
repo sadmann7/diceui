@@ -307,7 +307,7 @@ function hslToRgb(
   hsl: { h: number; s: number; l: number },
   alpha = 1,
 ): ColorValue {
-  const h = hsl.h / 360;
+  const h = (hsl.h % 360) / 360;
   const s = hsl.s / 100;
   const l = hsl.l / 100;
 
@@ -379,7 +379,7 @@ function parseColorString(value: string): ColorValue | null {
     /^hsla?\(\s*(\d+)\s*,\s*(\d+)%\s*,\s*(\d+)%\s*(?:,\s*([\d.]+))?\s*\)$/,
   );
   if (hslMatch) {
-    const h = Number.parseInt(hslMatch[1] ?? "0", 10);
+    const h = Number.parseInt(hslMatch[1] ?? "0", 10) % 360;
     const s = Number.parseInt(hslMatch[2] ?? "0", 10) / 100;
     const l = Number.parseInt(hslMatch[3] ?? "0", 10) / 100;
     const a = hslMatch[4] ? Number.parseFloat(hslMatch[4]) : 1;
@@ -474,6 +474,7 @@ interface ColorPickerStoreContext {
     eventDetails?: PopoverChangeEventDetails,
   ) => void;
   onFormatChange: (format: ColorFormat) => void;
+  readOnly: boolean;
 }
 
 const selectors = {
@@ -500,6 +501,7 @@ function createColorPickerStore(state: ColorPickerState) {
       onValueChange: NOOP,
       onOpenChange: NOOP,
       onFormatChange: NOOP,
+      readOnly: false,
     },
     selectors,
   );
@@ -525,6 +527,7 @@ function createColorPickerStore(state: ColorPickerState) {
 
   function setColor(color: ColorValue, hsv: HSVColorValue) {
     const { state, context } = store;
+    if (context.readOnly) return;
     if (!isSameColor(state.color, color)) {
       context.onValueChange(colorToString(color, state.format));
     }
@@ -661,6 +664,7 @@ function ColorPicker({
       onValueChange: onValueChange ?? NOOP,
       onOpenChange: onOpenChange ?? NOOP,
       onFormatChange: onFormatChange ?? NOOP,
+      readOnly: !!readOnly,
     });
   });
 
@@ -1193,7 +1197,8 @@ function ColorPickerEyeDropper({
   >(
     (event, details) => {
       onClickProp?.(event, details);
-      if (event.defaultPrevented || !window.EyeDropper) return;
+      if (event.defaultPrevented || context.readOnly || !window.EyeDropper)
+        return;
 
       const eyeDropper = new window.EyeDropper();
       eyeDropper
@@ -1210,7 +1215,7 @@ function ColorPickerEyeDropper({
           console.warn("EyeDropper error:", error);
         });
     },
-    [color, store, onClickProp],
+    [color, store, context.readOnly, onClickProp],
   );
 
   const hasEyeDropper = React.useSyncExternalStore(
@@ -1409,12 +1414,14 @@ function InputGroupItem({
   onBlur,
   ...props
 }: InputGroupItemProps) {
+  const context = useColorPickerContext(INPUT_NAME);
   const [draft, setDraft] = React.useState<string | null>(null);
 
   return (
     <Input
       render={renderWithSlot("color-picker-input", undefined, <input />)}
       className={cn(inputGroupItemVariants({ position, className }))}
+      readOnly={context.readOnly}
       {...props}
       value={draft ?? (value === undefined ? undefined : String(value))}
       onChange={(event) => {

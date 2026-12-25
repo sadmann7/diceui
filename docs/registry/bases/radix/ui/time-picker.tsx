@@ -200,6 +200,7 @@ interface StoreState {
 interface TimePickerStoreContext {
   isValueControlled: boolean;
   isOpenControlled: boolean;
+  readOnly: boolean;
   onValueChange: (value: string) => void;
   onOpenChange: (open: boolean) => void;
 }
@@ -221,6 +222,7 @@ function createTimePickerStore(state: StoreState) {
     {
       isValueControlled: false,
       isOpenControlled: false,
+      readOnly: false,
       onValueChange: NOOP,
       onOpenChange: NOOP,
     },
@@ -232,7 +234,7 @@ function createTimePickerStore(state: StoreState) {
   }
 
   function setValue(value: string) {
-    if (store.state.value === value) return;
+    if (store.context.readOnly || store.state.value === value) return;
     store.context.onValueChange(value);
     if (!store.context.isValueControlled) store.set("value", value);
   }
@@ -406,6 +408,7 @@ function TimePicker({
     store.setContext({
       isValueControlled,
       isOpenControlled,
+      readOnly,
       onValueChange: onValueChange ?? NOOP,
       onOpenChange: onOpenChange ?? NOOP,
     });
@@ -509,6 +512,7 @@ function TimePicker({
               data-slot="time-picker"
               data-disabled={disabled ? "" : undefined}
               data-invalid={invalid ? "" : undefined}
+              id={rootId}
               {...props}
               className={cn("cn-time-picker", className)}
             >
@@ -539,9 +543,20 @@ interface TimePickerLabelProps extends React.ComponentProps<"label"> {
 function TimePickerLabel({
   asChild,
   className,
+  onClick: onClickProp,
   ...props
 }: TimePickerLabelProps) {
-  const { labelId } = useTimePickerContext(LABEL_NAME);
+  const { labelId, inputGroupRef } = useTimePickerContext(LABEL_NAME);
+
+  const onClick = React.useCallback(
+    (event: React.MouseEvent<HTMLLabelElement>) => {
+      onClickProp?.(event);
+      if (event.defaultPrevented) return;
+
+      inputGroupRef.current?.querySelector("input")?.focus();
+    },
+    [onClickProp, inputGroupRef],
+  );
 
   const LabelPrimitive = asChild ? SlotPrimitive.Slot : "label";
 
@@ -549,8 +564,9 @@ function TimePickerLabel({
     <LabelPrimitive
       data-slot="time-picker-label"
       {...props}
-      htmlFor={labelId}
+      id={labelId}
       className={cn("cn-time-picker-label", className)}
+      onClick={onClick}
     />
   );
 }
@@ -851,7 +867,7 @@ function TimePickerInput({
         ? segmentPlaceholder[segment]
         : DEFAULT_SEGMENT_PLACEHOLDER;
       if (!newSegmentValue || newSegmentValue === placeholder) return;
-      if (!timeValue && !shouldCreateIfEmpty) return;
+      if (!timeValue && (!shouldCreateIfEmpty || segment === "period")) return;
 
       const currentTime = timeValue ?? {};
       const newTime = { ...currentTime };
@@ -1183,6 +1199,15 @@ function TimePickerInput({
         return;
       }
 
+      if (
+        isReadOnly &&
+        event.key !== "Tab" &&
+        event.key !== "Enter" &&
+        event.key !== "Escape"
+      ) {
+        return;
+      }
+
       if (event.key === "Backspace" || event.key === "Delete") {
         const input = inputRef.current;
         if (
@@ -1398,6 +1423,7 @@ function TimePickerInput({
     },
     [
       onKeyDownProp,
+      isReadOnly,
       editValue,
       segment,
       is12Hour,
@@ -1638,6 +1664,7 @@ function useTimePickerColumnContext(consumerName: string) {
 interface TimePickerColumnProps extends DivProps {}
 
 function TimePickerColumn({
+  asChild,
   children,
   className,
   ref,
@@ -1709,16 +1736,18 @@ function TimePickerColumn({
     [getItems, onItemRegister, onItemUnregister],
   );
 
+  const ColumnPrimitive = asChild ? SlotPrimitive.Slot : "div";
+
   return (
     <TimePickerColumnContext.Provider value={columnContextValue}>
-      <div
+      <ColumnPrimitive
         ref={composedRef}
         data-slot="time-picker-column"
         {...props}
         className={cn("cn-time-picker-column", className)}
       >
         {children}
-      </div>
+      </ColumnPrimitive>
     </TimePickerColumnContext.Provider>
   );
 }
@@ -1866,6 +1895,7 @@ function TimePickerHour({
   asChild,
   format = "numeric",
   className,
+  children,
   ...props
 }: TimePickerHourProps) {
   const { is12Hour, hourStep, showSeconds } = useTimePickerContext(HOUR_NAME);
@@ -1928,14 +1958,14 @@ function TimePickerHour({
   const referenceHour = timeValue?.hour ?? now.getHours();
   const displayHour = is12Hour ? to12Hour(referenceHour).hour : referenceHour;
 
-  const HourPrimitive = asChild ? SlotPrimitive.Slot : TimePickerColumn;
-
   return (
-    <HourPrimitive
+    <TimePickerColumn
+      asChild={asChild}
       data-slot="time-picker-hour"
       {...props}
       className={cn("cn-time-picker-hour", className)}
     >
+      {asChild && <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>}
       {hours.map((hour) => (
         <TimePickerColumnItem
           key={hour}
@@ -1945,7 +1975,7 @@ function TimePickerHour({
           onClick={() => onHourSelect(hour)}
         />
       ))}
-    </HourPrimitive>
+    </TimePickerColumn>
   );
 }
 
@@ -1957,6 +1987,7 @@ function TimePickerMinute({
   asChild,
   format = "2-digit",
   className,
+  children,
   ...props
 }: TimePickerMinuteProps) {
   const { minuteStep, showSeconds } = useTimePickerContext(MINUTE_NAME);
@@ -1990,17 +2021,17 @@ function TimePickerMinute({
     [timeValue, showSeconds, store],
   );
 
-  const MinutePrimitive = asChild ? SlotPrimitive.Slot : TimePickerColumn;
-
   const [now] = React.useState(() => new Date());
   const referenceMinute = timeValue?.minute ?? now.getMinutes();
 
   return (
-    <MinutePrimitive
+    <TimePickerColumn
+      asChild={asChild}
       data-slot="time-picker-minute"
       {...props}
       className={cn("cn-time-picker-minute", className)}
     >
+      {asChild && <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>}
       {minutes.map((minute) => (
         <TimePickerColumnItem
           key={minute}
@@ -2010,7 +2041,7 @@ function TimePickerMinute({
           onClick={() => onMinuteSelect(minute)}
         />
       ))}
-    </MinutePrimitive>
+    </TimePickerColumn>
   );
 }
 
@@ -2022,6 +2053,7 @@ function TimePickerSecond({
   asChild,
   format = "2-digit",
   className,
+  children,
   ...props
 }: TimePickerSecondProps) {
   const { secondStep } = useTimePickerContext(SECOND_NAME);
@@ -2055,17 +2087,17 @@ function TimePickerSecond({
     [timeValue, store],
   );
 
-  const SecondPrimitive = asChild ? SlotPrimitive.Slot : TimePickerColumn;
-
   const [now] = React.useState(() => new Date());
   const referenceSecond = timeValue?.second ?? now.getSeconds();
 
   return (
-    <SecondPrimitive
+    <TimePickerColumn
+      asChild={asChild}
       data-slot="time-picker-second"
       {...props}
       className={cn("cn-time-picker-second", className)}
     >
+      {asChild && <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>}
       {seconds.map((second) => (
         <TimePickerColumnItem
           key={second}
@@ -2075,11 +2107,16 @@ function TimePickerSecond({
           onClick={() => onSecondSelect(second)}
         />
       ))}
-    </SecondPrimitive>
+    </TimePickerColumn>
   );
 }
 
-function TimePickerPeriod({ asChild, className, ...props }: DivProps) {
+function TimePickerPeriod({
+  asChild,
+  className,
+  children,
+  ...props
+}: DivProps) {
   const { is12Hour, showSeconds } = useTimePickerContext(PERIOD_NAME);
   const store = useStoreContext(PERIOD_NAME);
 
@@ -2119,14 +2156,14 @@ function TimePickerPeriod({ asChild, className, ...props }: DivProps) {
   const referenceHour = timeValue?.hour ?? now.getHours();
   const currentPeriod = to12Hour(referenceHour).period;
 
-  const PeriodPrimitive = asChild ? SlotPrimitive.Slot : TimePickerColumn;
-
   return (
-    <PeriodPrimitive
+    <TimePickerColumn
+      asChild={asChild}
       data-slot="time-picker-period"
       {...props}
       className={cn("cn-time-picker-period", className)}
     >
+      {asChild && <SlotPrimitive.Slottable>{children}</SlotPrimitive.Slottable>}
       {PERIODS.map((period) => (
         <TimePickerColumnItem
           key={period}
@@ -2135,7 +2172,7 @@ function TimePickerPeriod({ asChild, className, ...props }: DivProps) {
           onClick={() => onPeriodToggle(period)}
         />
       ))}
-    </PeriodPrimitive>
+    </TimePickerColumn>
   );
 }
 
