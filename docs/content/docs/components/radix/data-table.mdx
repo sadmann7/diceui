@@ -385,7 +385,10 @@ When rows are deleted or filtered away and the current page no longer exists, th
 Pass `facets` to show how many rows each option of a `select` filter has, and to set the bounds of a `number` filter's slider. Key them by column id:
 
 ```tsx
-// { status: { todo: 12, done: 30 }, estimatedHours: [0, 24] }
+// {
+//   status: { todo: 12, done: 30 },
+//   estimatedHours: [0, 24],
+// }
 const facets = tasks.data?.facets;
 
 const { table } = useDataTable({
