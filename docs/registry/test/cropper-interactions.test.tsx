@@ -214,6 +214,32 @@ describe.each([
     expect(onCropComplete).toHaveBeenCalledOnce();
   });
 
+  test("ends a wheel zoom after an arrow key that was never released", () => {
+    const { onCropComplete } = renderCropper();
+
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight" });
+    wheel(-100);
+    advanceTime(250);
+
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
+  test("keeps a held arrow key going when the wheel turns during it", () => {
+    const { onCropComplete } = renderCropper();
+
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight" });
+    wheel(-100);
+    advanceTime(100);
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight", repeat: true });
+    advanceTime(250);
+
+    expect(onCropComplete).not.toHaveBeenCalled();
+
+    fireEvent.keyUp(getCropper(), { key: "ArrowRight" });
+
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
   test("settles when the crop is an inline object and the area is kept in state", () => {
     const onCropAreaChange = vi.fn();
 

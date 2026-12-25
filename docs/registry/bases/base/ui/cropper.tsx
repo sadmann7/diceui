@@ -690,6 +690,7 @@ function CropperImpl({
   const recomputeFrame = useAnimationFrame();
   const wheelTimeout = useTimeout();
   const isTouchingRef = React.useRef(false);
+  const isPointerDownRef = React.useRef(false);
   const gestureZoomStartRef = React.useRef(0);
   const gestureRotationStartRef = React.useRef(0);
 
@@ -798,6 +799,7 @@ function CropperImpl({
     ({ x, y }: Point) => {
       dragStartPositionRef.current = { x, y };
       dragStartCropRef.current = { ...crop };
+      isPointerDownRef.current = true;
       wheelTimeout.clear();
       store.set("isWheelZooming", false);
       store.setIsDragging(true);
@@ -980,6 +982,7 @@ function CropperImpl({
   const onDragStopped = React.useCallback(
     function onDragStoppedListener() {
       isTouchingRef.current = false;
+      isPointerDownRef.current = false;
       store.setIsDragging(false);
       onRefsCleanup();
       ownerDocument(context.rootRef.current).removeEventListener(
@@ -1024,8 +1027,7 @@ function CropperImpl({
       const newZoom = zoom - (deltaY * context.zoomSpeed) / 200;
       onZoomChange(newZoom, point, true);
 
-      const { isDragging, isWheelZooming } = store.state;
-      if (isDragging && !isWheelZooming) return;
+      if (isPointerDownRef.current) return;
 
       store.set("isWheelZooming", true);
       store.setIsDragging(true);
@@ -1095,9 +1097,10 @@ function CropperImpl({
         newCrop = onPositionClamp(newCrop, mediaSize, cropSize, zoom, rotation);
       }
 
+      wheelTimeout.clear();
+      store.set("isWheelZooming", false);
+
       if (!event.repeat) {
-        wheelTimeout.clear();
-        store.set("isWheelZooming", false);
         store.setIsDragging(true);
       }
 
