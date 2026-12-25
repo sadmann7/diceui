@@ -924,6 +924,88 @@ describe("Combobox", () => {
     expect(onInputValueChange).not.toHaveBeenCalled();
   });
 
+  test("shows a controlled item's text before opening and after blur", async () => {
+    const user = userEvent.setup();
+    const onInputValueChange = vi.fn();
+    render(
+      <Combobox.Root value="tre-flip" onInputValueChange={onInputValueChange}>
+        <Combobox.Input />
+        <Combobox.Portal>
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Portal>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("Tre Flip");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue("Tre Flip");
+    expect(onInputValueChange).not.toHaveBeenCalled();
+  });
+
+  test("drops a controlled item's text when the parent changes the value", () => {
+    function getCombobox(value: string) {
+      return (
+        <Combobox.Root value={value}>
+          <Combobox.Input />
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+            <Combobox.Item value="kickflip">
+              <Combobox.ItemText>Kickflip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(getCombobox("tre-flip"));
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("Tre Flip");
+
+    rerender(getCombobox("kickflip"));
+    expect(input).toHaveValue("");
+
+    rerender(getCombobox(""));
+    expect(input).toHaveValue("");
+
+    rerender(getCombobox("tre-flip"));
+    expect(input).toHaveValue("Tre Flip");
+  });
+
+  test("keeps a controlled value without a matching item blank until the list opens", async () => {
+    function getCombobox(hasItems: boolean) {
+      return (
+        <Combobox.Root value="tre-flip">
+          <Combobox.Input />
+          <Combobox.Trigger data-testid="trigger" />
+          <Combobox.Content>
+            {hasItems && (
+              <Combobox.Item value="tre-flip">
+                <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+              </Combobox.Item>
+            )}
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(getCombobox(false));
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("");
+
+    rerender(getCombobox(true));
+    fireEvent.click(screen.getByTestId("trigger"));
+    await waitFor(() => expect(input).toHaveValue("Tre Flip"));
+  });
+
   test("uses an explicit item label and restores it after editing", async () => {
     const user = userEvent.setup();
     render(

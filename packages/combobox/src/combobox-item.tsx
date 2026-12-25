@@ -101,7 +101,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
         const text = node
           .querySelector(`[id="${textId}"]`)
           ?.textContent?.trim();
-        onSelectedTextChange(labelProp ?? text ?? value);
+        onSelectedTextChange(labelProp ?? text ?? value, value);
       },
       [labelProp, onSelectedTextChange, textId, value],
     );
@@ -135,7 +135,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       } else {
         const selectedLabel = label ?? itemElement.textContent ?? "";
         onInputValueChange(selectedLabel);
-        onSelectedTextChange(selectedLabel);
+        onSelectedTextChange(selectedLabel, value);
         onHighlightedItemChange(null);
         onOpenChange(false);
       }
