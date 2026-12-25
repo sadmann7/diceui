@@ -226,6 +226,7 @@ function Editable({
 
   const dir = DirectionPrimitive.useDirection(dirProp);
 
+  const [initialValue] = React.useState(valueProp ?? defaultValue);
   const previousValueRef = React.useRef(valueProp ?? defaultValue);
   const rootRef = React.useRef<RootElement>(null);
   const previewRef = React.useRef<PreviewElement>(null);
@@ -405,6 +406,7 @@ function Editable({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            onReset={() => setValue(initialValue)}
           />
         )}
       </EditableContext.Provider>

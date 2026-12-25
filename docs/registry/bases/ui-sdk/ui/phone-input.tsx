@@ -544,6 +544,8 @@ function PhoneInput({
   const composedRef = useMergedRefs(ref, (node) => setFormTrigger(node));
   const isFormControl = formTrigger ? !!formTrigger.closest("form") : true;
 
+  const [initialValue] = React.useState(valueProp ?? defaultValue ?? "");
+  const [initialCountry] = React.useState(countryProp ?? defaultCountry ?? "");
   const [value, setValueState] = useControlled({
     controlled: valueProp,
     default: defaultValue ?? "",
@@ -572,6 +574,12 @@ function PhoneInput({
     onCountryChange?.(nextCountry);
     setCountryState(nextCountry);
   });
+
+  function onFormReset() {
+    setValue(initialValue);
+    setCountry(initialCountry);
+    setStartsWithPlus(initialValue.startsWith("+"));
+  }
 
   const storeContextValue = React.useMemo<StoreContextValue>(
     () => ({
@@ -653,6 +661,7 @@ function PhoneInput({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            onReset={onFormReset}
           />
         )}
       </PhoneInputContext.Provider>

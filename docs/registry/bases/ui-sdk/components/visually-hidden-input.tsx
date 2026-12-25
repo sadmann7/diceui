@@ -1,6 +1,7 @@
 "use client";
 
 import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
+import { useValueAsRef } from "@base-ui/utils/useValueAsRef";
 import { visuallyHiddenInput } from "@base-ui/utils/visuallyHidden";
 import * as React from "react";
 
@@ -14,6 +15,7 @@ interface VisuallyHiddenInputProps<T = InputValue> extends Omit<
   checked?: boolean;
   control: HTMLElement | null;
   bubbles?: boolean;
+  onReset?: () => void;
 }
 
 function VisuallyHiddenInput<T = InputValue>({
@@ -23,6 +25,7 @@ function VisuallyHiddenInput<T = InputValue>({
   bubbles = true,
   type = "hidden",
   style,
+  onReset,
   ...props
 }: VisuallyHiddenInputProps<T>) {
   const isCheckInput = React.useMemo(
@@ -37,6 +40,7 @@ function VisuallyHiddenInput<T = InputValue>({
       : String(value ?? (isCheckInput ? "on" : ""));
   const currentValue = isCheckInput ? checked : inputValue;
   const prevValueRef = React.useRef(currentValue);
+  const onResetRef = useValueAsRef(onReset);
 
   const [measuredSize, setMeasuredSize] = React.useState<{
     control: HTMLElement;
@@ -111,6 +115,19 @@ function VisuallyHiddenInput<T = InputValue>({
       input.dispatchEvent(event);
     }
   }, [currentValue, bubbles, isCheckInput]);
+
+  React.useEffect(() => {
+    const root = inputRef.current?.getRootNode();
+    if (!root) return;
+
+    function onFormReset(event: Event) {
+      if (event.defaultPrevented) return;
+      if (event.target === inputRef.current?.form) onResetRef.current?.();
+    }
+
+    root.addEventListener("reset", onFormReset);
+    return () => root.removeEventListener("reset", onFormReset);
+  }, [onResetRef]);
 
   const composedStyle = React.useMemo<React.CSSProperties>(() => {
     return {

@@ -263,8 +263,9 @@ function Rating({
   const instanceId = React.useId();
   const rootId = id ?? instanceId;
 
+  const [initialValue] = React.useState(valueProp ?? defaultValue);
   const [store] = React.useState(() =>
-    createStore({ value: valueProp ?? defaultValue, hoveredValue: null }),
+    createStore({ value: initialValue, hoveredValue: null }),
   );
 
   const isValueControlled = valueProp !== undefined;
@@ -532,6 +533,7 @@ function Rating({
               disabled={disabled}
               readOnly={readOnly}
               required={required}
+              onReset={() => store.setValue(initialValue)}
             />
           )}
         </FocusContext.Provider>

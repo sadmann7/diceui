@@ -520,6 +520,7 @@ function createColorPickerStore(state: ColorPickerState) {
     selectors,
   );
 
+  const { color: initialColor, hsv: initialHsv } = state;
   let controlledValue: string | undefined;
   let pendingHsv: HSVColorValue | null = null;
 
@@ -556,6 +557,10 @@ function createColorPickerStore(state: ColorPickerState) {
     store.update({ color, hsv });
   }
 
+  function resetColor() {
+    setColor(initialColor, initialHsv);
+  }
+
   function setOpen(open: boolean, eventDetails?: PopoverChangeEventDetails) {
     if (store.state.open === open) return;
     store.context.onOpenChange(open, eventDetails);
@@ -572,6 +577,7 @@ function createColorPickerStore(state: ColorPickerState) {
     setContext,
     syncValue,
     setColor,
+    resetColor,
     setOpen,
     setFormat,
   });
@@ -779,6 +785,7 @@ function ColorPickerImpl({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            onReset={store.resetColor}
           />
         )}
       </ColorPickerContext.Provider>
@@ -803,6 +810,7 @@ function ColorPickerImpl({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            onReset={store.resetColor}
           />
         )}
       </Popover>

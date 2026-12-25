@@ -391,9 +391,10 @@ function TimePicker({
   );
   const isFormControl = inputGroup ? !!inputGroup.closest("form") : true;
 
+  const [initialValue] = React.useState(valueProp ?? defaultValue ?? "");
   const [store] = React.useState(() =>
     createTimePickerStore({
-      value: valueProp ?? defaultValue ?? "",
+      value: initialValue,
       open: open ?? defaultOpen ?? false,
       openedViaFocus: false,
     }),
@@ -526,6 +527,7 @@ function TimePicker({
           disabled={disabled}
           readOnly={readOnly}
           required={required}
+          onReset={() => store.setValue(initialValue)}
         />
       )}
     </>
