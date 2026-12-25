@@ -181,12 +181,12 @@ function QRCode({
   }, [value, level, margin, foregroundColor, backgroundColor, size, quality]);
 
   const onQRCodeGenerate = React.useCallback(
-    async (targetGenerationKey: string) => {
+    async (targetGenerationKey: string, signal: AbortSignal) => {
       if (!value || !targetGenerationKey) return;
 
       const currentState = store.state;
       if (
-        currentState.isGenerating ||
+        !currentState.isGenerating &&
         currentState.generationKey === targetGenerationKey
       )
         return;
@@ -207,6 +207,8 @@ function QRCode({
           dataUrl = null;
         }
 
+        if (signal.aborted) return;
+
         if (canvasRef.current) {
           await QRCode.toCanvas(canvasRef.current, value, canvasOpts);
         }
@@ -219,6 +221,8 @@ function QRCode({
           type: "svg",
         });
 
+        if (signal.aborted) return;
+
         store.update({
           dataUrl,
           svgString,
@@ -228,6 +232,8 @@ function QRCode({
 
         store.context.onGenerated();
       } catch (error) {
+        if (signal.aborted) return;
+
         const parsedError =
           error instanceof Error
             ? error
@@ -256,14 +262,27 @@ function QRCode({
   );
 
   useIsoLayoutEffect(() => {
-    if (!generationKey) return;
+    if (!generationKey) {
+      store.update({
+        dataUrl: null,
+        svgString: null,
+        isGenerating: false,
+        error: null,
+        generationKey: "",
+      });
+      return;
+    }
 
+    const controller = new AbortController();
     generateFrame.request(() => {
-      void onQRCodeGenerate(generationKey);
+      void onQRCodeGenerate(generationKey, controller.signal);
     });
 
-    return generateFrame.cancel;
-  }, [generationKey, generateFrame, onQRCodeGenerate]);
+    return () => {
+      controller.abort();
+      generateFrame.cancel();
+    };
+  }, [generationKey, generateFrame, onQRCodeGenerate, store]);
 
   const element = useRender({
     defaultTagName: "div",
