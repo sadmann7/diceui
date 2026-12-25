@@ -1,6 +1,6 @@
 ---
 title: December 2026 - Data Grid Dates
-description: Data Grid filters and pastes dates by the day a cell shows, and shortcuts open the menu of their own table. Includes breaking changes.
+description: Data Grid filters and pastes dates by the day a cell shows, shortcuts open the menu of their own table, and undo works inside popovers. Includes breaking changes.
 date: 2026-12-24T23:00:00Z
 ---
 
@@ -8,7 +8,7 @@ date: 2026-12-24T23:00:00Z
 
 ## Breaking changes
 
-Reinstall the Data Grid files together. The menus and `use-data-grid.ts` need the new `lib/data-grid-utils.ts` and `lib/data-grid-filters.ts`.
+Reinstall the Data Grid files together. The menus, cells, rows and `use-data-grid.ts` need the new `lib/data-grid-utils.ts` and `lib/data-grid-filters.ts`.
 
 - **Saved date filters.** The filter menu saves dates as `YYYY-MM-DD` instead of an ISO timestamp. If your server reads these filters, treat the value as a calendar day. Filters saved as timestamps still work in the grid.
 
@@ -19,9 +19,17 @@ Reinstall the Data Grid files together. The menus and `use-data-grid.ts` need th
 
 - **Pasted dates.** Pasting into a date column writes a `Date` only when the column already holds one. Otherwise, such as in an empty column, it writes text like `2026-01-15`. To always store a `Date`, set `meta.parseValue` on the column.
 - **Rows without a date.** Before, after and between filters leave out rows with an empty or unreadable date.
+- **Undo beside other popovers.** The undo and redo shortcuts ignore key presses in any open dialog, listbox or popover that doesn't hold the grid. Clicking in one keeps the grid's selection.
+- **`getIsInGridPopup` is removed.** If you import it, use `getIsInPopover`, which now takes the grid element as its second argument.
+
+  ```ts
+  getIsInGridPopup(target, gridElement); // [!code --]
+  getIsInPopover(target, gridElement); // [!code ++]
+  ```
 
 ## Other changes
 
+- In a grid inside a popover, undo and redo work, and clicking beside the grid clears its selection.
 - With several tables on a page, the sort and filter shortcuts open the menu of the table they were pressed in. Elsewhere on the page, Data Grid uses the nearest grid. Disabled Data Grid menus stay closed.
 - The Data Grid sort, filter and view menus list columns inside groups.
 - **Is between** keeps its start date when you pick a range.
