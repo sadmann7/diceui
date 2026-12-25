@@ -51,6 +51,7 @@ import {
   getDateCellValue,
   getFileIcon,
   getFilesCellValue,
+  getHasDateObjects,
   getLineCount,
   getNumberCellValue,
   getOptionCellValue,
@@ -627,7 +628,7 @@ export function BooleanCell<TData extends RowData>(
   );
 }
 
-const DataGridPopupContainerContext = React.createContext<HTMLElement | null>(
+const DataGridPopoverContainerContext = React.createContext<HTMLElement | null>(
   null,
 );
 interface DataGridEditorLayerContextValue {
@@ -638,10 +639,10 @@ interface DataGridEditorLayerContextValue {
 const DataGridEditorLayerContext =
   React.createContext<DataGridEditorLayerContextValue | null>(null);
 
-export { DataGridEditorLayerContext, DataGridPopupContainerContext };
+export { DataGridEditorLayerContext, DataGridPopoverContainerContext };
 
-export function useDataGridPopupContainer() {
-  return React.useContext(DataGridPopupContainerContext) ?? undefined;
+export function useDataGridPopoverContainer() {
+  return React.useContext(DataGridPopoverContainerContext) ?? undefined;
 }
 
 const NO_OPTIONS: ColumnSelectOption[] = [];
@@ -792,10 +793,10 @@ export function MultiSelectCell<TData extends RowData>(
   );
 
   const removeValue = React.useCallback(
-    (valueToRemove: string, event?: React.MouseEvent) => {
+    (valueToRemove: string, event: React.MouseEvent) => {
       if (readOnly) return;
-      event?.stopPropagation();
-      event?.preventDefault();
+      event.stopPropagation();
+      event.preventDefault();
       commitValues(selectedValues.filter((v) => v !== valueToRemove));
     },
     [readOnly, commitValues, selectedValues],
@@ -1007,7 +1008,13 @@ export function DateCell<TData extends RowData>(
   const onDateSelect = React.useCallback(
     (date: CalendarValue) => {
       if (readOnly) return;
-      if (typeof date === "string") cell.setValue(date);
+      if (typeof date === "string") {
+        cell.setValue(
+          getHasDateObjects(cell.table, cell.column.id)
+            ? parseLocalDate(date)
+            : date,
+        );
+      }
       cell.table.stopEditing();
     },
     [cell, readOnly],
@@ -1439,9 +1446,7 @@ export function FileCell<TData extends RowData>(
                       data-pending={isFilePending ? "" : undefined}
                       className="flex items-center gap-2 rounded-md border bg-muted/50 px-2 py-1.5 data-pending:opacity-60"
                     >
-                      {FileIcon && (
-                        <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-                      )}
+                      <FileIcon className="size-4 shrink-0 text-muted-foreground" />
                       <div className="flex-1 overflow-hidden">
                         <p className="truncate text-sm">{file.name}</p>
                         <p className="text-xs text-muted-foreground">
@@ -1515,7 +1520,7 @@ export function FileCell<TData extends RowData>(
                 variant="secondary"
                 className={cn(CELL_BADGE_CLASS_NAME, "gap-1")}
               >
-                {FileIcon && <FileIcon className="size-3 shrink-0" />}
+                <FileIcon className="size-3 shrink-0" />
                 <span dir="auto" className="max-w-25 truncate">
                   {file.name}
                 </span>
@@ -1677,7 +1682,7 @@ function CellEditorPopover<TData extends RowData>({
   const onEditorKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       onKeyDown?.(event);
-      // The cell commits on Tab, so the popover must not close on it first.
+      // UI SDK's popover would close on Tab before the cell commits.
       if (event.key === "Tab") event.preventDefault();
     },
     [onKeyDown],
@@ -1925,7 +1930,6 @@ function useCellEditorPosition(
   useIsoLayoutEffect(() => {
     const anchor = anchorRef.current;
     if (!editor || !anchor) return;
-    // The editor renders in a layer beside the rows, so the cell claims it.
     anchor.setAttribute("aria-owns", editor.id);
 
     const grid = anchor.closest<HTMLElement>('[role="grid"]');
@@ -1985,7 +1989,6 @@ function useCellEditorPosition(
     });
     resizeObserver.observe(editor);
     resizeObserver.observe(anchor);
-    // Rows and columns move the cell through style changes, not resizes.
     const mutationObserver = new MutationObserver(position);
     const row = anchor.closest('[data-slot="data-grid-row"]');
     if (row) {

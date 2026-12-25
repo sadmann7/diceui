@@ -26,7 +26,7 @@ import {
   pinColumn,
 } from "@/lib/data-grid-utils";
 import { hideColumn } from "@/lib/hide-column";
-import { useDataGridPopupContainer } from "@/registry/bases/ui-sdk/components/data-grid/data-grid-cell-variants";
+import { useDataGridPopoverContainer } from "@/registry/bases/ui-sdk/components/data-grid/data-grid-cell-variants";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -84,7 +84,7 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
   const column = header.column;
   const labelRef = React.useRef<HTMLSpanElement>(null);
   const isAnyColumnResizing = resizingColumnId !== false;
-  const popupContainer = useDataGridPopupContainer();
+  const popoverContainer = useDataGridPopoverContainer();
   const label = getColumnLabel(column);
   const canDrag = column.getCanOrder() && !column.columns.length;
 
@@ -173,7 +173,7 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
           />
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          container={popupContainer}
+          container={popoverContainer}
           align="start"
           sideOffset={1}
           className="w-60"
@@ -390,6 +390,7 @@ interface DataGridColumnResizerProps<
 const DataGridColumnResizer = React.memo(
   DataGridColumnResizerImpl,
   (prev, next) =>
+    prev.header === next.header &&
     prev.isResizing === next.isResizing &&
     prev.isNextColumnPinned === next.isNextColumnPinned &&
     prev.label === next.label,
@@ -460,28 +461,35 @@ function DataGridColumnResizerImpl<TData extends RowData, TValue>({
   );
 
   return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={`Resize ${label} column`}
-      aria-valuenow={header.column.getSize()}
-      aria-valuemin={minSize}
-      aria-valuemax={Number.isFinite(maxSize) ? maxSize : undefined}
-      tabIndex={-1}
-      className={cn(
-        "absolute top-0 h-full w-0.5 cursor-ew-resize touch-none bg-border transition-opacity select-none after:absolute after:inset-y-0 after:content-[''] hover:bg-muted-foreground focus:bg-muted-foreground focus:outline-none",
-        isNextColumnPinned
-          ? "inset-e-0 after:-inset-s-4 after:inset-e-0"
-          : "-inset-e-px after:-inset-x-2",
-        isResizing
-          ? "z-30 bg-muted-foreground"
-          : "z-10 opacity-0 hover:opacity-100",
+    <Subscribe
+      source={table.atoms.columnSizing}
+      selector={() => header.column.getSize()}
+    >
+      {(size) => (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={`Resize ${label} column`}
+          aria-valuenow={size}
+          aria-valuemin={minSize}
+          aria-valuemax={Number.isFinite(maxSize) ? maxSize : undefined}
+          tabIndex={-1}
+          className={cn(
+            "absolute top-0 h-full w-0.5 cursor-ew-resize touch-none bg-border transition-opacity select-none after:absolute after:inset-y-0 after:content-[''] hover:bg-muted-foreground focus:bg-muted-foreground focus:outline-none",
+            isNextColumnPinned
+              ? "inset-e-0 after:-inset-s-4 after:inset-e-0"
+              : "-inset-e-px after:-inset-x-2",
+            isResizing
+              ? "z-30 bg-muted-foreground"
+              : "z-10 opacity-0 hover:opacity-100",
+          )}
+          onPointerDown={onPointerDown}
+          onMouseDown={onResizeStart}
+          onTouchStart={onResizeStart}
+          onDoubleClick={onDoubleClick}
+        />
       )}
-      onPointerDown={onPointerDown}
-      onMouseDown={onResizeStart}
-      onTouchStart={onResizeStart}
-      onDoubleClick={onDoubleClick}
-    />
+    </Subscribe>
   );
 }
 

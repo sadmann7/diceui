@@ -35,7 +35,7 @@ const DATA_TABLE_KEYS = [
   "search",
 ] as const;
 
-const configKey = Symbol("dataTableConfig");
+const resolvedKey = Symbol("dataTableConfig");
 
 type DataTableKey = (typeof DATA_TABLE_KEYS)[number];
 
@@ -79,7 +79,7 @@ export interface DataTableStateCodecs {
   search: DataTableCodec<string>;
 }
 
-export interface DataTableConfigInternals {
+export interface ResolvedConfig {
   columns: ColumnConfigs;
   filterVariants: Record<string, FilterVariant>;
   urlKeys: Record<string, string>;
@@ -93,27 +93,26 @@ export interface DataTableConfigInternals {
 declare const rowType: unique symbol;
 
 export interface DataTableConfigRow<TData> {
-  // A parameter, so rows can have more fields than the config's row type.
-  readonly [rowType]?: (row: TData) => void;
+  [rowType]?: (row: TData) => void;
 }
 
 export interface DataTableConfig<
   TData,
   TColumns = ColumnConfigs,
 > extends DataTableConfigRow<TData> {
-  readonly id: string | undefined;
-  readonly defaultQuery: ConfigQuery<TColumns>;
+  id: string | undefined;
+  defaultQuery: ConfigQuery<TColumns>;
   parse(search: DataTableSearchInput): ConfigQuery<TColumns>;
   serialize(query: Partial<ConfigQuery<TColumns>>): string;
-  readonly [configKey]: DataTableConfigInternals;
+  [resolvedKey]: ResolvedConfig;
 }
 
 export interface AnyDataTableConfig<
   TData = never,
 > extends DataTableConfigRow<TData> {
-  readonly id: string | undefined;
+  id: string | undefined;
   parse(search: DataTableSearchInput): DataTableQuery;
-  readonly [configKey]: DataTableConfigInternals;
+  [resolvedKey]: ResolvedConfig;
 }
 
 export type InferDataTableQuery<
@@ -121,14 +120,12 @@ export type InferDataTableQuery<
 > = ReturnType<TConfig["parse"]>;
 
 export interface DataTableQueryChangeOptions {
-  /** Set when the table moves off a page that no longer exists, so routers can replace the history entry. */
   replace?: boolean;
 }
 
 export interface DataTableQueryState<TConfig extends AnyDataTableConfig> {
   config: TConfig;
   query: InferDataTableQuery<TConfig>;
-  /** Saves the query. It may return a promise that settles once `query` holds the app's final answer. */
   onQueryChange(
     query: InferDataTableQuery<TConfig>,
     options?: DataTableQueryChangeOptions,
@@ -154,10 +151,8 @@ export function createDataTableConfig<
   >;
 }
 
-export function getDataTableConfigInternals(
-  config: AnyDataTableConfig,
-): DataTableConfigInternals {
-  return config[configKey];
+export function getResolvedConfig(config: AnyDataTableConfig): ResolvedConfig {
+  return config[resolvedKey];
 }
 
 export function applyColumnConfig<TData extends RowData>(
@@ -283,7 +278,7 @@ function createConfig<TColumns extends ColumnConfigs>({
   }
 
   const sortableIds = getSortableIds<TColumns>(columns);
-  const sortableColumnIds: readonly string[] = sortableIds;
+  const sortableColumnIds: string[] = sortableIds;
   const maxPageSize = Math.max(defaultPageSize, ...pageSizeOptions);
   const stateCodecs: DataTableStateCodecs = {
     page: getIntegerCodec(1),
@@ -396,7 +391,7 @@ function createConfig<TColumns extends ColumnConfigs>({
 
       return params.length > 0 ? `?${params.join("&")}` : "";
     },
-    [configKey]: {
+    [resolvedKey]: {
       columns,
       filterVariants,
       urlKeys,
@@ -430,7 +425,7 @@ function getKeys<TKey extends string>(record: Record<TKey, unknown>) {
 }
 
 function fromKeys<TKey extends string, TValue>(
-  keys: readonly TKey[],
+  keys: TKey[],
   getValue: (key: TKey) => TValue,
 ) {
   return Object.fromEntries(keys.map((key) => [key, getValue(key)])) as Record<

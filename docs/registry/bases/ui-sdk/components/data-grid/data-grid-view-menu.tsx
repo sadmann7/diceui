@@ -10,6 +10,7 @@ import * as React from "react";
 
 import type { DataGridFeatures } from "@/lib/data-grid-features";
 
+import { getColumnLabel } from "@/lib/data-grid-utils";
 import { Button } from "@/registry/bases/ui-sdk/ui/button";
 import { useDirection } from "@/registry/bases/ui-sdk/ui/direction";
 import {
@@ -43,7 +44,7 @@ export function DataGridViewMenu<TData extends RowData>({
   const columns = React.useMemo(
     () =>
       table
-        .getAllColumns()
+        .getAllLeafColumns()
         .filter(
           (column) =>
             typeof column.accessorFn !== "undefined" && column.getCanHide(),
@@ -96,12 +97,10 @@ export function DataGridViewMenu<TData extends RowData>({
                   <FacetedItem
                     key={column.id}
                     value={column.id}
-                    keywords={[column.columnDef.meta?.label ?? column.id]}
+                    keywords={[getColumnLabel(column)]}
                     onSelect={() => column.toggleVisibility()}
                   >
-                    <bdi className="truncate">
-                      {column.columnDef.meta?.label ?? column.id}
-                    </bdi>
+                    <bdi className="truncate">{getColumnLabel(column)}</bdi>
                     <FacetedItemIndicator />
                   </FacetedItem>
                 ))}
