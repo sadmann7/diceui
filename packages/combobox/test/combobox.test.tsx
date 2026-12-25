@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
@@ -923,6 +924,157 @@ describe("Combobox", () => {
     expect(onInputValueChange).not.toHaveBeenCalled();
   });
 
+  test("shows a controlled item's text before opening and after blur", async () => {
+    const user = userEvent.setup();
+    const onInputValueChange = vi.fn();
+    render(
+      <Combobox.Root value="tre-flip" onInputValueChange={onInputValueChange}>
+        <Combobox.Input />
+        <Combobox.Portal>
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Portal>
+      </Combobox.Root>,
+    );
+
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("Tre Flip");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    await user.click(input);
+    await user.tab();
+    expect(input).toHaveValue("Tre Flip");
+    expect(onInputValueChange).not.toHaveBeenCalled();
+  });
+
+  test("drops a controlled item's text when the parent changes the value", async () => {
+    function getCombobox(value: string) {
+      return (
+        <Combobox.Root value={value}>
+          <Combobox.Input />
+          <Combobox.Trigger data-testid="trigger" />
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+            <Combobox.Item value="kickflip">
+              <Combobox.ItemText>Kickflip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(getCombobox("tre-flip"));
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("Tre Flip");
+
+    rerender(getCombobox(""));
+    expect(input).toHaveValue("");
+
+    rerender(getCombobox("kickflip"));
+    expect(input).toHaveValue("");
+
+    fireEvent.click(screen.getByTestId("trigger"));
+    await waitFor(() => expect(input).toHaveValue("Kickflip"));
+  });
+
+  test.each([
+    ["mounted while closed", { forceMount: true, open: false }],
+    ["open", { forceMount: false, open: true }],
+  ])(
+    "follows a controlled value the parent changes with the list %s",
+    async (_, props) => {
+      function getCombobox(value: string) {
+        return (
+          <Combobox.Root value={value} open={props.open}>
+            <Combobox.Input />
+            <Combobox.Content forceMount={props.forceMount}>
+              <Combobox.Item value="tre-flip">
+                <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+              </Combobox.Item>
+              <Combobox.Item value="kickflip">
+                <Combobox.ItemText>Kickflip</Combobox.ItemText>
+              </Combobox.Item>
+              <Combobox.Item value="ollie">
+                <Combobox.ItemText>Ollie</Combobox.ItemText>
+              </Combobox.Item>
+            </Combobox.Content>
+          </Combobox.Root>
+        );
+      }
+
+      const { rerender } = render(getCombobox("tre-flip"));
+      const input = screen.getByRole("combobox");
+      await waitFor(() => expect(input).toHaveValue("Tre Flip"));
+
+      rerender(getCombobox("kickflip"));
+      await waitFor(() => expect(input).toHaveValue("Kickflip"));
+
+      rerender(getCombobox("ollie"));
+      await waitFor(() => expect(input).toHaveValue("Ollie"));
+    },
+  );
+
+  test("keeps the picked text while the parent applies the value late", async () => {
+    const user = userEvent.setup();
+    function getCombobox(value: string) {
+      return (
+        <Combobox.Root value={value}>
+          <Combobox.Input />
+          <Combobox.Trigger data-testid="trigger" />
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+            <Combobox.Item value="kickflip">
+              <Combobox.ItemText>Kickflip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(getCombobox("tre-flip"));
+    const input = screen.getByRole("combobox");
+
+    await user.click(screen.getByTestId("trigger"));
+    await user.click(await screen.findByRole("option", { name: "Kickflip" }));
+    await user.tab();
+    expect(input).toHaveValue("Kickflip");
+
+    rerender(getCombobox("kickflip"));
+    expect(input).toHaveValue("Kickflip");
+  });
+
+  test("keeps a controlled value without a matching item blank until the list opens", async () => {
+    function getCombobox(hasItems: boolean) {
+      return (
+        <Combobox.Root value="tre-flip">
+          <Combobox.Input />
+          <Combobox.Trigger data-testid="trigger" />
+          <Combobox.Content>
+            {hasItems && (
+              <Combobox.Item value="tre-flip">
+                <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+              </Combobox.Item>
+            )}
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(getCombobox(false));
+    const input = screen.getByRole("combobox");
+    expect(input).toHaveValue("");
+
+    rerender(getCombobox(true));
+    fireEvent.click(screen.getByTestId("trigger"));
+    await waitFor(() => expect(input).toHaveValue("Tre Flip"));
+  });
+
   test("uses an explicit item label and restores it after editing", async () => {
     const user = userEvent.setup();
     render(
@@ -1269,6 +1421,108 @@ describe("Combobox", () => {
 
     fireEvent.keyDown(input, { key: "Delete" });
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("keeps the values of a read-only combobox", async () => {
+    const onValueChange = vi.fn();
+    renderCombobox({
+      value: ["kickflip", "heelflip"],
+      multiple: true,
+      readOnly: true,
+      onValueChange,
+    });
+
+    const input = screen.getByPlaceholderText(getInputPlaceholder(true));
+
+    fireEvent.keyDown(input, { key: "Backspace" });
+    fireEvent.keyDown(input, { key: "Delete" });
+
+    fireEvent.keyDown(input, { key: "ArrowLeft" });
+    const badge = screen.getByText("heelflip");
+    await waitFor(() => expect(badge).toHaveAttribute("data-highlighted", ""));
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Backspace" });
+    expect(badge).toHaveAttribute("data-highlighted", "");
+
+    fireEvent.click(within(badge).getByRole("button"));
+
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("stays open when the outside pointer down is prevented", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <Combobox.Root defaultOpen onOpenChange={onOpenChange}>
+          <Combobox.Anchor>
+            <Combobox.Input />
+          </Combobox.Anchor>
+          <Combobox.Content
+            onPointerDownOutside={(event) => event.preventDefault()}
+          >
+            <Combobox.Item value="kickflip">Kickflip</Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+        <button type="button">Outside</button>
+      </>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  test("closes when focus moves outside", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <Combobox.Root defaultOpen onOpenChange={onOpenChange}>
+          <Combobox.Anchor>
+            <Combobox.Input />
+          </Combobox.Anchor>
+          <Combobox.Content>
+            <Combobox.Item value="kickflip">Kickflip</Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+        <button type="button">Outside</button>
+      </>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    act(() => screen.getByRole("button", { name: "Outside" }).focus());
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
+  test("keeps focus in the input when an icon is pressed", () => {
+    render(
+      <Combobox.Root defaultOpen>
+        <Combobox.Anchor>
+          <svg data-testid="anchor-icon" />
+          <Combobox.Input />
+        </Combobox.Anchor>
+        <Combobox.Content>
+          <Combobox.Item value="kickflip">
+            <svg data-testid="item-icon" />
+            Kickflip
+          </Combobox.Item>
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    for (const testId of ["anchor-icon", "item-icon"]) {
+      const isDefaultAllowed = fireEvent.pointerDown(
+        screen.getByTestId(testId),
+        { button: 0, pointerType: "mouse" },
+      );
+      expect(isDefaultAllowed).toBe(false);
+    }
   });
 
   test("supports accessibility features", () => {

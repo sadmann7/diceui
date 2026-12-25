@@ -113,7 +113,9 @@ export interface PhoneInputProps extends EmptyProps<"div">, CompositionProps {
 export interface PhoneInputCountrySelectProps
   extends
     React.ComponentProps<typeof Popover>,
-    Pick<React.ComponentProps<typeof PopoverTrigger>, "disabled" | "className">,
-    CompositionProps {}
+    Pick<
+      React.ComponentProps<typeof PopoverTrigger>,
+      "disabled" | "className"
+    > {}
 
 export interface PhoneInputFieldProps extends EmptyProps<"input"> {}

@@ -96,6 +96,7 @@ interface ScrollLockOptions {
 }
 
 let preventScrollCount = 0;
+let unlockScroll: (() => void) | null = null;
 let originalStyle: {
   htmlOverflowY?: string;
   htmlOverflowX?: string;
@@ -132,8 +133,16 @@ function useScrollLock({
       return;
     }
 
+    function onRelease() {
+      preventScrollCount--;
+      if (preventScrollCount !== 0) return;
+
+      unlockScroll?.();
+      unlockScroll = null;
+    }
+
     preventScrollCount++;
-    if (preventScrollCount !== 1) return;
+    if (preventScrollCount !== 1) return onRelease;
 
     scrollPositionRef.current = {
       top: win.scrollY,
@@ -379,10 +388,7 @@ function useScrollLock({
       });
     }
 
-    return () => {
-      preventScrollCount--;
-      if (preventScrollCount !== 0) return;
-
+    unlockScroll = () => {
       cancelAnimationFrame(resizeRef.current);
       onScrollUnlock();
       win.removeEventListener("resize", onResize);
@@ -392,6 +398,8 @@ function useScrollLock({
         cleanupRef.current?.();
       }
     };
+
+    return onRelease;
   }, [enabled, referenceElement, allowPinchZoom]);
 }
 

@@ -1,0 +1,324 @@
+import "@testing-library/jest-dom/vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import * as BaseCropper from "@/registry/bases/base/ui/cropper";
+import * as RadixCropper from "@/registry/bases/radix/ui/cropper";
+import * as UiSdkCropper from "@/registry/bases/ui-sdk/ui/cropper";
+
+describe.each([
+  ["radix", RadixCropper],
+  ["base", BaseCropper],
+  ["ui-sdk", UiSdkCropper],
+])("Cropper (%s) interactions", (_, { Cropper, CropperImage }) => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function getCropper() {
+    const cropper = document.querySelector<HTMLElement>(
+      "[data-slot='cropper']",
+    );
+    if (!cropper) throw new Error("Cropper not rendered");
+    return cropper;
+  }
+
+  function getTransform() {
+    return screen.getByAltText("Media").style.transform;
+  }
+
+  function advanceFrame() {
+    act(() => {
+      vi.advanceTimersToNextFrame();
+    });
+  }
+
+  function advanceTime(ms: number) {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  }
+
+  function loadMedia() {
+    const image = screen.getByAltText<HTMLImageElement>("Media");
+    Object.defineProperties(image, {
+      complete: { value: true },
+      naturalWidth: { value: 800 },
+      naturalHeight: { value: 600 },
+    });
+    vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 400, 300),
+    );
+    fireEvent.load(image);
+    advanceFrame();
+  }
+
+  function renderCropper(
+    props: React.ComponentProps<typeof BaseCropper.Cropper> = {},
+  ) {
+    const onCropChange = vi.fn();
+    const onCropComplete = vi.fn();
+    const onMediaLoaded = vi.fn();
+    const onInteractionEnd = vi.fn();
+    const onLoad = vi.fn();
+
+    function getElement() {
+      return (
+        <Cropper
+          aspectRatio={1}
+          onCropChange={onCropChange}
+          onCropComplete={onCropComplete}
+          onMediaLoaded={onMediaLoaded}
+          onInteractionEnd={onInteractionEnd}
+          {...props}
+        >
+          <CropperImage src="/image.png" alt="Media" onLoad={() => onLoad()} />
+        </Cropper>
+      );
+    }
+
+    const result = render(getElement());
+    loadMedia();
+
+    return {
+      onCropChange,
+      onCropComplete,
+      onMediaLoaded,
+      onInteractionEnd,
+      onLoad,
+      rerender: () => result.rerender(getElement()),
+    };
+  }
+
+  function press(key: string, times = 1) {
+    for (let i = 0; i < times; i++) {
+      fireEvent.keyDown(getCropper(), { key });
+    }
+    fireEvent.keyUp(getCropper(), { key });
+  }
+
+  function wheel(deltaY: number) {
+    fireEvent.wheel(getCropper(), { deltaY, clientX: 200, clientY: 150 });
+  }
+
+  function pinch(fromDistance: number, toDistance: number) {
+    const cropper = getCropper();
+
+    function getTouches(distance: number) {
+      return [-1, 1].map((side, identifier) => ({
+        identifier,
+        target: cropper,
+        clientX: 200 + (side * distance) / 2,
+        clientY: 150,
+      }));
+    }
+
+    fireEvent.touchStart(cropper, { touches: getTouches(fromDistance) });
+    fireEvent.touchMove(document, { touches: getTouches(toDistance) });
+    advanceFrame();
+    advanceFrame();
+    fireEvent.touchEnd(document);
+  }
+
+  test("moves one step for each arrow key press", () => {
+    const { onCropChange } = renderCropper();
+
+    press("ArrowRight", 3);
+
+    expect(onCropChange.mock.calls).toEqual([
+      [{ x: 1, y: 0 }],
+      [{ x: 2, y: 0 }],
+      [{ x: 3, y: 0 }],
+    ]);
+    expect(getTransform()).toContain("translate(3px, 0px)");
+
+    press("ArrowLeft", 5);
+
+    expect(getTransform()).toContain("translate(-2px, 0px)");
+  });
+
+  test("stops at the edge of the media", () => {
+    const { onCropChange } = renderCropper({ keyboardStep: 30 });
+
+    press("ArrowRight", 3);
+
+    expect(onCropChange.mock.calls).toEqual([
+      [{ x: 30, y: 0 }],
+      [{ x: 50, y: 0 }],
+    ]);
+    expect(getTransform()).toContain("translate(50px, 0px)");
+  });
+
+  test("reports the cropped area after a one pixel move", () => {
+    const { onCropComplete } = renderCropper({ allowOverflow: true });
+
+    press("ArrowRight");
+
+    expect(onCropComplete).toHaveBeenCalledExactlyOnceWith(
+      { x: 12.25, y: 0, width: 75, height: 100 },
+      { x: 98, y: 0, width: 600, height: 600 },
+    );
+  });
+
+  test("ends a wheel zoom with the cropped area at the new zoom", () => {
+    const { onCropComplete, onInteractionEnd } = renderCropper();
+
+    wheel(-100);
+    wheel(-100);
+
+    expect(getTransform()).toContain("scale(2)");
+    expect(onCropComplete).not.toHaveBeenCalled();
+
+    advanceTime(250);
+
+    expect(onInteractionEnd).toHaveBeenCalledOnce();
+    expect(onCropComplete).toHaveBeenCalledExactlyOnceWith(
+      { x: 31.25, y: 25, width: 37.5, height: 50 },
+      { x: 250, y: 150, width: 300, height: 300 },
+    );
+  });
+
+  test("ends a drag that starts during a wheel zoom when the mouse is released", () => {
+    const { onCropComplete } = renderCropper();
+
+    wheel(-100);
+    fireEvent.mouseDown(getCropper(), { clientX: 200, clientY: 150 });
+    advanceTime(250);
+
+    expect(onCropComplete).not.toHaveBeenCalled();
+
+    fireEvent.mouseMove(document, { clientX: 220, clientY: 150 });
+    advanceFrame();
+    fireEvent.mouseUp(document);
+
+    expect(getTransform()).toContain("translate(20px, 0px)");
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
+  test("keeps a drag going when the wheel turns during it", () => {
+    const { onCropComplete } = renderCropper();
+
+    fireEvent.mouseDown(getCropper(), { clientX: 200, clientY: 150 });
+    wheel(-100);
+    advanceTime(250);
+
+    expect(onCropComplete).not.toHaveBeenCalled();
+
+    fireEvent.mouseUp(document);
+
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
+  test("ends a wheel zoom after an arrow key that was never released", () => {
+    const { onCropComplete } = renderCropper();
+
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight" });
+    wheel(-100);
+    advanceTime(250);
+
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
+  test("keeps a held arrow key going when the wheel turns during it", () => {
+    const { onCropComplete } = renderCropper();
+
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight" });
+    wheel(-100);
+    advanceTime(100);
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight", repeat: true });
+    advanceTime(250);
+
+    expect(onCropComplete).not.toHaveBeenCalled();
+
+    fireEvent.keyUp(getCropper(), { key: "ArrowRight" });
+
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
+  test("reports the last position of a held arrow key after a wheel zoom ended", () => {
+    const { onCropComplete } = renderCropper({ allowOverflow: true });
+
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight" });
+    wheel(-100);
+    advanceTime(250);
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight", repeat: true });
+    fireEvent.keyUp(getCropper(), { key: "ArrowRight" });
+
+    expect(onCropComplete).toHaveBeenCalledTimes(2);
+    const [afterWheel, afterKey] = onCropComplete.mock.calls;
+    expect(afterKey).not.toEqual(afterWheel);
+  });
+
+  test("settles when the crop is an inline object and the area is kept in state", () => {
+    const onCropAreaChange = vi.fn();
+
+    function Demo() {
+      const [, setArea] = React.useState<unknown>(null);
+
+      return (
+        <Cropper
+          crop={{ x: 0, y: 0 }}
+          onCropAreaChange={(_, croppedAreaPixels) => {
+            onCropAreaChange(croppedAreaPixels);
+            setArea(croppedAreaPixels);
+          }}
+        >
+          <CropperImage src="/image.png" alt="Media" />
+        </Cropper>
+      );
+    }
+
+    render(<Demo />);
+    loadMedia();
+    advanceFrame();
+    advanceFrame();
+    const calls = onCropAreaChange.mock.calls.length;
+
+    for (let i = 0; i < 5; i++) advanceFrame();
+
+    expect(calls).toBeGreaterThan(0);
+    expect(onCropAreaChange).toHaveBeenCalledTimes(calls);
+  });
+
+  test("keeps the crop inside the media after pinching out", () => {
+    renderCropper({ keyboardStep: 500 });
+
+    wheel(-200);
+    advanceTime(250);
+    press("ArrowRight");
+    expect(getTransform()).toBe("translate(250px, 0px) rotate(0deg) scale(2)");
+
+    pinch(200, 100);
+
+    expect(getTransform()).toBe("translate(50px, 0px) rotate(0deg) scale(1)");
+  });
+
+  test("keeps an overflowing crop when the media loads again", () => {
+    const { onCropChange } = renderCropper({
+      allowOverflow: true,
+      keyboardStep: 80,
+    });
+
+    press("ArrowRight");
+    fireEvent.load(screen.getByAltText("Media"));
+    advanceFrame();
+
+    expect(onCropChange).toHaveBeenCalledExactlyOnceWith({ x: 80, y: 0 });
+    expect(getTransform()).toContain("translate(80px, 0px)");
+  });
+
+  test("doesn't call onLoad again when the parent rerenders", () => {
+    const { onLoad, onMediaLoaded, rerender } = renderCropper();
+    expect(onLoad).toHaveBeenCalledOnce();
+
+    rerender();
+
+    expect(onLoad).toHaveBeenCalledOnce();
+    expect(onMediaLoaded).toHaveBeenCalledOnce();
+  });
+});

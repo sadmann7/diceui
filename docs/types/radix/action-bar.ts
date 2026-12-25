@@ -113,4 +113,9 @@ export interface ActionBarCloseProps
   extends EmptyProps<"button">, CompositionProps {}
 
 export interface ActionBarSeparatorProps
-  extends EmptyProps<"div">, CompositionProps {}
+  extends EmptyProps<"div">, CompositionProps {
+  /**
+   * The orientation of the separator.
+   */
+  orientation?: "horizontal" | "vertical";
+}

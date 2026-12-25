@@ -57,14 +57,14 @@ export default function FileUploadChatInputDemo() {
               file,
               error instanceof Error ? error : new Error("Upload failed"),
             );
-          } finally {
-            setIsUploading(false);
           }
         });
 
         await Promise.all(uploadPromises);
       } catch (error) {
         console.error("Unexpected error during upload:", error);
+      } finally {
+        setIsUploading(false);
       }
     },
     [],
@@ -109,7 +109,7 @@ export default function FileUploadChatInputDemo() {
           </div>
           <p className="text-sm font-medium">Drag & drop files here</p>
           <p className="text-xs text-muted-foreground">
-            Upload max 5 files each up to 5MB
+            Upload max 10 files each up to 5MB
           </p>
         </div>
       </FileUploadDropzone>
@@ -159,6 +159,7 @@ export default function FileUploadChatInputDemo() {
             </Button>
           </FileUploadTrigger>
           <Button
+            type="submit"
             size="icon"
             className="size-7"
             disabled={!input.trim() || isUploading}

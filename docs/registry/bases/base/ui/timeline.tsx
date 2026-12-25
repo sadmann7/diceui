@@ -78,6 +78,13 @@ function createStore() {
     {},
     selectors,
   );
+  const renderOrder = new Map<string, number>();
+
+  function getRenderIndex(id: string) {
+    const index = renderOrder.get(id) ?? renderOrder.size;
+    renderOrder.set(id, index);
+    return index;
+  }
 
   function registerItem(id: string, ref: React.RefObject<ItemElement | null>) {
     const items = new Map(store.state.items);
@@ -89,9 +96,10 @@ function createStore() {
     const items = new Map(store.state.items);
     items.delete(id);
     store.set("items", items);
+    renderOrder.delete(id);
   }
 
-  return Object.assign(store, { registerItem, unregisterItem });
+  return Object.assign(store, { getRenderIndex, registerItem, unregisterItem });
 }
 
 const StoreContext = React.createContext<Store | null>(null);
@@ -307,7 +315,9 @@ function TimelineItem({
   const itemRef = React.useRef<ItemElement | null>(null);
   const composedRef = useMergedRefs(ref, itemRef);
 
-  const itemIndex = useStore(store, selectors.itemIndex, itemId);
+  const registeredIndex = useStore(store, selectors.itemIndex, itemId);
+  const itemIndex =
+    registeredIndex === -1 ? store.getRenderIndex(itemId) : registeredIndex;
 
   const status = React.useMemo<Status>(() => {
     return getItemStatus(itemIndex, activeIndex);

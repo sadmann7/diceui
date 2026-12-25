@@ -44,7 +44,7 @@ export default function PhoneInputFormDemo() {
 
     toast.success("Phone number submitted", {
       description: (
-        <pre className="mt-2 w-[340px] rounded-md bg-slate-950 p-4">
+        <pre className="mt-2 w-full rounded-md bg-slate-950 p-4">
           <code className="text-white">
             {JSON.stringify({ country, phone: phoneNumber }, null, 2)}
           </code>

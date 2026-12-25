@@ -1761,11 +1761,18 @@ function MediaPlayerLoop({
   const context = useMediaPlayerContext("MediaPlayerLoop");
   const media = useMedia();
   const loopLabel = useTranslator()("buttons.loop", { default: "Loop" });
-  const [isLooping, setIsLooping] = React.useState(false);
+  const [toggled, setToggled] = React.useState<{
+    media: typeof media;
+    isLooping: boolean;
+  }>();
+  const isLooping =
+    toggled?.media === media
+      ? toggled.isLooping
+      : Boolean(media && isMediaSeekCapable(media) && media.loop);
 
   function onLoopToggle() {
     if (!media || !isMediaSeekCapable(media)) return;
-    setIsLooping(toggleLoop(media));
+    setToggled({ media, isLooping: toggleLoop(media) });
   }
 
   useHotkey({

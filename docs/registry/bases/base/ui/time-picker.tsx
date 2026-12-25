@@ -222,6 +222,7 @@ interface StoreState {
 interface TimePickerStoreContext {
   isValueControlled: boolean;
   isOpenControlled: boolean;
+  readOnly: boolean;
   onValueChange: (value: string) => void;
   onOpenChange: (open: boolean) => void;
 }
@@ -243,6 +244,7 @@ function createTimePickerStore(state: StoreState) {
     {
       isValueControlled: false,
       isOpenControlled: false,
+      readOnly: false,
       onValueChange: NOOP,
       onOpenChange: NOOP,
     },
@@ -254,7 +256,7 @@ function createTimePickerStore(state: StoreState) {
   }
 
   function setValue(value: string) {
-    if (store.state.value === value) return;
+    if (store.context.readOnly || store.state.value === value) return;
     store.context.onValueChange(value);
     if (!store.context.isValueControlled) store.set("value", value);
   }
@@ -428,6 +430,7 @@ function TimePicker({
     store.setContext({
       isValueControlled,
       isOpenControlled,
+      readOnly,
       onValueChange: onValueChange ?? NOOP,
       onOpenChange: onOpenChange ?? NOOP,
     });
@@ -546,6 +549,7 @@ function TimePicker({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
+        id: rootId,
         className: cn("cn-time-picker", className),
         children,
       },
@@ -589,19 +593,31 @@ interface TimePickerLabelProps
 function TimePickerLabel({
   render,
   className,
+  onClick: onClickProp,
   ...props
 }: TimePickerLabelProps) {
-  const { labelId } = useTimePickerContext(LABEL_NAME);
+  const { labelId, inputGroupRef } = useTimePickerContext(LABEL_NAME);
+
+  const onClick = React.useCallback(
+    (event: React.MouseEvent<HTMLLabelElement>) => {
+      onClickProp?.(event);
+      if (event.defaultPrevented) return;
+
+      inputGroupRef.current?.querySelector("input")?.focus();
+    },
+    [onClickProp, inputGroupRef],
+  );
 
   return useRender({
     defaultTagName: "label",
-    props: mergeProps<"label">(
-      {
-        htmlFor: labelId,
-        className: cn("cn-time-picker-label", className),
-      },
-      props,
-    ),
+    props: {
+      ...mergeProps<"label">(
+        { className: cn("cn-time-picker-label", className) },
+        props,
+      ),
+      id: labelId,
+      onClick,
+    },
     render,
     state: {
       slot: "time-picker-label",
@@ -912,7 +928,7 @@ function TimePickerInput({
         ? segmentPlaceholder[segment]
         : DEFAULT_SEGMENT_PLACEHOLDER;
       if (!newSegmentValue || newSegmentValue === placeholder) return;
-      if (!timeValue && !shouldCreateIfEmpty) return;
+      if (!timeValue && (!shouldCreateIfEmpty || segment === "period")) return;
 
       const currentTime = timeValue ?? {};
       const newTime = { ...currentTime };
@@ -1244,6 +1260,15 @@ function TimePickerInput({
         return;
       }
 
+      if (
+        isReadOnly &&
+        event.key !== "Tab" &&
+        event.key !== "Enter" &&
+        event.key !== "Escape"
+      ) {
+        return;
+      }
+
       if (event.key === "Backspace" || event.key === "Delete") {
         const input = inputRef.current;
         if (
@@ -1493,6 +1518,7 @@ function TimePickerInput({
     },
     [
       onKeyDownProp,
+      isReadOnly,
       editValue,
       segment,
       is12Hour,
@@ -1735,6 +1761,7 @@ function useTimePickerColumnContext(consumerName: string) {
 interface TimePickerColumnProps extends DivProps {}
 
 function TimePickerColumn({
+  render,
   children,
   className,
   ref,
@@ -1806,16 +1833,25 @@ function TimePickerColumn({
     [getItems, onItemRegister, onItemUnregister],
   );
 
+  const element = useRender({
+    defaultTagName: "div",
+    ref: composedRef,
+    props: mergeProps<"div">(
+      {
+        className: cn("cn-time-picker-column", className),
+        children,
+      },
+      props,
+    ),
+    render,
+    state: {
+      slot: "time-picker-column",
+    },
+  });
+
   return (
     <TimePickerColumnContext.Provider value={columnContextValue}>
-      <div
-        ref={composedRef}
-        data-slot="time-picker-column"
-        {...props}
-        className={cn("cn-time-picker-column", className)}
-      >
-        {children}
-      </div>
+      {element}
     </TimePickerColumnContext.Provider>
   );
 }
@@ -2067,27 +2103,9 @@ function TimePickerHour({
     />
   ));
 
-  const element = useRender({
-    defaultTagName: "div",
-    props: mergeProps<"div">(
-      {
-        className: cn("cn-time-picker-hour", className),
-        children: hoursContent,
-      },
-      props,
-    ),
-    render: render || undefined,
-    state: {
-      slot: "time-picker-hour",
-    },
-  });
-
-  if (render) {
-    return element;
-  }
-
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-hour"
       {...props}
       className={cn("cn-time-picker-hour-2", className)}
@@ -2151,27 +2169,9 @@ function TimePickerMinute({
     />
   ));
 
-  const element = useRender({
-    defaultTagName: "div",
-    props: mergeProps<"div">(
-      {
-        className: cn("cn-time-picker-minute", className),
-        children: minutesContent,
-      },
-      props,
-    ),
-    render: render || undefined,
-    state: {
-      slot: "time-picker-minute",
-    },
-  });
-
-  if (render) {
-    return element;
-  }
-
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-minute"
       {...props}
       className={cn("cn-time-picker-minute-2", className)}
@@ -2235,27 +2235,9 @@ function TimePickerSecond({
     />
   ));
 
-  const element = useRender({
-    defaultTagName: "div",
-    props: mergeProps<"div">(
-      {
-        className: cn("cn-time-picker-second", className),
-        children: secondsContent,
-      },
-      props,
-    ),
-    render: render || undefined,
-    state: {
-      slot: "time-picker-second",
-    },
-  });
-
-  if (render) {
-    return element;
-  }
-
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-second"
       {...props}
       className={cn("cn-time-picker-second-2", className)}
@@ -2311,29 +2293,11 @@ function TimePickerPeriod({ render, className, ...props }: DivProps) {
     />
   ));
 
-  const element = useRender({
-    defaultTagName: "div",
-    props: mergeProps<"div">(
-      {
-        className: cn("cn-time-picker-period", className),
-        children: periodsContent,
-      },
-      props,
-    ),
-    render: render || undefined,
-    state: {
-      slot: "time-picker-period",
-    },
-  });
-
   if (!is12Hour) return null;
-
-  if (render) {
-    return element;
-  }
 
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-period"
       {...props}
       className={cn("cn-time-picker-period-2", className)}

@@ -317,6 +317,8 @@ function getCountries(): Country[] {
   }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const DEFAULT_COUNTRIES = getCountries();
+
 function detectCountryFromNumber(
   value: string,
   countries: Country[],
@@ -519,7 +521,7 @@ function PhoneInput({
   country: countryProp,
   onValueChange,
   onCountryChange,
-  countries = getCountries(),
+  countries = DEFAULT_COUNTRIES,
   name,
   placeholder = "Enter phone number",
   disabled,

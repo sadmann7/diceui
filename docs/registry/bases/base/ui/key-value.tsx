@@ -169,13 +169,13 @@ function updateItemErrors(
   >,
   setErrors: StoreContextValue["setErrors"],
 ) {
-  const errors = getItemErrors(itemId, items, context);
-  const nextErrors = { ...currentErrors };
+  const nextErrors: KeyValueState["errors"] = {};
 
-  if (Object.keys(errors).length > 0) {
-    nextErrors[itemId] = errors;
-  } else {
-    delete nextErrors[itemId];
+  for (const item of items) {
+    if (item.id !== itemId && !currentErrors[item.id]) continue;
+
+    const errors = getItemErrors(item.id, items, context);
+    if (Object.keys(errors).length > 0) nextErrors[item.id] = errors;
   }
 
   setErrors(nextErrors);
@@ -528,7 +528,7 @@ function KeyValueKeyInput({
       if (!context.enablePaste) return;
 
       propsRef.current.onPaste?.(event);
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || isReadOnly) return;
 
       const content = event.clipboardData.getData("text");
       const lines = content.split(/\r?\n/).filter((line) => line.trim());
@@ -603,7 +603,7 @@ function KeyValueKeyInput({
         }
       }
     },
-    [context, store, itemData, propsRef],
+    [context, isReadOnly, store, itemData, propsRef],
   );
 
   return (
@@ -753,6 +753,7 @@ interface KeyValueRemoveProps extends React.ComponentProps<typeof Button> {}
 
 function KeyValueRemove({
   onClick: onClickProp,
+  disabled,
   children,
   ...props
 }: KeyValueRemoveProps) {
@@ -761,7 +762,11 @@ function KeyValueRemove({
   const store = useStoreContext(REMOVE_NAME);
 
   const value = useKeyValueStore((state) => state.value);
-  const isDisabled = context.disabled || value.length <= context.minItems;
+  const isDisabled =
+    disabled ||
+    context.disabled ||
+    context.readOnly ||
+    value.length <= context.minItems;
 
   const onClick = React.useCallback(
     (event: React.MouseEvent<RemoveElement>) => {
@@ -772,11 +777,15 @@ function KeyValueRemove({
       if (!itemToRemove) return;
 
       const newValue = state.value.filter((item) => item.id !== itemData.id);
-      const newErrors = { ...state.errors };
-      delete newErrors[itemData.id];
 
       store.setValue(newValue);
-      store.setErrors(newErrors);
+      updateItemErrors(
+        itemData.id,
+        newValue,
+        state.errors,
+        context,
+        store.setErrors,
+      );
 
       context.onRemove?.(itemToRemove);
 
@@ -813,6 +822,7 @@ function KeyValueRemove({
 
 function KeyValueAdd({
   onClick: onClickProp,
+  disabled,
   children,
   ...props
 }: React.ComponentProps<typeof Button>) {
@@ -821,7 +831,9 @@ function KeyValueAdd({
 
   const value = useKeyValueStore((state) => state.value);
   const isDisabled =
+    disabled ||
     context.disabled ||
+    context.readOnly ||
     (context.maxItems !== undefined && value.length >= context.maxItems);
 
   const onClick = React.useCallback(

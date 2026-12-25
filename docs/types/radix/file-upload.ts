@@ -54,8 +54,8 @@ export interface FileUploadProps extends EmptyProps<"div">, CompositionProps {
    * Event handler called when a file is accepted.
    * ```ts
    * onFileAccept={(file) => {
-   *   // All files have passed validation
-   *   startUpload(files)
+   *   // The file has passed validation
+   *   startUpload([file])
    * }}
    * ```
    */
