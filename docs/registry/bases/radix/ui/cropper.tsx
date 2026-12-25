@@ -1087,10 +1087,7 @@ function CropperImpl({
 
       wheelTimeout.clear();
       store.set("isWheelZooming", false);
-
-      if (!event.repeat) {
-        store.setIsDragging(true);
-      }
+      store.setIsDragging(true);
 
       store.setTransform({ crop: newCrop });
     },

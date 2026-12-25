@@ -240,6 +240,20 @@ describe.each([
     expect(onCropComplete).toHaveBeenCalledOnce();
   });
 
+  test("reports the last position of a held arrow key after a wheel zoom ended", () => {
+    const { onCropComplete } = renderCropper({ allowOverflow: true });
+
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight" });
+    wheel(-100);
+    advanceTime(250);
+    fireEvent.keyDown(getCropper(), { key: "ArrowRight", repeat: true });
+    fireEvent.keyUp(getCropper(), { key: "ArrowRight" });
+
+    expect(onCropComplete).toHaveBeenCalledTimes(2);
+    const [afterWheel, afterKey] = onCropComplete.mock.calls;
+    expect(afterKey).not.toEqual(afterWheel);
+  });
+
   test("settles when the crop is an inline object and the area is kept in state", () => {
     const onCropAreaChange = vi.fn();
 
