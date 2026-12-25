@@ -1,0 +1,18 @@
+---
+title: December 2026 - Color Picker Opacity in Hex
+description: The Color Picker keeps opacity in hex values and submits it with forms. Includes breaking changes.
+date: 2026-12-25T02:00:00Z
+---
+
+[Color Picker](/docs/components/color-picker) no longer drops the opacity from hex values, so a form gets the color the picker shows.
+
+## Breaking changes
+
+- **Hex values carry opacity.** Below 100% opacity, `onValueChange` in the hex format and the value a `name` submits end in two alpha digits, such as `#0c82f680`. Opaque colors are unchanged. Check anything that reads these values, such as a six-digit pattern or a database column.
+
+  ```ts
+  const hexColor = /^#[0-9a-f]{6}$/i; // [!code --]
+  const hexColor = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i; // [!code ++]
+  ```
+
+- **A hex `value` sets the opacity.** Four and eight-digit hex values are read with their alpha, and a three or six-digit value is opaque. Before, a controlled hex value kept whatever opacity the picker had, so resetting it left the swatch transparent.
