@@ -762,7 +762,7 @@ function EditableInput({
       id={context.inputId}
       aria-labelledby={context.labelId}
       ref={composedRef}
-      maxLength={maxLength}
+      maxLength={maxLength ?? context.maxLength}
       placeholder={context.placeholder}
       value={value}
       onBlur={onBlur}
