@@ -78,6 +78,24 @@ function Stack({
   const [isExpanded, setIsExpanded] = React.useState(false);
   const [isInteracting, setIsInteracting] = React.useState(false);
   const [dimensions, setDimensions] = React.useState<ItemDimension[]>([]);
+  const [isHovered, setIsHovered] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isInteracting) return;
+
+    function onRelease() {
+      setIsInteracting(false);
+      if (!isHovered) setIsExpanded(false);
+    }
+
+    document.addEventListener("pointerup", onRelease);
+    document.addEventListener("pointercancel", onRelease);
+
+    return () => {
+      document.removeEventListener("pointerup", onRelease);
+      document.removeEventListener("pointercancel", onRelease);
+    };
+  }, [isInteracting, isHovered]);
 
   const childrenArray = React.useMemo(
     () => React.Children.toArray(children).filter(React.isValidElement),
@@ -92,6 +110,7 @@ function Stack({
       onMouseEnterProp?.(event);
       if (event.defaultPrevented) return;
 
+      setIsHovered(true);
       if (expandOnHover) {
         setIsExpanded(true);
       }
@@ -104,6 +123,7 @@ function Stack({
       onMouseMoveProp?.(event);
       if (event.defaultPrevented) return;
 
+      setIsHovered(true);
       if (expandOnHover) {
         setIsExpanded(true);
       }
@@ -116,6 +136,7 @@ function Stack({
       onMouseLeaveProp?.(event);
       if (event.defaultPrevented) return;
 
+      setIsHovered(false);
       if (expandOnHover && !isInteracting) {
         setIsExpanded(false);
       }

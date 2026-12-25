@@ -1237,7 +1237,7 @@ function Masonry({
   const [containerPosition, setContainerPosition] = React.useState<{
     offset: number;
     width: number;
-  }>({ offset: 0, width: 0 });
+  }>({ offset: 0, width: defaultWidth ?? 0 });
 
   useIsoLayoutEffect(() => {
     if (!containerRef.current) return;

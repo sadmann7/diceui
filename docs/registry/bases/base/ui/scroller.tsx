@@ -164,14 +164,17 @@ function Scroller({
         }
       }
 
-      const scrollLeft = container.scrollLeft;
+      const isRtl = getComputedStyle(container).direction === "rtl";
+      const scrollLeft = isRtl ? -container.scrollLeft : container.scrollLeft;
       const clientWidth = container.clientWidth;
       const scrollWidth = container.scrollWidth;
 
       if (withNavigation) {
         setScrollVisibility((prev) => {
-          const newLeft = scrollLeft > offset;
-          const newRight = scrollLeft + clientWidth < scrollWidth;
+          const hasStart = scrollLeft > offset;
+          const hasEnd = scrollLeft + clientWidth < scrollWidth;
+          const newLeft = isRtl ? hasEnd : hasStart;
+          const newRight = isRtl ? hasStart : hasEnd;
 
           if (prev.left !== newLeft || prev.right !== newRight) {
             return {
@@ -184,8 +187,10 @@ function Scroller({
         });
       }
 
-      const hasLeftScroll = scrollLeft > offset;
-      const hasRightScroll = scrollLeft + clientWidth + offset < scrollWidth;
+      const hasStartScroll = scrollLeft > offset;
+      const hasEndScroll = scrollLeft + clientWidth + offset < scrollWidth;
+      const hasLeftScroll = isRtl ? hasEndScroll : hasStartScroll;
+      const hasRightScroll = isRtl ? hasStartScroll : hasEndScroll;
       const isHorizontallyScrollable = scrollWidth > clientWidth;
 
       if (hasLeftScroll && hasRightScroll && isHorizontallyScrollable) {
@@ -364,6 +369,10 @@ function ScrollButton({
   const onAutoScrollStop = autoScrollInterval.clear;
 
   const eventHandlers = React.useMemo(() => {
+    function onKeyboardClick(event: React.MouseEvent<HTMLButtonElement>) {
+      if (event.detail === 0) onClick?.(event);
+    }
+
     const triggerModeHandlers: Record<
       NonNullable<ScrollerProps["scrollTriggerMode"]>,
       React.ComponentProps<"button">
@@ -372,12 +381,12 @@ function ScrollButton({
         onPointerDown: onAutoScrollStart,
         onPointerUp: onAutoScrollStop,
         onPointerLeave: onAutoScrollStop,
-        onClick: () => {},
+        onClick: onKeyboardClick,
       },
       hover: {
         onPointerEnter: onAutoScrollStart,
         onPointerLeave: onAutoScrollStop,
-        onClick: () => {},
+        onClick: onKeyboardClick,
       },
       click: {
         onClick,

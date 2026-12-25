@@ -156,6 +156,7 @@ function ScrollSpy({
   });
 
   const sectionMapRef = React.useRef(new Map<string, Element>());
+  const observerRef = React.useRef<IntersectionObserver | null>(null);
   const isScrollingRef = React.useRef(false);
   const scrollTimeout = useTimeout();
   const frame = useAnimationFrame();
@@ -163,18 +164,21 @@ function ScrollSpy({
   const onSectionRegister = React.useCallback(
     (id: string, element: SectionElement) => {
       sectionMapRef.current.set(id, element);
+      observerRef.current?.observe(element);
     },
     [],
   );
 
   const onSectionUnregister = React.useCallback((id: string) => {
+    const element = sectionMapRef.current.get(id);
+    if (element) observerRef.current?.unobserve(element);
     sectionMapRef.current.delete(id);
   }, []);
 
   const scrollToSection = React.useCallback(
     (sectionId: string) => {
       const section = scrollContainer
-        ? scrollContainer.querySelector(`#${sectionId}`)
+        ? scrollContainer.querySelector(`#${CSS.escape(sectionId)}`)
         : document.getElementById(sectionId);
 
       if (!section) return;
@@ -226,7 +230,6 @@ function ScrollSpy({
 
   useIsoLayoutEffect(() => {
     const sectionMap = sectionMapRef.current;
-    if (sectionMap.size === 0) return;
 
     const observerRootMargin = rootMargin ?? `${-offset}px 0px -70% 0px`;
 
@@ -261,8 +264,10 @@ function ScrollSpy({
     for (const element of sectionMap.values()) {
       observer.observe(element);
     }
+    observerRef.current = observer;
 
     return () => {
+      observerRef.current = null;
       observer.disconnect();
       frame.cancel();
     };

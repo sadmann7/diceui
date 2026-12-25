@@ -585,7 +585,7 @@ function SortableOverlay({
       {...props}
     >
       <SortableOverlayContext.Provider value={true}>
-        {context.activeId
+        {context.activeId !== null
           ? typeof children === "function"
             ? children({ value: context.activeId })
             : children
