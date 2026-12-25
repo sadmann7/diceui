@@ -35,6 +35,11 @@ describe.each([
     function renderKeyValue({
       readOnly = false,
       isKeyInputReadOnly = false,
+      buttonProps = {},
+    }: {
+      readOnly?: boolean;
+      isKeyInputReadOnly?: boolean;
+      buttonProps?: { disabled?: boolean };
     } = {}) {
       const onValueChange = vi.fn();
       const onPaste = vi.fn();
@@ -60,10 +65,10 @@ describe.each([
                 readOnly={isKeyInputReadOnly}
               />
               <KeyValueValueInput aria-label="Value" />
-              <KeyValueRemove />
+              <KeyValueRemove {...buttonProps} />
             </KeyValueItem>
           </KeyValueList>
-          <KeyValueAdd />
+          <KeyValueAdd {...buttonProps} />
         </KeyValue>,
       );
 
@@ -118,6 +123,19 @@ describe.each([
       expect(onValueChange).not.toHaveBeenCalled();
       expect(onAdd).not.toHaveBeenCalled();
       expect(onRemove).not.toHaveBeenCalled();
+    });
+
+    test("keeps the rows when Add and Remove get their own disabled prop in a read-only list", async () => {
+      const { user, onValueChange } = renderKeyValue({
+        readOnly: true,
+        buttonProps: { disabled: false },
+      });
+
+      await user.click(screen.getByRole("button", { name: "Add" }));
+      await user.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+
+      expect(screen.getAllByRole("listitem")).toHaveLength(2);
+      expect(onValueChange).not.toHaveBeenCalled();
     });
 
     test("still pastes several lines and adds and removes rows when editable", async () => {

@@ -777,6 +777,8 @@ function KeyValueRemove({
 
   const onClick = React.useCallback(
     (event: React.MouseEvent<HTMLElement>, details: ButtonActionDetails) => {
+      if (context.disabled || context.readOnly) return;
+
       const state = store.state;
       if (state.value.length <= context.minItems) return;
 
@@ -842,6 +844,8 @@ function KeyValueAdd({
 
   const onClick = React.useCallback(
     (event: React.MouseEvent<HTMLElement>, details: ButtonActionDetails) => {
+      if (context.disabled || context.readOnly) return;
+
       const state = store.state;
       if (
         context.maxItems !== undefined &&

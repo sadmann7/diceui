@@ -766,6 +766,7 @@ function KeyValueRemove({
   const onClick = React.useCallback(
     (event: React.MouseEvent<RemoveElement>) => {
       propsRef.current.onClick?.(event);
+      if (context.disabled || context.readOnly) return;
 
       const state = store.state;
       if (state.value.length <= context.minItems) return;
@@ -833,6 +834,7 @@ function KeyValueAdd({
   const onClick = React.useCallback(
     (event: React.MouseEvent<AddElement>) => {
       propsRef.current.onClick?.(event);
+      if (context.disabled || context.readOnly) return;
 
       const state = store.state;
       if (
