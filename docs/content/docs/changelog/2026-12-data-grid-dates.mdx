@@ -4,7 +4,7 @@ description: Data Grid filters and pastes dates by the day a cell shows, shortcu
 date: 2026-12-24T23:00:00Z
 ---
 
-[Data Grid](/docs/components/data-grid) no longer shifts dates by a day. Filters compare the day a cell shows, and a pasted date keeps the day that was copied, in every time zone.
+[Data Grid](/docs/components/data-grid) no longer shifts dates by a day when you filter or paste. Filters compare the day a cell shows. Pasted dates written like `2026-01-15` or `2026-01-15T00:00:00Z` keep their day in every time zone.
 
 ## Breaking changes
 
@@ -13,11 +13,12 @@ Reinstall the Data Grid files together. The menus, cells, rows and `use-data-gri
 - **Saved date filters.** The filter menu saves dates as `YYYY-MM-DD` instead of an ISO timestamp. If your server reads these filters, treat the value as a calendar day. Filters saved as timestamps still work in the grid.
 
   ```ts
-  { operator: "is", value: "2026-01-15T05:00:00.000Z" } // [!code --]
-  { operator: "is", value: "2026-01-15" } // [!code ++]
+  { operator: "equals", value: "2026-01-15T05:00:00.000Z" } // [!code --]
+  { operator: "equals", value: "2026-01-15" } // [!code ++]
   ```
 
-- **Pasted dates.** Pasting into a date column writes a `Date` only when the column already holds one. Otherwise, such as in an empty column, it writes text like `2026-01-15`. To always store a `Date`, set `meta.parseValue` on the column.
+- **Pasted dates.** Pasting into a date column writes a `Date` only when the column already holds one. Otherwise, such as in an empty column, it writes text like `2026-01-15`. To choose what a paste writes, set `meta.parseValue` on the column.
+- **Copied dates.** Cells holding a `Date` copy it in local time, like `2026-01-15T00:00:00.000-05:00`, instead of UTC. Check any `parseValue` or other code that reads the copied text. Columns with `meta.formatValue` don't change.
 - **Rows without a date.** Before, after and between filters leave out rows with an empty or unreadable date.
 - **Undo beside other popovers.** The undo and redo shortcuts ignore key presses in any open dialog, listbox or popover that doesn't hold the grid. Clicking in one keeps the grid's selection.
 - **`getIsInGridPopup` is removed.** If you import it, use `getIsInPopover`, which now takes the grid element as its second argument.
@@ -26,6 +27,8 @@ Reinstall the Data Grid files together. The menus, cells, rows and `use-data-gri
   getIsInGridPopup(target, gridElement); // [!code --]
   getIsInPopover(target, gridElement); // [!code ++]
   ```
+
+- **UI SDK names.** In custom UI SDK cells, rename `useDataGridPopupContainer` to `useDataGridPopoverContainer` and `DataGridPopupContainerContext` to `DataGridPopoverContainerContext`.
 
 ## Other changes
 
