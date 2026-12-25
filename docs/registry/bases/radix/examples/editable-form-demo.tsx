@@ -68,8 +68,8 @@ export default function EditableFormDemo() {
             <FormItem>
               <FormControl>
                 <Editable
-                  defaultValue={field.value}
-                  onSubmit={field.onChange}
+                  value={field.value}
+                  onValueChange={field.onChange}
                   invalid={
                     !!form.formState.errors.name &&
                     !!form.formState.touchedFields.name
@@ -114,8 +114,8 @@ export default function EditableFormDemo() {
             <FormItem>
               <FormControl>
                 <Editable
-                  defaultValue={field.value}
-                  onSubmit={field.onChange}
+                  value={field.value}
+                  onValueChange={field.onChange}
                   invalid={
                     !!form.formState.errors.title &&
                     !!form.formState.touchedFields.title
