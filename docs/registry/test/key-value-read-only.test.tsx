@@ -131,8 +131,13 @@ describe.each([
         buttonProps: { disabled: false },
       });
 
-      await user.click(screen.getByRole("button", { name: "Add" }));
-      await user.click(screen.getAllByRole("button", { name: "Remove" })[0]!);
+      const addButton = screen.getByRole("button", { name: "Add" });
+      const [removeButton] = screen.getAllByRole("button", { name: "Remove" });
+      expect(addButton).toBeDisabled();
+      expect(removeButton).toBeDisabled();
+
+      await user.click(addButton);
+      await user.click(removeButton!);
 
       expect(screen.getAllByRole("listitem")).toHaveLength(2);
       expect(onValueChange).not.toHaveBeenCalled();

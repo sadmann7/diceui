@@ -749,6 +749,7 @@ interface KeyValueRemoveProps extends React.ComponentProps<typeof Button> {}
 
 function KeyValueRemove({
   onClick: onClickProp,
+  disabled,
   children,
   ...props
 }: KeyValueRemoveProps) {
@@ -761,12 +762,14 @@ function KeyValueRemove({
   });
   const value = useKeyValueStore((state) => state.value);
   const isDisabled =
-    context.disabled || context.readOnly || value.length <= context.minItems;
+    disabled ||
+    context.disabled ||
+    context.readOnly ||
+    value.length <= context.minItems;
 
   const onClick = React.useCallback(
     (event: React.MouseEvent<RemoveElement>) => {
       propsRef.current.onClick?.(event);
-      if (context.disabled || context.readOnly) return;
 
       const state = store.state;
       if (state.value.length <= context.minItems) return;
@@ -816,6 +819,7 @@ function KeyValueRemove({
 
 function KeyValueAdd({
   onClick: onClickProp,
+  disabled,
   children,
   ...props
 }: React.ComponentProps<typeof Button>) {
@@ -827,6 +831,7 @@ function KeyValueAdd({
   });
   const value = useKeyValueStore((state) => state.value);
   const isDisabled =
+    disabled ||
     context.disabled ||
     context.readOnly ||
     (context.maxItems !== undefined && value.length >= context.maxItems);
@@ -834,7 +839,6 @@ function KeyValueAdd({
   const onClick = React.useCallback(
     (event: React.MouseEvent<AddElement>) => {
       propsRef.current.onClick?.(event);
-      if (context.disabled || context.readOnly) return;
 
       const state = store.state;
       if (
