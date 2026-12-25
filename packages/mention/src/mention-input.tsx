@@ -620,8 +620,6 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           "Enter",
           "Escape",
           "Tab",
-          "Home",
-          "End",
         ].includes(event.key);
 
         if (isNavigationKey && event.key !== "Tab") {
@@ -711,11 +709,11 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
       ],
     );
 
-    // Mobile keyboards report deletions through `beforeinput` rather than `keydown`.
+    // Mobile keyboards report deletions through the native `beforeinput`, which React's `onBeforeInput` never receives.
     const onBeforeInput = React.useCallback(
-      (event: React.FormEvent<InputElement> & { inputType?: string }) => {
-        if (disabled || readonly) return;
-        const input = event.currentTarget;
+      (event: InputEvent) => {
+        if (disabled || readonly || !event.cancelable) return;
+        const input = event.currentTarget as InputElement;
         const cursorPosition = input.selectionStart ?? 0;
         const selectionEnd = input.selectionEnd ?? cursorPosition;
 
@@ -762,6 +760,13 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
         onMentionsChange,
       ],
     );
+
+    React.useEffect(() => {
+      const input = context.inputRef.current;
+      if (!input) return;
+      input.addEventListener("beforeinput", onBeforeInput);
+      return () => input.removeEventListener("beforeinput", onBeforeInput);
+    }, [context.inputRef, onBeforeInput]);
 
     const onSelect = React.useCallback(() => {
       if (context.disabled || context.readonly) return;
@@ -1070,10 +1075,6 @@ const MentionInput = React.forwardRef<InputElement, MentionInputProps>(
           defaultValue={initialInputValue}
           {...props}
           ref={composedRef}
-          onBeforeInput={composeEventHandlers(
-            props.onBeforeInput,
-            onBeforeInput,
-          )}
           onChange={composeEventHandlers(props.onChange, (event) => {
             if (!disabled && !readonly) onInputEdit(event.currentTarget);
           })}
