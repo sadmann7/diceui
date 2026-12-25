@@ -28,7 +28,7 @@ describe.each([
             </TimePickerInputGroup>
           </TimePicker>
           <TimePicker locale="en-GB">
-            <TimePickerLabel>Other time</TimePickerLabel>
+            <TimePickerLabel id="other-time-label">Other time</TimePickerLabel>
             <TimePickerInputGroup>
               <TimePickerInput segment="hour" aria-label="Other hour" />
             </TimePickerInputGroup>

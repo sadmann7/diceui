@@ -612,12 +612,10 @@ function TimePickerLabel({
     defaultTagName: "label",
     props: {
       ...mergeProps<"label">(
-        {
-          id: labelId,
-          className: cn("cn-time-picker-label", className),
-        },
+        { className: cn("cn-time-picker-label", className) },
         props,
       ),
+      id: labelId,
       onClick,
     },
     render,

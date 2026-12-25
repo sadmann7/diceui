@@ -610,15 +610,17 @@ function TimePickerLabel({
 
   return renderElement(
     "label",
-    mergeProps(
-      {
-        "data-slot": "time-picker-label",
-        id: labelId,
-        className: cn("cn-time-picker-label", className),
-        onClick,
-      },
-      props,
-    ),
+    {
+      ...mergeProps(
+        {
+          "data-slot": "time-picker-label",
+          className: cn("cn-time-picker-label", className),
+          onClick,
+        },
+        props,
+      ),
+      id: labelId,
+    },
     render,
   );
 }
