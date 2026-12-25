@@ -398,7 +398,7 @@ const { table } = useDataTable({
 ```
 
 - Facets win over `count`, `min`, and `max` in the column's `meta`, which apply until the facets arrive. An option missing from a column's counts shows 0.
-- With a `queryState`, a column the config doesn't list, or the wrong kind of facet for its `variant`, is a type error. Type the function that loads them with `InferDataTableFacets<typeof tasksTableConfig>` from `@/lib/data-table-config`.
+- Type the function that loads them with `InferDataTableFacets<typeof tasksTableConfig>` from `@/lib/data-table-config`. A misspelled column, or the wrong kind of facet for a column's `variant`, is then a type error.
 - The columns are rebuilt when `facets` changes, so pass the object from your query or keep it in `useMemo`, not a new one on every render.
 
 ### Other Places for the Query
