@@ -380,6 +380,27 @@ Leave `rowCount` out when the total is unknown. The pagination then shows the pa
 
 When rows are deleted or filtered away and the current page no longer exists, the table moves to the last page that does, without adding a browser history entry. A server table does this once `data` is empty, nothing is fetching, and `rowCount` is known, so pass both `rowCount` and `isFetching`.
 
+### Filter Counts and Ranges
+
+Pass `facets` to show how many rows each option of a `select` filter has, and to set the bounds of a `number` filter's slider. Key them by column id:
+
+```tsx
+// { status: { todo: 12, done: 30 }, estimatedHours: [0, 24] }
+const facets = tasks.data?.facets;
+
+const { table } = useDataTable({
+  queryState,
+  data,
+  rowCount,
+  columns,
+  facets, // [!code highlight]
+});
+```
+
+- Facets win over `count`, `min`, and `max` in the column's `meta`, which apply until the facets arrive. An option missing from a column's counts shows 0.
+- With a `queryState`, a column the config doesn't list, or the wrong kind of facet for its `variant`, is a type error. Type the function that loads them with `InferDataTableFacets<typeof tasksTableConfig>` from `@/lib/data-table-config`.
+- The columns are rebuilt when `facets` changes, so pass the object from your query or keep it in `useMemo`, not a new one on every render.
+
 ### Other Places for the Query
 
 `queryState` is `{ config, query, onQueryChange }`, so any state works. React state needs no extra hook:
@@ -487,7 +508,7 @@ const { table } = useDataTable({
 ```
 
 - **Loading** - `data` is `undefined`. The table shows skeleton rows. Pass `undefined` until the first rows arrive, not `[]`, which means there are no results.
-- **Refreshing** - `isFetching` is `true` and there are rows to keep on screen. The rows dim under a progress bar.
+- **Refreshing** - `isFetching` is `true` and there are rows to keep on screen. The rows dim once a request takes longer than 200ms, and stay bright while typed text waits to be sent.
 - **Error** - `error` is set and nothing is fetching. The message shows above the table, with a Retry button when you pass `onRetry`.
 
 These props also work without a `queryState`, for a table that loads all its rows at once.
@@ -711,7 +732,7 @@ Available variants for the table config and [column meta](#column-meta).
     {
       title: "number",
       description:
-        "Numeric filters with equals, greater than, less than, between, etc. The toolbar shows a slider when the column sets `min` and `max`, or when `data` holds every row.",
+        "Numeric filters with equals, greater than, less than, between, etc. The toolbar shows a slider when the column has a range in `facets`, or `min` and `max` in its meta, or when `data` holds every row.",
     },
     {
       title: "date",
@@ -892,8 +913,9 @@ Skeleton rows are hidden from screen readers, the table is marked busy while row
 
 - **Advanced Filtering** - Multiple filter types (text, number, date, boolean, select) with customizable operators
 - **Controlled Query** - Keep pagination, sorting, filters, and the global filter in the table, React state, a router, or the URL with [nuqs](https://nuqs.dev)
+- **Filter Counts and Ranges** - Show a count per option and set slider bounds from your own query
 - **Shared Config** - One typed config per table for the server and the client, with an optional id for multiple tables on a page
-- **Loading and Error States** - Skeleton rows, a progress bar over the current rows, and an error with Retry
+- **Loading and Error States** - Skeleton rows, dimmed rows while a slow request runs, and an error with Retry
 - **Sorting** - Multi-column sorting
 - **Sticky Header** - Keep the header in view while the rows scroll
 - **Pagination** - Server-side or client-side pagination with customizable page sizes
