@@ -1426,7 +1426,8 @@ function HexInput({
     (event: React.ChangeEvent<InputElement>) => {
       const value = event.target.value;
       const parsedColor = parseColorString(value);
-      if (parsedColor) {
+      const hasHexAlpha = /^#(?:.{4}|.{8})$/.test(value.trim());
+      if (parsedColor && !hasHexAlpha) {
         onColorChange({ ...parsedColor, a: color?.a ?? 1 });
       }
     },

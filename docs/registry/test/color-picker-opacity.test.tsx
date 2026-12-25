@@ -80,6 +80,28 @@ describe.each([
       ).toBeInTheDocument();
     });
 
+    test.each(["#00ff0080", "#0f08"])(
+      "ignores %s typed into the hex field",
+      (typed) => {
+        const onValueChange = vi.fn();
+        render(
+          <ColorPicker
+            inline
+            defaultValue="#ff0000"
+            onValueChange={onValueChange}
+          >
+            <ColorPickerInput />
+          </ColorPicker>,
+        );
+
+        fireEvent.change(screen.getByLabelText("Hex color value"), {
+          target: { value: typed },
+        });
+
+        expect(onValueChange).not.toHaveBeenCalled();
+      },
+    );
+
     test("keeps the opacity of a controlled hex value across a round trip", () => {
       const onValueChange = vi.fn();
       function Demo() {
