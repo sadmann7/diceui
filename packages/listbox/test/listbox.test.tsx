@@ -150,6 +150,90 @@ describe("Listbox", () => {
     expect(kickflipOption).not.toHaveAttribute("data-selected");
   });
 
+  test("keeps the selection when a controlled change is refused", async () => {
+    const onValueChange = vi.fn();
+    renderListbox({ value: "kickflip", onValueChange });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("heelflip-option"));
+    });
+
+    expect(onValueChange).toHaveBeenCalledWith("heelflip");
+    expect(screen.getByTestId("kickflip-option")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByTestId("heelflip-option")).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+  });
+
+  test("keeps the selection when a controlled multiple change is refused", async () => {
+    const onValueChange = vi.fn();
+    renderListbox({ multiple: true, value: ["kickflip"], onValueChange });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("heelflip-option"));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("kickflip-option"));
+    });
+
+    expect(onValueChange).toHaveBeenNthCalledWith(1, ["kickflip", "heelflip"]);
+    expect(onValueChange).toHaveBeenNthCalledWith(2, []);
+    expect(screen.getByTestId("kickflip-option")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByTestId("heelflip-option")).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+  });
+
+  test("reports every selected value after several default values", async () => {
+    const onValueChange = vi.fn();
+    renderListbox({
+      multiple: true,
+      defaultValue: ["kickflip"],
+      onValueChange,
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("heelflip-option"));
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith(["kickflip", "heelflip"]);
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("kickflip-option"));
+    });
+    expect(onValueChange).toHaveBeenLastCalledWith(["heelflip"]);
+    expect(screen.getByTestId("kickflip-option")).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    expect(screen.getByTestId("heelflip-option")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  test("reports an empty value when the default item is clicked again", async () => {
+    const onValueChange = vi.fn();
+    renderListbox({ defaultValue: "kickflip", onValueChange });
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("kickflip-option"));
+    });
+
+    expect(onValueChange).toHaveBeenLastCalledWith("");
+    expect(screen.getByTestId("kickflip-option")).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+  });
+
   test("handles keyboard navigation", async () => {
     const onValueChange = vi.fn();
 
