@@ -418,13 +418,19 @@ function FileUpload({
   const invalidTimeout = useTimeout();
   const resetTimeout = useTimeout();
 
+  const [pendingProgress] = React.useState(() => new Map<File, number>());
+
   const [onProgress] = React.useState(() => (file: File, progress: number) => {
+    pendingProgress.set(file, progress);
     if (progressFrame.currentId !== null) return;
     progressFrame.request(() => {
-      store.updateFileState(file, {
-        progress: clamp(progress, 0, 100),
-        status: "uploading",
-      });
+      for (const [pendingFile, pendingValue] of pendingProgress) {
+        store.updateFileState(pendingFile, {
+          progress: clamp(pendingValue, 0, 100),
+          status: "uploading",
+        });
+      }
+      pendingProgress.clear();
     });
   });
 
@@ -450,12 +456,14 @@ function FileUpload({
           await propsRef.current.onUpload(files, {
             onProgress,
             onSuccess: (file) => {
+              pendingProgress.delete(file);
               store.updateFileState(file, {
                 progress: 100,
                 status: "success",
               });
             },
             onError: (file, error) => {
+              pendingProgress.delete(file);
               store.updateFileState(file, {
                 error: error.message ?? "Upload failed",
                 status: "error",
@@ -471,6 +479,7 @@ function FileUpload({
         const errorMessage =
           error instanceof Error ? error.message : "Upload failed";
         for (const file of files) {
+          pendingProgress.delete(file);
           store.updateFileState(file, {
             error: errorMessage,
             status: "error",
@@ -478,7 +487,7 @@ function FileUpload({
         }
       }
     },
-    [store, propsRef, onProgress],
+    [store, propsRef, onProgress, pendingProgress],
   );
 
   const onFilesChange = React.useCallback(
