@@ -20,6 +20,7 @@ import type {
   ColumnSelectOption,
   ColumnSortItem,
   DataTableColumnConfig,
+  DataTableFacets,
   DataTableQuery,
   JoinOperator,
 } from "@/lib/data-table-types";
@@ -168,7 +169,20 @@ export interface UseDataTableProps<TData extends RowData> extends Pick<
   rowCount?: number;
 
   /**
-   * Whether rows are being fetched. Shows a progress bar over dimmed rows once `data` is set.
+   * The option counts of `select` columns and the `[min, max]` of `number` columns, by column id.
+   * Wins over `count`, `min`, and `max` in the column's `meta`. An option without a count shows 0.
+   *
+   * ```ts
+   * facets: {
+   *   status: { todo: 12, done: 30 },
+   *   estimatedHours: [0, 24],
+   * }
+   * ```
+   */
+  facets?: DataTableFacets;
+
+  /**
+   * Whether rows are being fetched. Dims the rows after 200ms once `data` is set.
    *
    * @default false
    */
