@@ -399,4 +399,32 @@ describe.each([
     expect(onCountryChange).toHaveBeenLastCalledWith("US");
     expect(screen.getByLabelText("Phone")).toHaveValue("");
   });
+
+  test("reports the country of a PhoneInput once, and only when it changes", () => {
+    const onCountryChange = vi.fn();
+    const { reset } = renderForm(
+      <ui.PhoneInput
+        name="field"
+        defaultValue="+14155552671"
+        onCountryChange={onCountryChange}
+      >
+        <ui.PhoneInputCountrySelect />
+        <ui.PhoneInputField aria-label="Phone" />
+      </ui.PhoneInput>,
+    );
+    onCountryChange.mockClear();
+
+    reset();
+
+    expect(onCountryChange).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Phone"), {
+      target: { value: "+442079460958" },
+    });
+    onCountryChange.mockClear();
+
+    reset();
+
+    expect(onCountryChange).toHaveBeenCalledExactlyOnceWith("US");
+  });
 });

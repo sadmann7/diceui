@@ -576,7 +576,10 @@ function PhoneInput({
 
   function onFormReset() {
     setValue(initialValue);
-    setCountry(initialCountry);
+    setCountry(
+      detectCountryFromNumber(initialValue, countries, initialCountry)?.code ??
+        initialCountry,
+    );
     setStartsWithPlus(initialValue.startsWith("+"));
   }
 
