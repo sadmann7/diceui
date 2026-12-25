@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
@@ -1269,6 +1270,108 @@ describe("Combobox", () => {
 
     fireEvent.keyDown(input, { key: "Delete" });
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("keeps the values of a read-only combobox", async () => {
+    const onValueChange = vi.fn();
+    renderCombobox({
+      value: ["kickflip", "heelflip"],
+      multiple: true,
+      readOnly: true,
+      onValueChange,
+    });
+
+    const input = screen.getByPlaceholderText(getInputPlaceholder(true));
+
+    fireEvent.keyDown(input, { key: "Backspace" });
+    fireEvent.keyDown(input, { key: "Delete" });
+
+    fireEvent.keyDown(input, { key: "ArrowLeft" });
+    const badge = screen.getByText("heelflip");
+    await waitFor(() => expect(badge).toHaveAttribute("data-highlighted", ""));
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.keyDown(input, { key: "Backspace" });
+    expect(badge).toHaveAttribute("data-highlighted", "");
+
+    fireEvent.click(within(badge).getByRole("button"));
+
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("stays open when the outside pointer down is prevented", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <Combobox.Root defaultOpen onOpenChange={onOpenChange}>
+          <Combobox.Anchor>
+            <Combobox.Input />
+          </Combobox.Anchor>
+          <Combobox.Content
+            onPointerDownOutside={(event) => event.preventDefault()}
+          >
+            <Combobox.Item value="kickflip">Kickflip</Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+        <button type="button">Outside</button>
+      </>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  test("closes when focus moves outside", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <Combobox.Root defaultOpen onOpenChange={onOpenChange}>
+          <Combobox.Anchor>
+            <Combobox.Input />
+          </Combobox.Anchor>
+          <Combobox.Content>
+            <Combobox.Item value="kickflip">Kickflip</Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+        <button type="button">Outside</button>
+      </>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    act(() => screen.getByRole("button", { name: "Outside" }).focus());
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  });
+
+  test("keeps focus in the input when an icon is pressed", () => {
+    render(
+      <Combobox.Root defaultOpen>
+        <Combobox.Anchor>
+          <svg data-testid="anchor-icon" />
+          <Combobox.Input />
+        </Combobox.Anchor>
+        <Combobox.Content>
+          <Combobox.Item value="kickflip">
+            <svg data-testid="item-icon" />
+            Kickflip
+          </Combobox.Item>
+        </Combobox.Content>
+      </Combobox.Root>,
+    );
+
+    for (const testId of ["anchor-icon", "item-icon"]) {
+      const isDefaultAllowed = fireEvent.pointerDown(
+        screen.getByTestId(testId),
+        { button: 0, pointerType: "mouse" },
+      );
+      expect(isDefaultAllowed).toBe(false);
+    }
   });
 
   test("supports accessibility features", () => {

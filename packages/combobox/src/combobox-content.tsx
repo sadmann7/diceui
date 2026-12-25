@@ -125,7 +125,6 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
       enabled: context.open,
       onDismiss: () => context.onOpenChange(false),
       refs: [context.listRef, context.anchorRef],
-      onFocusOutside: (event) => event.preventDefault(),
       onEscapeKeyDown,
       onPointerDownOutside,
       disableOutsidePointerEvents: context.open && context.modal,

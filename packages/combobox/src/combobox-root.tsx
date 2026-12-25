@@ -379,12 +379,14 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
 
   const onItemRemove = React.useCallback(
     (currentValue: string) => {
+      if (readOnly) return;
+
       const newValues = Array.isArray(value)
         ? value.filter((v) => v !== currentValue)
         : [];
       setValue(newValues as Value<Multiple>);
     },
-    [setValue, value],
+    [setValue, value, readOnly],
   );
 
   function getHighlightedItem() {

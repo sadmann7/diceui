@@ -87,18 +87,13 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
 
     const context = useMentionContext(CONTENT_NAME);
 
-    const rtlAwareAlign = React.useMemo(() => {
-      if (context.dir !== "rtl") return align;
-      return align === "start" ? "end" : align === "end" ? "start" : align;
-    }, [align, context.dir]);
-
     const positionerContext = useAnchorPositioner({
       open: context.open,
       onOpenChange: context.onOpenChange,
       anchorRef: context.virtualAnchor,
       side,
       sideOffset,
-      align: rtlAwareAlign,
+      align,
       alignOffset,
       arrowPadding,
       collisionBoundary,
@@ -112,7 +107,7 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
       trackAnchor,
     });
 
-    const composedRef = useComposedRefs(forwardedRef, (node) =>
+    const composedRef = useComposedRefs(forwardedRef, context.listRef, (node) =>
       positionerContext.refs.setFloating(node),
     );
     const composedStyle = React.useMemo<React.CSSProperties>(() => {
@@ -135,7 +130,6 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
       enabled: context.open,
       onDismiss: () => context.onOpenChange(false),
       refs: [context.listRef, context.inputRef],
-      onFocusOutside: (event) => event.preventDefault(),
       onEscapeKeyDown,
       onPointerDownOutside,
       disableOutsidePointerEvents: context.open && context.modal,
@@ -162,7 +156,7 @@ const MentionContent = React.forwardRef<ContentElement, MentionContentProps>(
     return (
       <MentionContentProvider
         side={side}
-        align={rtlAwareAlign}
+        align={align}
         arrowStyles={positionerContext.arrowStyles}
         arrowDisplaced={positionerContext.arrowDisplaced}
         onArrowChange={positionerContext.onArrowChange}

@@ -184,6 +184,47 @@ describe("useDismiss", () => {
     expect(onDismiss).toHaveBeenCalled();
   });
 
+  it("should not dismiss when the pointer down outside is prevented", async () => {
+    const onDismiss = vi.fn();
+
+    const { getByTestId } = render(
+      <DismissableComponent
+        onDismiss={onDismiss}
+        onPointerDownOutside={(event) => event.preventDefault()}
+      />,
+    );
+
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    fireEvent.pointerDown(getByTestId("outside-button"));
+
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it.each(["onFocusOutside", "onInteractOutside"] as const)(
+    "should not dismiss when focus outside is prevented in %s",
+    async (handler) => {
+      const onDismiss = vi.fn();
+
+      const { getByTestId } = render(
+        <DismissableComponent
+          onDismiss={onDismiss}
+          {...{ [handler]: (event: Event) => event.preventDefault() }}
+        />,
+      );
+
+      await act(async () => {
+        await vi.runAllTimersAsync();
+      });
+
+      act(() => getByTestId("outside-button").focus());
+
+      expect(onDismiss).not.toHaveBeenCalled();
+    },
+  );
+
   it("should handle touch events with preventScrollDismiss", async () => {
     const onDismiss = vi.fn();
     const onPointerDownOutside = vi.fn();

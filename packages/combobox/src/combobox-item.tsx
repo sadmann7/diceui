@@ -207,7 +207,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
         isPointerDownRef.current = true;
 
         const target = event.target;
-        if (!(target instanceof HTMLElement)) return;
+        if (!(target instanceof Element)) return;
         if (target.hasPointerCapture(event.pointerId)) {
           target.releasePointerCapture(event.pointerId);
         }

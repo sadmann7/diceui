@@ -206,7 +206,12 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
 
         switch (event.key) {
           case "Enter":
-            if (multiple && hasBadgeList && highlightedBadgeIndex > -1) {
+            if (
+              multiple &&
+              hasBadgeList &&
+              highlightedBadgeIndex > -1 &&
+              !readOnly
+            ) {
               const valueToRemove = contextValue[highlightedBadgeIndex];
               if (valueToRemove) {
                 onItemRemove(valueToRemove);
@@ -327,6 +332,7 @@ const ComboboxInput = React.forwardRef<InputElement, ComboboxInputProps>(
             if (
               multiple &&
               hasBadgeList &&
+              !readOnly &&
               !inputValue &&
               Array.isArray(contextValue) &&
               contextValue.length > 0

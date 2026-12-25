@@ -540,6 +540,142 @@ describe("Mention", () => {
     expect(onInputValueChange).toHaveBeenLastCalledWith("some text ");
   });
 
+  test("leaves Ctrl or Cmd with Home or End to the input while the list is open", async () => {
+    renderMention();
+    const input = screen.getByPlaceholderText(placeholder);
+
+    await userEvent.type(input, "@");
+    await screen.findByRole("listbox");
+
+    for (const key of ["Home", "End"]) {
+      expect(fireEvent.keyDown(input, { key, ctrlKey: true })).toBe(true);
+      expect(fireEvent.keyDown(input, { key, metaKey: true })).toBe(true);
+      expect(fireEvent.keyDown(input, { key })).toBe(false);
+    }
+  });
+
+  test("deletes the whole mention on a phone keyboard's backspace", async () => {
+    const onValueChange = vi.fn();
+    renderMention({ onValueChange });
+    const input = screen.getByPlaceholderText<HTMLInputElement>(placeholder);
+
+    await userEvent.type(input, "@kick");
+    fireEvent.click(await screen.findByRole("option", { name: "Kickflip" }));
+    expect(input).toHaveValue("@kickflip ");
+
+    input.setSelectionRange(9, 9);
+    const isDefaultAllowed = fireEvent(
+      input,
+      new InputEvent("beforeinput", {
+        inputType: "deleteContentBackward",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+
+    expect(isDefaultAllowed).toBe(false);
+    expect(input).toHaveValue("");
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+  });
+
+  test("keeps focus in the input when an icon in an item is pressed", async () => {
+    render(
+      <Mention.Root>
+        <Mention.Input placeholder={placeholder} />
+        <Mention.Content>
+          <Mention.Item value="kickflip">
+            <svg data-testid="icon" />
+            Kickflip
+          </Mention.Item>
+        </Mention.Content>
+      </Mention.Root>,
+    );
+
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "@");
+
+    expect(
+      fireEvent.pointerDown(await screen.findByTestId("icon"), { button: 0 }),
+    ).toBe(false);
+  });
+
+  test("stays open when the outside pointer down is prevented", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <Mention.Root onOpenChange={onOpenChange}>
+          <Mention.Input placeholder={placeholder} />
+          <Mention.Content
+            onPointerDownOutside={(event) => event.preventDefault()}
+          >
+            <Mention.Item value="kickflip">Kickflip</Mention.Item>
+          </Mention.Content>
+        </Mention.Root>
+        <button type="button">Outside</button>
+      </>,
+    );
+
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "@");
+    await screen.findByRole("listbox");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    onOpenChange.mockClear();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  test("stays open when the list is pressed outside its items", async () => {
+    const onPointerDownOutside = vi.fn();
+    render(
+      <Mention.Root>
+        <Mention.Input placeholder={placeholder} />
+        <Mention.Content onPointerDownOutside={onPointerDownOutside}>
+          <div>People</div>
+          <Mention.Item value="kickflip">Kickflip</Mention.Item>
+        </Mention.Content>
+      </Mention.Root>,
+    );
+
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "@");
+    await screen.findByRole("listbox");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    fireEvent.pointerDown(screen.getByText("People"));
+
+    expect(onPointerDownOutside).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+
+  test("closes when focus moves outside", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <Mention.Root onOpenChange={onOpenChange}>
+          <Mention.Input placeholder={placeholder} />
+          <Mention.Content>
+            <Mention.Item value="kickflip">Kickflip</Mention.Item>
+          </Mention.Content>
+        </Mention.Root>
+        <button type="button">Outside</button>
+      </>,
+    );
+
+    await userEvent.type(screen.getByPlaceholderText(placeholder), "@");
+    await screen.findByRole("listbox");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    act(() => screen.getByRole("button", { name: "Outside" }).focus());
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false));
+  });
+
   test("supports accessibility features", () => {
     renderMention();
     const input = screen.getByPlaceholderText(placeholder);
