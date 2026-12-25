@@ -143,6 +143,15 @@ describe.each([
       expect(onValueChange).not.toHaveBeenCalled();
     });
 
+    test("keeps Add and Remove disabled when they are disabled in an editable list", () => {
+      renderKeyValue({ buttonProps: { disabled: true } });
+
+      expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+      expect(
+        screen.getAllByRole("button", { name: "Remove" })[0],
+      ).toBeDisabled();
+    });
+
     test("still pastes several lines and adds and removes rows when editable", async () => {
       const { user, onPaste, onAdd, onRemove } = renderKeyValue();
 
@@ -161,3 +170,38 @@ describe.each([
     });
   },
 );
+
+test("keeps the rows of a read-only Radix list when Add and Remove render links", async () => {
+  const { KeyValue, KeyValueAdd, KeyValueItem, KeyValueList, KeyValueRemove } =
+    RadixKeyValue;
+  const onValueChange = vi.fn();
+  const user = userEvent.setup();
+
+  render(
+    <KeyValue
+      readOnly
+      defaultValue={[
+        { id: "1", key: "API_KEY", value: "1234" },
+        { id: "2", key: "NODE_ENV", value: "production" },
+      ]}
+      onValueChange={onValueChange}
+    >
+      <KeyValueList>
+        <KeyValueItem>
+          <KeyValueRemove asChild>
+            <a href="#remove">Remove</a>
+          </KeyValueRemove>
+        </KeyValueItem>
+      </KeyValueList>
+      <KeyValueAdd asChild>
+        <a href="#add">Add</a>
+      </KeyValueAdd>
+    </KeyValue>,
+  );
+
+  await user.click(screen.getByRole("link", { name: "Add" }));
+  await user.click(screen.getAllByRole("link", { name: "Remove" })[0]!);
+
+  expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  expect(onValueChange).not.toHaveBeenCalled();
+});
