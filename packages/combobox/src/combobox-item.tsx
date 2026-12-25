@@ -135,7 +135,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       } else {
         const selectedLabel = label ?? itemElement.textContent ?? "";
         onInputValueChange(selectedLabel);
-        onSelectedTextChange(selectedLabel, value);
+        onSelectedTextChange(selectedLabel, value, true);
         onHighlightedItemChange(null);
         onOpenChange(false);
       }

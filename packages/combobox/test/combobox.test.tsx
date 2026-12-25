@@ -981,6 +981,43 @@ describe("Combobox", () => {
     await waitFor(() => expect(input).toHaveValue("Kickflip"));
   });
 
+  test.each([
+    ["mounted while closed", { forceMount: true, open: false }],
+    ["open", { forceMount: false, open: true }],
+  ])(
+    "follows a controlled value the parent changes with the list %s",
+    async (_, props) => {
+      function getCombobox(value: string) {
+        return (
+          <Combobox.Root value={value} open={props.open}>
+            <Combobox.Input />
+            <Combobox.Content forceMount={props.forceMount}>
+              <Combobox.Item value="tre-flip">
+                <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+              </Combobox.Item>
+              <Combobox.Item value="kickflip">
+                <Combobox.ItemText>Kickflip</Combobox.ItemText>
+              </Combobox.Item>
+              <Combobox.Item value="ollie">
+                <Combobox.ItemText>Ollie</Combobox.ItemText>
+              </Combobox.Item>
+            </Combobox.Content>
+          </Combobox.Root>
+        );
+      }
+
+      const { rerender } = render(getCombobox("tre-flip"));
+      const input = screen.getByRole("combobox");
+      await waitFor(() => expect(input).toHaveValue("Tre Flip"));
+
+      rerender(getCombobox("kickflip"));
+      await waitFor(() => expect(input).toHaveValue("Kickflip"));
+
+      rerender(getCombobox("ollie"));
+      await waitFor(() => expect(input).toHaveValue("Ollie"));
+    },
+  );
+
   test("keeps the picked text while the parent applies the value late", async () => {
     const user = userEvent.setup();
     function getCombobox(value: string) {
