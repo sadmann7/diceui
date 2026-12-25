@@ -334,13 +334,15 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     },
   );
 
-  function getItemText() {
-    if (multiple || !value) return "";
-    if (!selectedItem) return undefined;
-    return selectedItem.value === value ? selectedItem.text : "";
+  const [previousValue, setPreviousValue] = React.useState(value);
+  if (!multiple && previousValue !== value) {
+    setPreviousValue(value);
+    if (selectedItem && selectedItem.value !== value) {
+      setSelectedItem(undefined);
+    }
   }
 
-  const itemText = getItemText();
+  const itemText = multiple || !value ? "" : selectedItem?.text;
   const isResolvingDefault = itemText === undefined;
   const selectedText =
     itemText ?? (valueProp === undefined ? String(value) : "");

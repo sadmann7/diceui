@@ -949,11 +949,12 @@ describe("Combobox", () => {
     expect(onInputValueChange).not.toHaveBeenCalled();
   });
 
-  test("drops a controlled item's text when the parent changes the value", () => {
+  test("drops a controlled item's text when the parent changes the value", async () => {
     function getCombobox(value: string) {
       return (
         <Combobox.Root value={value}>
           <Combobox.Input />
+          <Combobox.Trigger data-testid="trigger" />
           <Combobox.Content>
             <Combobox.Item value="tre-flip">
               <Combobox.ItemText>Tre Flip</Combobox.ItemText>
@@ -970,14 +971,45 @@ describe("Combobox", () => {
     const input = screen.getByRole("combobox");
     expect(input).toHaveValue("Tre Flip");
 
-    rerender(getCombobox("kickflip"));
-    expect(input).toHaveValue("");
-
     rerender(getCombobox(""));
     expect(input).toHaveValue("");
 
-    rerender(getCombobox("tre-flip"));
-    expect(input).toHaveValue("Tre Flip");
+    rerender(getCombobox("kickflip"));
+    expect(input).toHaveValue("");
+
+    fireEvent.click(screen.getByTestId("trigger"));
+    await waitFor(() => expect(input).toHaveValue("Kickflip"));
+  });
+
+  test("keeps the picked text while the parent applies the value late", async () => {
+    const user = userEvent.setup();
+    function getCombobox(value: string) {
+      return (
+        <Combobox.Root value={value}>
+          <Combobox.Input />
+          <Combobox.Trigger data-testid="trigger" />
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+            <Combobox.Item value="kickflip">
+              <Combobox.ItemText>Kickflip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(getCombobox("tre-flip"));
+    const input = screen.getByRole("combobox");
+
+    await user.click(screen.getByTestId("trigger"));
+    await user.click(await screen.findByRole("option", { name: "Kickflip" }));
+    await user.tab();
+    expect(input).toHaveValue("Kickflip");
+
+    rerender(getCombobox("kickflip"));
+    expect(input).toHaveValue("Kickflip");
   });
 
   test("keeps a controlled value without a matching item blank until the list opens", async () => {
