@@ -44,6 +44,20 @@ describe.each([
     });
   }
 
+  function loadMedia() {
+    const image = screen.getByAltText<HTMLImageElement>("Media");
+    Object.defineProperties(image, {
+      complete: { value: true },
+      naturalWidth: { value: 800 },
+      naturalHeight: { value: 600 },
+    });
+    vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 400, 300),
+    );
+    fireEvent.load(image);
+    advanceFrame();
+  }
+
   function renderCropper(
     props: React.ComponentProps<typeof BaseCropper.Cropper> = {},
   ) {
@@ -69,18 +83,7 @@ describe.each([
     }
 
     const result = render(getElement());
-
-    const image = screen.getByAltText<HTMLImageElement>("Media");
-    Object.defineProperties(image, {
-      complete: { value: true },
-      naturalWidth: { value: 800 },
-      naturalHeight: { value: 600 },
-    });
-    vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 400, 300),
-    );
-    fireEvent.load(image);
-    advanceFrame();
+    loadMedia();
 
     return {
       onCropChange,
@@ -178,6 +181,68 @@ describe.each([
       { x: 31.25, y: 25, width: 37.5, height: 50 },
       { x: 250, y: 150, width: 300, height: 300 },
     );
+  });
+
+  test("ends a drag that starts during a wheel zoom when the mouse is released", () => {
+    const { onCropComplete } = renderCropper();
+
+    wheel(-100);
+    fireEvent.mouseDown(getCropper(), { clientX: 200, clientY: 150 });
+    advanceTime(250);
+
+    expect(onCropComplete).not.toHaveBeenCalled();
+
+    fireEvent.mouseMove(document, { clientX: 220, clientY: 150 });
+    advanceFrame();
+    fireEvent.mouseUp(document);
+
+    expect(getTransform()).toContain("translate(20px, 0px)");
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
+  test("keeps a drag going when the wheel turns during it", () => {
+    const { onCropComplete } = renderCropper();
+
+    fireEvent.mouseDown(getCropper(), { clientX: 200, clientY: 150 });
+    wheel(-100);
+    advanceTime(250);
+
+    expect(onCropComplete).not.toHaveBeenCalled();
+
+    fireEvent.mouseUp(document);
+
+    expect(onCropComplete).toHaveBeenCalledOnce();
+  });
+
+  test("settles when the crop is an inline object and the area is kept in state", () => {
+    const onCropAreaChange = vi.fn();
+
+    function Demo() {
+      const [, setArea] = React.useState<unknown>(null);
+
+      return (
+        <Cropper
+          crop={{ x: 0, y: 0 }}
+          onCropAreaChange={(_, croppedAreaPixels) => {
+            onCropAreaChange(croppedAreaPixels);
+            setArea(croppedAreaPixels);
+          }}
+        >
+          <CropperImage src="/image.png" alt="Media" />
+        </Cropper>
+      );
+    }
+
+    render(<Demo />);
+    loadMedia();
+    advanceFrame();
+    advanceFrame();
+    const calls = onCropAreaChange.mock.calls.length;
+
+    for (let i = 0; i < 5; i++) advanceFrame();
+
+    expect(calls).toBeGreaterThan(0);
+    expect(onCropAreaChange).toHaveBeenCalledTimes(calls);
   });
 
   test("keeps the crop inside the media after pinching out", () => {

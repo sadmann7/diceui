@@ -539,6 +539,8 @@ function Cropper(props: CropperProps) {
 
   useIsoLayoutEffect(() => {
     if (props.crop === undefined) return;
+    const { crop } = store.state;
+    if (crop.x === props.crop.x && crop.y === props.crop.y) return;
     store.set("crop", props.crop);
   }, [store, props.crop]);
 
@@ -784,9 +786,11 @@ function CropperImpl({
     ({ x, y }: Point) => {
       dragStartPositionRef.current = { x, y };
       dragStartCropRef.current = { ...crop };
+      wheelTimeout.clear();
+      store.set("isWheelZooming", false);
       store.setIsDragging(true);
     },
-    [crop, store],
+    [crop, store, wheelTimeout],
   );
 
   const onDrag = React.useCallback(
@@ -1008,6 +1012,9 @@ function CropperImpl({
       const newZoom = zoom - (deltaY * context.zoomSpeed) / 200;
       onZoomChange(newZoom, point, true);
 
+      const { isDragging, isWheelZooming } = store.state;
+      if (isDragging && !isWheelZooming) return;
+
       store.set("isWheelZooming", true);
       store.setIsDragging(true);
 
@@ -1077,6 +1084,8 @@ function CropperImpl({
       }
 
       if (!event.repeat) {
+        wheelTimeout.clear();
+        store.set("isWheelZooming", false);
         store.setIsDragging(true);
       }
 
@@ -1092,6 +1101,7 @@ function CropperImpl({
       zoom,
       rotation,
       store,
+      wheelTimeout,
     ],
   );
 
