@@ -218,11 +218,6 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
             .map((v) => v.trim())
             .filter(Boolean);
 
-          if (value.length + splitValues.length > max && max > 0) {
-            onInvalid?.(textValue);
-            return false;
-          }
-
           let newValues: InputValue[] = [];
           for (const v of splitValues) {
             if (value.includes(v)) {
@@ -238,6 +233,11 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
           );
 
           if (validValues.length === 0) return false;
+
+          if (value.length + validValues.length > max && max > 0) {
+            onInvalid?.(textValue);
+            return false;
+          }
 
           setValue([...value, ...validValues]);
           return true;
