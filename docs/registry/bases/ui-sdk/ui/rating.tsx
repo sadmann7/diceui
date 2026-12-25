@@ -639,7 +639,9 @@ function RatingItem({
       if (!isDisabled && !isReadOnly) {
         let newValue = itemValue;
 
-        if (step < 1) {
+        if (step < 1 && event.detail === 0) {
+          if (Math.ceil(value) === itemValue) newValue = value;
+        } else if (step < 1) {
           const rect = event.currentTarget.getBoundingClientRect();
           const clickX = event.clientX - rect.left;
           const isLeftHalf = clickX < rect.width / 2;
