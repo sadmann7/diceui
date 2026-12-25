@@ -250,6 +250,8 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
 
         const trimmedValue = textValue.trim();
 
+        if (!trimmedValue) return false;
+
         if (onValidate && !onValidate(trimmedValue)) {
           setIsInvalidInput(true);
           onInvalid?.(trimmedValue);
