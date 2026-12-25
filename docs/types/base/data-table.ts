@@ -258,7 +258,7 @@ export interface DataTableColumnHeaderProps<
   /** The column instance. */
   column: Column<DataTableFeatures, TData, TValue>;
 
-  /** The column label. Defaults to the column's `meta.label`, then its id. */
+  /** The column label. Defaults to the column's `meta.label`, then its header text, then its id. */
   label?: string;
 }
 

@@ -247,6 +247,8 @@ const { table, ...dataGridProps } = useDataGrid({
 });
 ```
 
+In a sorted or filtered grid, a paste fills the focused row, the rows shown below it, then any new rows. Sorting can move those rows apart afterward, and only the pasted cells stay selected. After a paste of more than 100 rows, or one value pasted over a selection, only the first stays selected.
+
 #### Pasted Numbers
 
 A `number` column reads thousands separators, currency signs, percentages, and accounting negatives. For example, `1,234.50` becomes 1234.5, `12%` becomes 0.12, and `(12.50)` becomes -12.5.
@@ -654,7 +656,7 @@ Date picker with calendar popover:
 }
 ```
 
-Values can be `Date` objects or strings such as `2026-01-15`. A paste writes `Date` objects only when the column already holds one. Otherwise, such as in an empty column, it writes text. To choose what a paste writes, set `meta.parseValue`. The date picker always writes text.
+Values can be `Date` objects or strings such as `2026-01-15`. Pasting or picking a day writes `Date` objects only when the column already holds one. Otherwise, such as in an empty column, it writes text. To choose what a paste writes, set `meta.parseValue`.
 
 ### File Cell
 
