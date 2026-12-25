@@ -73,6 +73,11 @@ export interface VisuallyHiddenInputProps {
    * @default true
    */
   bubbles?: boolean;
+
+  /**
+   * Event handler called when the form that owns the input is reset.
+   */
+  onReset?: () => void;
 }
 
 export interface HitboxProps extends RenderProps {

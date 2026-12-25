@@ -66,7 +66,7 @@ describe.each([
       expect(getHexInput()).toHaveValue("#0000ff");
     });
 
-    test("keeps an alpha change the hex value can't carry", () => {
+    test("keeps an alpha change of a controlled hex value", () => {
       function Demo() {
         const [value, setValue] = React.useState("#ff0000");
         return (

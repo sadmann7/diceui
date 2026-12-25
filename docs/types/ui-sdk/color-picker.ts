@@ -90,6 +90,7 @@ export interface ColorPickerProps
 
   /**
    * The name of the color picker for form submission.
+   * The form gets a hex color, with two alpha digits below 100% opacity.
    */
   name?: string;
 
