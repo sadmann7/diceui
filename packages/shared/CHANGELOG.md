@@ -1,5 +1,23 @@
 # @diceui/shared
 
+## 1.1.0
+
+### Minor Changes
+
+- 1efd98a: Add item store selectors so typing and navigating in a combobox only re-render options whose visibility, selection, or highlight changes.
+- be76a6b: Keep every keystroke in the combobox input and apply arrow key navigation before the next key, even within one animation frame.
+  
+  Allow lists to control when the highlighted option scrolls into view so opening a combobox keeps the page in place.
+
+### Patch Changes
+
+- cae9fd5: Default `avoidCollisions` to `true` in `useAnchorPositioner`, matching its docs, so popovers flip and shift to stay in view unless they opt out.
+- 1c2cbb8: Submit each checked item's `value` with the form instead of `on`.
+- acaecfb: Keep the list open when `onPointerDownOutside` calls `event.preventDefault()`, and honor `preventDefault()` in `useDismiss`'s `onFocusOutside` and `onInteractOutside`.
+- 1c2cbb8: Include the form value in the server-rendered HTML, and stop firing an `input` event on mount.
+- adc18c6: Unlock page scroll and restore its position when two overlays that locked it close in the order they opened.
+- 0534b23: Lock page scroll in Safari while a modal Combobox or Mention is open, unless the page is pinch-zoomed.
+
 ## 1.0.1
 
 ### Patch Changes
