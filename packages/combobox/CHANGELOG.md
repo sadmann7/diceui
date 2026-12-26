@@ -1,5 +1,35 @@
 # @diceui/combobox
 
+## 2.0.3
+
+### Patch Changes
+
+- acaecfb: Show the selected item's label for a controlled single value before the combobox opens.
+- 28830b2: Track manual search results as they mount and let Enter select a highlighted result. An explicit `keepVisible` now controls the empty message during manual filtering.
+- 4d56776: Show the default item's label before the combobox opens and keep it when the input loses focus.
+- 3df5689: Keep the highlighted option up to date: call its `onSelect` when it's highlighted with the pointer and picked with Enter, pick its latest value, drop the highlight when it becomes disabled, and point the input to it again when filtering brings it back.
+- 1768348: Stop re-rendering the combobox on every pointer move over the option that is already highlighted.
+- 1efd98a: Add item store selectors so typing and navigating in a combobox only re-render options whose visibility, selection, or highlight changes.
+- b7bb805: Give `Combobox.Content` the id that `aria-controls` on `Combobox.Input` and `Combobox.Trigger` point to, and omit `aria-controls` while the list is closed.
+- 6a358f7: Keep portaled combobox options scrollable inside dialogs while respecting an explicit portal container.
+- be76a6b: Keep every keystroke in the combobox input and apply arrow key navigation before the next key, even within one animation frame.
+  
+  Allow lists to control when the highlighted option scrolls into view so opening a combobox keeps the page in place.
+- acaecfb: Keep the values of a read-only combobox when Backspace, Delete, Enter on a badge or a badge's delete button is used.
+- acaecfb: Keep the list open when `onPointerDownOutside` calls `event.preventDefault()`, and honor `preventDefault()` in `useDismiss`'s `onFocusOutside` and `onInteractOutside`.
+- 1c2cbb8: Include the form value in the server-rendered HTML, and stop firing an `input` event on mount.
+- acaecfb: Keep focus in the input when an SVG icon inside an option or the combobox anchor is pressed.
+- 0534b23: Lock page scroll in Safari while a modal Combobox or Mention is open, unless the page is pinch-zoomed.
+- Updated dependencies [cae9fd5]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [1efd98a]
+- Updated dependencies [be76a6b]
+- Updated dependencies [acaecfb]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [adc18c6]
+- Updated dependencies [0534b23]
+  - @diceui/shared@1.1.0
+
 ## 2.0.2
 
 ### Patch Changes

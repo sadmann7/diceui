@@ -1,5 +1,20 @@
 # @diceui/checkbox-group
 
+## 1.0.2
+
+### Patch Changes
+
+- 1c2cbb8: Submit each checked item's `value` with the form instead of `on`.
+- Updated dependencies [cae9fd5]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [1efd98a]
+- Updated dependencies [be76a6b]
+- Updated dependencies [acaecfb]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [adc18c6]
+- Updated dependencies [0534b23]
+  - @diceui/shared@1.1.0
+
 ## 1.0.1
 
 ### Patch Changes

@@ -1,5 +1,21 @@
 # @diceui/tags-input
 
+## 1.0.3
+
+### Patch Changes
+
+- 1c2cbb8: Include the form value in the server-rendered HTML, and stop firing an `input` event on mount.
+- 5fc5503: Keep a tag's value when it is edited and saved with a custom `displayValue`, and keep the tags when the clear button is pressed in a read-only field. With a disabled tag in the list, the arrow keys, Home, End and Backspace now act on the right tags, and clicking a disabled tag no longer highlights it for deletion.
+- Updated dependencies [cae9fd5]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [1efd98a]
+- Updated dependencies [be76a6b]
+- Updated dependencies [acaecfb]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [adc18c6]
+- Updated dependencies [0534b23]
+  - @diceui/shared@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes
