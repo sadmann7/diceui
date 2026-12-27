@@ -314,6 +314,10 @@ for (const base of ["radix", "base", "ui-sdk"]) {
               canError:
                 UNSTUBBED_DEMOS.includes(demo.name) || demo.name === "error",
             });
+            // A frame at the viewport's edge can lose its last row of pixels.
+            await getFrame(player).evaluate((element) =>
+              element.scrollIntoView({ block: "center" }),
+            );
             await page.mouse.move(0, 0);
             await page.evaluate(() => {
               if (document.activeElement instanceof HTMLElement)
