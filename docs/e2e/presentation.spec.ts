@@ -47,9 +47,13 @@ for (const base of BASES) {
       test("drops a slide in the editing demo", async ({ page }) => {
         await page.goto(`/docs/components/${base}/presentation`);
         await page.locator("#editing").scrollIntoViewIfNeeded();
-        const slides = demo(page, 1).getByRole("option");
+        const presentation = demo(page, 1);
+        const slides = presentation.getByRole("option");
         await expect(slides.nth(1)).toBeVisible({ timeout: 30_000 });
-        await slides.first().scrollIntoViewIfNeeded();
+        // Dragging near the viewport's edge scrolls the page.
+        await presentation.evaluate((element) =>
+          element.scrollIntoView({ block: "center" }),
+        );
         await page.evaluate(() => {
           const animate = Element.prototype.animate;
           Element.prototype.animate = function (...args) {
@@ -62,12 +66,16 @@ for (const base of BASES) {
         if (!target) throw new Error("No target slide");
         await slides.first().hover();
         await page.mouse.down();
+        // A slide dropped exactly on its slot has nowhere to animate to.
         await page.mouse.move(
           target.x + target.width / 2,
-          target.y + target.height / 2,
+          target.y + target.height * 0.75,
           { steps: 12 },
         );
         await page.mouse.up();
+        await expect(
+          presentation.getByText(/dropped over .*\/slide2\.xml$/),
+        ).toBeAttached();
 
         await expect(page.locator("body[data-animated]")).toHaveCount(
           reducedMotion === "reduce" ? 0 : 1,
