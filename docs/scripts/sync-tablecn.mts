@@ -18,7 +18,8 @@
  * to tablecn, matches tablecn's data-table and data-grid items.
  */
 import { execFileSync } from "node:child_process";
-import { promises as fs } from "node:fs";
+import { promises as fs, rmSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import { TABLECN_ITEMS } from "../lib/tablecn";
@@ -55,7 +56,9 @@ const nextRef = getArg("--ref");
 
 const pin = await readPin();
 const ref = nextRef ? await resolveRef(nextRef) : pin.ref;
-const source = localPath ? getLocalSource(localPath) : getRemoteSource(ref);
+const source = localPath
+  ? getLocalSource(localPath)
+  : await getRemoteSource(ref);
 
 const registry = await source.readRegistry();
 const upstreamFiles = getSyncedFiles(registry, await source.listFiles());
@@ -254,38 +257,17 @@ async function resolveRef(name: string) {
   return commit.sha;
 }
 
-function getRemoteSource(commit: string): Source {
-  return {
-    label: `tablecn@${commit.slice(0, 7)}`,
-    listFiles: async () => {
-      const tree = await fetchJson<{ tree: { path: string; type: string }[] }>(
-        `https://api.github.com/repos/${REPO}/git/trees/${commit}?recursive=1`,
-      );
-      return tree.tree
-        .filter(
-          (entry) => entry.type === "blob" && entry.path.startsWith("src/"),
-        )
-        .map((entry) => entry.path.slice("src/".length));
-    },
-    readFile: async (file) => {
-      const response = await fetch(
-        `https://raw.githubusercontent.com/${REPO}/${commit}/src/${file}`,
-      );
-      if (!response.ok) {
-        throw new Error(`Failed to fetch ${file}: ${response.status}`);
-      }
-      return response.text();
-    },
-    readRegistry: async () => {
-      const response = await fetch(
-        `https://raw.githubusercontent.com/${REPO}/${commit}/registry.json`,
-      );
-      if (!response.ok) {
-        throw new Error(`Failed to fetch registry.json: ${response.status}`);
-      }
-      return response.json() as Promise<Registry>;
-    },
-  };
+async function getRemoteSource(commit: string): Promise<Source> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "tablecn-"));
+  process.once("exit", () => rmSync(root, { recursive: true, force: true }));
+
+  // One fetch, because GitHub rejects some of a burst of single-file requests.
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
+  git("init", "--quiet");
+  git("fetch", "--quiet", "--depth=1", `https://github.com/${REPO}`, commit);
+  git("checkout", "--quiet", "FETCH_HEAD");
+
+  return { ...getLocalSource(root), label: `tablecn@${commit.slice(0, 7)}` };
 }
 
 function getLocalSource(root: string): Source {
