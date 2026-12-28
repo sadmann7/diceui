@@ -127,6 +127,8 @@ Scrollable container that centers the slide and optionally auto-fits it to fill 
 
 Renders the active slide as a scaled DOM tree. Mounts an empty wrapper immediately so sibling layout is stable. Children are placed in an overlay; put `PresentationSelection` here.
 
+The outline follows the edges of the slide. To remove it, add `*:*:ring-0` to `className`; border classes such as `border-0` don't affect it.
+
 <AutoTypeTable
   path="./types/base/presentation.ts"
   name="PresentationSlideProps"
