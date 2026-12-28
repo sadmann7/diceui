@@ -6,6 +6,7 @@ import * as React from "react";
 
 import type { DataGridFeatures } from "@/lib/data-grid-features";
 
+import { getIsGridShortcutTarget } from "@/lib/data-grid-utils";
 import { Button } from "@/registry/bases/ui-sdk/ui/button";
 import {
   Dialog,
@@ -413,7 +414,11 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key === SHORTCUT_KEY) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key === SHORTCUT_KEY &&
+        (!table || getIsGridShortcutTarget(table, event.target))
+      ) {
         event.preventDefault();
         setOpen(true);
       }
@@ -422,7 +427,7 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [table]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -432,20 +437,21 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
         initialFocus={getInitialFocus}
         showCloseButton={false}
       >
-        <DialogClose
-          className="absolute inset-e-6 top-6"
-          render={<Button variant="ghost" size="icon" className="size-6" />}
-        >
-          <IconPlaceholder
-            lucide="XIcon"
-            tabler="IconX"
-            hugeicons="Cancel01Icon"
-            phosphor="XIcon"
-            remixicon="RiCloseLine"
-          />
-        </DialogClose>
-        <DialogHeader className="px-6">
+        <DialogHeader className="flex-row items-center justify-between px-6">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogClose
+            render={
+              <Button variant="ghost" size="icon" className="-my-1 size-6" />
+            }
+          >
+            <IconPlaceholder
+              lucide="XIcon"
+              tabler="IconX"
+              hugeicons="Cancel01Icon"
+              phosphor="XIcon"
+              remixicon="RiCloseLine"
+            />
+          </DialogClose>
           <DialogDescription className="sr-only">
             Use these keyboard shortcuts to navigate and interact with the data
             grid more efficiently.

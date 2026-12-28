@@ -175,14 +175,16 @@ export function LongTextCell<TData extends RowData>(
   }, [cell, readOnly, debouncedSave, clearDraft]);
 
   const onOpenChange = React.useCallback(
-    (open: boolean) => {
+    (open: boolean, reason: PopoverOpenChangeReason) => {
       if (open && !readOnly) {
         cell.startEditing();
+      } else if (reason === "escape-key") {
+        onCancel();
       } else {
         onSave();
       }
     },
-    [cell, readOnly, onSave],
+    [cell, readOnly, onSave, onCancel],
   );
 
   const getInitialFocus = React.useCallback(() => {
@@ -1692,6 +1694,20 @@ function CellEditorPopover<TData extends RowData>({
     [onKeyDown],
   );
 
+  const clickedEditorRef = React.useRef<HTMLElement | null>(null);
+  // The double click that opened an editor can end on it when it covers its cell.
+  const onEditorClickCapture = React.useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.detail < 2) {
+        clickedEditorRef.current = event.currentTarget;
+      } else if (clickedEditorRef.current !== event.currentTarget) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    [],
+  );
+
   return (
     <Popover open={open} onOpenChange={onPopoverOpenChange}>
       {editorLayer &&
@@ -1709,6 +1725,7 @@ function CellEditorPopover<TData extends RowData>({
             )}
             finalFocus={onFinalFocus}
             onKeyDown={onEditorKeyDown}
+            onClickCapture={onEditorClickCapture}
             {...props}
           />,
           editorLayer,
@@ -1942,7 +1959,7 @@ function useCellEditorPosition(
     const position = () => {
       const origin = editor.offsetParent?.getBoundingClientRect();
       if (!origin) return;
-      const { side, alignOffset, maxWidth } = placement;
+      const { side, sideOffset, alignOffset, maxWidth } = placement;
       const rect = anchor.getBoundingClientRect();
       const cell = new DOMRect(
         rect.left + anchor.clientLeft,
@@ -1955,8 +1972,10 @@ function useCellEditorPosition(
         side === "bottom"
           ? overlap
             ? cell.top
-            : cell.bottom
-          : (overlap ? cell.bottom : cell.top) - editor.offsetHeight;
+            : cell.bottom + sideOffset
+          : (overlap ? cell.bottom : cell.top) -
+            sideOffset -
+            editor.offsetHeight;
       const left = isRtl
         ? cell.right - alignOffset - editor.offsetWidth
         : cell.left + alignOffset;
@@ -1994,6 +2013,7 @@ function useCellEditorPosition(
     resizeObserver.observe(editor);
     resizeObserver.observe(anchor);
     const mutationObserver = new MutationObserver(position);
+    const moveObserver = new MutationObserver(place);
     const row = anchor.closest('[data-slot="data-grid-row"]');
     if (row) {
       mutationObserver.observe(row, {
@@ -2001,6 +2021,7 @@ function useCellEditorPosition(
         attributeFilter: ["style"],
         subtree: true,
       });
+      moveObserver.observe(row, { attributeFilter: ["data-index"] });
     }
     // Pinned cells stay put while the layer scrolls with the rows.
     const onScroll = () => flushSync(position);
@@ -2009,6 +2030,7 @@ function useCellEditorPosition(
     return () => {
       resizeObserver.disconnect();
       mutationObserver.disconnect();
+      moveObserver.disconnect();
       grid?.removeEventListener("scroll", onScroll);
       anchor.removeAttribute("aria-owns");
       setIsEditorBehindPinned?.(false);
