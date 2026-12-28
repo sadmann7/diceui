@@ -114,7 +114,7 @@ export default function MyDataGrid() {
 }
 ```
 
-To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus. If the focused row is removed or filtered out, focus moves to a nearby row and the callback runs.
+To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus. If the focused row is removed or filtered out while other rows are shown, the focused cell moves to a nearby row and the callback runs.
 
 ### With Toolbar Menus
 
@@ -1388,7 +1388,7 @@ In tests, call `destroyAnnouncer` from `@/lib/data-grid-announcer` after each te
 
 ### Search & Shortcuts
 
-With several grids on a page, these shortcuts and undo and redo go to the grid you're in or next to, or else the last one you used.
+With several grids on a page, these shortcuts and undo and redo go to the grid you're in, the only grid in the same part of the page, or else the last one you used. Pass `table` to `DataGridKeyboardShortcuts` so <Kbd>Ctrl</Kbd> / <Kbd>Cmd</Kbd> + <Kbd>/</Kbd> does too.
 
 <KeyboardShortcutsTable
   data={[
