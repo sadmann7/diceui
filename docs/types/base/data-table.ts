@@ -105,6 +105,9 @@ export interface DataTableQueryStateProps {
     query: DataTableQuery,
     options?: DataTableQueryChangeOptions,
   ) => unknown;
+
+  /** Whether new rows for `query` are on the way. The table uses it when `isFetching` isn't passed. */
+  isPending?: boolean;
 }
 
 export interface UseDataTableUrlStateProps {
@@ -147,7 +150,7 @@ export interface UseDataTableProps<TData extends RowData> extends Pick<
   data: readonly TData[] | undefined;
 
   /**
-   * The controlled query, as `{ config, query, onQueryChange }`. `useDataTableUrlState` returns one for the URL.
+   * The controlled query, as `{ config, query, onQueryChange, isPending? }`. `useDataTableUrlState` returns one for the URL.
    * Without it, the table keeps its own state and processes `data` in the browser.
    */
   queryState?: DataTableQueryStateProps;
@@ -184,7 +187,7 @@ export interface UseDataTableProps<TData extends RowData> extends Pick<
   /**
    * Whether rows are being fetched. Dims the rows after 200ms once `data` is set.
    *
-   * @default false
+   * @default queryState.isPending, or false without it.
    */
   isFetching?: boolean;
 
