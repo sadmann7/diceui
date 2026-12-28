@@ -15,7 +15,6 @@ import {
   defaultRangeExtractor,
   type Range,
   useVirtualizer,
-  type VirtualItem,
   type Virtualizer,
 } from "@tanstack/react-virtual";
 import { cn } from "cn";
@@ -274,6 +273,7 @@ function DataGridViewport<TData extends RowData>({
 
   const isScrollJumpingRef = React.useRef(false);
   const [jumpEndCount, setJumpEndCount] = React.useState(0);
+  const pinnedRowIndexRef = React.useRef<number | null>(null);
 
   const rowRangeExtractor = React.useCallback(
     ({ startIndex, endIndex, overscan: overscanProp, count }: Range) => {
@@ -292,23 +292,23 @@ function DataGridViewport<TData extends RowData>({
         count,
         fallbackVisibleCount: endIndex - startIndex + 1,
       });
-      let start = clamp(startIndex - before, 0, count - total);
+      const start = clamp(startIndex - before, 0, count - total);
       const focusedRowId = table.getFocusedCell()?.row.id;
       const focusedRowIndex =
         focusedRowId === undefined
           ? -1
           : getRowDisplayIndex(table, focusedRowId);
-      // Row keys assume a contiguous window, so an adjacent focused row shifts it.
-      if (focusedRowIndex !== -1 && focusedRowIndex === start - 1) start--;
-      else if (focusedRowIndex === start + total) start++;
       const indexes: number[] = [];
+      pinnedRowIndexRef.current = null;
       if (focusedRowIndex !== -1 && focusedRowIndex < start) {
+        pinnedRowIndexRef.current = focusedRowIndex;
         indexes.push(focusedRowIndex);
       }
       for (let index = start; index < start + total; index++) {
         indexes.push(index);
       }
       if (focusedRowIndex >= start + total && focusedRowIndex < count) {
+        pinnedRowIndexRef.current = focusedRowIndex;
         indexes.push(focusedRowIndex);
       }
       return indexes;
@@ -540,13 +540,33 @@ function DataGridViewport<TData extends RowData>({
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const focusedRowId = table.getFocusedCell()?.row.id;
-  const rowSlots = getRowSlots(virtualRows, {
-    focusedRowIndex:
-      focusedRowId === undefined ? -1 : getRowDisplayIndex(table, focusedRowId),
+  const mountedRowKeysRef = React.useRef(new Map<string, number>());
+  const pinnedRowIndex = pinnedRowIndexRef.current;
+  const focusedRowIndex =
+    focusedRowId === undefined ? -1 : getRowDisplayIndex(table, focusedRowId);
+  const anchorIndex =
+    pinnedRowIndex ??
+    (virtualRows.some(({ index }) => index === focusedRowIndex)
+      ? focusedRowIndex
+      : null);
+  const anchorRow = anchorIndex === null ? undefined : rows[anchorIndex];
+  const rowSlots = getRowSlots({
+    windowLength: virtualRows.length - (pinnedRowIndex === null ? 0 : 1),
+    anchorIndex,
+    anchorKey: anchorRow && mountedRowKeysRef.current.get(anchorRow.id),
     viewportHeight: rowVirtualizer.scrollRect?.height ?? 0,
     rowSize,
     overscan: rowVirtualizer.options.overscan,
     count: rows.length,
+  });
+
+  useIsoLayoutEffect(() => {
+    const mountedRowKeys = mountedRowKeysRef.current;
+    mountedRowKeys.clear();
+    for (const { index } of virtualRows) {
+      const row = rows[index];
+      if (row) mountedRowKeys.set(row.id, getRowSlotKey(index, rowSlots));
+    }
   });
 
   const onDataGridContextMenu = React.useCallback(
@@ -720,6 +740,7 @@ interface RowSlots {
   windowLength: number;
   spareKey: number;
   anchorIndex: number | null;
+  anchorKey: number;
 }
 
 function getRowWindowSize({
@@ -743,49 +764,37 @@ function getRowWindowSize({
 }
 
 // Reused keys keep rows mounted through scroll jumps, the focused one included.
-function getRowSlots(
-  items: VirtualItem[],
-  {
-    focusedRowIndex,
-    ...windowOptions
-  }: { focusedRowIndex: number } & Omit<
-    Parameters<typeof getRowWindowSize>[0],
-    "fallbackVisibleCount"
-  >,
-): RowSlots {
-  const first = items[0];
-  const second = items[1];
-  const last = items.at(-1);
-  const pinnedIndex =
-    first && second && last && last.index - first.index + 1 !== items.length
-      ? second.index - first.index > 1
-        ? first.index
-        : last.index
-      : null;
-  const windowLength = Math.max(
-    pinnedIndex === null ? items.length : items.length - 1,
-    1,
-  );
+function getRowSlots({
+  windowLength: rowCount,
+  anchorIndex,
+  anchorKey,
+  ...windowOptions
+}: {
+  windowLength: number;
+  anchorIndex: number | null;
+  anchorKey?: number;
+} & Omit<
+  Parameters<typeof getRowWindowSize>[0],
+  "fallbackVisibleCount"
+>): RowSlots {
+  const windowLength = Math.max(rowCount, 1);
   const spareKey = Math.max(
     windowLength,
     getRowWindowSize({ ...windowOptions, fallbackVisibleCount: windowLength }),
   );
-  const isFocusedRowMounted =
-    focusedRowIndex !== -1 &&
-    items.some((item) => item.index === focusedRowIndex);
   return {
     windowLength,
     spareKey,
-    anchorIndex: pinnedIndex ?? (isFocusedRowMounted ? focusedRowIndex : null),
+    anchorIndex,
+    anchorKey: anchorKey ?? (anchorIndex ?? 0) % spareKey,
   };
 }
 
 function getRowSlotKey(
   index: number,
-  { windowLength, spareKey, anchorIndex }: RowSlots,
+  { windowLength, spareKey, anchorIndex, anchorKey }: RowSlots,
 ) {
   if (anchorIndex === null) return index % windowLength;
-  const anchorKey = anchorIndex % spareKey;
   if (index === anchorIndex) return anchorKey;
   const key = index % windowLength;
   return key === anchorKey ? spareKey : key;
@@ -960,6 +969,7 @@ function DataGridHeaderImpl<TData extends RowData>({
                       }
                       data-slot="data-grid-header-cell"
                       data-column-id={header.column.id}
+                      data-header-id={header.id}
                       tabIndex={-1}
                       onMouseDown={onHeaderCellMouseDown}
                       className={cn("group/header relative", {
