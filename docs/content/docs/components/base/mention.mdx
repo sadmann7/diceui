@@ -57,7 +57,7 @@ Import the parts, and compose them together.
 
 ```tsx
 import {
-  Mention,
+  MentionRoot,
   MentionLabel,
   MentionInput,
   MentionPortal,
@@ -66,7 +66,7 @@ import {
 } from "@diceui/mention";
 
 return (
-  <Mention>
+  <MentionRoot>
     <MentionLabel />
     <MentionInput />
     <MentionPortal>
@@ -74,7 +74,7 @@ return (
         <MentionItem />
       </MentionContent>
     </MentionPortal>
-  </Mention>
+  </MentionRoot>
 )
 ```
 
