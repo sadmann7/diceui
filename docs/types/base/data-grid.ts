@@ -790,6 +790,7 @@ export interface DataGridKeyboardShortcutsProps<TData extends RowData> {
   /**
    * The table instance from useDataGrid hook.
    * When set, each shortcut group follows the grid's options, and the cut and clear shortcuts hide when cells can't be edited.
+   * With several grids on a page, Ctrl+/ opens only the list of the grid in use.
    *
    * ```tsx
    * <DataGridKeyboardShortcuts table={table} />

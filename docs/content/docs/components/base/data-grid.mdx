@@ -114,7 +114,7 @@ export default function MyDataGrid() {
 }
 ```
 
-To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus.
+To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus. If the focused row is removed or filtered out, focus moves to a nearby row and the callback runs.
 
 ### With Toolbar Menus
 
@@ -915,6 +915,7 @@ The grid scrolls a partially hidden cell into view before opening its editor. An
 Column resizing is enabled by default. Users can:
 - Drag the column resize handle
 - Double-click the resize handle to auto-fit the column width
+- Press <Kbd>Alt</Kbd> + <Kbd>←</Kbd> / <Kbd>→</Kbd> on a focused header. On a group header, this resizes the columns under it in proportion
 
 Set minimum column size using `minSize`:
 
@@ -1386,6 +1387,8 @@ In tests, call `destroyAnnouncer` from `@/lib/data-grid-announcer` after each te
 />
 
 ### Search & Shortcuts
+
+With several grids on a page, these shortcuts and undo and redo go to the grid you're in or next to, or else the last one you used.
 
 <KeyboardShortcutsTable
   data={[
