@@ -8,6 +8,9 @@ import {
 import { cn } from "cn";
 import * as React from "react";
 
+// Vite apps have no Node types.
+declare const process: { env: { NODE_ENV?: string } };
+
 const CIRCULAR_PROGRESS_NAME = "CircularProgress";
 const INDICATOR_NAME = "CircularProgressIndicator";
 const TRACK_NAME = "CircularProgressTrack";

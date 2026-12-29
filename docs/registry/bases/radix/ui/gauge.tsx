@@ -4,6 +4,9 @@ import { cn } from "cn";
 import { Slot as SlotPrimitive } from "radix-ui";
 import * as React from "react";
 
+// Vite apps have no Node types.
+declare const process: { env: { NODE_ENV?: string } };
+
 const GAUGE_NAME = "Gauge";
 const INDICATOR_NAME = "GaugeIndicator";
 const TRACK_NAME = "GaugeTrack";
