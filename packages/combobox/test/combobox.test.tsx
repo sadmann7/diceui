@@ -1047,6 +1047,34 @@ describe("Combobox", () => {
     expect(input).toHaveValue("");
   });
 
+  test("keeps typed text when the parent clears the value while typing", async () => {
+    const user = userEvent.setup();
+    function ControlledCombobox() {
+      const [value, setValue] = React.useState("tre-flip");
+      return (
+        <Combobox.Root
+          value={value}
+          onValueChange={setValue}
+          onInputValueChange={() => setValue("")}
+        >
+          <Combobox.Input />
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    render(<ControlledCombobox />);
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    await user.keyboard("{Backspace}");
+
+    expect(input).toHaveValue("Tre Fli");
+  });
+
   test("keeps typed text when typing clears the controlled value", async () => {
     const user = userEvent.setup();
     function ControlledCombobox() {

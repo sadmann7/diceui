@@ -365,15 +365,14 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   });
 
   const [previousValue, setPreviousValue] = React.useState(value);
-  const [requestedValue, setRequestedValue] = React.useState<string>();
   if (!multiple && previousValue !== value) {
     setPreviousValue(value);
-    setRequestedValue(undefined);
-    if (selectedItem && selectedItem.value !== value) {
+    if (selectedItem?.value !== value) {
+      const hasTypedText = inputValue !== (selectedItem?.text ?? "");
+      if (!hasTypedText && inputValueProp === undefined) {
+        setInputValue(undefined);
+      }
       setSelectedItem(undefined);
-    }
-    if (requestedValue !== value && inputValueProp === undefined) {
-      setInputValue(undefined);
     }
   }
 
@@ -407,7 +406,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
         return;
       }
 
-      setRequestedValue(String(newValue));
       setValue(newValue as Value<Multiple>);
     },
     [multiple, setValue, value, disabled, readOnly],
