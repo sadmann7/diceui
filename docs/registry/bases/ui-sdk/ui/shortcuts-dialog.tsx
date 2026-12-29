@@ -356,7 +356,6 @@ function ShortcutsDialogFilter({
 
   return (
     <ToggleGroup
-      data-slot="shortcuts-dialog-filter"
       aria-label={ariaLabel}
       className={cn("cn-shortcuts-dialog-filter", className)}
       deselectable={false}
@@ -379,7 +378,6 @@ function ShortcutsDialogFilterItem({
 > & { value?: string }) {
   return (
     <Toggle
-      data-slot="shortcuts-dialog-filter-item"
       value={value}
       className={cn("cn-shortcuts-dialog-filter-item", className)}
       {...props}
