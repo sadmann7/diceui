@@ -77,6 +77,9 @@ describe.each([
           <button type="button" onClick={() => setValue("14:45")}>
             Set
           </button>
+          <button type="button" onClick={() => setValue("")}>
+            Clear
+          </button>
         </>
       );
     }
@@ -105,15 +108,14 @@ describe.each([
       expect(getSubmitted()).toBe("09:15");
     });
 
-    test("empties the value when a segment is cleared, and keeps the rest", async () => {
+    test("empties the value when a segment is cleared, and keeps the rest until focus leaves", async () => {
       const { user, onValueChange, getSubmitted } = renderTimePicker({
         defaultValue: "09:30",
       });
 
       await user.click(screen.getByLabelText("Minute"));
       await user.keyboard("{Backspace}");
-      await user.click(screen.getByRole("button", { name: "Outside" }));
-      await act(async () => {});
+      await user.click(screen.getByLabelText("Hour"));
 
       expect(getSegments()).toEqual(["09", "--"]);
       expect(getSubmitted()).toBe("");
@@ -123,6 +125,13 @@ describe.each([
       await user.keyboard("15");
 
       expect(getSubmitted()).toBe("09:15");
+
+      await user.keyboard("{Backspace}");
+      await user.click(screen.getByRole("button", { name: "Outside" }));
+      await act(async () => {});
+
+      expect(getSegments()).toEqual(["--", "--"]);
+      expect(getSubmitted()).toBe("");
     });
 
     test("keeps a cleared segment beside the rest of a controlled time", async () => {
@@ -139,6 +148,17 @@ describe.each([
       await user.click(screen.getByRole("button", { name: "Set" }));
 
       expect(getSegments()).toEqual(["14", "45"]);
+    });
+
+    test("clears a half-filled time when the parent clears the value", async () => {
+      const user = userEvent.setup();
+      render(<ControlledTimePicker />);
+
+      await user.click(screen.getByLabelText("Minute"));
+      await user.keyboard("{Backspace}");
+      await user.click(screen.getByRole("button", { name: "Clear" }));
+
+      expect(getSegments()).toEqual(["--", "--"]);
     });
 
     test("shows the controlled time when the parent refuses to empty it", async () => {

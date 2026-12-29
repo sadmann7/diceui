@@ -821,6 +821,7 @@ function TimePickerInput({
     disabled,
     readOnly,
     segmentPlaceholder,
+    inputGroupRef,
     openOnFocus,
   } = useTimePickerContext(INPUT_NAME);
   const store = useStoreContext(INPUT_NAME);
@@ -969,7 +970,13 @@ function TimePickerInput({
 
       setIsEditing(false);
       if (!store.state.open) store.set("openedViaFocus", false);
-      if (store.state.value) store.set("partialValue", "");
+
+      const { activeElement } = event.currentTarget.ownerDocument;
+      const hasLeftPicker =
+        activeElement !== event.currentTarget &&
+        !store.state.open &&
+        !inputGroupRef.current?.contains(event.relatedTarget);
+      if (store.state.value || hasLeftPicker) store.set("partialValue", "");
 
       const placeholder = segment
         ? segmentPlaceholder[segment]
@@ -1027,6 +1034,7 @@ function TimePickerInput({
     },
     [
       onBlurProp,
+      inputGroupRef,
       editValue,
       updateTimeValue,
       getSegmentValue,
