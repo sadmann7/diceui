@@ -975,10 +975,100 @@ describe("Combobox", () => {
     expect(input).toHaveValue("");
 
     rerender(getCombobox("kickflip"));
-    expect(input).toHaveValue("");
+    expect(input).toHaveValue("Kickflip");
+  });
 
-    fireEvent.click(screen.getByTestId("trigger"));
-    await waitFor(() => expect(input).toHaveValue("Kickflip"));
+  test.each(["", "tre-flip"])(
+    "shows the label of a value the parent sets after starting with %j",
+    (initialValue) => {
+      const onInputValueChange = vi.fn();
+      function getCombobox(value: string) {
+        return (
+          <Combobox.Root value={value} onInputValueChange={onInputValueChange}>
+            <Combobox.Input />
+            <Combobox.Portal>
+              <Combobox.Content>
+                <Combobox.Item value="tre-flip">
+                  <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+                </Combobox.Item>
+                <Combobox.Item value="kickflip">
+                  <Combobox.ItemText>Kickflip</Combobox.ItemText>
+                </Combobox.Item>
+              </Combobox.Content>
+            </Combobox.Portal>
+          </Combobox.Root>
+        );
+      }
+
+      const { rerender } = render(getCombobox(initialValue));
+      rerender(getCombobox("kickflip"));
+
+      expect(screen.getByRole("combobox")).toHaveValue("Kickflip");
+      expect(screen.queryByText("Kickflip")).not.toBeInTheDocument();
+      expect(onInputValueChange).not.toHaveBeenCalled();
+    },
+  );
+
+  test("replaces the text of a picked item when the parent sets another value", async () => {
+    const user = userEvent.setup();
+    function ControlledCombobox() {
+      const [value, setValue] = React.useState("tre-flip");
+      return (
+        <>
+          <Combobox.Root value={value} onValueChange={setValue}>
+            <Combobox.Input />
+            <Combobox.Trigger data-testid="trigger" />
+            <Combobox.Content>
+              <Combobox.Item value="tre-flip">
+                <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+              </Combobox.Item>
+              <Combobox.Item value="kickflip">
+                <Combobox.ItemText>Kickflip</Combobox.ItemText>
+              </Combobox.Item>
+            </Combobox.Content>
+          </Combobox.Root>
+          <button onClick={() => setValue("tre-flip")}>Reset</button>
+          <button onClick={() => setValue("")}>Clear</button>
+        </>
+      );
+    }
+
+    render(<ControlledCombobox />);
+    const input = screen.getByRole("combobox");
+
+    await user.click(screen.getByTestId("trigger"));
+    await user.click(await screen.findByRole("option", { name: "Kickflip" }));
+    expect(input).toHaveValue("Kickflip");
+
+    await user.click(screen.getByRole("button", { name: "Reset" }));
+    expect(input).toHaveValue("Tre Flip");
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(input).toHaveValue("");
+  });
+
+  test("keeps typed text when typing clears the controlled value", async () => {
+    const user = userEvent.setup();
+    function ControlledCombobox() {
+      const [value, setValue] = React.useState("tre-flip");
+      return (
+        <Combobox.Root value={value} onValueChange={setValue}>
+          <Combobox.Input />
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    render(<ControlledCombobox />);
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    fireEvent.change(input, { target: { value: " " } });
+
+    await waitFor(() => expect(input).toHaveValue(" "));
   });
 
   test.each([

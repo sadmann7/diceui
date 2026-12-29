@@ -340,14 +340,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     },
   );
 
-  const [previousValue, setPreviousValue] = React.useState(value);
-  if (!multiple && previousValue !== value) {
-    setPreviousValue(value);
-    if (selectedItem && selectedItem.value !== value) {
-      setSelectedItem(undefined);
-    }
-  }
-
   function getItemText() {
     if (multiple || !value) return "";
     if (!selectedItem) return undefined;
@@ -363,14 +355,27 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   const [inputValue = selectedText, setInputValue] = useControllableState({
     defaultProp: itemText,
     prop: inputValueProp,
-    onChange: (payload) => {
-      if (disabled || readOnly) return;
+    onChange: (payload?: string) => {
+      if (payload === undefined || disabled || readOnly) return;
       onInputValueChange?.(payload);
       if (autoHighlight && open) {
         onHighlightMove("first");
       }
     },
   });
+
+  const [previousValue, setPreviousValue] = React.useState(value);
+  const [requestedValue, setRequestedValue] = React.useState<string>();
+  if (!multiple && previousValue !== value) {
+    setPreviousValue(value);
+    setRequestedValue(undefined);
+    if (selectedItem && selectedItem.value !== value) {
+      setSelectedItem(undefined);
+    }
+    if (requestedValue !== value && inputValueProp === undefined) {
+      setInputValue(undefined);
+    }
+  }
 
   const {
     filterStore,
@@ -402,6 +407,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
         return;
       }
 
+      setRequestedValue(String(newValue));
       setValue(newValue as Value<Multiple>);
     },
     [multiple, setValue, value, disabled, readOnly],
