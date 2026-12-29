@@ -821,9 +821,15 @@ function TimePickerInputGroup({
             className,
           ),
           style: {
-            "--time-picker-hour-input-width": getPlaceholderWidth(segmentPlaceholder.hour),
-            "--time-picker-minute-input-width": getPlaceholderWidth(segmentPlaceholder.minute),
-            "--time-picker-second-input-width": getPlaceholderWidth(segmentPlaceholder.second),
+            "--time-picker-hour-input-width": getPlaceholderWidth(
+              segmentPlaceholder.hour,
+            ),
+            "--time-picker-minute-input-width": getPlaceholderWidth(
+              segmentPlaceholder.minute,
+            ),
+            "--time-picker-second-input-width": getPlaceholderWidth(
+              segmentPlaceholder.second,
+            ),
             "--time-picker-period-input-width": `${Math.max(segmentPlaceholder.period.length, 2) + 0.5}ch`,
             ...style,
           } as React.CSSProperties,
@@ -930,11 +936,22 @@ function TimePickerInput({
   const [editValue, setEditValue] = React.useState(segmentValue);
   const [isEditing, setIsEditing] = React.useState(false);
   const [pendingDigit, setPendingDigit] = React.useState<string | null>(null);
+  const [previousSegmentValue, setPreviousSegmentValue] =
+    React.useState(segmentValue);
+
+  if (previousSegmentValue !== segmentValue) {
+    setPreviousSegmentValue(segmentValue);
+    if (pendingDigit === null) setEditValue(segmentValue);
+  }
 
   if (!isEditing && (editValue !== segmentValue || pendingDigit !== null)) {
     setEditValue(segmentValue);
     setPendingDigit(null);
   }
+
+  useIsoLayoutEffect(() => {
+    if (document.activeElement === inputRef.current) inputRef.current?.select();
+  }, [segmentValue]);
 
   const updateTimeValue = React.useCallback(
     (newSegmentValue: string | undefined, shouldCreateIfEmpty = false) => {

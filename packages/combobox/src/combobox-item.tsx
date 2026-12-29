@@ -108,7 +108,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
     const composedRef = useComposedRefs(
       forwardedRef,
       itemRef,
-      context.isResolvingDefault && isSelected ? onDefaultItem : null,
+      context.resolvingValue === value ? onDefaultItem : null,
     );
 
     const onItemSelect = React.useCallback(() => {

@@ -108,7 +108,6 @@ interface ComboboxListContextValue extends Pick<
   | "disabled"
   | "filterStore"
   | "inputRef"
-  | "isResolvingDefault"
   | "multiple"
   | "onHighlightedItemChange"
   | "onInputValueChange"
@@ -125,6 +124,7 @@ interface ComboboxListContextValue extends Pick<
     groupId?: string,
   ) => () => void;
   onItemsChange: () => void;
+  resolvingValue: string | undefined;
 }
 
 const [ComboboxListProvider, useComboboxListContext] =
@@ -513,7 +513,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
         disabled={disabled}
         readOnly={readOnly}
         multiple={multiple}
-        isResolvingDefault={isResolvingDefault}
+        resolvingValue={isResolvingDefault ? String(value) : undefined}
         onItemRegister={onItemRegister}
         onItemsChange={onItemsChange}
         onHighlightedItemChange={onHighlightedItemChange}

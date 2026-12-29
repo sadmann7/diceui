@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseTimePicker from "@/registry/bases/base/ui/time-picker";
 import * as RadixTimePicker from "@/registry/bases/radix/ui/time-picker";
@@ -21,6 +21,10 @@ describe.each([
 ])(
   "TimePicker (%s) partial time",
   (_, { TimePicker, TimePickerInput, TimePickerInputGroup }) => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     function renderTimePicker(
       props: Partial<React.ComponentProps<typeof TimePicker>> = {},
     ) {
@@ -83,21 +87,22 @@ describe.each([
       );
     }
 
-    test("submits nothing until the typed time is complete", async () => {
+    test("shows the rest of the time it fills in after a typed segment", async () => {
+      vi.useFakeTimers({ now: new Date(2026, 0, 1, 14, 41), toFake: ["Date"] });
       const { user, onValueChange, getSubmitted } = renderTimePicker();
 
       await user.click(screen.getByLabelText("Hour"));
       await user.keyboard("9");
 
-      expect(getSegments()).toEqual(["09", "--"]);
-      expect(getSubmitted()).toBe("");
-      expect(onValueChange).not.toHaveBeenCalled();
-
-      await user.keyboard("41");
-
       expect(getSegments()).toEqual(["09", "41"]);
       expect(getSubmitted()).toBe("09:41");
-      expect(onValueChange).toHaveBeenLastCalledWith("09:41");
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith("09:41");
+      expect(screen.getByLabelText("Minute")).toHaveFocus();
+
+      await user.keyboard("15");
+
+      expect(getSegments()).toEqual(["09", "15"]);
+      expect(getSubmitted()).toBe("09:15");
     });
 
     test("empties the value when a segment is cleared, and keeps the rest", async () => {

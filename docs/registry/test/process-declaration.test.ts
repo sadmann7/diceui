@@ -5,7 +5,10 @@ import { expect, test } from "vitest";
 const basesDir = join(import.meta.dirname, "../bases");
 
 test("declares process in every file that ships with it, for apps without Node types", () => {
-  const undeclared = readdirSync(basesDir, { recursive: true, encoding: "utf8" })
+  const undeclared = readdirSync(basesDir, {
+    recursive: true,
+    encoding: "utf8",
+  })
     .filter((path) => /\.tsx?$/.test(path) && !/(^|\/)test\//.test(path))
     .filter((path) => {
       const source = readFileSync(join(basesDir, path), "utf8");
