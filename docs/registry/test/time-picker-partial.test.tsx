@@ -13,6 +13,7 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+Element.prototype.scrollIntoView ??= () => {};
 
 describe.each([
   ["radix", RadixTimePicker],
@@ -20,7 +21,18 @@ describe.each([
   ["ui-sdk", UiSdkTimePicker],
 ])(
   "TimePicker (%s) partial time",
-  (_, { TimePicker, TimePickerInput, TimePickerInputGroup }) => {
+  (
+    _,
+    {
+      TimePicker,
+      TimePickerContent,
+      TimePickerHour,
+      TimePickerInput,
+      TimePickerInputGroup,
+      TimePickerMinute,
+      TimePickerTrigger,
+    },
+  ) => {
     afterEach(() => {
       vi.useRealTimers();
     });
@@ -148,6 +160,45 @@ describe.each([
       await user.click(screen.getByRole("button", { name: "Set" }));
 
       expect(getSegments()).toEqual(["14", "45"]);
+    });
+
+    test("drops a half-filled time when focus leaves from the trigger or popover", async () => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <TimePicker locale="en-GB" defaultValue="09:30">
+            <TimePickerInputGroup>
+              <TimePickerInput segment="hour" aria-label="Hour" />
+              <TimePickerInput segment="minute" aria-label="Minute" />
+              <TimePickerTrigger />
+            </TimePickerInputGroup>
+            <TimePickerContent>
+              <TimePickerHour />
+              <TimePickerMinute />
+            </TimePickerContent>
+          </TimePicker>
+          <button type="button">Outside</button>
+        </>,
+      );
+      const trigger = document.querySelector(
+        "[data-slot=time-picker-trigger]",
+      ) as HTMLElement;
+
+      await user.click(screen.getByLabelText("Minute"));
+      await user.keyboard("{Backspace}");
+      await user.click(trigger);
+      await act(async () => {});
+
+      expect(getSegments()).toEqual(["09", "--"]);
+
+      await user.keyboard("{Escape}");
+      await act(async () => {});
+
+      expect(getSegments()).toEqual(["09", "--"]);
+
+      act(() => screen.getByText("Outside").focus());
+
+      expect(getSegments()).toEqual(["--", "--"]);
     });
 
     test("clears a half-filled time when the parent clears the value", async () => {

@@ -236,6 +236,7 @@ interface TimePickerStoreContext {
 
 const selectors = {
   value: (state: StoreState) => state.value,
+  hasPartialValue: (state: StoreState) => state.partialValue !== "",
   shownValue: (state: StoreState) => state.value || state.partialValue,
   open: (state: StoreState) => state.open,
 };
@@ -436,6 +437,7 @@ function TimePicker({
     }),
   );
 
+  const hasPartialValue = useStore(store, selectors.hasPartialValue);
   const isValueControlled = valueProp !== undefined;
   const isOpenControlled = open !== undefined;
 
@@ -454,6 +456,29 @@ function TimePicker({
     store.set("value", valueProp);
     if (valueProp) store.set("partialValue", "");
   }, [store, valueProp]);
+
+  React.useEffect(() => {
+    if (!inputGroup || !hasPartialValue) return;
+
+    function onInteract(event: Event) {
+      const target = event.target as Element;
+      if (
+        inputGroup?.contains(target) ||
+        target.closest?.("[data-slot=time-picker-content]")
+      ) {
+        return;
+      }
+      store.set("partialValue", "");
+    }
+
+    const { ownerDocument } = inputGroup;
+    ownerDocument.addEventListener("focusin", onInteract);
+    ownerDocument.addEventListener("click", onInteract, true);
+    return () => {
+      ownerDocument.removeEventListener("focusin", onInteract);
+      ownerDocument.removeEventListener("click", onInteract, true);
+    };
+  }, [store, inputGroup, hasPartialValue]);
 
   useIsoLayoutEffect(() => {
     if (open === undefined) return;
@@ -881,7 +906,6 @@ function TimePickerInput({
     disabled,
     readOnly,
     segmentPlaceholder,
-    inputGroupRef,
     openOnFocus,
     triggerRef,
   } = useTimePickerContext(INPUT_NAME);
@@ -1032,13 +1056,6 @@ function TimePickerInput({
       setIsEditing(false);
       if (!store.state.open) store.set("openedViaFocus", false);
 
-      const { activeElement } = event.currentTarget.ownerDocument;
-      const hasLeftPicker =
-        activeElement !== event.currentTarget &&
-        !store.state.open &&
-        !inputGroupRef.current?.contains(event.relatedTarget);
-      if (store.state.value || hasLeftPicker) store.set("partialValue", "");
-
       const placeholder = segment
         ? segmentPlaceholder[segment]
         : DEFAULT_SEGMENT_PLACEHOLDER;
@@ -1095,7 +1112,6 @@ function TimePickerInput({
     },
     [
       onBlurProp,
-      inputGroupRef,
       editValue,
       updateTimeValue,
       getSegmentValue,
