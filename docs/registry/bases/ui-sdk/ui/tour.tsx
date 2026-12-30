@@ -517,6 +517,7 @@ function useTourContext(consumerName: string) {
 }
 
 interface StepContextValue {
+  stepId: string;
   arrowX?: number;
   arrowY?: number;
   placedAlign: Align;
@@ -977,6 +978,7 @@ function TourStep({
 
   const stepContextValue = React.useMemo<StepContextValue>(
     () => ({
+      stepId,
       arrowX,
       arrowY,
       placedAlign,
@@ -985,7 +987,7 @@ function TourStep({
       onArrowChange: setArrow,
       onFooterChange: setFooter,
     }),
-    [arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
+    [stepId, arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
   );
 
   React.useEffect(() => {
@@ -1197,6 +1199,9 @@ function TourStep({
           ref: composedRef,
           dir: context.dir,
           tabIndex: -1,
+          role: "dialog",
+          "aria-labelledby": `${stepId}-title`,
+          "aria-describedby": `${stepId}-description`,
           className: cn("cn-tour-step", className),
           style: {
             ...style,
@@ -1409,6 +1414,7 @@ function TourHeader({ render, className, ...props }: DivProps) {
 
 function TourTitle({ render, className, ...props }: DivProps) {
   const context = useTourContext(TITLE_NAME);
+  const { stepId } = useStepContext(TITLE_NAME);
 
   return renderElement(
     "div",
@@ -1416,6 +1422,7 @@ function TourTitle({ render, className, ...props }: DivProps) {
       {
         "data-slot": "tour-title",
         dir: context.dir,
+        id: `${stepId}-title`,
         className: cn("cn-tour-title cn-font-heading", className),
       },
       props,
@@ -1426,6 +1433,7 @@ function TourTitle({ render, className, ...props }: DivProps) {
 
 function TourDescription({ render, className, ...props }: DivProps) {
   const context = useTourContext(DESCRIPTION_NAME);
+  const { stepId } = useStepContext(DESCRIPTION_NAME);
 
   return renderElement(
     "div",
@@ -1433,6 +1441,7 @@ function TourDescription({ render, className, ...props }: DivProps) {
       {
         "data-slot": "tour-description",
         dir: context.dir,
+        id: `${stepId}-description`,
         className: cn("cn-tour-description", className),
       },
       props,
@@ -1441,10 +1450,7 @@ function TourDescription({ render, className, ...props }: DivProps) {
   );
 }
 
-interface TourCloseProps extends Omit<
-  React.ComponentProps<"button">,
-  "children"
-> {
+interface TourCloseProps extends React.ComponentProps<"button"> {
   render?: RenderProp;
 }
 
@@ -1472,6 +1478,7 @@ function TourClose({
       {
         type: "button",
         "aria-label": "Close tour",
+        "data-slot": "tour-close",
         className: cn("cn-tour-close", className),
         onClick,
         children: (

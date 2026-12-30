@@ -516,6 +516,7 @@ function useTourContext(consumerName: string) {
 }
 
 interface StepContextValue {
+  stepId: string;
   arrowX?: number;
   arrowY?: number;
   placedAlign: Align;
@@ -980,6 +981,7 @@ function TourStep({
 
   const stepContextValue = React.useMemo<StepContextValue>(
     () => ({
+      stepId,
       arrowX,
       arrowY,
       placedAlign,
@@ -988,7 +990,7 @@ function TourStep({
       onArrowChange: setArrow,
       onFooterChange: setFooter,
     }),
-    [arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
+    [stepId, arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
   );
 
   React.useEffect(() => {
@@ -1196,6 +1198,9 @@ function TourStep({
         {
           dir: context.dir,
           tabIndex: -1,
+          role: "dialog",
+          "aria-labelledby": `${stepId}-title`,
+          "aria-describedby": `${stepId}-description`,
           className: cn("cn-tour-step", className),
           style: {
             ...style,
@@ -1419,12 +1424,14 @@ function TourHeader({ render, className, ...props }: DivProps) {
 
 function TourTitle({ render, className, ...props }: DivProps) {
   const context = useTourContext(TITLE_NAME);
+  const { stepId } = useStepContext(TITLE_NAME);
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         dir: context.dir,
+        id: `${stepId}-title`,
         className: cn("cn-tour-title cn-font-heading", className),
       },
       props,
@@ -1438,12 +1445,14 @@ function TourTitle({ render, className, ...props }: DivProps) {
 
 function TourDescription({ render, className, ...props }: DivProps) {
   const context = useTourContext(DESCRIPTION_NAME);
+  const { stepId } = useStepContext(DESCRIPTION_NAME);
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         dir: context.dir,
+        id: `${stepId}-description`,
         className: cn("cn-tour-description", className),
       },
       props,
@@ -1500,7 +1509,9 @@ function TourClose({
       props,
     ),
     render,
-    state: {},
+    state: {
+      slot: "tour-close",
+    },
   });
 }
 
