@@ -30,6 +30,7 @@ describe.each([
       TimePickerHour,
       TimePickerInput,
       TimePickerInputGroup,
+      TimePickerLabel,
       TimePickerMinute,
       TimePickerTrigger,
     },
@@ -168,6 +169,7 @@ describe.each([
       render(
         <>
           <TimePicker locale="en-GB" defaultValue="09:30">
+            <TimePickerLabel>Time</TimePickerLabel>
             <TimePickerInputGroup>
               <TimePickerInput segment="hour" aria-label="Hour" />
               <TimePickerInput segment="minute" aria-label="Minute" />
@@ -194,6 +196,10 @@ describe.each([
 
       await user.keyboard("{Escape}");
       await act(async () => {});
+
+      expect(getSegments()).toEqual(["09", "--"]);
+
+      await user.click(screen.getByText("Time"));
 
       expect(getSegments()).toEqual(["09", "--"]);
 

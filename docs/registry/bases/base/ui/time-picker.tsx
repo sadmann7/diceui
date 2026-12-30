@@ -464,7 +464,9 @@ function TimePicker({
       const target = event.target as Element;
       if (
         inputGroup?.contains(target) ||
-        target.closest?.("[data-slot=time-picker-content]")
+        target.closest?.(
+          "[data-slot=time-picker-content], [data-slot=time-picker-label]",
+        )
       ) {
         return;
       }
