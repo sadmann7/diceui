@@ -14,6 +14,7 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.getAnimations ??= () => [];
 
 describe.each([
   ["radix", RadixTimePicker],
