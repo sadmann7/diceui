@@ -246,7 +246,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       [onPointerMoveProp, isDisabled, onHighlightedItemChange],
     );
 
-    if (!isVisible) return null;
+    if (!isVisible && context.resolvingValue !== value) return null;
 
     return (
       <ComboboxItemProvider
