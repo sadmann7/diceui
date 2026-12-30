@@ -158,6 +158,7 @@ function ResponsiveDialogOverlay({
 
 function ResponsiveDialogContent({
   className,
+  onOpenAutoFocus,
   showCloseButton,
   ...props
 }: React.ComponentProps<typeof DialogContent>) {
@@ -168,6 +169,12 @@ function ResponsiveDialogContent({
       <DrawerContent
         data-variant="drawer"
         className={cn("cn-responsive-dialog-content", className)}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event);
+          if (event.defaultPrevented) return;
+          // Vaul cancels the initial focus, which leaves it on the hidden page.
+          (event.currentTarget as HTMLElement).focus();
+        }}
         {...props}
       />
     );
@@ -177,6 +184,7 @@ function ResponsiveDialogContent({
     <DialogContent
       data-variant="dialog"
       className={className}
+      onOpenAutoFocus={onOpenAutoFocus}
       showCloseButton={showCloseButton}
       {...props}
     />
