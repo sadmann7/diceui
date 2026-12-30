@@ -169,7 +169,6 @@ describe.each([
       render(
         <>
           <TimePicker locale="en-GB" defaultValue="09:30">
-            <TimePickerLabel>Time</TimePickerLabel>
             <TimePickerInputGroup>
               <TimePickerInput segment="hour" aria-label="Hour" />
               <TimePickerInput segment="minute" aria-label="Minute" />
@@ -199,13 +198,30 @@ describe.each([
 
       expect(getSegments()).toEqual(["09", "--"]);
 
-      await user.click(screen.getByText("Time"));
-
-      expect(getSegments()).toEqual(["09", "--"]);
-
       act(() => screen.getByText("Outside").focus());
 
       expect(getSegments()).toEqual(["--", "--"]);
+    });
+
+    test("keeps a half-filled time when its label is clicked", async () => {
+      const user = userEvent.setup();
+      render(
+        <div tabIndex={-1}>
+          <TimePicker locale="en-GB" defaultValue="09:30">
+            <TimePickerLabel>Time</TimePickerLabel>
+            <TimePickerInputGroup>
+              <TimePickerInput segment="hour" aria-label="Hour" />
+              <TimePickerInput segment="minute" aria-label="Minute" />
+            </TimePickerInputGroup>
+          </TimePicker>
+        </div>,
+      );
+
+      await user.click(screen.getByLabelText("Minute"));
+      await user.keyboard("{Backspace}");
+      await user.click(screen.getByText("Time"));
+
+      expect(getSegments()).toEqual(["09", "--"]);
     });
 
     test("clears a half-filled time when the parent clears the value", async () => {
