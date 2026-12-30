@@ -359,12 +359,13 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     },
   });
 
+  const onItemInputChange = useCallbackRef(setInputValue);
   const onSelectedTextChange = React.useCallback(
     (text: string, value: string, isPicked = false) => {
       setSelectedItem({ value, text, isPicked });
-      if (!isPicked) setInputValue((current) => current || undefined);
+      if (!isPicked) onItemInputChange((current) => current || undefined);
     },
-    [setInputValue],
+    [onItemInputChange],
   );
 
   const [previousValue, setPreviousValue] = React.useState(value);
@@ -455,7 +456,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     loop,
   });
 
-  const onItemInputChange = useCallbackRef(setInputValue);
   const onItemOpenChange = useCallbackRef(setOpen);
   const onItemValueChange = useCallbackRef(onValueChange);
   const valueStore = useItemStore(value);

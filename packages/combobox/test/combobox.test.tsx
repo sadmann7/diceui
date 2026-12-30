@@ -1102,6 +1102,51 @@ describe("Combobox", () => {
     expect(input).toHaveValue("Tre");
   });
 
+  test.each([false, true])(
+    "skips unchanged options while typing (controlled input: %s)",
+    async (isControlled) => {
+      const user = userEvent.setup();
+      const onRender = vi.fn();
+      const ItemContent = Object.assign(
+        React.forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<"div">>(
+          (props, ref) => {
+            onRender();
+            return <div {...props} ref={ref} />;
+          },
+        ),
+        { displayName: "ItemContent" },
+      );
+      const content = (
+        <Combobox.Content>
+          <Combobox.Item value="kickflip" asChild>
+            <ItemContent>Kickflip</ItemContent>
+          </Combobox.Item>
+        </Combobox.Content>
+      );
+      function TestCombobox() {
+        const [text, setText] = React.useState("");
+        return (
+          <Combobox.Root
+            inputValue={isControlled ? text : undefined}
+            onInputValueChange={setText}
+          >
+            <Combobox.Input />
+            {content}
+          </Combobox.Root>
+        );
+      }
+
+      render(<TestCombobox />);
+      await user.type(screen.getByRole("combobox"), "ki");
+      onRender.mockClear();
+      await user.keyboard("c");
+
+      expect(screen.getByRole("combobox")).toHaveValue("kic");
+      expect(screen.getByRole("option")).toBeInTheDocument();
+      expect(onRender).not.toHaveBeenCalled();
+    },
+  );
+
   test("keeps typed text when the parent derives the value from it", async () => {
     const user = userEvent.setup();
     function ControlledCombobox() {
