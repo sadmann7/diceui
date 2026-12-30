@@ -180,6 +180,20 @@ describe.each([
     },
   );
 
+  test("doesn't add a step on release after a held press scrolled", () => {
+    vi.useFakeTimers();
+    renderScroller("ltr", "press");
+    const button = screen.getByRole("button", { name: "Scroll right" });
+
+    fireEvent.pointerDown(button);
+    vi.advanceTimersByTime(80);
+    fireEvent.pointerUp(button);
+    fireEvent.click(button, { detail: 1 });
+    vi.useRealTimers();
+
+    expect(getScroller().scrollLeft).toBe(40);
+  });
+
   test("moves focus to the scroller when the focused button disappears", async () => {
     const user = userEvent.setup();
     renderScroller("ltr");
