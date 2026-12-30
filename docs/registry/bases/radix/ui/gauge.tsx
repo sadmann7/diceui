@@ -4,9 +4,6 @@ import { cn } from "cn";
 import { Slot as SlotPrimitive } from "radix-ui";
 import * as React from "react";
 
-// Vite apps have no Node types.
-declare const process: { env: { NODE_ENV?: string } };
-
 const GAUGE_NAME = "Gauge";
 const INDICATOR_NAME = "GaugeIndicator";
 const TRACK_NAME = "GaugeTrack";
@@ -56,17 +53,6 @@ function getIsValidValueNumber(
 function getDefaultValueText(value: number, min: number, max: number): string {
   const percentage = max === min ? 100 : ((value - min) / (max - min)) * 100;
   return Math.round(percentage).toString();
-}
-
-function getInvalidValueError(
-  propValue: string,
-  componentName: string,
-): string {
-  return `Invalid prop \`value\` of value \`${propValue}\` supplied to \`${componentName}\`. The \`value\` prop must be a number between \`min\` and \`max\` (inclusive), or \`null\`/\`undefined\` for indeterminate state. The value will be clamped to the valid range.`;
-}
-
-function getInvalidMaxError(propValue: string, componentName: string): string {
-  return `Invalid prop \`max\` of value \`${propValue}\` supplied to \`${componentName}\`. Only numbers greater than 0 are valid. Defaulting to ${DEFAULT_MAX}.`;
 }
 
 function getNormalizedAngle(angle: number) {
@@ -196,27 +182,9 @@ function Gauge({
   className,
   ...props
 }: GaugeProps) {
-  if ((maxProp || maxProp === 0) && !getIsValidMaxNumber(maxProp)) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error(getInvalidMaxError(String(maxProp), GAUGE_NAME));
-    }
-  }
-
   const rawMax = getIsValidMaxNumber(maxProp) ? maxProp : DEFAULT_MAX;
   const min = getIsValidNumber(minProp) ? minProp : 0;
   const max = rawMax <= min ? min + 1 : rawMax;
-
-  if (process.env.NODE_ENV !== "production" && thickness >= size) {
-    console.warn(
-      `Gauge: thickness (${thickness}) should be less than size (${size}) for proper rendering.`,
-    );
-  }
-
-  if (valueProp !== null && !getIsValidValueNumber(valueProp, min, max)) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error(getInvalidValueError(String(valueProp), GAUGE_NAME));
-    }
-  }
 
   const value = getIsValidValueNumber(valueProp, min, max)
     ? valueProp
