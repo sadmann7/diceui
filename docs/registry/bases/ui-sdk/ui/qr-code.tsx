@@ -243,6 +243,9 @@ function QRCode({
             ? error
             : new Error("Failed to generate QR code");
         store.update({
+          dataUrl: null,
+          svgString: null,
+          generationKey: "",
           error: parsedError,
           isGenerating: false,
         });
