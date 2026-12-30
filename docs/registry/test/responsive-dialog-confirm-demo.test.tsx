@@ -1,0 +1,24 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test } from "vitest";
+
+import BaseConfirmDemo from "@/registry/bases/base/examples/responsive-dialog-confirm-demo";
+import RadixConfirmDemo from "@/registry/bases/radix/examples/responsive-dialog-confirm-demo";
+import UiSdkConfirmDemo from "@/registry/bases/ui-sdk/examples/responsive-dialog-confirm-demo";
+
+test.each([
+  ["radix", RadixConfirmDemo],
+  ["base", BaseConfirmDemo],
+  ["ui-sdk", UiSdkConfirmDemo],
+])("keeps Delete focusable while it works (%s)", async (_, ConfirmDemo) => {
+  const user = userEvent.setup();
+  render(<ConfirmDemo />);
+
+  await user.click(screen.getByRole("button", { name: "Delete Project" }));
+  const deleteButton = await screen.findByRole("button", { name: "Delete" });
+  await user.click(deleteButton);
+
+  expect(deleteButton).toHaveAttribute("aria-disabled", "true");
+  expect(deleteButton).toBeEnabled();
+  expect(deleteButton).toHaveFocus();
+});
