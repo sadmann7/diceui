@@ -13,6 +13,7 @@ beforeAll(() => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
+  Element.prototype.getAnimations ??= () => [];
 });
 
 test.each([
