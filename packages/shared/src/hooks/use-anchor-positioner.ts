@@ -8,6 +8,7 @@ import {
   hide,
   inline,
   limitShift,
+  type Middleware,
   offset,
   type Placement,
   shift,
@@ -39,11 +40,28 @@ const LONGHAND_SIDES: Record<Side, Side> = {
 } as const;
 
 const ARROW_TRANSFORMS: Record<Side, string> = {
-  top: "translateY(100%)",
-  right: "translateY(50%) rotate(90deg) translateX(-50%)",
-  bottom: "rotate(180deg)",
-  left: "translateY(50%) rotate(-90deg) translateX(50%)",
+  top: "translateY(100%) rotate(180deg)",
+  right: "translateX(-50%) rotate(-90deg) translateY(-50%)",
+  bottom: "translateY(-100%)",
+  left: "translateX(50%) rotate(90deg) translateY(-50%)",
 } as const;
+
+const transformOriginMiddleware: Middleware = {
+  name: "transformOrigin",
+  async fn({ placement, platform, elements }) {
+    const [side, align] = placement.split("-") as [Side, Align?];
+    const isRtl = await platform.isRTL?.(elements.floating);
+
+    let edges = ["top", "bottom"];
+    if (side === "top" || side === "bottom") {
+      edges = isRtl ? ["right", "left"] : ["left", "right"];
+    }
+    const alignEdge =
+      align === "start" ? edges[0] : align === "end" ? edges[1] : "center";
+
+    return { data: { value: `${LONGHAND_SIDES[side]} ${alignEdge}` } };
+  },
+};
 
 function isValidNumber(value: unknown): value is number {
   return (
@@ -292,6 +310,7 @@ function useAnchorPositioner({
       ...sizeMiddleware,
       ...(hideWhenDetached ? [hide()] : []),
       ...arrowMiddleware,
+      transformOriginMiddleware,
     ],
     [
       baseMiddleware,
@@ -366,17 +385,8 @@ function useAnchorPositioner({
   const [placementSide = "bottom", placementAlign = "start"] =
     floatingPlacement.split("-") as [Side?, Align?];
 
-  const transformOrigin = React.useMemo(() => {
-    const oppositeSide = LONGHAND_SIDES[placementSide];
-    const oppositeAlign =
-      placementAlign === "end"
-        ? "start"
-        : placementAlign === "start"
-          ? "end"
-          : "center";
-
-    return `${oppositeAlign} ${oppositeSide}`;
-  }, [placementSide, placementAlign]);
+  const transformOrigin: string | undefined =
+    middlewareData.transformOrigin?.value;
 
   const getFloatingProps = React.useCallback(
     (floatingProps: React.HTMLAttributes<HTMLElement> = {}) => ({
@@ -411,11 +421,10 @@ function useAnchorPositioner({
       position: "absolute" as const,
       top: middlewareData.arrow?.y,
       left: middlewareData.arrow?.x,
-      [placementSide]: 0,
-      transformOrigin,
+      [LONGHAND_SIDES[placementSide]]: 0,
       transform: ARROW_TRANSFORMS[placementSide],
     };
-  }, [middlewareData.arrow, placementSide, transformOrigin, disableArrow]);
+  }, [middlewareData.arrow, placementSide, disableArrow]);
 
   const positionerContext = React.useMemo(
     () => ({
