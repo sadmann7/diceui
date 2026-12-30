@@ -1316,18 +1316,29 @@ describe("Combobox", () => {
     expect(input).toHaveValue("Kickflip");
   });
 
-  test("keeps a controlled value without a matching item blank until the list opens", async () => {
+  test.each([
+    ["controlled", { value: "tre-flip" }, ""],
+    ["default", { defaultValue: "tre-flip" }, "tre-flip"],
+  ])("shows a %s value's text once its item loads", (_, props, fallback) => {
+    const onRender = vi.fn();
+
+    function Options({ hasItems }: { hasItems: boolean }) {
+      onRender();
+      return (
+        hasItems && (
+          <Combobox.Item value="tre-flip">
+            <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+          </Combobox.Item>
+        )
+      );
+    }
+
     function getCombobox(hasItems: boolean) {
       return (
-        <Combobox.Root value="tre-flip">
+        <Combobox.Root {...props}>
           <Combobox.Input />
-          <Combobox.Trigger data-testid="trigger" />
           <Combobox.Content>
-            {hasItems && (
-              <Combobox.Item value="tre-flip">
-                <Combobox.ItemText>Tre Flip</Combobox.ItemText>
-              </Combobox.Item>
-            )}
+            <Options hasItems={hasItems} />
           </Combobox.Content>
         </Combobox.Root>
       );
@@ -1335,11 +1346,15 @@ describe("Combobox", () => {
 
     const { rerender } = render(getCombobox(false));
     const input = screen.getByRole("combobox");
-    expect(input).toHaveValue("");
+    expect(input).toHaveValue(fallback);
 
     rerender(getCombobox(true));
-    fireEvent.click(screen.getByTestId("trigger"));
-    await waitFor(() => expect(input).toHaveValue("Tre Flip"));
+    expect(input).toHaveValue("Tre Flip");
+    expect(screen.queryByText("Tre Flip")).not.toBeInTheDocument();
+
+    onRender.mockClear();
+    rerender(getCombobox(true));
+    expect(onRender).not.toHaveBeenCalled();
   });
 
   test("uses an explicit item label and restores it after editing", async () => {
