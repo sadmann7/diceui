@@ -165,15 +165,41 @@ describe.each([
     });
   });
 
-  test.each(["press", "hover"] as const)(
-    "doesn't scroll again when a pointer clicks in %s mode",
-    async (mode) => {
+  test.each([
+    ["press", 40],
+    ["hover", 0],
+  ] as const)(
+    "scrolls once at most when a pointer clicks quickly in %s mode",
+    async (mode, scrollLeft) => {
       const user = userEvent.setup({ delay: null });
       renderScroller("ltr", mode);
 
       await user.click(screen.getByRole("button", { name: "Scroll right" }));
 
-      expect(getScroller().scrollLeft).toBe(0);
+      expect(getScroller().scrollLeft).toBe(scrollLeft);
     },
   );
+
+  test("moves focus to the scroller when the focused button disappears", async () => {
+    const user = userEvent.setup();
+    renderScroller("ltr");
+    await user.tab();
+
+    scrollTo(100);
+    expect(screen.getByRole("button", { name: "Scroll right" })).toHaveFocus();
+
+    scrollTo(SCROLL_WIDTH - CLIENT_WIDTH);
+    expect(getScroller()).toHaveFocus();
+
+    await user.tab();
+    expect(getScroller()).not.toHaveAttribute("tabindex");
+  });
+
+  test("leaves focus alone when an unfocused button disappears", () => {
+    renderScroller("ltr");
+
+    scrollTo(SCROLL_WIDTH - CLIENT_WIDTH);
+
+    expect(document.body).toHaveFocus();
+  });
 });

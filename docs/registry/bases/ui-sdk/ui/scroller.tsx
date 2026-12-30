@@ -1,6 +1,7 @@
 "use client";
 
 import { NOOP } from "@base-ui/utils/empty";
+import { ownerDocument } from "@base-ui/utils/owner";
 import { useInterval } from "@base-ui/utils/useInterval";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import {
@@ -226,6 +227,23 @@ function Scroller({
     [size, style],
   );
 
+  const onScrollButtonRef = React.useCallback((button: HTMLButtonElement) => {
+    return () => {
+      const container = containerRef.current;
+      if (!container || ownerDocument(button).activeElement !== button) return;
+
+      if (!container.hasAttribute("tabindex")) {
+        container.tabIndex = -1;
+        container.addEventListener(
+          "blur",
+          () => container.removeAttribute("tabindex"),
+          { once: true },
+        );
+      }
+      container.focus({ preventScroll: true });
+    };
+  }, []);
+
   const activeDirections = React.useMemo<ScrollDirection[]>(() => {
     if (!withNavigation) return [];
     return orientation === "vertical" ? ["up", "down"] : ["left", "right"];
@@ -239,6 +257,7 @@ function Scroller({
       .map((direction) => (
         <ScrollButton
           key={direction}
+          ref={onScrollButtonRef}
           data-slot="scroll-button"
           direction={direction}
           onClick={scrollHandlers[direction]}
@@ -355,6 +374,7 @@ function ScrollButton({
       if (autoScrollInterval.isStarted()) return;
 
       if (triggerMode === "press") {
+        if (event) onClick?.(event);
         autoScrollInterval.start(50, onClick ?? NOOP);
       } else if (triggerMode === "hover") {
         autoScrollInterval.start(50, () => {
