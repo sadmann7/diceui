@@ -123,6 +123,7 @@ describe.each([
     });
 
     test("empties the value when a segment is cleared, and keeps the rest until focus leaves", async () => {
+      vi.useFakeTimers({ now: new Date(2026, 0, 1, 8, 15), toFake: ["Date"] });
       const { user, onValueChange, getSubmitted } = renderTimePicker({
         defaultValue: "09:30",
       });
@@ -146,6 +147,48 @@ describe.each([
 
       expect(getSegments()).toEqual(["--", "--"]);
       expect(getSubmitted()).toBe("");
+    });
+
+    test.each([
+      ["hour", "14"],
+      ["minute", "7"],
+      ["second", "00"],
+    ] as const)(
+      "clears the whole %s after its value is typed again",
+      async (segment, keys) => {
+        const user = userEvent.setup();
+        render(
+          <TimePicker locale="en-GB" showSeconds defaultValue="14:07:00">
+            <TimePickerInputGroup>
+              <TimePickerInput segment={segment} aria-label="Segment" />
+            </TimePickerInputGroup>
+          </TimePicker>,
+        );
+        const input = screen.getByLabelText("Segment");
+
+        await user.click(input);
+        await user.keyboard(`${keys}{Backspace}`);
+
+        expect(input).toHaveValue("--");
+      },
+    );
+
+    test("clears the whole segment when the next one is disabled", async () => {
+      const user = userEvent.setup();
+      render(
+        <TimePicker locale="en-US" defaultValue="09:30">
+          <TimePickerInputGroup>
+            <TimePickerInput segment="minute" aria-label="Minute" />
+            <TimePickerInput segment="period" aria-label="Period" disabled />
+          </TimePickerInputGroup>
+        </TimePicker>,
+      );
+      const minute = screen.getByLabelText("Minute");
+
+      await user.click(minute);
+      await user.keyboard("30{Backspace}");
+
+      expect(minute).toHaveValue("--");
     });
 
     test("keeps a cleared segment beside the rest of a controlled time", async () => {
