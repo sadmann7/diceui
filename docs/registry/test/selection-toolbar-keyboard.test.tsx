@@ -130,3 +130,24 @@ describe.each([
     });
   },
 );
+
+test("SelectionToolbar (ui-sdk) arrows skip hidden items and reach focusable disabled ones", async () => {
+  const { SelectionToolbar, SelectionToolbarItem } = UiSdkSelectionToolbar;
+  const user = userEvent.setup();
+  render(
+    <SelectionToolbar open>
+      <SelectionToolbarItem>Bold</SelectionToolbarItem>
+      <SelectionToolbarItem>Italic</SelectionToolbarItem>
+      <SelectionToolbarItem disabled focusableWhenDisabled>
+        Link
+      </SelectionToolbarItem>
+    </SelectionToolbar>,
+  );
+  Object.assign(screen.getByText("Italic"), { checkVisibility: () => false });
+
+  act(() => screen.getByText("Bold").focus());
+  await user.keyboard("{ArrowRight}");
+  expect(screen.getByText("Link")).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(screen.getByText("Bold")).toHaveFocus();
+});

@@ -663,9 +663,8 @@ function SelectionToolbar({
         return;
 
       const { tabStop } = toolbar.state;
-      const item = toolbar.api.roving
-        .items()
-        .find(({ key }) => key === tabStop)?.el;
+      const items = toolbar.api.roving.items();
+      const item = (items.find(({ key }) => key === tabStop) ?? items[0])?.el;
       if (!item) return;
 
       item.focus({ preventScroll: true, focusVisible: true });
