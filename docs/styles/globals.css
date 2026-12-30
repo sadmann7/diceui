@@ -249,6 +249,9 @@
   html {
     @apply font-sans;
   }
+  [data-sonner-toast] {
+    @apply font-sans;
+  }
   .cn-font-heading {
     @apply font-heading;
   }

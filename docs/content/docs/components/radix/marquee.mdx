@@ -117,16 +117,21 @@ radix-ui @base-ui/utils
 Import the parts and compose them together.
 
 ```tsx
-import * as Marquee from "@/components/ui/marquee"
+import {
+  Marquee,
+  MarqueeContent,
+  MarqueeEdge,
+  MarqueeItem,
+} from "@/components/ui/marquee"
 
 return (
-  <Marquee.Root>
-    <Marquee.Content>
-      <Marquee.Item />
-    </Marquee.Content>
-    <Marquee.Edge side="left" />
-    <Marquee.Edge side="right" />
-  </Marquee.Root>
+  <Marquee>
+    <MarqueeContent>
+      <MarqueeItem />
+    </MarqueeContent>
+    <MarqueeEdge side="left" />
+    <MarqueeEdge side="right" />
+  </Marquee>
 )
 ```
 
