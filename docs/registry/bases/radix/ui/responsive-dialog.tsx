@@ -158,6 +158,7 @@ function ResponsiveDialogOverlay({
 
 function ResponsiveDialogContent({
   className,
+  showCloseButton,
   ...props
 }: React.ComponentProps<typeof DialogContent>) {
   const isMobile = useIsMobileContext();
@@ -173,7 +174,12 @@ function ResponsiveDialogContent({
   }
 
   return (
-    <DialogContent data-variant="dialog" className={className} {...props} />
+    <DialogContent
+      data-variant="dialog"
+      className={className}
+      showCloseButton={showCloseButton}
+      {...props}
+    />
   );
 }
 
