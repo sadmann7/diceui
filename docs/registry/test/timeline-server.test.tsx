@@ -30,12 +30,13 @@ describe.each([
   ["ui-sdk", UiSdkTimeline],
 ])(
   "Timeline (%s) server HTML",
-  (_, { Timeline, TimelineDot, TimelineItem }) => {
+  (_, { Timeline, TimelineConnector, TimelineDot, TimelineItem }) => {
     const timeline = (
       <Timeline activeIndex={1} variant="alternate">
         {["one", "two", "three"].map((item) => (
           <TimelineItem key={item}>
             <TimelineDot />
+            <TimelineConnector />
           </TimelineItem>
         ))}
       </Timeline>
@@ -54,6 +55,23 @@ describe.each([
       expect(getItems(container)).toEqual(expected);
     });
 
+    test("connects the items and hides the last connector", () => {
+      const container = document.createElement("div");
+      container.innerHTML = renderToString(timeline);
+
+      const connectors = container.querySelectorAll(
+        '[data-slot="timeline-connector"]',
+      );
+      expect(
+        Array.from(connectors, (node) => node.hasAttribute("data-completed")),
+      ).toEqual([true, false, false]);
+      for (const connector of connectors) {
+        expect(connector).toHaveClass(
+          "in-[[data-slot=timeline-item]:last-child]:hidden",
+        );
+      }
+    });
+
     test("hydrates without a mismatch", async () => {
       const onError = vi.spyOn(console, "error").mockImplementation(() => {});
       const onRecoverableError = vi.fn();
@@ -68,6 +86,9 @@ describe.each([
       expect(onRecoverableError).not.toHaveBeenCalled();
       expect(onError).not.toHaveBeenCalled();
       expect(getItems(container)).toEqual(expected);
+      expect(
+        container.querySelectorAll('[data-slot="timeline-connector"]'),
+      ).toHaveLength(2);
 
       act(() => root.unmount());
     });
