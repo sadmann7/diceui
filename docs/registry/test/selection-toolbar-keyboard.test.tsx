@@ -107,5 +107,26 @@ describe.each([
         focusVisible: true,
       });
     });
+
+    test("arrow keys inside an item stay with its content", async () => {
+      const user = userEvent.setup();
+      render(
+        <SelectionToolbar open data-slot="custom">
+          <SelectionToolbarItem>Bold</SelectionToolbarItem>
+          <SelectionToolbarItem>
+            <span tabIndex={-1}>Size</span>
+          </SelectionToolbarItem>
+        </SelectionToolbar>,
+      );
+
+      act(() => screen.getByText("Size").focus());
+      await user.keyboard("{ArrowRight}");
+
+      expect(screen.getByText("Size")).toHaveFocus();
+      expect(screen.getByRole("toolbar", { hidden: true })).toHaveAttribute(
+        "data-slot",
+        "custom",
+      );
+    });
   },
 );

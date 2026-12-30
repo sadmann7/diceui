@@ -84,19 +84,31 @@ const selectionToolbar = definePrimitive({
       orientation: () => "horizontal",
       loop: () => context.options().loop,
       disabled: (item) => !!item.props.disabled,
-      focusable: (item) => !item.props.disabled,
+      focusable: ({ key, props }) =>
+        (!props.disabled || !!props.focusableWhenDisabled) &&
+        (context.element("item", key)?.checkVisibility?.() ?? true),
     }),
   }),
   slots: (slot) => ({
     root: slot({}),
-    item: slot<{ id?: string; disabled?: boolean }>({
-      props: { id: "id", disabled: "boolean" },
+    item: slot<{
+      id?: string;
+      disabled?: boolean;
+      focusableWhenDisabled?: boolean;
+    }>({
+      props: {
+        id: "id",
+        disabled: "boolean",
+        focusableWhenDisabled: "boolean",
+      },
       attrs: (state, part) => ({
         tabindex: part.api.roving.tabIndex(state, part),
       }),
       on: {
         keydown: (event, { el, api }) => {
-          if (el && !event.shiftKey) api.roving.keydown(event, el);
+          if (el && event.target === el && !event.shiftKey) {
+            api.roving.keydown(event, el);
+          }
         },
       },
       bind: (el, part) => part.api.roving.bind(el, part),
@@ -651,8 +663,9 @@ function SelectionToolbar({
         return;
 
       const { tabStop } = toolbar.state;
-      const items = toolbar.api.roving.items();
-      const item = (items.find(({ key }) => key === tabStop) ?? items[0])?.el;
+      const item = toolbar.api.roving
+        .items()
+        .find(({ key }) => key === tabStop)?.el;
       if (!item) return;
 
       item.focus({ preventScroll: true, focusVisible: true });
@@ -702,32 +715,39 @@ function SelectionToolbar({
     toolbar,
     "root",
     {},
-    mergeProps(
-      {
-        "data-slot": "selection-toolbar",
-        "data-state": open ? "open" : "closed",
-        role: "toolbar",
-        "aria-label": "Text formatting toolbar",
-        "aria-keyshortcuts": focusShortcut || undefined,
-        "aria-orientation": "horizontal",
-        dir,
-        className: cn(
-          "cn-selection-toolbar transition-none",
-          isPositioned &&
-            "animate-in duration-200 fade-in-0 zoom-in-95 [animation-timing-function:cubic-bezier(0.16,1,0.3,1)]",
-          className,
+    {
+      render: (partProps) =>
+        renderElement(
+          "div",
+          mergeProps(
+            partProps,
+            {
+              "data-slot": "selection-toolbar",
+              "data-state": open ? "open" : "closed",
+              role: "toolbar",
+              "aria-label": "Text formatting toolbar",
+              "aria-keyshortcuts": focusShortcut || undefined,
+              "aria-orientation": "horizontal",
+              dir,
+              className: cn(
+                "cn-selection-toolbar transition-none",
+                isPositioned &&
+                  "animate-in duration-200 fade-in-0 zoom-in-95 [animation-timing-function:cubic-bezier(0.16,1,0.3,1)]",
+                className,
+              ),
+              style: {
+                transformOrigin: middlewareData.transformOrigin
+                  ? `${middlewareData.transformOrigin.x} ${middlewareData.transformOrigin.y}`
+                  : undefined,
+                animation: !isPositioned ? "none" : undefined,
+                ...style,
+              },
+            },
+            props,
+          ),
+          render,
         ),
-        style: {
-          transformOrigin: middlewareData.transformOrigin
-            ? `${middlewareData.transformOrigin.x} ${middlewareData.transformOrigin.y}`
-            : undefined,
-          animation: !isPositioned ? "none" : undefined,
-          ...style,
-        },
-      },
-      { ...props, render },
-    ),
-    "div",
+    },
   );
 
   const portalContainer =
@@ -782,6 +802,7 @@ function SelectionToolbarItem({
   onPointerUp: onPointerUpProp,
   onKeyDown: onKeyDownProp,
   disabled,
+  focusableWhenDisabled,
   className,
   ...props
 }: SelectionToolbarItemProps) {
@@ -875,13 +896,14 @@ function SelectionToolbarItem({
   return usePart(
     selectionToolbar,
     "item",
-    { id: React.useId(), disabled },
+    { id: React.useId(), disabled, focusableWhenDisabled },
     {
       render: (
         <Button
           variant="ghost"
           size="icon"
           disabled={disabled}
+          focusableWhenDisabled={focusableWhenDisabled}
           {...props}
           className={cn(
             "cn-selection-toolbar-item transition-[color,background-color,border-color,box-shadow,translate]",
