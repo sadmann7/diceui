@@ -71,7 +71,6 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
     } = props;
 
     const context = useComboboxContext(CONTENT_NAME);
-    const isMounted = useMounted();
 
     function onListScroll(
       event:
@@ -145,10 +144,11 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
         arrowStyles={positionerContext.arrowStyles}
         forceMount={forceMount}
       >
-        {!isMounted &&
-          context.isResolvingDefault &&
-          !context.open &&
-          !forceMount && <div hidden>{contentProps.children}</div>}
+        {context.isResolvingDefault && !context.open && !forceMount && (
+          <ComboboxLabelResolver key={String(context.value)}>
+            {contentProps.children}
+          </ComboboxLabelResolver>
+        )}
         <FloatingFocusManager
           context={positionerContext.context}
           modal={false}
@@ -179,6 +179,11 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
 );
 
 ComboboxContent.displayName = CONTENT_NAME;
+
+function ComboboxLabelResolver({ children }: React.PropsWithChildren) {
+  const isMounted = useMounted();
+  return isMounted ? null : <div hidden>{children}</div>;
+}
 
 const Content = ComboboxContent;
 

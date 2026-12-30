@@ -436,7 +436,7 @@ Inline editable input field for time segments (hour, minute, second, period).
 - **Native HTML time input behavior**: Replicates the exact behavior of `<input type="time">` for maximum familiarity
   - Auto-pads single digits instantly (typing "1" shows "01")
   - Smart auto-advance after two digits or when digit exceeds maximum first digit
-  - Partial time values supported (e.g., "10:--" instead of "10:00")
+  - A half-filled time such as "10:--" stays visible until focus leaves the picker, and the value is empty until every segment is filled
   - Selection preserved after actions for seamless typing
 - **Inline editing**: All time segments are always visible and editable, no need to open the content
 - **Content for convenience**: The clock icon trigger opens the content for easier selection with mouse/touch
