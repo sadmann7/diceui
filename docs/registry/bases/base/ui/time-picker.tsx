@@ -1185,6 +1185,7 @@ function TimePickerInput({
               setPendingDigit(null);
 
               queueMicrotask(() => {
+                inputRef.current?.select();
                 if (segment) {
                   const nextInputRef = inputGroupContext.getNextInput(segment);
                   if (nextInputRef?.current) {
@@ -1210,6 +1211,7 @@ function TimePickerInput({
               setPendingDigit(null);
 
               queueMicrotask(() => {
+                inputRef.current?.select();
                 if (segment) {
                   const nextInputRef = inputGroupContext.getNextInput(segment);
                   if (nextInputRef?.current) {
@@ -1233,6 +1235,7 @@ function TimePickerInput({
             setPendingDigit(null);
 
             queueMicrotask(() => {
+              inputRef.current?.select();
               if (segment) {
                 const nextInputRef = inputGroupContext.getNextInput(segment);
                 if (nextInputRef?.current) {
