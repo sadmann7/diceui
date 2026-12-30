@@ -1,10 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 
 import BaseConfirmDemo from "@/registry/bases/base/examples/responsive-dialog-confirm-demo";
 import RadixConfirmDemo from "@/registry/bases/radix/examples/responsive-dialog-confirm-demo";
 import UiSdkConfirmDemo from "@/registry/bases/ui-sdk/examples/responsive-dialog-confirm-demo";
+
+beforeAll(() => {
+  window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+});
 
 test.each([
   ["radix", RadixConfirmDemo],
