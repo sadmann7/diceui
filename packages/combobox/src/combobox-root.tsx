@@ -304,11 +304,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     text: string;
     isPicked: boolean;
   }>();
-  const onSelectedTextChange = React.useCallback(
-    (text: string, value: string, isPicked = false) =>
-      setSelectedItem({ value, text, isPicked }),
-    [],
-  );
   const [highlightedRef, setHighlightedRef] =
     React.useState<React.RefObject<ItemElement | null> | null>(null);
   const onHighlightedItemChange = React.useCallback(
@@ -364,8 +359,15 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     },
   });
 
+  const onSelectedTextChange = React.useCallback(
+    (text: string, value: string, isPicked = false) => {
+      setSelectedItem({ value, text, isPicked });
+      if (!isPicked) setInputValue((current) => current || undefined);
+    },
+    [setInputValue],
+  );
+
   const [previousValue, setPreviousValue] = React.useState(value);
-  const [unlabeledValue, setUnlabeledValue] = React.useState<string>();
   if (!multiple && previousValue !== value) {
     setPreviousValue(value);
     if (selectedItem?.value !== value) {
@@ -373,16 +375,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       if (!hasTypedText && inputValueProp === undefined) {
         setInputValue(undefined);
       }
-      setUnlabeledValue(
-        hasTypedText && inputValue !== value ? String(value) : undefined,
-      );
       setSelectedItem(undefined);
-    }
-  }
-  if (unlabeledValue && unlabeledValue === selectedItem?.value) {
-    setUnlabeledValue(undefined);
-    if (!selectedItem.isPicked && inputValueProp === undefined) {
-      setInputValue(undefined);
     }
   }
 

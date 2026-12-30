@@ -1102,53 +1102,60 @@ describe("Combobox", () => {
     expect(input).toHaveValue("Tre");
   });
 
-  test("shows the label of a value whose options load later", () => {
-    function LoadingCombobox({ options }: { options: string[] }) {
+  test("keeps typed text when the parent derives the value from it", async () => {
+    const user = userEvent.setup();
+    function ControlledCombobox() {
+      const [value, setValue] = React.useState("");
       return (
-        <Combobox.Root value="kickflip">
+        <Combobox.Root
+          value={value}
+          onValueChange={setValue}
+          onInputValueChange={(text) => setValue(text.toLowerCase())}
+        >
           <Combobox.Input />
           <Combobox.Content>
-            {options.map((option) => (
-              <Combobox.Item key={option} value={option.toLowerCase()}>
-                <Combobox.ItemText>{option}</Combobox.ItemText>
-              </Combobox.Item>
-            ))}
+            <Combobox.Item value="java">
+              <Combobox.ItemText>Java (JVM)</Combobox.ItemText>
+            </Combobox.Item>
+            <Combobox.Item value="javascript">
+              <Combobox.ItemText>JavaScript</Combobox.ItemText>
+            </Combobox.Item>
           </Combobox.Content>
         </Combobox.Root>
       );
     }
 
-    const { rerender } = render(<LoadingCombobox options={[]} />);
-    expect(screen.getByRole("combobox")).toHaveValue("");
+    render(<ControlledCombobox />);
+    const input = screen.getByRole("combobox");
+    await user.type(input, "JavaScript");
 
-    rerender(<LoadingCombobox options={["Kickflip"]} />);
-
-    expect(screen.getByRole("combobox")).toHaveValue("Kickflip");
+    expect(input).toHaveValue("JavaScript");
   });
 
-  test.each([false, true])(
-    "replaces typed text when the parent sets a value (preserveInputOnBlur: %s)",
-    async (preserveInputOnBlur) => {
+  test.each([
+    ["ungrouped", React.Fragment],
+    ["grouped", Combobox.Group],
+  ])(
+    "shows the label the parent sets while typing once focus leaves (%s)",
+    async (_, Group) => {
       const user = userEvent.setup();
       function ControlledCombobox() {
-        const [value, setValue] = React.useState(
-          preserveInputOnBlur ? "" : "tre-flip",
-        );
+        const [value, setValue] = React.useState("tre-flip");
         return (
           <>
-            <Combobox.Root
-              value={value}
-              onValueChange={setValue}
-              preserveInputOnBlur={preserveInputOnBlur}
-            >
+            <Combobox.Root value={value} onValueChange={setValue}>
               <Combobox.Input />
               <Combobox.Content>
-                <Combobox.Item value="tre-flip">
-                  <Combobox.ItemText>Tre Flip</Combobox.ItemText>
-                </Combobox.Item>
-                <Combobox.Item value="kickflip">
-                  <Combobox.ItemText>Kickflip</Combobox.ItemText>
-                </Combobox.Item>
+                <Group>
+                  <Combobox.Item value="tre-flip">
+                    <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+                  </Combobox.Item>
+                </Group>
+                <Group>
+                  <Combobox.Item value="kickflip">
+                    <Combobox.ItemText>Kickflip</Combobox.ItemText>
+                  </Combobox.Item>
+                </Group>
               </Combobox.Content>
             </Combobox.Root>
             <button type="button" onClick={() => setValue("kickflip")}>
@@ -1160,10 +1167,12 @@ describe("Combobox", () => {
 
       render(<ControlledCombobox />);
       const input = screen.getByRole("combobox");
-      const button = screen.getByRole("button", { name: "Set" });
       await user.click(input);
-      await user.keyboard(preserveInputOnBlur ? "tre" : "{Backspace}");
-      act(() => button.click());
+      await user.keyboard("{Backspace}");
+      act(() => screen.getByText("Set").click());
+
+      expect(input).toHaveValue("Tre Fli");
+
       await user.click(document.body);
 
       expect(input).toHaveValue("Kickflip");
