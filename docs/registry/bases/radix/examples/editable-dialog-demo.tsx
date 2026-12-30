@@ -51,19 +51,19 @@ export default function EditableDialogDemo() {
                 Edit
               </Button>
             </EditableTrigger>
+            <EditableToolbar className="empty:hidden">
+              <EditableSubmit asChild>
+                <Button type="button" size="sm">
+                  Save
+                </Button>
+              </EditableSubmit>
+              <EditableCancel asChild>
+                <Button type="button" variant="outline" size="sm">
+                  Cancel
+                </Button>
+              </EditableCancel>
+            </EditableToolbar>
           </div>
-          <EditableToolbar>
-            <EditableSubmit asChild>
-              <Button type="button" size="sm">
-                Save
-              </Button>
-            </EditableSubmit>
-            <EditableCancel asChild>
-              <Button type="button" variant="outline" size="sm">
-                Cancel
-              </Button>
-            </EditableCancel>
-          </EditableToolbar>
         </Editable>
         <DialogFooter>
           <DialogClose asChild>
