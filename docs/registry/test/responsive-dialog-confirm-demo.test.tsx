@@ -14,6 +14,12 @@ beforeAll(() => {
     removeEventListener: vi.fn(),
   }));
   Element.prototype.getAnimations ??= () => [];
+
+  // jsdom can't open a popover, so its stylesheet keeps the UI SDK dialog hidden.
+  const openPopoverStyle = document.createElement("style");
+  openPopoverStyle.textContent =
+    "[popover][data-open] { display: block !important; }";
+  document.head.append(openPopoverStyle);
 });
 
 test.each([
