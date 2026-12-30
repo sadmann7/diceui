@@ -5,6 +5,7 @@ for (const base of ["radix", "base", "ui-sdk"]) {
     page,
   }) => {
     await page.goto(`/docs/components/${base}/editable`);
+    await page.locator("#with-form").scrollIntoViewIfNeeded();
     const form = page
       .locator("form")
       .filter({ has: page.getByRole("button", { name: "Update" }) });
