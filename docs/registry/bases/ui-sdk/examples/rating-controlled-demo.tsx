@@ -12,7 +12,7 @@ export default function RatingControlledDemo() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <h4 className="text-sm font-medium">Controlled Rating</h4>
-        <Rating value={rating} onValueChange={setRating}>
+        <Rating value={rating} onValueChange={setRating} step={0.5}>
           {Array.from({ length: 5 }, (_, i) => (
             <RatingItem key={i} />
           ))}
