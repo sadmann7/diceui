@@ -365,6 +365,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
   });
 
   const [previousValue, setPreviousValue] = React.useState(value);
+  const [unlabeledValue, setUnlabeledValue] = React.useState<string>();
   if (!multiple && previousValue !== value) {
     setPreviousValue(value);
     if (selectedItem?.value !== value) {
@@ -372,7 +373,16 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       if (!hasTypedText && inputValueProp === undefined) {
         setInputValue(undefined);
       }
+      setUnlabeledValue(
+        hasTypedText && inputValue !== value ? String(value) : undefined,
+      );
       setSelectedItem(undefined);
+    }
+  }
+  if (unlabeledValue && unlabeledValue === selectedItem?.value) {
+    setUnlabeledValue(undefined);
+    if (!selectedItem.isPicked && inputValueProp === undefined) {
+      setInputValue(undefined);
     }
   }
 

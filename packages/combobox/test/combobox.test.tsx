@@ -1075,6 +1075,101 @@ describe("Combobox", () => {
     expect(input).toHaveValue("Tre Fli");
   });
 
+  test("keeps typed text that the parent uses as the value", async () => {
+    const user = userEvent.setup();
+    function ControlledCombobox() {
+      const [value, setValue] = React.useState("");
+      return (
+        <Combobox.Root
+          value={value}
+          onValueChange={setValue}
+          onInputValueChange={setValue}
+        >
+          <Combobox.Input />
+          <Combobox.Content>
+            <Combobox.Item value="tre-flip">
+              <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+            </Combobox.Item>
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    render(<ControlledCombobox />);
+    const input = screen.getByRole("combobox");
+    await user.type(input, "Tre");
+
+    expect(input).toHaveValue("Tre");
+  });
+
+  test("shows the label of a value whose options load later", () => {
+    function LoadingCombobox({ options }: { options: string[] }) {
+      return (
+        <Combobox.Root value="kickflip">
+          <Combobox.Input />
+          <Combobox.Content>
+            {options.map((option) => (
+              <Combobox.Item key={option} value={option.toLowerCase()}>
+                <Combobox.ItemText>{option}</Combobox.ItemText>
+              </Combobox.Item>
+            ))}
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    const { rerender } = render(<LoadingCombobox options={[]} />);
+    expect(screen.getByRole("combobox")).toHaveValue("");
+
+    rerender(<LoadingCombobox options={["Kickflip"]} />);
+
+    expect(screen.getByRole("combobox")).toHaveValue("Kickflip");
+  });
+
+  test.each([false, true])(
+    "replaces typed text when the parent sets a value (preserveInputOnBlur: %s)",
+    async (preserveInputOnBlur) => {
+      const user = userEvent.setup();
+      function ControlledCombobox() {
+        const [value, setValue] = React.useState(
+          preserveInputOnBlur ? "" : "tre-flip",
+        );
+        return (
+          <>
+            <Combobox.Root
+              value={value}
+              onValueChange={setValue}
+              preserveInputOnBlur={preserveInputOnBlur}
+            >
+              <Combobox.Input />
+              <Combobox.Content>
+                <Combobox.Item value="tre-flip">
+                  <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+                </Combobox.Item>
+                <Combobox.Item value="kickflip">
+                  <Combobox.ItemText>Kickflip</Combobox.ItemText>
+                </Combobox.Item>
+              </Combobox.Content>
+            </Combobox.Root>
+            <button type="button" onClick={() => setValue("kickflip")}>
+              Set
+            </button>
+          </>
+        );
+      }
+
+      render(<ControlledCombobox />);
+      const input = screen.getByRole("combobox");
+      const button = screen.getByRole("button", { name: "Set" });
+      await user.click(input);
+      await user.keyboard(preserveInputOnBlur ? "tre" : "{Backspace}");
+      act(() => button.click());
+      await user.click(document.body);
+
+      expect(input).toHaveValue("Kickflip");
+    },
+  );
+
   test("keeps typed text when typing clears the controlled value", async () => {
     const user = userEvent.setup();
     function ControlledCombobox() {
