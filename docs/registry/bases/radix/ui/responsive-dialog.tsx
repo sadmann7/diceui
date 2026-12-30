@@ -173,7 +173,7 @@ function ResponsiveDialogContent({
           onOpenAutoFocus?.(event);
           if (event.defaultPrevented) return;
           // Vaul cancels the initial focus, which leaves it on the hidden page.
-          (event.currentTarget as HTMLElement).focus();
+          (event.currentTarget as HTMLElement).focus({ preventScroll: true });
         }}
         {...props}
       />
