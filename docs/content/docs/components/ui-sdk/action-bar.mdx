@@ -32,7 +32,7 @@ npx shadcn@latest add "@diceui/action-bar"
 <Step>Install the following dependencies:</Step>
 
 ```package-install
-@base-ui/utils @ui-sdk/core @ui-sdk/react
+@base-ui/utils @ui-sdk/react
 ```
 
 <Step>Copy and paste the following code into your project.</Step>
@@ -119,7 +119,7 @@ Displays selection information, typically used to show how many items are select
 
 ### ActionBarGroup
 
-A container for action items that implements roving focus management. Items within a group can be navigated using arrow keys, forming a single tab stop. See [Keyboard Interactions](#keyboard-interactions) for full details.
+A container for related action items. The items in every group share one tab stop, and the arrow keys move between them. See [Keyboard Interactions](#keyboard-interactions) for full details.
 
 <AutoTypeTable
   path="./types/ui-sdk/action-bar.ts"
@@ -137,7 +137,7 @@ A container for action items that implements roving focus management. Items with
 
 ### ActionBarItem
 
-An interactive button item within the action bar. When used inside a `Group`, participates in roving focus navigation.
+An interactive button item within the action bar. It joins the bar's arrow key navigation.
 
 <AutoTypeTable
   path="./types/ui-sdk/action-bar.ts"
@@ -146,7 +146,7 @@ An interactive button item within the action bar. When used inside a `Group`, pa
 
 ### ActionBarClose
 
-A button that closes the action bar by calling the `onOpenChange` callback with `false`. The close button has its own tab stop, separate from the group's roving focus.
+A button that closes the action bar by calling the `onOpenChange` callback with `false`. The close button has its own tab stop, separate from the items' roving focus.
 
 <AutoTypeTable
   path="./types/ui-sdk/action-bar.ts"
@@ -172,7 +172,7 @@ The action bar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/WAI/ARI
   data={[
     {
       keys: ["Tab"],
-      description: "Moves focus to the next focusable element (Action Group or Close button).",
+      description: "Moves focus to the next focusable element (the items or the Close button).",
     },
     {
       keys: ["Shift", "Tab"],
@@ -184,27 +184,27 @@ The action bar follows the [WAI-ARIA Toolbar pattern](https://www.w3.org/WAI/ARI
     },
     {
       keys: ["ArrowLeft"],
-      description: "Moves focus to the previous item in the group (horizontal orientation).",
+      description: "Moves focus to the previous item in the action bar (horizontal orientation).",
     },
     {
       keys: ["ArrowUp"],
-      description: "Moves focus to the previous item in the group (vertical orientation).",
+      description: "Moves focus to the previous item in the action bar (vertical orientation).",
     },
     {
       keys: ["ArrowRight"],
-      description: "Moves focus to the next item in the group (horizontal orientation).",
+      description: "Moves focus to the next item in the action bar (horizontal orientation).",
     },
     {
       keys: ["ArrowDown"],
-      description: "Moves focus to the next item in the group (vertical orientation).",
+      description: "Moves focus to the next item in the action bar (vertical orientation).",
     },
     {
       keys: ["Home"],
-      description: "Moves focus to the first item in the group.",
+      description: "Moves focus to the first item in the action bar.",
     },
     {
       keys: ["End"],
-      description: "Moves focus to the last item in the group.",
+      description: "Moves focus to the last item in the action bar.",
     },
   ]}
 />
