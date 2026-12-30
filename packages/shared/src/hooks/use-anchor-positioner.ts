@@ -59,7 +59,7 @@ const transformOriginMiddleware: Middleware = {
     const alignEdge =
       align === "start" ? edges[0] : align === "end" ? edges[1] : "center";
 
-    return { data: { value: `${LONGHAND_SIDES[side]} ${alignEdge}` } };
+    return { data: { value: `${alignEdge} ${LONGHAND_SIDES[side]}` } };
   },
 };
 
