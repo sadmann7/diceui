@@ -168,7 +168,7 @@ function ResponsiveDialogContent({
     return (
       <DrawerContent
         data-variant="drawer"
-        className={cn("cn-responsive-dialog-content", className)}
+        className={cn("cn-responsive-dialog-content outline-none", className)}
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event);
           if (event.defaultPrevented) return;
