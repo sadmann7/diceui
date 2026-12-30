@@ -1,17 +1,11 @@
 "use client";
 
-import { useIsHydrated } from "@base-ui/utils/hydration";
-import { ownerDocument } from "@base-ui/utils/owner";
-import { activeElement } from "@base-ui/utils/shadowDom";
-import { useIsoLayoutEffect } from "@base-ui/utils/useIsoLayoutEffect";
-import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
-import { useStableCallback } from "@base-ui/utils/useStableCallback";
-import { isRTL } from "@ui-sdk/core";
 import {
   mergeProps,
   renderElement,
   type RenderProp,
 } from "@ui-sdk/react/primitive";
+import { Toolbar, ToolbarButton, ToolbarGroup } from "@ui-sdk/react/toolbar";
 import { cn } from "cn";
 import * as React from "react";
 import * as ReactDOM from "react-dom";
@@ -24,8 +18,6 @@ const ITEM_NAME = "ActionBarItem";
 const CLOSE_NAME = "ActionBarClose";
 const SEPARATOR_NAME = "ActionBarSeparator";
 const ITEM_SELECT = "actionbar.itemSelect";
-const ENTRY_FOCUS = "actionbarFocusGroup.onEntryFocus";
-const EVENT_OPTIONS = { bubbles: false, cancelable: true };
 
 type Direction = "ltr" | "rtl";
 type Orientation = "horizontal" | "vertical";
@@ -34,49 +26,10 @@ interface DivProps extends React.ComponentProps<"div"> {
   render?: RenderProp;
 }
 
-type RootElement = HTMLDivElement;
-type ItemElement = HTMLButtonElement;
-
-function focusFirst(
-  candidates: React.RefObject<HTMLElement | null>[],
-  preventScroll = false,
-) {
-  const PREVIOUSLY_FOCUSED_ELEMENT = activeElement(document);
-  for (const candidateRef of candidates) {
-    const candidate = candidateRef.current;
-    if (!candidate) continue;
-    if (candidate === PREVIOUSLY_FOCUSED_ELEMENT) return;
-    candidate.focus({ preventScroll });
-    if (activeElement(document) !== PREVIOUSLY_FOCUSED_ELEMENT) return;
-  }
-}
-
-function wrapArray<T>(array: T[], startIndex: number) {
-  return array.map<T>(
-    (_, index) => array[(startIndex + index) % array.length] as T,
-  );
-}
-
-function getDirectionAwareKey(key: string, element: Element) {
-  if (!isRTL(element)) return key;
-  return key === "ArrowLeft"
-    ? "ArrowRight"
-    : key === "ArrowRight"
-      ? "ArrowLeft"
-      : key;
-}
-
-interface ItemData {
-  id: string;
-  ref: React.RefObject<ItemElement | null>;
-  disabled: boolean;
-}
-
 interface ActionBarContextValue {
   onOpenChange?: (open: boolean) => void;
   dir?: Direction;
   orientation: Orientation;
-  loop: boolean;
 }
 
 const ActionBarContext = React.createContext<ActionBarContextValue | null>(
@@ -87,29 +40,6 @@ function useActionBarContext(consumerName: string) {
   const context = React.useContext(ActionBarContext);
   if (!context) {
     throw new Error(`\`${consumerName}\` must be used within \`${ROOT_NAME}\``);
-  }
-  return context;
-}
-
-interface FocusContextValue {
-  tabStopId: string | null;
-  onItemFocus: (tabStopId: string) => void;
-  onItemShiftTab: () => void;
-  onFocusableItemAdd: () => void;
-  onFocusableItemRemove: () => void;
-  onItemRegister: (item: ItemData) => void;
-  onItemUnregister: (id: string) => void;
-  getItems: () => ItemData[];
-}
-
-const FocusContext = React.createContext<FocusContextValue | null>(null);
-
-function useFocusContext(consumerName: string) {
-  const context = React.useContext(FocusContext);
-  if (!context) {
-    throw new Error(
-      `\`${consumerName}\` must be used within \`FocusProvider\``,
-    );
   }
   return context;
 }
@@ -137,88 +67,85 @@ function ActionBar({
   align = "center",
   sideOffset = 16,
   portalContainer: portalContainerProp,
-  dir: dirProp,
+  dir,
   orientation = "horizontal",
   loop = true,
   className,
   style,
-  ref,
   render,
   ...props
 }: ActionBarProps) {
-  const isHydrated = useIsHydrated();
-
-  const rootRef = React.useRef<RootElement>(null);
-  const composedRef = useMergedRefs(ref, rootRef);
-
-  const onDocumentKeyDown = useStableCallback((event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    onEscapeKeyDown?.(event);
-    if (!event.defaultPrevented) onOpenChange?.(false);
-  });
-
-  const dir = dirProp;
+  const isHydrated = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const portalContainer =
+    portalContainerProp ?? (isHydrated ? document.body : null);
 
   React.useEffect(() => {
-    if (!open) return;
-    const doc = ownerDocument(rootRef.current);
-    doc.addEventListener("keydown", onDocumentKeyDown);
-    return () => doc.removeEventListener("keydown", onDocumentKeyDown);
-  }, [open, onDocumentKeyDown]);
+    if (!open || !portalContainer) return;
+    const doc = portalContainer.ownerDocument;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      onEscapeKeyDown?.(event);
+      if (!event.defaultPrevented) onOpenChange?.(false);
+    }
+
+    doc.addEventListener("keydown", onKeyDown);
+    return () => doc.removeEventListener("keydown", onKeyDown);
+  }, [open, portalContainer, onEscapeKeyDown, onOpenChange]);
 
   const contextValue = React.useMemo<ActionBarContextValue>(
-    () => ({
-      onOpenChange,
-      dir,
-      orientation,
-      loop,
-    }),
-    [onOpenChange, dir, orientation, loop],
-  );
-
-  const portalContainer =
-    portalContainerProp ?? (isHydrated ? globalThis.document?.body : null);
-
-  const element = renderElement(
-    "div",
-    mergeProps(
-      {
-        "data-slot": "action-bar",
-        "data-side": side,
-        "data-align": align,
-        "data-orientation": orientation,
-        role: "toolbar" as const,
-        "aria-orientation": orientation,
-        dir,
-        ref: composedRef,
-        className: cn(
-          "cn-action-bar",
-          orientation === "horizontal"
-            ? "flex flex-row items-center gap-2 px-2 py-1.5"
-            : "flex flex-col items-start gap-2 px-1.5 py-2",
-          className,
-        ),
-        style: {
-          [side]: `${sideOffset}px`,
-          ...(align === "center" && {
-            left: "50%",
-            translate: "-50% 0",
-          }),
-          ...(align === "start" && { left: `${alignOffset}px` }),
-          ...(align === "end" && { right: `${alignOffset}px` }),
-          ...style,
-        },
-      },
-      props,
-    ),
-    render,
+    () => ({ onOpenChange, dir, orientation }),
+    [onOpenChange, dir, orientation],
   );
 
   if (!portalContainer || !open) return null;
 
   return (
     <ActionBarContext.Provider value={contextValue}>
-      {ReactDOM.createPortal(element, portalContainer)}
+      {ReactDOM.createPortal(
+        <Toolbar
+          orientation={orientation}
+          loop={loop}
+          render={(toolbarProps) =>
+            renderElement(
+              "div",
+              mergeProps(
+                toolbarProps,
+                {
+                  "data-slot": "action-bar",
+                  "data-side": side,
+                  "data-align": align,
+                  dir,
+                  className: cn(
+                    "cn-action-bar",
+                    orientation === "horizontal"
+                      ? "flex flex-row items-center gap-2 px-2 py-1.5"
+                      : "flex flex-col items-start gap-2 px-1.5 py-2",
+                    className,
+                  ),
+                  style: {
+                    [side]: `${sideOffset}px`,
+                    ...(align === "center" && {
+                      left: "50%",
+                      translate: "-50% 0",
+                    }),
+                    ...(align === "start" && { left: `${alignOffset}px` }),
+                    ...(align === "end" && { right: `${alignOffset}px` }),
+                    ...style,
+                  },
+                },
+                props,
+              ),
+              render,
+            )
+          }
+        />,
+        portalContainer,
+      )}
     </ActionBarContext.Provider>
   );
 }
@@ -237,176 +164,33 @@ function ActionBarSelection({ className, render, ...props }: DivProps) {
   );
 }
 
-function ActionBarGroup({
-  onBlur: onBlurProp,
-  onFocus: onFocusProp,
-  onMouseDown: onMouseDownProp,
-  className,
-  render,
-  ref,
-  ...props
-}: DivProps) {
-  const [tabStopId, setTabStopId] = React.useState<string | null>(null);
-  const [isTabbingBackOut, setIsTabbingBackOut] = React.useState(false);
-  const [focusableItemCount, setFocusableItemCount] = React.useState(0);
-
-  const groupRef = React.useRef<HTMLDivElement>(null);
-  const composedRef = useMergedRefs(ref, groupRef);
-  const isClickFocusRef = React.useRef(false);
-  const itemsRef = React.useRef<Map<string, ItemData>>(new Map());
-
+function ActionBarGroup({ className, render, ...props }: DivProps) {
   const { dir, orientation } = useActionBarContext(GROUP_NAME);
 
-  const onItemFocus = React.useCallback((tabStopId: string) => {
-    setTabStopId(tabStopId);
-  }, []);
-
-  const onItemShiftTab = React.useCallback(() => {
-    setIsTabbingBackOut(true);
-  }, []);
-
-  const onFocusableItemAdd = React.useCallback(() => {
-    setFocusableItemCount((prevCount) => prevCount + 1);
-  }, []);
-
-  const onFocusableItemRemove = React.useCallback(() => {
-    setFocusableItemCount((prevCount) => prevCount - 1);
-  }, []);
-
-  const onItemRegister = React.useCallback((item: ItemData) => {
-    itemsRef.current.set(item.id, item);
-  }, []);
-
-  const onItemUnregister = React.useCallback((id: string) => {
-    itemsRef.current.delete(id);
-  }, []);
-
-  const getItems = React.useCallback(() => {
-    return Array.from(itemsRef.current.values())
-      .filter((item) => item.ref.current)
-      .sort((a, b) => {
-        const elementA = a.ref.current;
-        const elementB = b.ref.current;
-        if (!elementA || !elementB) return 0;
-        const position = elementA.compareDocumentPosition(elementB);
-        if (position & Node.DOCUMENT_POSITION_FOLLOWING) {
-          return -1;
-        }
-        if (position & Node.DOCUMENT_POSITION_PRECEDING) {
-          return 1;
-        }
-        return 0;
-      });
-  }, []);
-
-  const onBlur = React.useCallback(
-    (event: React.FocusEvent<HTMLDivElement>) => {
-      onBlurProp?.(event);
-      if (event.defaultPrevented) return;
-
-      setIsTabbingBackOut(false);
-    },
-    [onBlurProp],
-  );
-
-  const onFocus = React.useCallback(
-    (event: React.FocusEvent<HTMLDivElement>) => {
-      onFocusProp?.(event);
-      if (event.defaultPrevented) return;
-
-      const isKeyboardFocus = !isClickFocusRef.current;
-      if (
-        event.target === event.currentTarget &&
-        isKeyboardFocus &&
-        !isTabbingBackOut
-      ) {
-        const entryFocusEvent = new CustomEvent(ENTRY_FOCUS, EVENT_OPTIONS);
-        event.currentTarget.dispatchEvent(entryFocusEvent);
-
-        if (!entryFocusEvent.defaultPrevented) {
-          const items = Array.from(itemsRef.current.values()).filter(
-            (item) => !item.disabled,
-          );
-          const currentItem = items.find((item) => item.id === tabStopId);
-
-          const candidateItems = [currentItem, ...items].filter(
-            Boolean,
-          ) as ItemData[];
-          const candidateRefs = candidateItems.map((item) => item.ref);
-          focusFirst(candidateRefs, false);
-        }
-      }
-      isClickFocusRef.current = false;
-    },
-    [onFocusProp, isTabbingBackOut, tabStopId],
-  );
-
-  const onMouseDown = React.useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      onMouseDownProp?.(event);
-      if (event.defaultPrevented) return;
-
-      isClickFocusRef.current = true;
-    },
-    [onMouseDownProp],
-  );
-
-  const focusContextValue = React.useMemo<FocusContextValue>(
-    () => ({
-      tabStopId,
-      onItemFocus,
-      onItemShiftTab,
-      onFocusableItemAdd,
-      onFocusableItemRemove,
-      onItemRegister,
-      onItemUnregister,
-      getItems,
-    }),
-    [
-      tabStopId,
-      onItemFocus,
-      onItemShiftTab,
-      onFocusableItemAdd,
-      onFocusableItemRemove,
-      onItemRegister,
-      onItemUnregister,
-      getItems,
-    ],
-  );
-
-  const element = renderElement(
-    "div",
-    // oxlint-disable-next-line react/refs -- renderElement attaches the ref without reading it.
-    {
-      ...mergeProps(
-        {
-          "data-slot": "action-bar-group",
-          "data-orientation": orientation,
-          role: "group" as const,
-          dir,
-          tabIndex: isTabbingBackOut || focusableItemCount === 0 ? -1 : 0,
-          ref: composedRef,
-          className: cn(
-            "cn-action-bar-group",
-            orientation === "horizontal"
-              ? "items-center"
-              : "w-full flex-col items-start",
-            className,
-          ),
-        },
-        props,
-      ),
-      onBlur,
-      onFocus,
-      onMouseDown,
-    },
-    render,
-  );
-
   return (
-    <FocusContext.Provider value={focusContextValue}>
-      {element}
-    </FocusContext.Provider>
+    <ToolbarGroup
+      render={(groupProps) =>
+        renderElement(
+          "div",
+          mergeProps(
+            groupProps,
+            {
+              "data-slot": "action-bar-group",
+              dir,
+              className: cn(
+                "cn-action-bar-group",
+                orientation === "horizontal"
+                  ? "items-center"
+                  : "w-full flex-col items-start",
+                className,
+              ),
+            },
+            props,
+          ),
+          render,
+        )
+      }
+    />
   );
 }
 
@@ -420,168 +204,40 @@ interface ActionBarItemProps extends Omit<
 function ActionBarItem({
   onSelect,
   onClick: onClickProp,
-  onFocus: onFocusProp,
-  onKeyDown: onKeyDownProp,
-  onMouseDown: onMouseDownProp,
   className,
   disabled,
-  ref,
   ...props
 }: ActionBarItemProps) {
-  const itemRef = React.useRef<ItemElement>(null);
-  const composedRef = useMergedRefs(ref, itemRef);
-  const isMouseClickRef = React.useRef(false);
+  const { onOpenChange, orientation } = useActionBarContext(ITEM_NAME);
 
-  const { onOpenChange, orientation, loop } = useActionBarContext(ITEM_NAME);
-  const focusContext = useFocusContext(ITEM_NAME);
+  const onClick: ActionBarItemProps["onClick"] = (event, details) => {
+    onClickProp?.(event, details);
+    if (event.defaultPrevented) return;
 
-  const itemId = React.useId();
-  const isTabStop = focusContext.tabStopId === itemId;
-
-  useIsoLayoutEffect(() => {
-    focusContext.onItemRegister({
-      id: itemId,
-      ref: itemRef,
-      disabled: !!disabled,
+    const item = event.currentTarget;
+    const selectEvent = new CustomEvent(ITEM_SELECT, {
+      bubbles: true,
+      cancelable: true,
     });
-
-    if (!disabled) {
-      focusContext.onFocusableItemAdd();
-    }
-
-    return () => {
-      focusContext.onItemUnregister(itemId);
-      if (!disabled) {
-        focusContext.onFocusableItemRemove();
-      }
-    };
-  }, [focusContext, itemId, disabled]);
-
-  const onClick: ActionBarItemProps["onClick"] = React.useCallback(
-    (event, details) => {
-      onClickProp?.(event, details);
-      if (event.defaultPrevented) return;
-
-      const item = itemRef.current;
-      if (!item) return;
-
-      const itemSelectEvent = new CustomEvent(ITEM_SELECT, {
-        bubbles: true,
-        cancelable: true,
-      });
-
-      item.addEventListener(
-        ITEM_SELECT,
-        (selectEvent) => onSelect?.(selectEvent),
-        {
-          once: true,
-        },
-      );
-
-      item.dispatchEvent(itemSelectEvent);
-
-      if (!itemSelectEvent.defaultPrevented) {
-        onOpenChange?.(false);
-      }
-    },
-    [onClickProp, onOpenChange, onSelect],
-  );
-
-  const onFocus: ActionBarItemProps["onFocus"] = React.useCallback(
-    (event) => {
-      onFocusProp?.(event);
-      if (event.defaultPrevented) return;
-
-      focusContext.onItemFocus(itemId);
-      isMouseClickRef.current = false;
-    },
-    [onFocusProp, focusContext, itemId],
-  );
-
-  const onKeyDown: ActionBarItemProps["onKeyDown"] = React.useCallback(
-    (event) => {
-      onKeyDownProp?.(event);
-      if (event.defaultPrevented) return;
-
-      if (event.key === "Tab" && event.shiftKey) {
-        focusContext.onItemShiftTab();
-        return;
-      }
-
-      if (event.target !== event.currentTarget) return;
-
-      const key = getDirectionAwareKey(event.key, event.currentTarget);
-      let focusIntent: "first" | "last" | "prev" | "next" | undefined;
-
-      if (orientation === "horizontal") {
-        if (key === "ArrowLeft") focusIntent = "prev";
-        else if (key === "ArrowRight") focusIntent = "next";
-        else if (key === "Home") focusIntent = "first";
-        else if (key === "End") focusIntent = "last";
-      } else {
-        if (key === "ArrowUp") focusIntent = "prev";
-        else if (key === "ArrowDown") focusIntent = "next";
-        else if (key === "Home") focusIntent = "first";
-        else if (key === "End") focusIntent = "last";
-      }
-
-      if (focusIntent !== undefined) {
-        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
-          return;
-        event.preventDefault();
-
-        const items = focusContext.getItems().filter((item) => !item.disabled);
-        let candidateRefs = items.map((item) => item.ref);
-
-        if (focusIntent === "last") {
-          candidateRefs.reverse();
-        } else if (focusIntent === "prev" || focusIntent === "next") {
-          if (focusIntent === "prev") candidateRefs.reverse();
-          const currentIndex = candidateRefs.findIndex(
-            (ref) => ref.current === event.currentTarget,
-          );
-          candidateRefs = loop
-            ? wrapArray(candidateRefs, currentIndex + 1)
-            : candidateRefs.slice(currentIndex + 1);
-        }
-
-        queueMicrotask(() => focusFirst(candidateRefs));
-      }
-    },
-    [onKeyDownProp, focusContext, orientation, loop],
-  );
-
-  const onMouseDown: ActionBarItemProps["onMouseDown"] = React.useCallback(
-    (event) => {
-      onMouseDownProp?.(event);
-      if (event.defaultPrevented) return;
-
-      isMouseClickRef.current = true;
-
-      if (disabled) {
-        event.preventDefault();
-      } else {
-        focusContext.onItemFocus(itemId);
-      }
-    },
-    [onMouseDownProp, focusContext, itemId, disabled],
-  );
+    if (onSelect) item.addEventListener(ITEM_SELECT, onSelect, { once: true });
+    item.dispatchEvent(selectEvent);
+    if (!selectEvent.defaultPrevented) onOpenChange?.(false);
+  };
 
   return (
-    <Button
-      type="button"
-      data-slot="action-bar-item"
-      variant="secondary"
-      size="sm"
+    <ToolbarButton
       disabled={disabled}
-      tabIndex={isTabStop ? 0 : -1}
-      {...props}
-      className={cn(orientation === "vertical" && "w-full", className)}
-      ref={composedRef}
-      onClick={onClick}
-      onFocus={onFocus}
-      onKeyDown={onKeyDown}
-      onMouseDown={onMouseDown}
+      focusableWhenDisabled={false}
+      render={
+        <Button
+          data-slot="action-bar-item"
+          variant="secondary"
+          size="sm"
+          {...props}
+          className={cn(orientation === "vertical" && "w-full", className)}
+          onClick={onClick}
+        />
+      }
     />
   );
 }
@@ -590,32 +246,17 @@ interface ActionBarCloseProps extends React.ComponentProps<"button"> {
   render?: RenderProp;
 }
 
-function ActionBarClose({
-  render,
-  className,
-  onClick,
-  ...props
-}: ActionBarCloseProps) {
+function ActionBarClose({ render, className, ...props }: ActionBarCloseProps) {
   const { onOpenChange } = useActionBarContext(CLOSE_NAME);
-
-  const onCloseClick: ActionBarCloseProps["onClick"] = React.useCallback(
-    (event) => {
-      onClick?.(event);
-      if (event.defaultPrevented) return;
-
-      onOpenChange?.(false);
-    },
-    [onOpenChange, onClick],
-  );
 
   return renderElement(
     "button",
     mergeProps(
       {
         "data-slot": "action-bar-close",
-        type: "button" as const,
+        type: "button",
         className: cn("cn-action-bar-close", className),
-        onClick: onCloseClick,
+        onClick: () => onOpenChange?.(false),
       },
       props,
     ),
@@ -642,9 +283,9 @@ function ActionBarSeparator({
       {
         "data-slot": "action-bar-separator",
         "data-orientation": orientation,
-        role: "separator" as const,
+        role: "separator",
         "aria-orientation": orientation,
-        "aria-hidden": "true" as const,
+        "aria-hidden": "true",
         className: cn(
           "cn-action-bar-separator",
           orientation === "horizontal" ? "h-6 w-px" : "h-px w-full",
