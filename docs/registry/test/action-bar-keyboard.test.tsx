@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { describe, expect, test, vi } from "vitest";
 
 import * as BaseActionBar from "@/registry/bases/base/ui/action-bar";
@@ -71,6 +72,26 @@ describe.each([
       expect(getButton("Copy")).toHaveFocus();
       await user.keyboard("{ArrowDown}");
       expect(getButton("Delete")).toHaveFocus();
+    });
+
+    test("closes on Escape when an earlier key listener rerenders the parent", () => {
+      const onOpenChange = vi.fn();
+      function Page() {
+        const [, setCount] = React.useState(0);
+        React.useLayoutEffect(() => {
+          function onKeyDown() {
+            flushSync(() => setCount((count) => count + 1));
+          }
+          document.addEventListener("keydown", onKeyDown);
+          return () => document.removeEventListener("keydown", onKeyDown);
+        }, []);
+        return <ActionBar open onOpenChange={(open) => onOpenChange(open)} />;
+      }
+      render(<Page />);
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     });
 
     test("stays open when onSelect or onEscapeKeyDown is prevented", async () => {

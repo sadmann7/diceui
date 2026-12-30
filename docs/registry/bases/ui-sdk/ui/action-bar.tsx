@@ -1,5 +1,6 @@
 "use client";
 
+import { useStableCallback } from "@base-ui/utils/useStableCallback";
 import {
   mergeProps,
   renderElement,
@@ -83,19 +84,18 @@ function ActionBar({
   const portalContainer =
     portalContainerProp ?? (isHydrated ? document.body : null);
 
+  const onDocumentKeyDown = useStableCallback((event: KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    onEscapeKeyDown?.(event);
+    if (!event.defaultPrevented) onOpenChange?.(false);
+  });
+
   React.useEffect(() => {
     if (!open || !portalContainer) return;
     const doc = portalContainer.ownerDocument;
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      onEscapeKeyDown?.(event);
-      if (!event.defaultPrevented) onOpenChange?.(false);
-    }
-
-    doc.addEventListener("keydown", onKeyDown);
-    return () => doc.removeEventListener("keydown", onKeyDown);
-  }, [open, portalContainer, onEscapeKeyDown, onOpenChange]);
+    doc.addEventListener("keydown", onDocumentKeyDown);
+    return () => doc.removeEventListener("keydown", onDocumentKeyDown);
+  }, [open, portalContainer, onDocumentKeyDown]);
 
   const contextValue = React.useMemo<ActionBarContextValue>(
     () => ({ onOpenChange, dir, orientation }),
@@ -206,6 +206,7 @@ function ActionBarItem({
   onClick: onClickProp,
   className,
   disabled,
+  focusableWhenDisabled = false,
   ...props
 }: ActionBarItemProps) {
   const { onOpenChange, orientation } = useActionBarContext(ITEM_NAME);
@@ -227,7 +228,7 @@ function ActionBarItem({
   return (
     <ToolbarButton
       disabled={disabled}
-      focusableWhenDisabled={false}
+      focusableWhenDisabled={focusableWhenDisabled}
       render={
         <Button
           data-slot="action-bar-item"
