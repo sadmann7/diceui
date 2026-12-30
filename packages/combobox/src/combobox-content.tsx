@@ -10,7 +10,6 @@ import {
   useAnchorPositioner,
   useComposedRefs,
   useDismiss,
-  useIsomorphicLayoutEffect,
   useScrollLock,
 } from "@diceui/shared";
 import { FloatingFocusManager } from "@floating-ui/react";
@@ -145,9 +144,9 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
         forceMount={forceMount}
       >
         {context.isResolvingDefault && !context.open && !forceMount && (
-          <ComboboxLabelResolver key={String(context.value)}>
+          <div key={String(context.value)} hidden>
             {contentProps.children}
-          </ComboboxLabelResolver>
+          </div>
         )}
         <FloatingFocusManager
           context={positionerContext.context}
@@ -179,15 +178,6 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
 );
 
 ComboboxContent.displayName = CONTENT_NAME;
-
-function ComboboxLabelResolver({ children }: React.PropsWithChildren) {
-  const [checkedChildren, setCheckedChildren] =
-    React.useState<React.ReactNode>();
-
-  useIsomorphicLayoutEffect(() => setCheckedChildren(children), [children]);
-
-  return children === checkedChildren ? null : <div hidden>{children}</div>;
-}
 
 const Content = ComboboxContent;
 

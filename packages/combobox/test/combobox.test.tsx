@@ -1320,25 +1320,16 @@ describe("Combobox", () => {
     ["controlled", { value: "tre-flip" }, ""],
     ["default", { defaultValue: "tre-flip" }, "tre-flip"],
   ])("shows a %s value's text once its item loads", (_, props, fallback) => {
-    const onRender = vi.fn();
-
-    function Options({ hasItems }: { hasItems: boolean }) {
-      onRender();
-      return (
-        hasItems && (
-          <Combobox.Item value="tre-flip">
-            <Combobox.ItemText>Tre Flip</Combobox.ItemText>
-          </Combobox.Item>
-        )
-      );
-    }
-
     function getCombobox(hasItems: boolean) {
       return (
         <Combobox.Root {...props}>
           <Combobox.Input />
           <Combobox.Content>
-            <Options hasItems={hasItems} />
+            {hasItems && (
+              <Combobox.Item value="tre-flip">
+                <Combobox.ItemText>Tre Flip</Combobox.ItemText>
+              </Combobox.Item>
+            )}
           </Combobox.Content>
         </Combobox.Root>
       );
@@ -1351,10 +1342,48 @@ describe("Combobox", () => {
     rerender(getCombobox(true));
     expect(input).toHaveValue("Tre Flip");
     expect(screen.queryByText("Tre Flip")).not.toBeInTheDocument();
+  });
 
-    onRender.mockClear();
-    rerender(getCombobox(true));
-    expect(onRender).not.toHaveBeenCalled();
+  test.each([
+    ["kickflip", "Kickflip"],
+    ["removed", ""],
+  ])("loads options inside the list once for %s", async (value, text) => {
+    const onLoad = vi.fn();
+
+    function Options({ onLoaded }: { onLoaded: (count: number) => void }) {
+      const [items, setItems] = React.useState<string[]>([]);
+
+      React.useEffect(() => {
+        onLoad();
+        void Promise.resolve().then(() => {
+          setItems(["Kickflip", "Heelflip"]);
+          onLoaded(2);
+        });
+      }, [onLoaded]);
+
+      return items.map((item) => (
+        <Combobox.Item key={item} value={item.toLowerCase()} label={item} />
+      ));
+    }
+
+    function LoadingCombobox() {
+      const [count, setCount] = React.useState(0);
+      return (
+        <Combobox.Root value={value}>
+          <Combobox.Label>{count} tricks</Combobox.Label>
+          <Combobox.Input />
+          <Combobox.Content>
+            <Options onLoaded={setCount} />
+          </Combobox.Content>
+        </Combobox.Root>
+      );
+    }
+
+    render(<LoadingCombobox />);
+
+    expect(await screen.findByText("2 tricks")).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue(text);
+    expect(onLoad).toHaveBeenCalledTimes(1);
   });
 
   test("uses an explicit item label and restores it after editing", async () => {
@@ -1379,10 +1408,10 @@ describe("Combobox", () => {
     expect(input).toHaveValue("Tre Flip");
   });
 
-  test("keeps the fallback value without retaining hidden options", () => {
+  test("keeps the options hidden while no item matches the value", () => {
     renderCombobox({ defaultValue: "unknown" });
     expect(screen.getByRole("combobox")).toHaveValue("unknown");
-    expect(screen.queryByText("Kickflip")).not.toBeInTheDocument();
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
   });
 
   test("gives a controlled value precedence over a default", () => {
