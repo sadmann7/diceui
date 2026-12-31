@@ -670,7 +670,6 @@ function CropperImpl({
   const composedRef = useMergedRefs(ref, context.rootRef);
   const dragStartPositionRef = React.useRef<Point>({ x: 0, y: 0 });
   const dragStartCropRef = React.useRef<Point>({ x: 0, y: 0 });
-  const contentPositionRef = React.useRef<Point>({ x: 0, y: 0 });
   const lastPinchDistanceRef = React.useRef(0);
   const lastPinchRotationRef = React.useRef(0);
   const dragFrame = useAnimationFrame();
@@ -705,22 +704,15 @@ function CropperImpl({
     [],
   );
 
-  const onContentPositionChange = React.useCallback(() => {
-    if (context.rootRef?.current) {
-      const bounds = context.rootRef.current.getBoundingClientRect();
-      contentPositionRef.current = { x: bounds.left, y: bounds.top };
-    }
-  }, [context.rootRef]);
-
   const getPointOnContent = React.useCallback(
-    ({ x, y }: Point, contentTopLeft: Point): Point => {
+    ({ x, y }: Point): Point => {
       if (!context.rootRef?.current) {
         return { x: 0, y: 0 };
       }
       const contentRect = context.rootRef.current.getBoundingClientRect();
       return {
-        x: contentRect.width / 2 - (x - contentTopLeft.x),
-        y: contentRect.height / 2 - (y - contentTopLeft.y),
+        x: contentRect.width / 2 - (x - contentRect.left),
+        y: contentRect.height / 2 - (y - contentRect.top),
       };
     },
     [context.rootRef],
@@ -743,7 +735,7 @@ function CropperImpl({
       const clampedZoom = clamp(newZoom, context.minZoom, context.maxZoom);
 
       if (shouldUpdatePosition) {
-        const zoomPoint = getPointOnContent(point, contentPositionRef.current);
+        const zoomPoint = getPointOnContent(point);
         const zoomTarget = getPointOnMedia(zoomPoint);
         const requestedPosition = {
           x: zoomTarget.x * clampedZoom - zoomPoint.x,
@@ -1119,7 +1111,6 @@ function CropperImpl({
         "mouseup",
         onDragStopped,
       );
-      onContentPositionChange();
       onDragStart(getMousePoint(event));
     },
     [
@@ -1128,7 +1119,6 @@ function CropperImpl({
       onDragStart,
       onDragStopped,
       onMouseMove,
-      onContentPositionChange,
       context.rootRef,
     ],
   );
@@ -1148,7 +1138,6 @@ function CropperImpl({
         "touchend",
         onDragStopped,
       );
-      onContentPositionChange();
 
       if (event.touches.length === 2) {
         const [firstTouch, secondTouch] = event.touches
@@ -1178,7 +1167,6 @@ function CropperImpl({
       propsRef,
       onDragStopped,
       onTouchMove,
-      onContentPositionChange,
       getTouchPoint,
       onDragStart,
       context.rootRef,

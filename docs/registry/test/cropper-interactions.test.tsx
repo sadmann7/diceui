@@ -44,7 +44,7 @@ describe.each([
     });
   }
 
-  function loadMedia() {
+  function loadMedia(bounds = new DOMRect(0, 0, 400, 300)) {
     const image = screen.getByAltText<HTMLImageElement>("Media");
     Object.defineProperties(image, {
       complete: { value: true },
@@ -52,7 +52,7 @@ describe.each([
       naturalHeight: { value: 600 },
     });
     vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 400, 300),
+      bounds,
     );
     fireEvent.load(image);
     advanceFrame();
@@ -60,6 +60,7 @@ describe.each([
 
   function renderCropper(
     props: React.ComponentProps<typeof BaseCropper.Cropper> = {},
+    bounds?: DOMRect,
   ) {
     const onCropChange = vi.fn();
     const onCropComplete = vi.fn();
@@ -83,7 +84,7 @@ describe.each([
     }
 
     const result = render(getElement());
-    loadMedia();
+    loadMedia(bounds);
 
     return {
       onCropChange,
@@ -106,17 +107,19 @@ describe.each([
     fireEvent.wheel(getCropper(), { deltaY, clientX: 200, clientY: 150 });
   }
 
+  function getTouches(distance: number, angle = 0) {
+    const radians = (angle * Math.PI) / 180;
+
+    return [-1, 1].map((side, identifier) => ({
+      identifier,
+      target: getCropper(),
+      clientX: 200 + (side * distance * Math.cos(radians)) / 2,
+      clientY: 150 + (side * distance * Math.sin(radians)) / 2,
+    }));
+  }
+
   function pinch(fromDistance: number, toDistance: number) {
     const cropper = getCropper();
-
-    function getTouches(distance: number) {
-      return [-1, 1].map((side, identifier) => ({
-        identifier,
-        target: cropper,
-        clientX: 200 + (side * distance) / 2,
-        clientY: 150,
-      }));
-    }
 
     fireEvent.touchStart(cropper, { touches: getTouches(fromDistance) });
     fireEvent.touchMove(document, { touches: getTouches(toDistance) });
@@ -296,6 +299,14 @@ describe.each([
     pinch(200, 100);
 
     expect(getTransform()).toBe("translate(50px, 0px) rotate(0deg) scale(1)");
+  });
+
+  test("zooms toward the pointer before the first mouse press", () => {
+    renderCropper({}, new DOMRect(100, 200, 400, 300));
+
+    fireEvent.wheel(getCropper(), { deltaY: -100, clientX: 300, clientY: 350 });
+
+    expect(getTransform()).toBe("translate(0px, 0px) rotate(0deg) scale(1.5)");
   });
 
   test("keeps an overflowing crop when the media loads again", () => {
