@@ -84,19 +84,21 @@ export default function EditableFormDemo() {
                     >
                       Edit
                     </EditableTrigger>
+                    <EditableToolbar className="empty:hidden">
+                      <EditableSubmit
+                        render={<Button type="button" size="sm" />}
+                      >
+                        Save
+                      </EditableSubmit>
+                      <EditableCancel
+                        render={
+                          <Button type="button" variant="outline" size="sm" />
+                        }
+                      >
+                        Cancel
+                      </EditableCancel>
+                    </EditableToolbar>
                   </div>
-                  <EditableToolbar>
-                    <EditableSubmit render={<Button type="button" size="sm" />}>
-                      Save
-                    </EditableSubmit>
-                    <EditableCancel
-                      render={
-                        <Button type="button" variant="outline" size="sm" />
-                      }
-                    >
-                      Cancel
-                    </EditableCancel>
-                  </EditableToolbar>
                   <FormMessage />
                 </Editable>
               </FormControl>
@@ -127,19 +129,21 @@ export default function EditableFormDemo() {
                     >
                       Edit
                     </EditableTrigger>
+                    <EditableToolbar className="empty:hidden">
+                      <EditableSubmit
+                        render={<Button type="button" size="sm" />}
+                      >
+                        Save
+                      </EditableSubmit>
+                      <EditableCancel
+                        render={
+                          <Button type="button" variant="outline" size="sm" />
+                        }
+                      >
+                        Cancel
+                      </EditableCancel>
+                    </EditableToolbar>
                   </div>
-                  <EditableToolbar>
-                    <EditableSubmit render={<Button type="button" size="sm" />}>
-                      Save
-                    </EditableSubmit>
-                    <EditableCancel
-                      render={
-                        <Button type="button" variant="outline" size="sm" />
-                      }
-                    >
-                      Cancel
-                    </EditableCancel>
-                  </EditableToolbar>
                   <FormMessage />
                 </Editable>
               </FormControl>
