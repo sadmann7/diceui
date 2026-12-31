@@ -127,6 +127,32 @@ describe.each([
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
+    test("removes the old code when a new value fails to encode", async () => {
+      const { rerender } = render(getCode(OLD_VALUE));
+      await finishGenerating(OLD_VALUE);
+      expect(await screen.findByRole("img")).toBeInTheDocument();
+
+      qrcode.toString.mockRejectedValueOnce(new Error("Too much data"));
+      rerender(getCode(NEW_VALUE));
+      await finishGenerating(NEW_VALUE);
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Too much data",
+      );
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("svg")).not.toBeInTheDocument();
+
+      pending.clear();
+      rerender(getCode(OLD_VALUE));
+      await finishGenerating(OLD_VALUE);
+
+      expect(await screen.findByRole("img")).toHaveAttribute(
+        "src",
+        getDataUrl(OLD_VALUE),
+      );
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
     test("shows a value again after switching away and back", async () => {
       const { rerender } = render(getCode(OLD_VALUE));
       await finishGenerating(OLD_VALUE);
