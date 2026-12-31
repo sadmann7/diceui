@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 
@@ -67,5 +67,23 @@ describe("TagsInput highlight", () => {
 
     await user.type(input, "b{Enter}");
     expect(getHighlightedTag()).toBeNull();
+  });
+
+  test("clears the highlight when a disabled tag is tapped", async () => {
+    const { user, input, getTags, getHighlightedTag } = renderTagsInput({
+      defaultValue: ["a", "b", "c"],
+      disabledTags: ["b"],
+    });
+
+    await user.click(input);
+    await user.keyboard("{ArrowLeft}");
+    expect(getHighlightedTag()).toBe("c");
+
+    fireEvent.pointerDown(screen.getByText("b"), { pointerType: "touch" });
+    fireEvent.click(screen.getByText("b"));
+    expect(getHighlightedTag()).toBeNull();
+
+    await user.keyboard("{Delete}");
+    expect(getTags()).toEqual(["a", "b", "c"]);
   });
 });
