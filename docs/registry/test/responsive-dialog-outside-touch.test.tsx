@@ -33,9 +33,10 @@ afterEach(() => {
 
 test.each([
   ["drawer", 390, "[data-slot=drawer-viewport]"],
+  ["drawer", 390, "[data-slot=drawer-backdrop]"],
   ["dialog", DESKTOP_WIDTH, "[data-slot=dialog-backdrop]"],
 ])(
-  "returns focus to the trigger when a tap outside closes the %s",
+  "returns focus to the trigger when a tap closes the %s at %ipx on %s",
   async (_, width, outside) => {
     window.innerWidth = width;
     const user = userEvent.setup();

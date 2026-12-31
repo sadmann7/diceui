@@ -70,7 +70,9 @@ function getServerSnapshot() {
 function onBackdropMouseDown(event: MouseEvent) {
   const target = event.target as Element;
   if (
-    target.matches("[data-slot=drawer-viewport], [data-slot=dialog-backdrop]")
+    target.matches(
+      "[data-slot=drawer-viewport], [data-slot=drawer-backdrop], [data-slot=dialog-backdrop]",
+    )
   ) {
     event.preventDefault();
   }
