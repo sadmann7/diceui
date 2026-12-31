@@ -351,7 +351,7 @@ describe.each([
   ])(
     "restores %j in a TimePicker with a half-filled time",
     (defaultValue, shown) => {
-      const { getSubmitted, reset } = renderForm(
+      const { form, getSubmitted } = renderForm(
         <ui.TimePicker locale="en-GB" name="field" defaultValue={defaultValue}>
           <ui.TimePickerInputGroup>
             <ui.TimePickerInput segment="hour" aria-label="Hour" />
@@ -369,7 +369,7 @@ describe.each([
       expect(getValues("Hour")).toEqual(["--"]);
       expect(getSubmitted()).toEqual([""]);
 
-      reset();
+      act(() => form.reset());
 
       expect([...getValues("Hour"), ...getValues("Minute")]).toEqual(shown);
       expect(getSubmitted()).toEqual([defaultValue]);
