@@ -139,7 +139,7 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
           ref={ref}
           onClick={onClick}
           onDoubleClick={composeEventHandlers(itemProps.onDoubleClick, () => {
-            if (context.editable && !itemDisabled) {
+            if (context.editable && !context.readOnly && !itemDisabled) {
               requestAnimationFrame(() => context.setEditingIndex(index));
             }
           })}

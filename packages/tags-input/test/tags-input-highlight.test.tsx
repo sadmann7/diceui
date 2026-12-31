@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 
@@ -85,5 +85,20 @@ describe("TagsInput highlight", () => {
 
     await user.keyboard("{Delete}");
     expect(getTags()).toEqual(["a", "b", "c"]);
+  });
+
+  test("doesn't open the editor on double-click when read-only", async () => {
+    const { user } = renderTagsInput({
+      defaultValue: ["a"],
+      editable: true,
+      readOnly: true,
+    });
+
+    await user.dblClick(screen.getByText("a"));
+    await act(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+
+    expect(document.querySelector("[data-editing]")).toBeNull();
   });
 });
