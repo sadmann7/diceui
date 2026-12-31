@@ -309,6 +309,36 @@ describe.each([
     expect(getTransform()).toBe("translate(0px, 0px) rotate(0deg) scale(1.5)");
   });
 
+  test("follows the distance between two fingers across a whole pinch", () => {
+    renderCropper();
+    const cropper = getCropper();
+
+    fireEvent.touchStart(cropper, { touches: getTouches(100) });
+    for (const distance of [120, 140, 160, 180, 200]) {
+      fireEvent.touchMove(document, { touches: getTouches(distance) });
+      advanceFrame();
+    }
+    fireEvent.touchEnd(document);
+
+    const scale = Number(/scale\((.+)\)/.exec(getTransform())?.[1]);
+    expect(scale).toBeCloseTo(2);
+  });
+
+  test("follows the angle between two fingers across a whole pinch", () => {
+    renderCropper();
+    const cropper = getCropper();
+
+    fireEvent.touchStart(cropper, { touches: getTouches(100) });
+    for (const angle of [10, 20, 30]) {
+      fireEvent.touchMove(document, { touches: getTouches(100, angle) });
+      advanceFrame();
+    }
+    fireEvent.touchEnd(document);
+
+    const rotation = Number(/rotate\((.+)deg\)/.exec(getTransform())?.[1]);
+    expect(rotation).toBeCloseTo(30);
+  });
+
   test("keeps an overflowing crop when the media loads again", () => {
     const { onCropChange } = renderCropper({
       allowOverflow: true,

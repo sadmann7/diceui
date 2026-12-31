@@ -805,6 +805,7 @@ function CropperImpl({
         if (!cropSize || !mediaSize) return;
         if (x === undefined || y === undefined) return;
 
+        const { zoom, rotation } = store.state;
         const offsetX = x - dragStartPositionRef.current.x;
         const offsetY = y - dragStartPositionRef.current.y;
 
@@ -841,8 +842,6 @@ function CropperImpl({
       cropSize,
       mediaSize,
       context.allowOverflow,
-      zoom,
-      rotation,
       store,
     ],
   );
@@ -864,6 +863,7 @@ function CropperImpl({
           onDrag(center);
 
           pinchFrame.request(() => {
+            const { zoom, rotation } = store.state;
             const distance = getDistanceBetweenPoints(pointA, pointB);
             const distanceRatio = distance / lastPinchDistanceRef.current;
 
@@ -890,7 +890,7 @@ function CropperImpl({
         }
       }
     },
-    [getTouchPoint, onDrag, pinchFrame, zoom, onZoomChange, rotation, store],
+    [getTouchPoint, onDrag, pinchFrame, onZoomChange, store],
   );
 
   const onGestureChange = React.useCallback(
