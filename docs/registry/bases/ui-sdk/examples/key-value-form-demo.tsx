@@ -27,17 +27,28 @@ import {
   KeyValueValueInput,
 } from "@/registry/bases/ui-sdk/ui/key-value";
 
+const keyPattern = /^[A-Z_][A-Z0-9_]*$/;
+
 const formSchema = z.object({
   projectName: z.string().min(1, "Project name is required"),
   envVariables: z
     .array(
       z.object({
         id: z.string(),
-        key: z.string().min(1, "Key is required"),
+        key: z.string().trim(),
         value: z.string(),
       }),
     )
-    .min(1, "At least one environment variable is required"),
+    .min(1, "At least one environment variable is required")
+    .refine((items) => items.every((item) => item.key), "Key is required")
+    .refine(
+      (items) => items.every((item) => !item.key || keyPattern.test(item.key)),
+      "Key must be uppercase with underscores",
+    )
+    .refine(
+      (items) => new Set(items.map((item) => item.key)).size === items.length,
+      "Duplicate key",
+    ),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -96,7 +107,7 @@ export default function KeyValueFormDemo() {
                   valuePlaceholder="value"
                   onKeyValidate={(key) => {
                     if (!key) return "Key is required";
-                    if (!/^[A-Z_][A-Z0-9_]*$/.test(key)) {
+                    if (!keyPattern.test(key)) {
                       return "Key must be uppercase with underscores";
                     }
                     return undefined;
