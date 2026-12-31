@@ -1000,7 +1000,7 @@ function TimePickerInput({
 
   useIsoLayoutEffect(() => {
     if (document.activeElement === inputRef.current) inputRef.current?.select();
-  }, [segmentValue]);
+  }, [segmentValue, resetCount]);
 
   const updateTimeValue = React.useCallback(
     (newSegmentValue: string | undefined, shouldCreateIfEmpty = false) => {
@@ -1083,7 +1083,12 @@ function TimePickerInput({
       const placeholder = segment
         ? segmentPlaceholder[segment]
         : DEFAULT_SEGMENT_PLACEHOLDER;
-      if (editValue && editValue !== placeholder && editValue.length > 0) {
+      if (
+        store.state.resetCount === resetCount &&
+        editValue &&
+        editValue !== placeholder &&
+        editValue.length > 0
+      ) {
         let valueToUpdate = editValue;
 
         if (segment !== "period") {
@@ -1143,6 +1148,7 @@ function TimePickerInput({
       segmentPlaceholder,
       showSeconds,
       store,
+      resetCount,
     ],
   );
 

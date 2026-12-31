@@ -393,7 +393,18 @@ describe.each([
     act(() => form.reset());
 
     expect(hour).toHaveValue("14");
+    expect([hour.selectionStart, hour.selectionEnd]).toEqual([0, 2]);
     act(() => hour.blur());
+    expect(getSubmitted()).toEqual(["14:30"]);
+
+    act(() => hour.focus());
+    fireEvent.change(hour, { target: { value: "1" } });
+    act(() => {
+      form.reset();
+      hour.blur();
+    });
+
+    expect(hour).toHaveValue("14");
     expect(getSubmitted()).toEqual(["14:30"]);
   });
 
