@@ -41,7 +41,7 @@ export interface StackProps extends RenderProps {
   offset?: number;
 
   /**
-   * Whether to expand the stack on hover.
+   * Whether to expand the stack on hover, or on tap on touch screens.
    * @default false
    */
   expandOnHover?: boolean;

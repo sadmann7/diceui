@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import { describe, expect, test } from "vitest";
 
 import * as BaseStack from "@/registry/bases/base/ui/stack";
@@ -78,5 +79,84 @@ describe.each([
     fireEvent.pointerUp(stack);
 
     expect(stack).toHaveAttribute("data-state", "expanded");
+  });
+
+  function tap(target: Element) {
+    fireEvent.pointerDown(target, { pointerType: "touch" });
+    fireEvent.pointerUp(target, { pointerType: "touch" });
+    fireEvent.mouseEnter(target);
+    fireEvent.mouseLeave(target);
+  }
+
+  test("opens on a tap and closes on a tap outside it", () => {
+    const stack = renderStack();
+
+    tap(stack);
+    expect(stack).toHaveAttribute("data-state", "expanded");
+
+    tap(stack);
+    expect(stack).toHaveAttribute("data-state", "expanded");
+
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
+
+  test("collapses when a mouse leaves it after a tap", () => {
+    const stack = renderStack();
+
+    tap(stack);
+    fireEvent.mouseEnter(stack);
+    fireEvent.pointerLeave(stack, { pointerType: "mouse" });
+    fireEvent.mouseLeave(stack);
+
+    expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
+
+  test("closes on a tap outside it after a tap in a portal from an item", () => {
+    render(
+      <Stack expandOnHover>
+        <StackItem>
+          One
+          {createPortal(
+            <button type="button">Menu item</button>,
+            document.body,
+          )}
+        </StackItem>
+      </Stack>,
+    );
+    const menuItem = screen.getByRole("button", { name: "Menu item" });
+
+    fireEvent.pointerDown(menuItem, { pointerType: "touch" });
+    fireEvent.pointerUp(menuItem, { pointerType: "touch" });
+    fireEvent.mouseMove(menuItem);
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+
+    expect(document.querySelector("[data-slot=stack]")).toHaveAttribute(
+      "data-state",
+      "collapsed",
+    );
+  });
+
+  test("stays collapsed when a touch turns into a scroll", () => {
+    const stack = renderStack();
+
+    fireEvent.pointerDown(stack, { pointerType: "touch" });
+    fireEvent.pointerCancel(stack, { pointerType: "touch" });
+
+    expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
+
+  test("stays collapsed on a tap without expandOnHover", () => {
+    render(
+      <Stack>
+        <StackItem>One</StackItem>
+      </Stack>,
+    );
+    const stack = document.querySelector("[data-slot=stack]");
+    if (!stack) throw new Error("Stack not rendered");
+
+    tap(stack);
+
+    expect(stack).toHaveAttribute("data-state", "collapsed");
   });
 });
