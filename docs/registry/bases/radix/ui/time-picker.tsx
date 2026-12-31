@@ -202,6 +202,7 @@ interface StoreState {
   partialValue: string;
   open: boolean;
   openedViaFocus: boolean;
+  resetCount: number;
 }
 
 interface TimePickerStoreContext {
@@ -217,6 +218,7 @@ const selectors = {
   hasPartialValue: (state: StoreState) => state.partialValue !== "",
   shownValue: (state: StoreState) => state.value || state.partialValue,
   open: (state: StoreState) => state.open,
+  resetCount: (state: StoreState) => state.resetCount,
 };
 
 type TimePickerStore = ReturnType<typeof createTimePickerStore>;
@@ -255,7 +257,7 @@ function createTimePickerStore(state: StoreState) {
   }
 
   function resetValue() {
-    store.set("partialValue", "");
+    store.update({ partialValue: "", resetCount: store.state.resetCount + 1 });
     if (store.state.value === initialValue) return;
     store.context.onValueChange(initialValue);
     if (!store.context.isValueControlled) store.set("value", initialValue);
@@ -421,6 +423,7 @@ function TimePicker({
       partialValue: "",
       open: open ?? defaultOpen ?? false,
       openedViaFocus: false,
+      resetCount: 0,
     }),
   );
 
@@ -919,6 +922,16 @@ function TimePickerInput({
   if (previousSegmentValue !== segmentValue) {
     setPreviousSegmentValue(segmentValue);
     if (pendingDigit === null) setEditValue(segmentValue);
+  }
+
+  const resetCount = useStore(store, selectors.resetCount);
+  const [previousResetCount, setPreviousResetCount] =
+    React.useState(resetCount);
+
+  if (previousResetCount !== resetCount) {
+    setPreviousResetCount(resetCount);
+    setEditValue(segmentValue);
+    setPendingDigit(null);
   }
 
   if (!isEditing && (editValue !== segmentValue || pendingDigit !== null)) {

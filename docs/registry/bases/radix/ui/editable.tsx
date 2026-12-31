@@ -406,7 +406,10 @@ function Editable({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
-            onReset={() => setValue(initialValue)}
+            onReset={() => {
+              previousValueRef.current = initialValue;
+              setValue(initialValue);
+            }}
           />
         )}
       </EditableContext.Provider>

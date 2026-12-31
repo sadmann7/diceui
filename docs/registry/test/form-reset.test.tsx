@@ -376,6 +376,69 @@ describe.each([
     },
   );
 
+  test("drops a digit typed in a TimePicker before the reset", () => {
+    const { form, getSubmitted } = renderForm(
+      <ui.TimePicker locale="en-GB" name="field" defaultValue="14:30">
+        <ui.TimePickerInputGroup>
+          <ui.TimePickerInput segment="hour" aria-label="Hour" />
+          <ui.TimePickerInput segment="minute" aria-label="Minute" />
+        </ui.TimePickerInputGroup>
+      </ui.TimePicker>,
+    );
+    const hour = screen.getByLabelText<HTMLInputElement>("Hour");
+    act(() => hour.focus());
+    fireEvent.change(hour, { target: { value: "1" } });
+    expect(hour).toHaveValue("01");
+
+    act(() => form.reset());
+
+    expect(hour).toHaveValue("14");
+    act(() => hour.blur());
+    expect(getSubmitted()).toEqual(["14:30"]);
+  });
+
+  test("drops text typed in a ColorPicker field before the reset", () => {
+    const { form, getSubmitted } = renderForm(
+      <ui.ColorPicker inline name="field" defaultValue="#ff0000">
+        <ui.ColorPickerInput withoutAlpha />
+      </ui.ColorPicker>,
+    );
+    const input = screen.getByLabelText("Hex color value");
+
+    for (const text of ["#00ff00", "#00"]) {
+      fireEvent.change(input, { target: { value: text } });
+      expect(input).toHaveValue(text);
+
+      act(() => form.reset());
+
+      expect(input).toHaveValue("#ff0000");
+      expect(getSubmitted()).toEqual(["#ff0000"]);
+    }
+  });
+
+  test("keeps the restored value when an open Editable is canceled", () => {
+    const { form, getSubmitted } = renderForm(
+      <ui.Editable name="field" defaultValue="Kickflip">
+        <ui.EditableArea>
+          <ui.EditablePreview data-testid="preview" />
+          <ui.EditableInput />
+        </ui.EditableArea>
+      </ui.Editable>,
+    );
+    fireEvent.click(screen.getByTestId("preview"));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Heelflip" },
+    });
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    fireEvent.click(screen.getByTestId("preview"));
+
+    act(() => form.reset());
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+
+    expect(screen.getByTestId("preview")).toHaveTextContent("Kickflip");
+    expect(getSubmitted()).toEqual(["Kickflip"]);
+  });
+
   test("restores every thumb of a range AngleSlider", () => {
     const onValueChange = vi.fn();
     const { getSubmitted, reset } = renderForm(

@@ -449,6 +449,7 @@ interface ColorPickerState {
   hsv: HSVColorValue;
   open: boolean;
   format: ColorFormat;
+  resetCount: number;
 }
 
 interface ColorPickerStoreContext {
@@ -470,6 +471,7 @@ const selectors = {
   hsv: (state: ColorPickerState) => state.hsv,
   open: (state: ColorPickerState) => state.open,
   format: (state: ColorPickerState) => state.format,
+  resetCount: (state: ColorPickerState) => state.resetCount,
 };
 
 type ColorPickerStore = ReturnType<typeof createColorPickerStore>;
@@ -536,6 +538,7 @@ function createColorPickerStore(state: ColorPickerState) {
 
   function resetColor() {
     updateColor(initialColor, initialHsv);
+    store.set("resetCount", store.state.resetCount + 1);
   }
 
   function setOpen(open: boolean, eventDetails?: PopoverChangeEventDetails) {
@@ -645,6 +648,7 @@ function ColorPicker({
       hsv: rgbToHsv(color),
       open: openProp ?? defaultOpen ?? false,
       format: formatProp ?? defaultFormat,
+      resetCount: 0,
     });
   });
 
@@ -1402,7 +1406,16 @@ function InputGroupItem({
   ...props
 }: InputGroupItemProps) {
   const context = useColorPickerContext(INPUT_NAME);
+  const store = useStoreContext(INPUT_NAME);
   const [draft, setDraft] = React.useState<string | null>(null);
+  const resetCount = useStore(store, selectors.resetCount);
+  const [previousResetCount, setPreviousResetCount] =
+    React.useState(resetCount);
+
+  if (previousResetCount !== resetCount) {
+    setPreviousResetCount(resetCount);
+    setDraft(null);
+  }
 
   return (
     <Input
