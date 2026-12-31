@@ -10,14 +10,16 @@ const pages = globSync("content/docs/{components,utilities}/*/*.mdx", {
 
 function getSource(base: string, specifier: string) {
   const packageName = /^@diceui\/([\w-]+)$/.exec(specifier)?.[1];
-  const [file] = globSync(
+  const files = globSync(
     packageName
-      ? `../packages/${packageName}/src/index.{ts,tsx}`
+      ? `../packages/${packageName}/src/{index,${packageName}}.{ts,tsx}`
       : `registry/bases/${base}/${specifier.replace(/^@\/(components\/(?=ui\/))?/, "")}.{ts,tsx}`,
     { cwd: DOCS_ROOT },
   );
 
-  return file ? readFileSync(path.join(DOCS_ROOT, file), "utf8") : null;
+  return files
+    .map((file) => readFileSync(path.join(DOCS_ROOT, file), "utf8"))
+    .join("\n");
 }
 
 describe.each(pages)("%s", (page) => {
@@ -30,7 +32,7 @@ describe.each(pages)("%s", (page) => {
     );
     const missing = Array.from(imports).flatMap(
       ([, names = "", specifier = ""]) => {
-        const source = getSource(base, specifier) ?? "";
+        const source = getSource(base, specifier);
 
         return names
           .split(",")
@@ -50,7 +52,7 @@ describe.each(pages)("%s", (page) => {
     const missing = Array.from(blocks)
       .flatMap(([, names = ""]) => names.split(/\s+/))
       .filter((name) => /^@diceui\/(?!pptx)/.test(name))
-      .filter((name) => getSource(base, name) === null);
+      .filter((name) => !getSource(base, name));
 
     expect(missing).toEqual([]);
   });
