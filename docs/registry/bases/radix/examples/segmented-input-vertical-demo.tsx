@@ -57,8 +57,7 @@ export default function SegmentedInputVerticalDemo() {
         </SegmentedInput>
       </div>
       <p className="text-sm text-muted-foreground">
-        Use arrow keys (up/down) to navigate between fields in vertical
-        orientation.
+        Press Tab to move between fields.
       </p>
     </div>
   );
