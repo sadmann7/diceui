@@ -112,7 +112,7 @@ describe.each([
     expect(stack).toHaveAttribute("data-state", "collapsed");
   });
 
-  test("ignores a tap in a portal opened from an item", () => {
+  test("closes on a tap outside it after a tap in a portal from an item", () => {
     render(
       <Stack expandOnHover>
         <StackItem>
@@ -124,8 +124,12 @@ describe.each([
         </StackItem>
       </Stack>,
     );
+    const menuItem = screen.getByRole("button", { name: "Menu item" });
 
-    tap(screen.getByRole("button", { name: "Menu item" }));
+    fireEvent.pointerDown(menuItem, { pointerType: "touch" });
+    fireEvent.pointerUp(menuItem, { pointerType: "touch" });
+    fireEvent.mouseMove(menuItem);
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
 
     expect(document.querySelector("[data-slot=stack]")).toHaveAttribute(
       "data-state",

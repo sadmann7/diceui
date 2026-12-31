@@ -188,11 +188,7 @@ function Stack({
       if (event.defaultPrevented) return;
 
       setIsInteracting(false);
-      if (
-        expandOnHover &&
-        event.pointerType === "touch" &&
-        event.currentTarget.contains(event.target as Node)
-      ) {
+      if (expandOnHover && event.pointerType === "touch") {
         setTouchedStack(event.currentTarget);
       }
     },
