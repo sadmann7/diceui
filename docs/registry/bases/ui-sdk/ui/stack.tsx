@@ -75,7 +75,11 @@ function Stack({
   render,
   ...props
 }: StackProps) {
-  const [isExpanded, setIsExpanded] = React.useState(false);
+  const [isHoverExpanded, setIsHoverExpanded] = React.useState(false);
+  const [touchedStack, setTouchedStack] = React.useState<HTMLElement | null>(
+    null,
+  );
+  const isExpanded = isHoverExpanded || touchedStack !== null;
   const [isInteracting, setIsInteracting] = React.useState(false);
   const [dimensions, setDimensions] = React.useState<ItemDimension[]>([]);
   const [isHovered, setIsHovered] = React.useState(false);
@@ -85,7 +89,7 @@ function Stack({
 
     function onRelease() {
       setIsInteracting(false);
-      if (!isHovered) setIsExpanded(false);
+      if (!isHovered) setIsHoverExpanded(false);
     }
 
     document.addEventListener("pointerup", onRelease);
@@ -96,6 +100,21 @@ function Stack({
       document.removeEventListener("pointercancel", onRelease);
     };
   }, [isInteracting, isHovered]);
+
+  React.useEffect(() => {
+    if (!touchedStack) return;
+
+    function onPressOutside(event: PointerEvent) {
+      if (touchedStack?.contains(event.target as Node)) return;
+
+      setTouchedStack(null);
+      setIsHovered(false);
+      setIsHoverExpanded(false);
+    }
+
+    document.addEventListener("pointerdown", onPressOutside);
+    return () => document.removeEventListener("pointerdown", onPressOutside);
+  }, [touchedStack]);
 
   const childrenArray = React.useMemo(
     () => React.Children.toArray(children).filter(React.isValidElement),
@@ -112,7 +131,7 @@ function Stack({
 
       setIsHovered(true);
       if (expandOnHover) {
-        setIsExpanded(true);
+        setIsHoverExpanded(true);
       }
     },
     [expandOnHover, onMouseEnterProp],
@@ -125,7 +144,7 @@ function Stack({
 
       setIsHovered(true);
       if (expandOnHover) {
-        setIsExpanded(true);
+        setIsHoverExpanded(true);
       }
     },
     [expandOnHover, onMouseMoveProp],
@@ -138,7 +157,7 @@ function Stack({
 
       setIsHovered(false);
       if (expandOnHover && !isInteracting) {
-        setIsExpanded(false);
+        setIsHoverExpanded(false);
       }
     },
     [expandOnHover, isInteracting, onMouseLeaveProp],
@@ -160,8 +179,11 @@ function Stack({
       if (event.defaultPrevented) return;
 
       setIsInteracting(false);
+      if (expandOnHover && event.pointerType === "touch") {
+        setTouchedStack(event.currentTarget);
+      }
     },
-    [onPointerUpProp],
+    [expandOnHover, onPointerUpProp],
   );
 
   const contextValue = React.useMemo<StackContextValue>(

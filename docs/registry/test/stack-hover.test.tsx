@@ -79,4 +79,47 @@ describe.each([
 
     expect(stack).toHaveAttribute("data-state", "expanded");
   });
+
+  function tap(target: Element) {
+    fireEvent.pointerDown(target, { pointerType: "touch" });
+    fireEvent.pointerUp(target, { pointerType: "touch" });
+    fireEvent.mouseEnter(target);
+    fireEvent.mouseLeave(target);
+  }
+
+  test("opens on a tap and closes on a tap outside it", () => {
+    const stack = renderStack();
+
+    tap(stack);
+    expect(stack).toHaveAttribute("data-state", "expanded");
+
+    tap(stack);
+    expect(stack).toHaveAttribute("data-state", "expanded");
+
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
+
+  test("stays collapsed when a touch turns into a scroll", () => {
+    const stack = renderStack();
+
+    fireEvent.pointerDown(stack, { pointerType: "touch" });
+    fireEvent.pointerCancel(stack, { pointerType: "touch" });
+
+    expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
+
+  test("stays collapsed on a tap without expandOnHover", () => {
+    render(
+      <Stack>
+        <StackItem>One</StackItem>
+      </Stack>,
+    );
+    const stack = document.querySelector("[data-slot=stack]");
+    if (!stack) throw new Error("Stack not rendered");
+
+    tap(stack);
+
+    expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
 });
