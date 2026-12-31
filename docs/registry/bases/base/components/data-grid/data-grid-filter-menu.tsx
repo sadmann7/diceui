@@ -21,8 +21,15 @@ import {
   getDefaultOperator,
   getFilterValueForOperator,
   getOperatorsForVariant,
+  parseFilterDate,
 } from "@/lib/data-grid-filters";
-import { getCalendarLocale } from "@/lib/data-grid-utils";
+import {
+  formatDateToString,
+  getCalendarLocale,
+  getColumnLabel,
+  getIsGridShortcutTarget,
+  setLastUsedGrid,
+} from "@/lib/data-grid-utils";
 import { Badge } from "@/registry/bases/base/ui/badge";
 import { Button } from "@/registry/bases/base/ui/button";
 import { Calendar } from "@/registry/bases/base/ui/calendar";
@@ -110,10 +117,10 @@ function DataGridFilterMenuContent<TData extends RowData>({
     const filteringIds = new Set(columnFilters.map((f) => f.id));
     const availableColumns: { id: string; label: string }[] = [];
 
-    for (const column of table.getAllColumns()) {
+    for (const column of table.getAllLeafColumns()) {
       if (!column.getCanFilter()) continue;
 
-      const label = column.columnDef.meta?.label ?? column.id;
+      const label = getColumnLabel(column);
       const variant = column.columnDef.meta?.variant ?? "text";
 
       labels.set(column.id, label);
@@ -189,6 +196,7 @@ function DataGridFilterMenuContent<TData extends RowData>({
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (disabled) return;
       if (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||
@@ -201,7 +209,8 @@ function DataGridFilterMenuContent<TData extends RowData>({
       if (
         event.key.toLowerCase() === FILTER_SHORTCUT_KEY &&
         (event.ctrlKey || event.metaKey) &&
-        event.shiftKey
+        event.shiftKey &&
+        (open || getIsGridShortcutTarget(table, event.target))
       ) {
         event.preventDefault();
         setOpen((prev) => !prev);
@@ -211,7 +220,7 @@ function DataGridFilterMenuContent<TData extends RowData>({
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [disabled, open, table]);
 
   const isDraggingRef = React.useRef(false);
 
@@ -253,6 +262,7 @@ function DataGridFilterMenuContent<TData extends RowData>({
             <Button
               dir={dir}
               variant="outline"
+              onFocus={() => setLastUsedGrid(table)}
               onKeyDown={onTriggerKeyDown}
               disabled={disabled}
             />
@@ -450,6 +460,10 @@ function DataGridFilterItem<TData extends RowData>({
     });
   }
 
+  function onRangeChange(value?: string, endValue?: string) {
+    onFilterUpdate(filter.id, { value: { operator, value, endValue } });
+  }
+
   return (
     <SortableItem
       id={filterItemId}
@@ -579,6 +593,7 @@ function DataGridFilterItem<TData extends RowData>({
             endValue={filterValue?.endValue}
             onValueChange={onValueChange}
             onEndValueChange={onEndValueChange}
+            onRangeChange={onRangeChange}
           />
         ) : (
           <div
@@ -639,6 +654,7 @@ interface DataGridFilterInputProps<TData extends RowData> {
   endValue?: string | number;
   onValueChange: (value: string | number | string[] | undefined) => void;
   onEndValueChange?: (value: string | number | string[] | undefined) => void;
+  onRangeChange: (value?: string, endValue?: string) => void;
 }
 
 function DataGridFilterInput<TData extends RowData>({
@@ -652,6 +668,7 @@ function DataGridFilterInput<TData extends RowData>({
   endValue,
   onValueChange,
   onEndValueChange,
+  onRangeChange,
 }: DataGridFilterInputProps<TData>) {
   const [showValueSelector, setShowValueSelector] = React.useState(false);
   const [localValue, setLocalValue] = React.useState(value);
@@ -739,14 +756,8 @@ function DataGridFilterInput<TData extends RowData>({
     const inputListboxId = `${inputId}-listbox`;
 
     if (isBetween) {
-      const startDate =
-        localValue && typeof localValue === "string"
-          ? new Date(localValue)
-          : undefined;
-      const endDate =
-        localEndValue && typeof localEndValue === "string"
-          ? new Date(localEndValue)
-          : undefined;
+      const startDate = parseFilterDate(localValue) ?? undefined;
+      const endDate = parseFilterDate(localEndValue) ?? undefined;
 
       const isSameDate =
         startDate &&
@@ -797,6 +808,7 @@ function DataGridFilterInput<TData extends RowData>({
               weekStartsOn={calendarLocale.weekStartsOn}
               formatters={calendarLocale.formatters}
               mode="range"
+              defaultMonth={startDate}
               selected={
                 startDate && endDate
                   ? { from: startDate, to: endDate }
@@ -806,13 +818,14 @@ function DataGridFilterInput<TData extends RowData>({
               }
               onSelect={(range) => {
                 const fromValue = range?.from
-                  ? range.from.toISOString()
+                  ? formatDateToString(range.from)
                   : undefined;
-                const toValue = range?.to ? range.to.toISOString() : undefined;
+                const toValue = range?.to
+                  ? formatDateToString(range.to)
+                  : undefined;
                 setLocalValue(fromValue);
                 setLocalEndValue(toValue);
-                onValueChange(fromValue);
-                onEndValueChange?.(toValue);
+                onRangeChange(fromValue, toValue);
               }}
             />
           </PopoverContent>
@@ -820,10 +833,7 @@ function DataGridFilterInput<TData extends RowData>({
       );
     }
 
-    const dateValue =
-      localValue && typeof localValue === "string"
-        ? new Date(localValue)
-        : undefined;
+    const dateValue = parseFilterDate(localValue) ?? undefined;
 
     return (
       <Popover open={showValueSelector} onOpenChange={setShowValueSelector}>
@@ -864,9 +874,10 @@ function DataGridFilterInput<TData extends RowData>({
             weekStartsOn={calendarLocale.weekStartsOn}
             formatters={calendarLocale.formatters}
             mode="single"
+            defaultMonth={dateValue}
             selected={dateValue}
             onSelect={(date) => {
-              const newValue = date ? date.toISOString() : undefined;
+              const newValue = date ? formatDateToString(date) : undefined;
               setLocalValue(newValue);
               onValueChange(newValue);
               setShowValueSelector(false);

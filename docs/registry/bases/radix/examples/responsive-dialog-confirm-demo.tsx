@@ -19,11 +19,12 @@ export default function ResponsiveDialogConfirmDemo() {
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const onDelete = React.useCallback(() => {
+    if (isDeleting) return;
     setIsDeleting(true);
     setTimeout(() => {
       setIsDeleting(false);
     }, 1000);
-  }, []);
+  }, [isDeleting]);
 
   return (
     <ResponsiveDialog>
@@ -48,7 +49,8 @@ export default function ResponsiveDialogConfirmDemo() {
           <Button
             variant="destructive"
             onClick={onDelete}
-            disabled={isDeleting}
+            aria-disabled={isDeleting}
+            className="aria-disabled:opacity-50"
           >
             {isDeleting && <Loader2 className="size-4 animate-spin" />}
             Delete

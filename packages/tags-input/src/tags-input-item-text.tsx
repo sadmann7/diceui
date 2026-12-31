@@ -41,12 +41,12 @@ function TagsInputEditableItemText() {
     value,
   } = context;
   const itemContext = useTagsInputItem(ITEM_TEXT_NAME);
-  const [editValue, setEditValue] = React.useState(itemContext.displayValue);
+  const [editValue, setEditValue] = React.useState(itemContext.value);
 
   const onBlur = React.useCallback(() => {
-    setEditValue(itemContext.displayValue);
+    setEditValue(itemContext.value);
     setEditingIndex(null);
-  }, [setEditingIndex, itemContext.displayValue]);
+  }, [setEditingIndex, itemContext.value]);
 
   const onChange = React.useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -73,7 +73,7 @@ function TagsInputEditableItemText() {
         const index = value.indexOf(itemContext.value);
         onItemUpdate(index, editValue);
       } else if (event.key === "Escape") {
-        setEditValue(itemContext.displayValue);
+        setEditValue(itemContext.value);
         setEditingIndex(null);
         setHighlightedIndex(itemContext.index);
         inputRef.current?.focus();
@@ -84,7 +84,6 @@ function TagsInputEditableItemText() {
       value,
       onItemUpdate,
       setEditingIndex,
-      itemContext.displayValue,
       inputRef,
       editValue,
       itemContext.value,

@@ -599,4 +599,62 @@ describe("useScrollLock", () => {
     );
     expect(document.body.style.height).toBe("calc(100dvh - 20px)");
   });
+  it("should unlock and restore the scroll position when locks release in the order they were taken", () => {
+    Object.defineProperty(window, "scrollY", {
+      value: 300,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(window, "scrollX", {
+      value: 0,
+      configurable: true,
+      writable: true,
+    });
+
+    const first = render(<ScrollLockComponent enabled={true} />);
+    const second = render(<ScrollLockComponent enabled={true} />);
+    expect(document.body.style.overflow).toBe("hidden");
+
+    first.unmount();
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(window.scrollTo).not.toHaveBeenCalled();
+
+    second.unmount();
+    expect(document.body.style.overflow).toBe("");
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 300);
+  });
+
+  it("should lock again after two locks released in the order they were taken", () => {
+    const first = render(<ScrollLockComponent enabled={true} />);
+    const second = render(<ScrollLockComponent enabled={true} />);
+    first.unmount();
+    second.unmount();
+
+    render(<ScrollLockComponent enabled={true} />);
+
+    expect(document.body.style.overflow).toBe("hidden");
+  });
+
+  it("should restore the scroll position when locks release in reverse order", () => {
+    Object.defineProperty(window, "scrollY", {
+      value: 300,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(window, "scrollX", {
+      value: 0,
+      configurable: true,
+      writable: true,
+    });
+
+    const first = render(<ScrollLockComponent enabled={true} />);
+    const second = render(<ScrollLockComponent enabled={true} />);
+
+    second.unmount();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    first.unmount();
+    expect(document.body.style.overflow).toBe("");
+    expect(window.scrollTo).toHaveBeenCalledExactlyOnceWith(0, 300);
+  });
 });

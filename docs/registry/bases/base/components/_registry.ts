@@ -65,6 +65,7 @@ export const components: Registry["items"] = [
         type: "registry:component",
       },
     ],
+    dependencies: ["@base-ui/react", "@base-ui/utils@0.5.0"],
   },
   {
     name: "presentation-zoom-select",

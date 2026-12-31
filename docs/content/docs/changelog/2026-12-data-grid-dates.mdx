@@ -1,0 +1,48 @@
+---
+title: December 2026 - Data Grid Dates and Pasting
+description: Data Grid filters and pastes dates by the day a cell shows, and pastes into the right rows of a sorted or filtered grid. Includes breaking changes.
+date: 2026-12-25T12:00:00Z
+---
+
+[Data Grid](/docs/components/data-grid) no longer shifts dates by a day when you filter or paste. Filters compare the day a cell shows. Pasted dates written like `2026-01-15` or `2026-01-15T00:00:00Z` keep their day in every time zone.
+
+## Breaking changes
+
+Reinstall the Data Grid and Data Table files together. Both need the new `lib/column-label.ts`, and their hooks and menus import names that older `lib` files don't have.
+
+- **Saved date filters.** The filter menu saves dates as `YYYY-MM-DD` instead of an ISO timestamp. If your server reads these filters, treat the value as a calendar day. Filters saved as timestamps still work in the grid.
+
+  ```ts
+  { operator: "equals", value: "2026-01-15T05:00:00.000Z" } // [!code --]
+  { operator: "equals", value: "2026-01-15" } // [!code ++]
+  ```
+
+- **Pasted and picked dates.** Pasting or picking a day in a date column writes a `Date` only when the column already holds one. Otherwise, such as in an empty column, it writes text like `2026-01-15`. To choose what a paste writes, set `meta.parseValue` on the column.
+- **Copied dates.** Cells holding a `Date` copy it in local time, like `2026-01-15T00:00:00.000-05:00`, instead of UTC. Check any `parseValue` or other code that reads the copied text. Columns with `meta.formatValue` don't change.
+- **Rows without a value.** Before, after, between, greater than and less than filters leave out rows with an empty or unreadable date or number.
+- **Undo beside other popovers.** The undo and redo shortcuts ignore key presses in any open dialog, listbox or popover that doesn't hold the grid. Clicking in one keeps the grid's selection.
+- **`getIsInGridPopup` is removed.** If you import it, use `getIsInPopover`, which now takes the grid element as its second argument.
+
+  ```ts
+  getIsInGridPopup(target, gridElement); // [!code --]
+  getIsInPopover(target, gridElement); // [!code ++]
+  ```
+
+- **UI SDK names.** In custom UI SDK cells, rename `useDataGridPopupContainer` to `useDataGridPopoverContainer` and `DataGridPopupContainerContext` to `DataGridPopoverContainerContext`.
+
+- **Data Table config names.** If you import them, rename `getDataTableConfigInternals` to `getResolvedConfig` and `DataTableConfigInternals` to `ResolvedConfig`.
+
+## Other changes
+
+- Pasting into a sorted or filtered grid fills the focused row, the rows shown below it, then any new rows. Only the pasted cells stay selected, so <Kbd>Delete</Kbd> can't clear other rows. After a paste of more than 100 rows, or one value pasted over a selection, only the first stays selected.
+- Pinning the column that has focus no longer crashes the page.
+- Undoing or redoing a paste that added rows makes one announcement. Custom `messages.undone` and `messages.redone` functions can now receive cell and row counts together.
+- Menus and screen readers name a column by `meta.label`, then its header text, then its id. Text filters in the Data Table toolbar use that name when they have no placeholder.
+- Dragging a selection past the edge of the grid reaches the outermost pinned column.
+- In Base UI, <Kbd>Shift</Kbd> + click on a row checkbox selects the rows between.
+- Cells added with <Kbd>Ctrl</Kbd> + click while rows are checked are highlighted.
+- In a grid inside a popover, undo and redo work, and clicking beside the grid clears its selection.
+- With several tables on a page, the sort and filter shortcuts open the menu of the table they were pressed in. Elsewhere on the page, Data Grid uses the nearest grid. Disabled Data Grid menus stay closed.
+- The Data Grid sort, filter and view menus list columns inside groups.
+- **Is between** keeps its start date when you pick a range.
+- Screen readers hear a column's current width after it's resized.

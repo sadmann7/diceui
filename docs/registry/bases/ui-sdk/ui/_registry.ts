@@ -11,7 +11,7 @@ export const ui: Registry["items"] = [
       },
     ],
     registryDependencies: ["button"],
-    dependencies: ["@ui-sdk/core", "@ui-sdk/react", "@base-ui/utils"],
+    dependencies: ["@base-ui/utils", "@ui-sdk/react"],
   },
   {
     name: "avatar-group",

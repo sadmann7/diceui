@@ -1,0 +1,14 @@
+---
+title: December 2026 - Time Picker Half-Filled Times
+description: A half-filled time in the Time Picker now counts as empty. Includes breaking changes.
+date: 2026-12-30T12:00:00Z
+---
+
+[Time Picker](/docs/components/time-picker) no longer reports or submits a time that someone has only half filled, such as an hour without minutes.
+
+## Breaking changes
+
+- **A half-filled time counts as empty.** When someone clears part of a time, `onValueChange` gets `""` instead of a partial value such as `"09:--"`, and forms no longer submit the partial value. If your code reads partial values from `onValueChange`, change it to handle `""`. If it only uses complete times, you don't need to change anything.
+- **Leaving a half-filled time clears it.** When focus leaves the picker, the parts that were filled in are cleared, and the person has to type the time again. If they leave from a part that is still filled in, the missing parts are filled in with the current time instead, as before.
+
+Both apply whether you pass `value` or `defaultValue`. A partial value that you pass in yourself, such as one you saved earlier, is still submitted, so pass `""` instead.

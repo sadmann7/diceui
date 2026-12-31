@@ -1,4 +1,4 @@
-import type { RenderProps } from "@/types";
+import type { Direction, RenderProps } from "@/types";
 
 export interface EditableProps extends RenderProps {
   /**
@@ -36,6 +36,11 @@ export interface EditableProps extends RenderProps {
   editing?: boolean;
 
   /**
+   * Event handler called when the editing state changes.
+   */
+  onEditingChange?: (editing: boolean) => void;
+
+  /**
    * Event handler called when the `Enter` key is pressed.
    *
    * Can be used to prevent editing the input on `Enter` key press.
@@ -63,6 +68,17 @@ export interface EditableProps extends RenderProps {
    * Event handler called when a changed value is submitted.
    */
   onSubmit?: (value: string) => void;
+
+  /**
+   * The reading direction of the editable component.
+   * @default "ltr"
+   */
+  dir?: Direction;
+
+  /**
+   * The maximum number of characters the input accepts.
+   */
+  maxLength?: number;
 
   /**
    * The name of the editable for form submission.

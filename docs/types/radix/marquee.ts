@@ -1,4 +1,4 @@
-import type { CompositionProps, EmptyProps } from "@/types";
+import type { CompositionProps, Direction, EmptyProps } from "@/types";
 
 type Side = "top" | "right" | "bottom" | "left";
 
@@ -10,10 +10,22 @@ export interface MarqueeProps extends EmptyProps<"div">, CompositionProps {
   side?: Side;
 
   /**
+   * The reading direction of the marquee.
+   * @default "ltr"
+   */
+  dir?: Direction;
+
+  /**
    * The speed of the animation in pixels per second.
    * @default 50
    */
   speed?: number;
+
+  /**
+   * The time in seconds to wait before the animation starts.
+   * @default 0
+   */
+  delay?: number;
 
   /**
    * Number of animation iterations.
@@ -55,7 +67,7 @@ export interface MarqueeProps extends EmptyProps<"div">, CompositionProps {
 
   /**
    * Whether the marquee can be paused with keyboard controls (Space key).
-   * @default true
+   * @default false
    */
   pauseOnKeyboard?: boolean;
 

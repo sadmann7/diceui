@@ -767,7 +767,7 @@ function EditableInput({
           disabled: isDisabled,
           readOnly: isReadOnly,
           required: isRequired,
-          maxLength: maxLength,
+          maxLength: maxLength ?? context.maxLength,
           placeholder: context.placeholder,
           value: value,
           className: cn(

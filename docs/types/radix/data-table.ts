@@ -20,6 +20,7 @@ import type {
   ColumnSelectOption,
   ColumnSortItem,
   DataTableColumnConfig,
+  DataTableFacets,
   DataTableQuery,
   JoinOperator,
 } from "@/lib/data-table-types";
@@ -104,6 +105,9 @@ export interface DataTableQueryStateProps {
     query: DataTableQuery,
     options?: DataTableQueryChangeOptions,
   ) => unknown;
+
+  /** Whether new rows for `query` are on the way. The table uses it when `isFetching` isn't passed. */
+  isPending?: boolean;
 }
 
 export interface UseDataTableUrlStateProps {
@@ -146,7 +150,7 @@ export interface UseDataTableProps<TData extends RowData> extends Pick<
   data: readonly TData[] | undefined;
 
   /**
-   * The controlled query, as `{ config, query, onQueryChange }`. `useDataTableUrlState` returns one for the URL.
+   * The controlled query, as `{ config, query, onQueryChange, isPending? }`. `useDataTableUrlState` returns one for the URL.
    * Without it, the table keeps its own state and processes `data` in the browser.
    */
   queryState?: DataTableQueryStateProps;
@@ -168,9 +172,22 @@ export interface UseDataTableProps<TData extends RowData> extends Pick<
   rowCount?: number;
 
   /**
-   * Whether rows are being fetched. Shows a progress bar over dimmed rows once `data` is set.
+   * The option counts of `select` columns and the `[min, max]` of `number` columns, by column id.
+   * Wins over `count`, `min`, and `max` in the column's `meta`. An option without a count shows 0.
    *
-   * @default false
+   * ```ts
+   * facets: {
+   *   status: { todo: 12, done: 30 },
+   *   estimatedHours: [0, 24],
+   * }
+   * ```
+   */
+  facets?: DataTableFacets;
+
+  /**
+   * Whether rows are being fetched. Dims the rows after 200ms once `data` is set.
+   *
+   * @default queryState.isPending, or false without it.
    */
   isFetching?: boolean;
 
@@ -258,7 +275,7 @@ export interface DataTableColumnHeaderProps<
   /** The column instance. */
   column: Column<DataTableFeatures, TData, TValue>;
 
-  /** The column label. Defaults to the column's `meta.label`, then its id. */
+  /** The column label. Defaults to the column's `meta.label`, then its header text, then its id. */
   label?: string;
 }
 

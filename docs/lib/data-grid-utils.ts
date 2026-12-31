@@ -44,7 +44,12 @@ import type {
   RowHeightValue,
 } from "@/lib/data-grid-types";
 
+import { getColumnLabel } from "@/lib/column-label";
+
+export { getColumnLabel };
+
 const DOMAIN_REGEX = /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i;
+const DAY_TEXT_REGEX = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}.*)?$/;
 const UNSAFE_PROTOCOL_REGEX = /^(javascript|data|vbscript|file):/i;
 const NUMBER_TEXT_REGEX =
@@ -56,8 +61,8 @@ const AMBIGUOUS_NUMBER_REGEX = /^[1-9]\d{0,2}[.,]\d{3}$/;
 type DecimalMark = "." | ",";
 
 const COMMA_THOUSANDS_CURRENCIES = new Set(["$", "£", "¥", "₹", "₩"]);
-const MAX_EXACT_DIGITS = 15;
-const MAX_PRECISION_DIGITS = 100;
+const MAX_EXACT_DIGIT_COUNT = 15;
+const MAX_PRECISION_DIGIT_COUNT = 100;
 
 const TRUTHY_BOOLEANS = new Set(["true", "1", "yes", "checked"]);
 const VALID_BOOLEANS = new Set([
@@ -70,6 +75,8 @@ const VALID_BOOLEANS = new Set([
   "checked",
   "unchecked",
 ]);
+
+export const outdatedCells = new WeakSet();
 
 const CELL_KEY_SEPARATOR = "\u001f";
 const SCROLLBAR_HITBOX_SIZE = 16;
@@ -110,6 +117,19 @@ export function getIsFileCellData(item: unknown): item is FileCellData {
     "size" in item &&
     "type" in item
   );
+}
+
+export function getCurrentCellValue<TData extends RowData>(
+  cell: Cell<DataGridFeatures, TData>,
+) {
+  const { table, row, column } = cell;
+  const currentRow =
+    table.getRowModel().rowsById[row.id] ??
+    table.getCoreRowModel().rowsById[row.id] ??
+    row;
+  const value = currentRow.getValue(column.id);
+  if (!Object.is(value, row.getValue(column.id))) outdatedCells.add(cell);
+  return value;
 }
 
 export function getTextCellValue(value: unknown): string {
@@ -169,6 +189,16 @@ export function getDateCellValue(value: unknown): string {
   return "";
 }
 
+export function getHasDateObjects<TData extends RowData>(
+  table: Table<DataGridFeatures, TData>,
+  columnId: string,
+): boolean {
+  const readValue = getColumnValueReader(table.getColumn(columnId));
+  return table
+    .getCoreRowModel()
+    .flatRows.some((row) => readValue(row) instanceof Date);
+}
+
 export function getOptionCellValue(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
@@ -196,7 +226,6 @@ export function getEmptyCellValue(
   return "";
 }
 
-// Saved data can come back as copies, with dates and decimals as text or text dates as `Date`.
 export function getIsSameCellValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (getIsBlankValue(a) || getIsBlankValue(b)) {
@@ -242,6 +271,7 @@ interface ParsePastedCellValueOptions {
   isGridNumber?: boolean;
   decimalMark?: DecimalMark | null;
   localeDecimalMark?: DecimalMark | null;
+  isDateObject?: boolean;
 }
 
 export function parsePastedCellValue(
@@ -251,6 +281,7 @@ export function parsePastedCellValue(
     isGridNumber = false,
     decimalMark = null,
     localeDecimalMark,
+    isDateObject = false,
   }: ParsePastedCellValueOptions = {},
 ): { value: unknown } | null {
   if (meta?.parseValue) {
@@ -279,8 +310,15 @@ export function parsePastedCellValue(
     }
     case "date": {
       if (!text) return { value: null };
-      const date = new Date(text);
-      return Number.isNaN(date.getTime()) ? null : { value: date };
+      const date = getPastedDate(text);
+      if (!date || isDateObject) return date && { value: date };
+      if (text.includes("T") && parseLocalDate(text)) return { value: text };
+      return {
+        value:
+          date.getHours() === 0 && date.getMinutes() === 0
+            ? formatDateToString(date)
+            : formatDateTimeToString(date),
+      };
     }
     case "select": {
       if (!text) return { value: null };
@@ -402,7 +440,6 @@ export function parseTsv(
     const tc = countTabs(line);
 
     if (tc === expectedTabCount) {
-      if (buf && bufTabCount === expectedTabCount) rows.push(buf.split("\t"));
       buf = "";
       bufTabCount = 0;
       rows.push(line.split("\t"));
@@ -417,11 +454,14 @@ export function parseTsv(
     }
   }
 
-  if (buf && bufTabCount === expectedTabCount) rows.push(buf.split("\t"));
-
   return rows.length > 0
     ? rows
     : lines.filter((l) => l.length > 0).map((l) => l.split("\t"));
+}
+
+export function getHasKeys(object: object) {
+  for (const _ in object) return true;
+  return false;
 }
 
 export function getCellKey(rowId: string, columnId: string) {
@@ -543,15 +583,6 @@ export function getColumnValueReader<TData extends RowData>(
   const accessorFn = column?.accessorFn;
 
   return (row) => accessorFn?.(row.original, row.index);
-}
-
-export function getColumnLabel<TData extends RowData, TValue = unknown>(
-  column: Column<DataGridFeatures, TData, TValue>,
-): string {
-  const { header, meta } = column.columnDef;
-  if (meta?.label) return meta.label;
-
-  return typeof header === "string" ? header : column.id;
 }
 
 export function getColumnVariantOptions<
@@ -766,8 +797,10 @@ export function getColumnFitSize({
   maxSize: number;
   wrapperContentSize?: number;
 }): number | null {
-  const cellElements = gridElement.querySelectorAll<HTMLElement>(
-    `:is([data-slot="data-grid-header-cell"], [data-slot="data-grid-cell"])[data-column-id="${CSS.escape(columnId)}"]`,
+  const cellElements = Array.from(
+    gridElement.querySelectorAll<HTMLElement>(
+      `:is([data-slot="data-grid-header-cell"], [data-slot="data-grid-cell"])[data-column-id="${CSS.escape(columnId)}"]`,
+    ),
   );
   if (cellElements.length === 0) return null;
 
@@ -802,7 +835,9 @@ export function getColumnFitSize({
       minWidth: "0",
       maxWidth: "none",
     });
-    for (const element of clone.querySelectorAll<HTMLElement>("*")) {
+    for (const element of Array.from(
+      clone.querySelectorAll<HTMLElement>("*"),
+    )) {
       element.style.whiteSpace = "nowrap";
       element.style.flexWrap = "nowrap";
       element.style.webkitLineClamp = "unset";
@@ -813,7 +848,7 @@ export function getColumnFitSize({
   gridElement.append(measurer);
   let contentSize =
     wrapperContentSize > 0 ? wrapperContentSize + cellChromeSize : 0;
-  for (const clone of measurer.children) {
+  for (const clone of Array.from(measurer.children)) {
     contentSize = Math.max(contentSize, clone.getBoundingClientRect().width);
   }
   measurer.remove();
@@ -894,7 +929,7 @@ export function getLocaleDecimalMark(): DecimalMark | null {
   return decimal === "." || decimal === "," ? decimal : null;
 }
 
-function getIsBlankValue(value: unknown) {
+export function getIsBlankValue(value: unknown) {
   return (
     value === null ||
     value === undefined ||
@@ -912,7 +947,7 @@ function getDateTime(value: unknown) {
   return Number.isNaN(time) ? null : time;
 }
 
-// Midnight in UTC already names a calendar day, which is the day before in timezones behind UTC.
+// Midnight in UTC stands for a calendar day, not the local day before it.
 function getIsOnDay(time: number, day: unknown) {
   if (time % 86_400_000 === 0) return false;
   return formatDateToString(new Date(time)) === day;
@@ -958,23 +993,22 @@ function parseNumberText(
   if (isParenthesized && sign) return null;
 
   const grouped = normalizeGroups(digits);
-  const decimalMark =
-    getDecimalMark(grouped) ??
-    resolveDecimalMark(
-      grouped,
+  const hasSeparator = /[.,]/.test(grouped);
+  const currencyMark =
+    COMMA_THOUSANDS_CURRENCIES.has(leadingCurrency ?? "") &&
+    grouped.includes(",")
+      ? "."
+      : null;
+  const decimalMark = hasSeparator
+    ? (getDecimalMarkEvidence(grouped) ??
       decimalMarks.pasted ??
-        (COMMA_THOUSANDS_CURRENCIES.has(leadingCurrency ?? "") &&
-        grouped.includes(",")
-          ? "."
-          : null) ??
-        (decimalMarks.locale === undefined
-          ? getLocaleDecimalMark()
-          : decimalMarks.locale),
-    );
-  if (decimalMark === null) return null;
-  const [integer = "", fraction = "", extra] = decimalMark
-    ? grouped.split(decimalMark)
-    : [grouped];
+      currencyMark ??
+      (decimalMarks.locale === undefined
+        ? getLocaleDecimalMark()
+        : decimalMarks.locale))
+    : ".";
+  if (!decimalMark) return null;
+  const [integer = "", fraction = "", extra] = grouped.split(decimalMark);
   if (extra !== undefined || !/^\d*$/.test(fraction)) return null;
   if (integer && !GROUPED_INTEGER_REGEX.test(integer)) return null;
 
@@ -993,8 +1027,8 @@ function finishNumber(
 ): number | null {
   if (!Number.isFinite(value)) return null;
   const significant = digits.replace(/^0+/, "").replace(/0+$/, "");
-  if (significant.length > MAX_PRECISION_DIGITS) return null;
-  if (significant.length > MAX_EXACT_DIGITS) {
+  if (significant.length > MAX_PRECISION_DIGIT_COUNT) return null;
+  if (significant.length > MAX_EXACT_DIGIT_COUNT) {
     const [mantissa = ""] = value.toPrecision(significant.length).split("e");
     const exact = mantissa
       .replace(/\D/g, "")
@@ -1004,21 +1038,6 @@ function finishNumber(
   }
   if (value === 0) return significant ? null : 0;
   return isNegative ? -Math.abs(value) : value;
-}
-
-function getDecimalMark(digits: string): DecimalMark | "" | null {
-  if (!digits.includes(".") && !digits.includes(",")) return "";
-  const mark = getDecimalMarkEvidence(digits);
-  if (!mark) return null;
-  return digits.includes(mark) ? mark : "";
-}
-
-function resolveDecimalMark(
-  digits: string,
-  decimalMark: DecimalMark | null,
-): DecimalMark | "" | null {
-  if (!decimalMark) return null;
-  return digits.includes(decimalMark) ? decimalMark : "";
 }
 
 function getDecimalMarkEvidence(digits: string): DecimalMark | null {
@@ -1032,8 +1051,6 @@ function getDecimalMarkEvidence(digits: string): DecimalMark | null {
   if (digits.indexOf(mark) !== digits.lastIndexOf(mark)) {
     return mark === "." ? "," : ".";
   }
-  // A lone mark before three digits is a decimal point in some locales and a
-  // thousands separator in others.
   return AMBIGUOUS_NUMBER_REGEX.test(digits) ? null : mark;
 }
 
@@ -1065,10 +1082,19 @@ function parseMultiSelectValues(text: string): string[] {
   return text ? text.split(",").map((item) => item.trim()) : [];
 }
 
+// A timestamp's local day can differ from the day written in it.
+function getPastedDate(text: string) {
+  const day = parseDateText(text);
+  if (!day || !text.includes("T")) return day;
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return null;
+  return formatDateToString(date) === formatDateToString(day) ? date : day;
+}
+
 function parseTextValue(text: string): unknown {
   if (ISO_DATE_REGEX.test(text)) {
-    const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) return date.toLocaleDateString();
+    const date = parseLocalDate(text);
+    if (date) return date.toLocaleDateString();
   }
 
   const firstChar = text[0];
@@ -1238,21 +1264,8 @@ export function getCellFocusTarget(cellElement: HTMLElement): HTMLElement {
   );
 }
 
-export function getIsInPopover(element: unknown): boolean {
-  if (!(element instanceof Element)) return false;
-
-  return (
-    element.closest("[data-grid-cell-editor]") !== null ||
-    element.closest("[data-grid-popover]") !== null ||
-    element.closest("[data-slot='dropdown-menu-content']") !== null ||
-    element.closest("[data-slot='dropdown-menu-sub-content']") !== null ||
-    element.closest("[data-slot='popover-content']") !== null ||
-    element.closest("[data-slot='select-content']") !== null ||
-    element.closest("[data-slot='faceted-content']") !== null
-  );
-}
-
-const POPUP_SELECTOR = [
+const DATA_GRID_SELECTOR = '[data-slot="data-grid"]';
+const POPOVER_SELECTOR = [
   "[popover]",
   '[role="menu"]',
   '[role="listbox"]',
@@ -1260,16 +1273,21 @@ const POPUP_SELECTOR = [
   '[role="alertdialog"]',
   "[data-grid-cell-editor]",
   "[data-grid-popover]",
+  '[data-slot="dropdown-menu-content"]',
+  '[data-slot="dropdown-menu-sub-content"]',
+  '[data-slot="popover-content"]',
+  '[data-slot="select-content"]',
+  '[data-slot="faceted-content"]',
 ].join(",");
 
-export function getIsInGridPopup(
+export function getIsInPopover(
   target: EventTarget | null,
   boundary: Element | null,
 ) {
   if (!(target instanceof Element)) return false;
 
-  const popup = target.closest(POPUP_SELECTOR);
-  return popup !== null && !contains(popup, boundary);
+  const popover = target.closest(POPOVER_SELECTOR);
+  return popover !== null && !contains(popover, boundary);
 }
 
 export function getIsEditableTarget(target: EventTarget | null) {
@@ -1402,7 +1420,7 @@ export function parseLocalDate(dateStr: unknown): Date | null {
   if (!dateStr) return null;
   if (dateStr instanceof Date) return dateStr;
   if (typeof dateStr !== "string") return null;
-  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/.exec(dateStr);
+  const match = DAY_TEXT_REGEX.exec(dateStr);
   if (!match) return null;
   const [year, month, day] = match.slice(1).map(Number);
   if (!year || !month || !day) return null;
@@ -1417,11 +1435,32 @@ export function parseLocalDate(dateStr: unknown): Date | null {
   return date;
 }
 
+export function parseDateText(text: string): Date | null {
+  if (DAY_TEXT_REGEX.test(text)) return parseLocalDate(text);
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function formatDateToString(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+// A UTC timestamp could name a different day than the cell shows.
+export function formatDateTimeToString(date: Date): string {
+  if (Number.isNaN(date.getTime())) return "";
+  const time = [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+  const milliseconds = String(date.getMilliseconds()).padStart(3, "0");
+  const offset = -date.getTimezoneOffset();
+  const minutes = Math.abs(offset);
+  const offsetText = [Math.floor(minutes / 60), minutes % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+  return `${formatDateToString(date)}T${time}.${milliseconds}${offset < 0 ? "-" : "+"}${offsetText}`;
 }
 
 export function formatDateForDisplay(
@@ -1434,7 +1473,6 @@ export function formatDateForDisplay(
   }
   const date = parseLocalDate(value);
   if (!date) return typeof value === "string" ? value : "";
-  // A date string names a calendar day, so it is formatted in UTC to stay on that day in any timezone.
   const day = new Date(0);
   day.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
   return getDateFormat(locale, "UTC").format(day);
@@ -1520,7 +1558,7 @@ export function getCalendarLocale(locale?: Intl.LocalesArgument) {
 function createCalendarLocale(locale: Intl.LocalesArgument): CalendarLocale {
   const lang = new Intl.DateTimeFormat(locale).resolvedOptions().locale;
   const digits = new Intl.NumberFormat(lang, { useGrouping: false });
-  // The picker's grid is always Gregorian, even where the locale's default calendar isn't.
+  // The day picker is always Gregorian, whatever calendar the locale uses.
   const month = new Intl.DateTimeFormat(lang, {
     calendar: "gregory",
     month: "short",
@@ -1574,7 +1612,7 @@ function getWeekdayNames(lang: string) {
 
 function formatWeek(lang: string, weekday: "narrow" | "short") {
   const format = new Intl.DateTimeFormat(lang, { weekday });
-  // 2023-01-01 is a Sunday, so index 0 is Sunday like Date.getDay().
+  // 2023-01-01 is a Sunday.
   return Array.from({ length: 7 }, (_, day) =>
     format.format(new Date(2023, 0, 1 + day)),
   );
@@ -1621,6 +1659,94 @@ function dispatchInsertTextInput(element: HTMLElement, text: string) {
       inputType: "insertText",
     }),
   );
+}
+
+const gridRefsByStore = new WeakMap<
+  object,
+  React.RefObject<HTMLElement | null>
+>();
+
+export function registerDataGridRef<TData extends RowData>(
+  table: Table<DataGridFeatures, TData>,
+  ref: React.RefObject<HTMLElement | null>,
+) {
+  gridRefsByStore.set(table.store, ref);
+}
+
+let usedGridRefs: React.RefObject<HTMLElement | null>[] = [];
+
+export function setLastUsedGrid<TData extends RowData>(
+  table: Table<DataGridFeatures, TData>,
+) {
+  const gridRef = gridRefsByStore.get(table.store);
+  if (!gridRef?.current || gridRef === usedGridRefs[0]) return;
+  usedGridRefs = [
+    gridRef,
+    ...usedGridRefs.filter((ref) => ref !== gridRef && ref.current),
+  ];
+}
+
+export function getIsGridShortcutTarget<TData extends RowData>(
+  table: Table<DataGridFeatures, TData>,
+  target: EventTarget | null,
+) {
+  const gridRef = gridRefsByStore.get(table.store);
+  if (!gridRef) return true;
+  const grid = getShortcutGrid(
+    target instanceof Element ? target : document.body,
+  );
+  return !grid || grid === gridRef.current;
+}
+
+function getShortcutGrid(target: Element) {
+  const ownGrid = target.closest(DATA_GRID_SELECTOR);
+  if (ownGrid) return ownGrid;
+
+  const allGrids = Array.from(document.querySelectorAll(DATA_GRID_SELECTOR));
+  const shownGrids = allGrids.filter(
+    (grid) => grid.checkVisibility?.() ?? true,
+  );
+  const grids = shownGrids.length > 0 ? shownGrids : allGrids;
+
+  const lastUsedGrid = usedGridRefs.find(
+    ({ current }) => current && grids.includes(current),
+  )?.current;
+
+  const visited = new Set<Element>();
+  let origin = target;
+  let element: Element | null = target;
+  while (element && !visited.has(element)) {
+    visited.add(element);
+    const container = element;
+    const nearbyGrids = grids.filter((grid) => container.contains(grid));
+    if (nearbyGrids.length === 1) return nearbyGrids[0];
+    if (nearbyGrids.length > 1) {
+      return (
+        lastUsedGrid ??
+        nearbyGrids.find((grid) => getIsBefore(origin, grid)) ??
+        nearbyGrids[0]
+      );
+    }
+    const opener = getPopoverOpener(element);
+    if (opener) origin = opener;
+    element = opener ?? element.parentElement;
+  }
+  return lastUsedGrid ?? grids[0];
+}
+
+function getIsBefore(element: Element, other: Element) {
+  return Boolean(
+    element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+}
+
+// Popovers render at the end of the page, away from the grid whose menu opened them.
+function getPopoverOpener(popover: Element) {
+  if (!popover.id || !popover.matches(POPOVER_SELECTOR)) return null;
+  const opener = document.querySelector(
+    `[aria-controls="${CSS.escape(popover.id)}"]`,
+  );
+  return popover.contains(opener) ? null : opener;
 }
 
 const objectUrlsByStore = new WeakMap<object, Set<string>>();
@@ -1715,6 +1841,7 @@ const MIN_CELL_EDITOR_ROOM = 288;
 
 export interface CellEditorPlacement {
   side: "top" | "bottom";
+  sideOffset: number;
   alignOffset: number;
   maxWidth?: number;
   isBehindPinned: boolean;
@@ -1722,6 +1849,7 @@ export interface CellEditorPlacement {
 
 export const DEFAULT_CELL_EDITOR_PLACEMENT: CellEditorPlacement = {
   side: "bottom",
+  sideOffset: 0,
   alignOffset: 0,
   isBehindPinned: false,
 };
@@ -1732,6 +1860,7 @@ export function isSameCellEditorPlacement(
 ) {
   return (
     a.side === b.side &&
+    a.sideOffset === b.sideOffset &&
     a.alignOffset === b.alignOffset &&
     a.maxWidth === b.maxWidth
   );
@@ -1782,8 +1911,7 @@ export function getCellEditorPlacement({
 
   const isRtl = getComputedStyle(grid).direction === "rtl";
   const center = getCenterBounds(anchor, { left, right }, isRtl);
-  // With less room, the editor would open cut off. It may already be capped to
-  // this room, so an editor as wide as its cell counts the cell instead.
+  // The editor may already be capped to this room, so its cell's width counts too.
   const isBehindPinned =
     center !== null &&
     center.right - center.left >=
@@ -1796,6 +1924,25 @@ export function getCellEditorPlacement({
     editor.offsetHeight <= roomBelow || roomBelow >= roomAbove
       ? "bottom"
       : "top";
+  const overflow =
+    side === "bottom"
+      ? Math.min(editor.offsetHeight - roomBelow, cell.bottom - top)
+      : editor.offsetHeight - roomAbove;
+  let sideOffset = overlap ? 0 : Math.min(-overflow, 0);
+  const body = grid.querySelector('[data-slot="data-grid-body"]');
+  if (body && footer && !overlap) {
+    const editorTop =
+      side === "bottom"
+        ? cell.bottom + sideOffset
+        : cell.top - sideOffset - editor.offsetHeight;
+    // The footer covers whatever is just past the last row at every scroll position.
+    const maxTop = Math.max(
+      body.getBoundingClientRect().bottom - editor.offsetHeight,
+      top - grid.scrollTop,
+    );
+    const lift = Math.max(editorTop - maxTop, 0);
+    sideOffset += side === "bottom" ? -lift : lift;
+  }
 
   const scrolledBy =
     isBehindPinned ||
@@ -1814,6 +1961,7 @@ export function getCellEditorPlacement({
 
   return {
     side,
+    sideOffset,
     alignOffset: shift === 0 ? 0 : -Math.round(shift),
     maxWidth: right - left,
     isBehindPinned,
@@ -1830,7 +1978,7 @@ function getCenterBounds(
     ':scope > [data-slot="data-grid-cell"][data-pinned]',
   );
   if (!pinnedCells?.length) return null;
-  for (const pinnedCell of pinnedCells) {
+  for (const pinnedCell of Array.from(pinnedCells)) {
     const rect = pinnedCell.getBoundingClientRect();
     if ((pinnedCell.dataset.pinned === "start") !== isRtl) {
       left = Math.max(left, rect.right);

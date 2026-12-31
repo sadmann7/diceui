@@ -60,11 +60,25 @@ export interface ResponsiveDialogOverlayProps extends EmptyCompProps<
 export interface ResponsiveDialogContentProps extends EmptyCompProps<
   React.ComponentProps<typeof DialogContent>,
   "div"
-> {}
+> {
+  /**
+   * Whether to show the close button in the top-right corner.
+   * Only applies on desktop (Dialog).
+   * @default true
+   */
+  showCloseButton?: boolean;
+}
 
 export interface ResponsiveDialogHeaderProps extends EmptyProps<"div"> {}
 
-export interface ResponsiveDialogFooterProps extends EmptyProps<"div"> {}
+export interface ResponsiveDialogFooterProps extends EmptyProps<"div"> {
+  /**
+   * Whether to show a close button in the footer.
+   * Only applies on desktop (Dialog).
+   * @default false
+   */
+  showCloseButton?: boolean;
+}
 
 export interface ResponsiveDialogTitleProps extends EmptyCompProps<
   React.ComponentProps<typeof DialogTitle>,

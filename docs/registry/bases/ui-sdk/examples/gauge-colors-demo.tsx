@@ -46,7 +46,13 @@ const themes = [
 export default function GaugeColorsDemo() {
   const [displayValues, setDisplayValues] = React.useState(themes.map(() => 0));
 
+  const isDone = displayValues.every(
+    (val, idx) => val >= (themes[idx]?.value ?? 0),
+  );
+
   React.useEffect(() => {
+    if (isDone) return;
+
     const interval = setInterval(() => {
       setDisplayValues((prev) =>
         prev.map((val, idx) => {
@@ -58,7 +64,7 @@ export default function GaugeColorsDemo() {
     }, 20);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isDone]);
 
   return (
     <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">

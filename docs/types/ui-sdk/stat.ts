@@ -15,9 +15,9 @@ export interface StatIndicatorProps {
    * - `"action"`: Interactive button style with hover effects
    *
    * ```tsx
-   * <Stat.Indicator variant="icon" color="success">
+   * <StatIndicator variant="icon" color="success">
    *   <DollarSign />
-   * </Stat.Indicator>
+   * </StatIndicator>
    * ```
    *
    * @default "default"
@@ -34,9 +34,9 @@ export interface StatIndicatorProps {
    * - `"error"`: Red background for error or critical metrics
    *
    * ```tsx
-   * <Stat.Indicator variant="badge" color="success">
+   * <StatIndicator variant="badge" color="success">
    *   +24
-   * </Stat.Indicator>
+   * </StatIndicator>
    * ```
    *
    * @default "default"
@@ -55,10 +55,10 @@ export interface StatTrendProps extends EmptyProps<"div"> {
    * - `"neutral"`: Shows neutral trend with muted color
    *
    * ```tsx
-   * <Stat.Trend trend="up">
+   * <StatTrend trend="up">
    *   <ArrowUp />
    *   +20.1% from last month
-   * </Stat.Trend>
+   * </StatTrend>
    * ```
    */
   trend?: "up" | "down" | "neutral";

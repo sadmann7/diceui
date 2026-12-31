@@ -47,9 +47,13 @@ for (const base of BASES) {
       test("drops a slide in the editing demo", async ({ page }) => {
         await page.goto(`/docs/components/${base}/presentation`);
         await page.locator("#editing").scrollIntoViewIfNeeded();
-        const slides = demo(page, 1).getByRole("option");
+        const presentation = demo(page, 1);
+        const slides = presentation.getByRole("option");
         await expect(slides.nth(1)).toBeVisible({ timeout: 30_000 });
-        await slides.first().scrollIntoViewIfNeeded();
+        // Dragging near the viewport's edge scrolls the page.
+        await presentation.evaluate((element) =>
+          element.scrollIntoView({ block: "center" }),
+        );
         await page.evaluate(() => {
           const animate = Element.prototype.animate;
           Element.prototype.animate = function (...args) {
@@ -62,12 +66,16 @@ for (const base of BASES) {
         if (!target) throw new Error("No target slide");
         await slides.first().hover();
         await page.mouse.down();
+        // A slide dropped exactly on its slot has nowhere to animate to.
         await page.mouse.move(
           target.x + target.width / 2,
-          target.y + target.height / 2,
+          target.y + target.height * 0.75,
           { steps: 12 },
         );
         await page.mouse.up();
+        await expect(
+          presentation.getByText(/dropped over .*\/slide2\.xml$/),
+        ).toBeAttached();
 
         await expect(page.locator("body[data-animated]")).toHaveCount(
           reducedMotion === "reduce" ? 0 : 1,
@@ -117,5 +125,51 @@ for (const base of BASES) {
     await expect(
       page.getByText("Text box", { exact: true }).locator("visible=true"),
     ).toHaveCount(1);
+  });
+
+  test(`${base} keeps the outline on the slide when a shape hangs past its edge`, async ({
+    page,
+  }) => {
+    await page.goto(`/docs/components/${base}/presentation`);
+    await page.locator("#editing").scrollIntoViewIfNeeded();
+    const presentation = demo(page, 1);
+    const slide = presentation.locator("[data-slot=presentation-slide]");
+    const title = slide.getByText("After the").first();
+    await expect(title).toBeVisible({ timeout: 30_000 });
+    await presentation.evaluate((element) =>
+      element.scrollIntoView({ block: "center" }),
+    );
+    const readWidths = () =>
+      slide.evaluate((element) => {
+        const room = element.firstElementChild!;
+        const surface = room.firstElementChild!;
+        const outlined = [element, surface].find((candidate) => {
+          const { borderTopWidth, boxShadow } = getComputedStyle(candidate);
+          return borderTopWidth !== "0px" || boxShadow !== "none";
+        });
+        const getWidth = (target?: Element) =>
+          Math.round(target?.getBoundingClientRect().width ?? 0);
+        return {
+          room: getWidth(room),
+          surface: getWidth(surface),
+          outlined: getWidth(outlined),
+        };
+      });
+    const { surface } = await readWidths();
+
+    const from = await title.boundingBox();
+    const edge = await slide.boundingBox();
+    if (!from || !edge) throw new Error("No slide");
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(edge.x + 4, from.y + from.height / 2, { steps: 12 });
+    await page.mouse.up();
+
+    await expect
+      .poll(async () => (await readWidths()).room)
+      .toBeGreaterThan(surface);
+    const after = await readWidths();
+    expect(after.surface).toBe(surface);
+    expect(Math.abs(after.outlined - surface)).toBeLessThanOrEqual(2);
   });
 }

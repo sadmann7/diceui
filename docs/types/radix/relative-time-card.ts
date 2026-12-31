@@ -39,7 +39,7 @@ export interface RelativeTimeCardProps
    * The visual style of the trigger element.
    * @default "default"
    */
-  variant?: "default" | "subtle" | "ghost";
+  variant?: "default" | "muted" | "ghost";
 
   /**
    * Whether the hover card is open.
@@ -81,7 +81,7 @@ export interface RelativeTimeCardProps
 
   /**
    * The distance in pixels from the trigger.
-   * @default 0
+   * @default 4
    */
   sideOffset?: HoverCardContentProps["sideOffset"];
 

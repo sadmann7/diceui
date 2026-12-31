@@ -106,8 +106,10 @@ function createFocusGuard() {
   return element;
 }
 
-function useFocusGuards() {
+function useFocusGuards(enabled: boolean) {
   React.useEffect(() => {
+    if (!enabled) return;
+
     const edgeGuards = document.querySelectorAll("[data-tour-focus-guard]");
     document.body.insertAdjacentElement(
       "afterbegin",
@@ -128,67 +130,22 @@ function useFocusGuards() {
       }
       focusGuardCount--;
     };
-  }, []);
+  }, [enabled]);
 }
 
 function useFocusTrap(
   containerRef: React.RefObject<HTMLElement | null>,
   enabled: boolean,
-  tourOpen: boolean,
   onOpenAutoFocus?: (event: OpenAutoFocusEvent) => void,
-  onCloseAutoFocus?: (event: CloseAutoFocusEvent) => void,
 ) {
   const lastFocusedElementRef = React.useRef<HTMLElement | null>(null);
   const onOpenAutoFocusRef = useValueAsRef(onOpenAutoFocus);
-  const onCloseAutoFocusRef = useValueAsRef(onCloseAutoFocus);
-  const tourOpenRef = useValueAsRef(tourOpen);
-
-  const onDeactivate = React.useCallback(
-    (container: HTMLElement, previouslyFocusedElement: HTMLElement | null) => {
-      if (tourOpenRef.current) return;
-
-      setTimeout(() => {
-        const onCloseAutoFocus = onCloseAutoFocusRef.current;
-        const closeAutoFocusEvent = new CustomEvent(
-          CLOSE_AUTO_FOCUS,
-          EVENT_OPTIONS,
-        );
-        if (onCloseAutoFocus) {
-          container.addEventListener(
-            CLOSE_AUTO_FOCUS,
-            onCloseAutoFocus as EventListener,
-            { once: true },
-          );
-        }
-        container.dispatchEvent(closeAutoFocusEvent);
-
-        if (
-          !closeAutoFocusEvent.defaultPrevented &&
-          previouslyFocusedElement &&
-          document.body.contains(previouslyFocusedElement)
-        ) {
-          previouslyFocusedElement.focus({ preventScroll: true });
-        }
-
-        if (onCloseAutoFocus) {
-          container.removeEventListener(
-            CLOSE_AUTO_FOCUS,
-            onCloseAutoFocus as EventListener,
-          );
-        }
-      }, 0);
-    },
-    [tourOpenRef, onCloseAutoFocusRef],
-  );
 
   React.useEffect(() => {
     if (!enabled) return;
 
     const container = containerRef.current;
     if (!container) return;
-
-    const previouslyFocusedElement =
-      document.activeElement as HTMLElement | null;
 
     function getTabbableCandidates() {
       if (!container) return [];
@@ -282,9 +239,8 @@ function useFocusTrap(
     return () => {
       document.removeEventListener("focusin", onFocusIn);
       container.removeEventListener("keydown", onKeyDown);
-      onDeactivate(container, previouslyFocusedElement);
     };
-  }, [containerRef, enabled, onOpenAutoFocusRef, onDeactivate]);
+  }, [containerRef, enabled, onOpenAutoFocusRef]);
 }
 
 function getDataState(open: boolean) {
@@ -547,7 +503,6 @@ interface TourContextValue {
   onPointerDownOutside?: (event: PointerDownOutsideEvent) => void;
   onInteractOutside?: (event: InteractOutsideEvent) => void;
   onOpenAutoFocus?: (event: OpenAutoFocusEvent) => void;
-  onCloseAutoFocus?: (event: CloseAutoFocusEvent) => void;
 }
 
 const TourContext = React.createContext<TourContextValue | null>(null);
@@ -561,6 +516,7 @@ function useTourContext(consumerName: string) {
 }
 
 interface StepContextValue {
+  stepId: string;
   arrowX?: number;
   arrowY?: number;
   placedAlign: Align;
@@ -798,7 +754,6 @@ function Tour({
       onPointerDownOutside,
       onInteractOutside,
       onOpenAutoFocus,
-      onCloseAutoFocus,
     }),
     [
       dir,
@@ -811,7 +766,6 @@ function Tour({
       onPointerDownOutside,
       onInteractOutside,
       onOpenAutoFocus,
-      onCloseAutoFocus,
     ],
   );
 
@@ -1027,6 +981,7 @@ function TourStep({
 
   const stepContextValue = React.useMemo<StepContextValue>(
     () => ({
+      stepId,
       arrowX,
       arrowY,
       placedAlign,
@@ -1035,7 +990,7 @@ function TourStep({
       onArrowChange: setArrow,
       onFooterChange: setFooter,
     }),
-    [arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
+    [stepId, arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
   );
 
   React.useEffect(() => {
@@ -1218,14 +1173,8 @@ function TourStep({
     };
   }, [open, isCurrentStep, targetElement]);
 
-  useFocusGuards();
-  useFocusTrap(
-    stepRef,
-    open && isCurrentStep,
-    open,
-    context.onOpenAutoFocus,
-    context.onCloseAutoFocus,
-  );
+  useFocusGuards(open);
+  useFocusTrap(stepRef, open && isCurrentStep, context.onOpenAutoFocus);
 
   const stepChildren = React.useMemo(
     () => (
@@ -1249,6 +1198,9 @@ function TourStep({
         {
           dir: context.dir,
           tabIndex: -1,
+          role: "dialog",
+          "aria-labelledby": `${stepId}-title`,
+          "aria-describedby": `${stepId}-description`,
           className: cn("cn-tour-step", className),
           style: {
             ...style,
@@ -1472,12 +1424,14 @@ function TourHeader({ render, className, ...props }: DivProps) {
 
 function TourTitle({ render, className, ...props }: DivProps) {
   const context = useTourContext(TITLE_NAME);
+  const { stepId } = useStepContext(TITLE_NAME);
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         dir: context.dir,
+        id: `${stepId}-title`,
         className: cn("cn-tour-title cn-font-heading", className),
       },
       props,
@@ -1491,12 +1445,14 @@ function TourTitle({ render, className, ...props }: DivProps) {
 
 function TourDescription({ render, className, ...props }: DivProps) {
   const context = useTourContext(DESCRIPTION_NAME);
+  const { stepId } = useStepContext(DESCRIPTION_NAME);
 
   return useRender({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
         dir: context.dir,
+        id: `${stepId}-description`,
         className: cn("cn-tour-description", className),
       },
       props,
@@ -1553,7 +1509,9 @@ function TourClose({
       props,
     ),
     render,
-    state: {},
+    state: {
+      slot: "tour-close",
+    },
   });
 }
 

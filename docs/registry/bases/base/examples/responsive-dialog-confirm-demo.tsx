@@ -51,6 +51,8 @@ export default function ResponsiveDialogConfirmDemo() {
             variant="destructive"
             onClick={onDelete}
             disabled={isDeleting}
+            focusableWhenDisabled
+            className="data-disabled:opacity-50"
           >
             {isDeleting && <Loader2 className="size-4 animate-spin" />}
             Delete

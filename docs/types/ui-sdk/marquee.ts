@@ -23,6 +23,12 @@ export interface MarqueeProps extends RenderProps {
   speed?: number;
 
   /**
+   * The time in seconds to wait before the animation starts.
+   * @default 0
+   */
+  delay?: number;
+
+  /**
    * Number of animation iterations.
    * - `0` (default): Infinite loop
    * - `Infinity`: Infinite loop
@@ -62,7 +68,7 @@ export interface MarqueeProps extends RenderProps {
 
   /**
    * Whether the marquee can be paused with keyboard controls (Space key).
-   * @default true
+   * @default false
    */
   pauseOnKeyboard?: boolean;
 

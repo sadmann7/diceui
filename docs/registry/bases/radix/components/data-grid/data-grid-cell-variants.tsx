@@ -38,9 +38,11 @@ import {
   getCellKey,
   getColumnLabel,
   getColumnVariantOptions,
+  getCurrentCellValue,
   getDateCellValue,
   getFileIcon,
   getFilesCellValue,
+  getHasDateObjects,
   getLineCount,
   getNumberCellValue,
   getOptionCellValue,
@@ -164,7 +166,10 @@ export function LongTextCell<TData extends RowData>(
     isCancelingRef.current = true;
     clearDraft();
     const editStartValue = editStartValueRef.current;
-    if (!readOnly && getTextCellValue(cell.getValue()) !== editStartValue) {
+    if (
+      !readOnly &&
+      getTextCellValue(getCurrentCellValue(cell)) !== editStartValue
+    ) {
       cell.setValue(editStartValue);
     }
     cell.table.stopEditing();
@@ -772,10 +777,10 @@ export function MultiSelectCell<TData extends RowData>(
   );
 
   const removeValue = React.useCallback(
-    (valueToRemove: string, event?: React.MouseEvent) => {
+    (valueToRemove: string, event: React.MouseEvent) => {
       if (readOnly) return;
-      event?.stopPropagation();
-      event?.preventDefault();
+      event.stopPropagation();
+      event.preventDefault();
       commitValues(selectedValues.filter((v) => v !== valueToRemove));
     },
     [readOnly, commitValues, selectedValues],
@@ -994,7 +999,11 @@ export function DateCell<TData extends RowData>(
     (date: Date | undefined) => {
       if (!date || readOnly) return;
 
-      cell.setValue(formatDateToString(date));
+      cell.setValue(
+        getHasDateObjects(cell.table, cell.column.id)
+          ? date
+          : formatDateToString(date),
+      );
       cell.table.stopEditing();
     },
     [cell, readOnly],
@@ -1180,7 +1189,7 @@ export function FileCell<TData extends RowData>(
       }
 
       cell.setValue([
-        ...getFilesCellValue(cell.getValue()),
+        ...getFilesCellValue(getCurrentCellValue(cell)),
         ...uploadedFiles.filter((file) => file.url !== undefined),
       ]);
       clearUploadingFiles();
@@ -1236,7 +1245,7 @@ export function FileCell<TData extends RowData>(
       }
 
       cell.setValue(
-        getFilesCellValue(cell.getValue()).filter(
+        getFilesCellValue(getCurrentCellValue(cell)).filter(
           (file) => !idsToDelete.has(file.id),
         ),
       );
@@ -1436,9 +1445,7 @@ export function FileCell<TData extends RowData>(
                         data-pending={isFilePending ? "" : undefined}
                         className="flex items-center gap-2 rounded-md border bg-muted/50 px-2 py-1.5 data-pending:opacity-60"
                       >
-                        {FileIcon && (
-                          <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-                        )}
+                        <FileIcon className="size-4 shrink-0 text-muted-foreground" />
                         <div className="flex-1 overflow-hidden">
                           <p className="truncate text-sm">{file.name}</p>
                           <p className="text-xs text-muted-foreground">
@@ -1513,7 +1520,7 @@ export function FileCell<TData extends RowData>(
                 variant="secondary"
                 className={cn(CELL_BADGE_CLASS_NAME, "gap-1")}
               >
-                {FileIcon && <FileIcon className="size-3 shrink-0" />}
+                <FileIcon className="size-3 shrink-0" />
                 <span dir="auto" className="max-w-25 truncate">
                   {file.name}
                 </span>
@@ -1660,6 +1667,20 @@ function CellEditorPopover<TData extends RowData>({
     [onOpenFocus],
   );
 
+  const clickedEditorRef = React.useRef<HTMLElement | null>(null);
+  // The double click that opened an editor can end on it when it covers its cell.
+  const onEditorClickCapture = React.useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.detail < 2) {
+        clickedEditorRef.current = event.currentTarget;
+      } else if (clickedEditorRef.current !== event.currentTarget) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    [],
+  );
+
   return (
     <Popover open={open} onOpenChange={onEditorOpenChange}>
       <PopoverAnchor asChild>
@@ -1673,7 +1694,7 @@ function CellEditorPopover<TData extends RowData>({
           data-grid-cell-editor=""
           side={placement.side}
           align="start"
-          sideOffset={overlap ? getOverlapOffset(cell) : 0}
+          sideOffset={overlap ? getOverlapOffset(cell) : placement.sideOffset}
           alignOffset={placement.alignOffset}
           avoidCollisions={false}
           style={{ maxWidth: placement.maxWidth }}
@@ -1685,6 +1706,7 @@ function CellEditorPopover<TData extends RowData>({
           onOpenAutoFocus={onOpenFocus ? onOpenAutoFocus : undefined}
           onPointerDownOutside={onPointerDownOutside}
           onCloseAutoFocus={onCloseAutoFocus}
+          onClickCapture={onEditorClickCapture}
           {...props}
         />
       </PopoverPrimitive.Portal>
@@ -1906,7 +1928,6 @@ function useCellEditorPlacement(
   useIsoLayoutEffect(() => {
     const anchor = anchorRef.current;
     if (!editor || !anchor) return;
-    // The editor renders in a layer beside the rows, so the cell claims it.
     anchor.setAttribute("aria-owns", editor.id);
 
     const grid = anchor.closest<HTMLElement>('[role="grid"]');
@@ -1932,8 +1953,12 @@ function useCellEditorPlacement(
     observer.observe(editor);
     observer.observe(anchor);
     if (grid) observer.observe(grid);
+    const row = anchor.closest('[data-slot="data-grid-row"]');
+    const moveObserver = new MutationObserver(update);
+    if (row) moveObserver.observe(row, { attributeFilter: ["data-index"] });
     return () => {
       observer.disconnect();
+      moveObserver.disconnect();
       anchor.removeAttribute("aria-owns");
       setIsEditorBehindPinned?.(false);
     };
@@ -1949,8 +1974,7 @@ function useHoldScroll(
   useIsoLayoutEffect(() => {
     const anchor = anchorRef.current;
     if (!open || !anchor) return;
-    // Until the editor is positioned it sits above the grid, and cmdk scrolling
-    // its selected item into view would scroll the grid and the page there.
+    // cmdk scrolls its selected item into view before the editor is positioned.
     const doc = anchor.ownerDocument;
     const view = doc.defaultView;
     if (!view) return;

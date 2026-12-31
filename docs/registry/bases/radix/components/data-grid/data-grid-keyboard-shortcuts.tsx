@@ -6,6 +6,7 @@ import * as React from "react";
 
 import type { DataGridFeatures } from "@/lib/data-grid-features";
 
+import { getIsGridShortcutTarget } from "@/lib/data-grid-utils";
 import { Button } from "@/registry/bases/radix/ui/button";
 import {
   Dialog,
@@ -65,6 +66,7 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
   const [open, setOpen] = React.useState(false);
   const [input, setInput] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const previousFocusRef = React.useRef<Element | null>(null);
 
   const isMac =
     typeof navigator !== "undefined" &&
@@ -81,7 +83,15 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
 
   const onOpenAutoFocus = React.useCallback((event: Event) => {
     event.preventDefault();
+    previousFocusRef.current = document.activeElement;
     inputRef.current?.focus();
+  }, []);
+
+  const onCloseAutoFocus = React.useCallback((event: Event) => {
+    event.preventDefault();
+    if (previousFocusRef.current instanceof HTMLElement) {
+      previousFocusRef.current.focus({ preventScroll: true });
+    }
   }, []);
 
   const onInputChange = React.useCallback(
@@ -416,7 +426,11 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key === SHORTCUT_KEY) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key === SHORTCUT_KEY &&
+        (!table || getIsGridShortcutTarget(table, event.target))
+      ) {
         event.preventDefault();
         setOpen(true);
       }
@@ -425,7 +439,7 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [table]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -433,21 +447,27 @@ function DataGridKeyboardShortcutsImpl<TData extends RowData>({
         dir={dir}
         className="max-w-2xl px-0"
         onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
         showCloseButton={false}
       >
-        <DialogClose className="absolute inset-e-6 top-6" asChild>
-          <Button variant="ghost" size="icon" className="size-6">
-            <IconPlaceholder
-              lucide="XIcon"
-              tabler="IconX"
-              hugeicons="Cancel01Icon"
-              phosphor="XIcon"
-              remixicon="RiCloseLine"
-            />
-          </Button>
-        </DialogClose>
-        <DialogHeader className="px-6">
+        <DialogHeader className="flex-row items-center justify-between px-6">
           <DialogTitle>Keyboard shortcuts</DialogTitle>
+          <DialogClose asChild>
+            <Button
+              aria-label="Close"
+              variant="ghost"
+              size="icon"
+              className="-my-1 size-6"
+            >
+              <IconPlaceholder
+                lucide="XIcon"
+                tabler="IconX"
+                hugeicons="Cancel01Icon"
+                phosphor="XIcon"
+                remixicon="RiCloseLine"
+              />
+            </Button>
+          </DialogClose>
           <DialogDescription className="sr-only">
             Use these keyboard shortcuts to navigate and interact with the data
             grid more efficiently.

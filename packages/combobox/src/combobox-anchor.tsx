@@ -59,7 +59,7 @@ const ComboboxAnchor = React.forwardRef<AnchorElement, ComboboxAnchorProps>(
 
             // Prevents implicit pointer capture.
             const target = event.target;
-            if (!(target instanceof HTMLElement)) return;
+            if (!(target instanceof Element)) return;
             if (target.hasPointerCapture(event.pointerId)) {
               target.releasePointerCapture(event.pointerId);
             }

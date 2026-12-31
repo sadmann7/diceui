@@ -47,6 +47,11 @@ export interface CircularProgressProps
    * @default 4
    */
   thickness?: number;
+
+  /**
+   * The label rendered after the children and used as the accessible name.
+   */
+  label?: string;
 }
 
 export interface CircularProgressIndicatorProps extends EmptyProps<"svg"> {}

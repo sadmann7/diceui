@@ -10,7 +10,6 @@ import {
   useAnchorPositioner,
   useComposedRefs,
   useDismiss,
-  useMounted,
   useScrollLock,
 } from "@diceui/shared";
 import { FloatingFocusManager } from "@floating-ui/react";
@@ -71,7 +70,6 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
     } = props;
 
     const context = useComboboxContext(CONTENT_NAME);
-    const isMounted = useMounted();
 
     function onListScroll(
       event:
@@ -125,7 +123,6 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
       enabled: context.open,
       onDismiss: () => context.onOpenChange(false),
       refs: [context.listRef, context.anchorRef],
-      onFocusOutside: (event) => event.preventDefault(),
       onEscapeKeyDown,
       onPointerDownOutside,
       disableOutsidePointerEvents: context.open && context.modal,
@@ -146,10 +143,11 @@ const ComboboxContent = React.forwardRef<ContentElement, ComboboxContentProps>(
         arrowStyles={positionerContext.arrowStyles}
         forceMount={forceMount}
       >
-        {!isMounted &&
-          context.isResolvingDefault &&
-          !context.open &&
-          !forceMount && <div hidden>{contentProps.children}</div>}
+        {context.isResolvingDefault && !context.open && !forceMount && (
+          <div key={String(context.value)} hidden>
+            {contentProps.children}
+          </div>
+        )}
         <FloatingFocusManager
           context={positionerContext.context}
           modal={false}

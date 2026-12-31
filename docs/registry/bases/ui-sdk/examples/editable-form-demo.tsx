@@ -63,16 +63,13 @@ export default function EditableFormDemo() {
         <FormField
           control={form.control}
           name="name"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormControl>
                 <Editable
-                  defaultValue={field.value}
-                  onSubmit={field.onChange}
-                  invalid={
-                    !!form.formState.errors.name &&
-                    !!form.formState.touchedFields.name
-                  }
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  invalid={fieldState.invalid}
                 >
                   <EditableLabel>Name</EditableLabel>
                   <div className="flex items-start gap-4">
@@ -87,19 +84,21 @@ export default function EditableFormDemo() {
                     >
                       Edit
                     </EditableTrigger>
+                    <EditableToolbar className="empty:hidden">
+                      <EditableSubmit
+                        render={<Button type="button" size="sm" />}
+                      >
+                        Save
+                      </EditableSubmit>
+                      <EditableCancel
+                        render={
+                          <Button type="button" variant="outline" size="sm" />
+                        }
+                      >
+                        Cancel
+                      </EditableCancel>
+                    </EditableToolbar>
                   </div>
-                  <EditableToolbar>
-                    <EditableSubmit render={<Button type="button" size="sm" />}>
-                      Save
-                    </EditableSubmit>
-                    <EditableCancel
-                      render={
-                        <Button type="button" variant="outline" size="sm" />
-                      }
-                    >
-                      Cancel
-                    </EditableCancel>
-                  </EditableToolbar>
                   <FormMessage />
                 </Editable>
               </FormControl>
@@ -109,16 +108,13 @@ export default function EditableFormDemo() {
         <FormField
           control={form.control}
           name="title"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormControl>
                 <Editable
-                  defaultValue={field.value}
-                  onSubmit={field.onChange}
-                  invalid={
-                    !!form.formState.errors.title &&
-                    !!form.formState.touchedFields.title
-                  }
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  invalid={fieldState.invalid}
                 >
                   <EditableLabel>Title</EditableLabel>
                   <div className="flex items-start gap-4">
@@ -133,19 +129,21 @@ export default function EditableFormDemo() {
                     >
                       Edit
                     </EditableTrigger>
+                    <EditableToolbar className="empty:hidden">
+                      <EditableSubmit
+                        render={<Button type="button" size="sm" />}
+                      >
+                        Save
+                      </EditableSubmit>
+                      <EditableCancel
+                        render={
+                          <Button type="button" variant="outline" size="sm" />
+                        }
+                      >
+                        Cancel
+                      </EditableCancel>
+                    </EditableToolbar>
                   </div>
-                  <EditableToolbar>
-                    <EditableSubmit render={<Button type="button" size="sm" />}>
-                      Save
-                    </EditableSubmit>
-                    <EditableCancel
-                      render={
-                        <Button type="button" variant="outline" size="sm" />
-                      }
-                    >
-                      Cancel
-                    </EditableCancel>
-                  </EditableToolbar>
                   <FormMessage />
                 </Editable>
               </FormControl>

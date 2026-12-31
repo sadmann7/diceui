@@ -30,7 +30,7 @@ const TagsInputClear = React.forwardRef<HTMLButtonElement, TagsInputClearProps>(
           {...clearProps}
           ref={ref}
           onClick={composeEventHandlers(props.onClick, () => {
-            if (context.disabled) return;
+            if (context.disabled || context.readOnly) return;
             context.onValueChange([]);
             context.inputRef.current?.focus();
           })}

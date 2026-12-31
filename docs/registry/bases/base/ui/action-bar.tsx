@@ -180,7 +180,7 @@ function ActionBar({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        role: "toolbar" as const,
+        role: "toolbar",
         "aria-orientation": orientation,
         dir,
         ref: composedRef,
@@ -380,7 +380,7 @@ function ActionBarGroup({
     props: {
       ...mergeProps<"div">(
         {
-          role: "group" as const,
+          role: "group",
           dir,
           tabIndex: isTabbingBackOut || focusableItemCount === 0 ? -1 : 0,
           ref: composedRef,
@@ -614,7 +614,7 @@ function ActionBarClose({
     defaultTagName: "button",
     props: mergeProps<"button">(
       {
-        type: "button" as const,
+        type: "button",
         className: cn("cn-action-bar-close", className),
         onClick: onCloseClick,
       },
@@ -644,9 +644,9 @@ function ActionBarSeparator({
     defaultTagName: "div",
     props: mergeProps<"div">(
       {
-        role: "separator" as const,
+        role: "separator",
         "aria-orientation": orientation,
-        "aria-hidden": "true" as const,
+        "aria-hidden": "true",
         className: cn(
           "cn-action-bar-separator",
           orientation === "horizontal" ? "h-6 w-px" : "h-px w-full",

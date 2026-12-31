@@ -1,4 +1,4 @@
-import type { RenderProps } from "@/types";
+import type { Direction, RenderProps } from "@/types";
 
 type Side = "top" | "right" | "bottom" | "left";
 
@@ -10,10 +10,22 @@ export interface MarqueeProps extends RenderProps {
   side?: Side;
 
   /**
+   * The reading direction of the marquee.
+   * @default "ltr"
+   */
+  dir?: Direction;
+
+  /**
    * The speed of the animation in pixels per second.
    * @default 50
    */
   speed?: number;
+
+  /**
+   * The time in seconds to wait before the animation starts.
+   * @default 0
+   */
+  delay?: number;
 
   /**
    * Number of animation iterations.
@@ -55,7 +67,7 @@ export interface MarqueeProps extends RenderProps {
 
   /**
    * Whether the marquee can be paused with keyboard controls (Space key).
-   * @default true
+   * @default false
    */
   pauseOnKeyboard?: boolean;
 

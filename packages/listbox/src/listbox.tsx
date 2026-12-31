@@ -479,11 +479,11 @@ function ListboxRootImpl<Multiple extends boolean = false>(
         }
       }
 
+      const selectedValues = store.getSnapshot().selectedValues;
+
       if (multiple) {
         if (isMultipleEvent) {
-          const currentValues = new Set(
-            Array.isArray(value) ? value : value ? [value] : [],
-          );
+          const currentValues = new Set(selectedValues);
 
           if (currentValues.has(itemValue)) {
             currentValues.delete(itemValue);
@@ -498,7 +498,7 @@ function ListboxRootImpl<Multiple extends boolean = false>(
           setFocusedValue(itemValue);
         }
       } else {
-        if (value === itemValue) {
+        if (selectedValues.has(itemValue)) {
           onValueChange?.("" as Value<Multiple>);
         } else {
           onValueChange?.(itemValue as Value<Multiple>);
@@ -506,7 +506,9 @@ function ListboxRootImpl<Multiple extends boolean = false>(
         }
       }
 
-      store.onSelectedStateChange(itemValue, multiple && isMultipleEvent);
+      if (value === undefined) {
+        store.onSelectedStateChange(itemValue, multiple && isMultipleEvent);
+      }
     },
     [value, onValueChange, store, multiple, getItems],
   );

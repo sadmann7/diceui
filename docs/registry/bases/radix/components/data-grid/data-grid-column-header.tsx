@@ -173,7 +173,12 @@ function DataGridColumnHeaderContent<TData extends RowData, TValue>({
             className="shrink-0 text-muted-foreground"
           />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={1} className="w-60">
+        <DropdownMenuContent
+          align="start"
+          sideOffset={1}
+          collisionPadding={8}
+          className="w-60"
+        >
           <DataGridColumnMenuItems column={column} labelRef={labelRef} />
         </DropdownMenuContent>
       </DropdownMenu>
@@ -384,6 +389,7 @@ interface DataGridColumnResizerProps<
 const DataGridColumnResizer = React.memo(
   DataGridColumnResizerImpl,
   (prev, next) =>
+    prev.header === next.header &&
     prev.isResizing === next.isResizing &&
     prev.isNextColumnPinned === next.isNextColumnPinned &&
     prev.label === next.label,
@@ -397,12 +403,34 @@ function DataGridColumnResizerImpl<TData extends RowData, TValue>({
   isNextColumnPinned,
 }: DataGridColumnResizerProps<TData, TValue>) {
   const defaultColumnDef = table.getDefaultColumnDef();
-  const minSize =
-    header.column.columnDef.minSize ?? defaultColumnDef.minSize ?? 0;
-  const maxSize =
-    header.column.columnDef.maxSize ??
-    defaultColumnDef.maxSize ??
-    Number.POSITIVE_INFINITY;
+  let minSize = 0;
+  let maxSize = 0;
+  for (const { column, subHeaders } of header.getLeafHeaders()) {
+    if (subHeaders.length > 0) continue;
+    minSize += column.columnDef.minSize ?? defaultColumnDef.minSize ?? 0;
+    maxSize +=
+      column.columnDef.maxSize ??
+      defaultColumnDef.maxSize ??
+      Number.POSITIVE_INFINITY;
+  }
+
+  const [stretchedSize, setStretchedSize] = React.useState<number | null>(null);
+
+  const resizerRef = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      const headerElement = element?.closest<HTMLElement>(
+        '[role="columnheader"]',
+      );
+      if (!headerElement) return;
+      const observer = new ResizeObserver(() => {
+        const size = headerElement.offsetWidth;
+        setStretchedSize(size === Math.round(header.getSize()) ? null : size);
+      });
+      observer.observe(headerElement);
+      return () => observer.disconnect();
+    },
+    [header],
+  );
 
   const onPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
@@ -454,28 +482,40 @@ function DataGridColumnResizerImpl<TData extends RowData, TValue>({
   );
 
   return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={`Resize ${label} column`}
-      aria-valuenow={header.column.getSize()}
-      aria-valuemin={minSize}
-      aria-valuemax={Number.isFinite(maxSize) ? maxSize : undefined}
-      tabIndex={-1}
-      className={cn(
-        "absolute top-0 h-full w-0.5 cursor-ew-resize touch-none bg-border transition-opacity select-none after:absolute after:inset-y-0 after:content-[''] hover:bg-muted-foreground focus:bg-muted-foreground focus:outline-none",
-        isNextColumnPinned
-          ? "inset-e-0 after:-inset-s-4 after:inset-e-0"
-          : "-inset-e-px after:-inset-x-2",
-        isResizing
-          ? "z-30 bg-muted-foreground"
-          : "z-10 opacity-0 hover:opacity-100",
+    <Subscribe
+      source={table.atoms.columnSizing}
+      selector={() => header.getSize()}
+    >
+      {(size) => (
+        <div
+          ref={resizerRef}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={`Resize ${label} column`}
+          aria-valuenow={stretchedSize ?? size}
+          aria-valuemin={minSize}
+          aria-valuemax={
+            Number.isFinite(maxSize)
+              ? Math.max(maxSize, stretchedSize ?? size)
+              : undefined
+          }
+          tabIndex={-1}
+          className={cn(
+            "absolute top-0 h-full w-0.5 cursor-ew-resize touch-none bg-border transition-opacity select-none after:absolute after:inset-y-0 after:content-[''] hover:bg-muted-foreground focus:bg-muted-foreground focus:outline-none",
+            isNextColumnPinned
+              ? "inset-e-0 after:-inset-s-4 after:inset-e-0"
+              : "-inset-e-px after:-inset-x-2",
+            isResizing
+              ? "z-30 bg-muted-foreground"
+              : "z-10 opacity-0 hover:opacity-100",
+          )}
+          onPointerDown={onPointerDown}
+          onMouseDown={onResizeStart}
+          onTouchStart={onResizeStart}
+          onDoubleClick={onDoubleClick}
+        />
       )}
-      onPointerDown={onPointerDown}
-      onMouseDown={onResizeStart}
-      onTouchStart={onResizeStart}
-      onDoubleClick={onDoubleClick}
-    />
+    </Subscribe>
   );
 }
 

@@ -671,13 +671,19 @@ function StepperItem({
   const orientation = context.orientation;
   const value = useStore(store, selectors.value);
 
+  const stepRef = useValueAsRef({ completed, disabled });
+
   useIsoLayoutEffect(() => {
-    store.addStep(itemValue, completed, disabled);
+    store.addStep(
+      itemValue,
+      stepRef.current.completed,
+      stepRef.current.disabled,
+    );
 
     return () => {
       store.removeStep(itemValue);
     };
-  }, [itemValue, completed, disabled, store]);
+  }, [itemValue, stepRef, store]);
 
   useIsoLayoutEffect(() => {
     store.setStep(itemValue, completed, disabled);

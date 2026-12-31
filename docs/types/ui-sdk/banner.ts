@@ -111,10 +111,9 @@ export interface BannerIconProps extends RenderProps {}
 
 export interface BannerContentProps extends RenderProps {}
 
-export interface BannerTitleProps extends EmptyProps<"div">, RenderProps {}
+export interface BannerTitleProps extends EmptyProps<"div"> {}
 
-export interface BannerDescriptionProps
-  extends EmptyProps<"div">, RenderProps {}
+export interface BannerDescriptionProps extends EmptyProps<"div"> {}
 
 export interface BannerActionsProps extends RenderProps {}
 

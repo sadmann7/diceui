@@ -77,7 +77,7 @@ function SegmentedInput({
   const childrenArray = React.Children.toArray(children);
   const childrenCount = childrenArray.length;
 
-  const segmentedInputItems = React.Children.map(children, (child, index) => {
+  const segmentedInputItems = childrenArray.map((child, index) => {
     if (React.isValidElement<SegmentedInputItemProps>(child)) {
       if (!child.props.position) {
         let position: Position;
@@ -133,9 +133,9 @@ const segmentedInputItemVariants = cva("", {
   variants: {
     position: {
       isolated: "",
-      first: "cn-segmented-input-item-position-first",
-      middle: "cn-segmented-input-item-position-middle",
-      last: "cn-segmented-input-item-position-last",
+      first: "",
+      middle: "",
+      last: "",
     },
     orientation: {
       horizontal: "",
@@ -151,23 +151,34 @@ const segmentedInputItemVariants = cva("", {
     {
       position: "first",
       orientation: "vertical",
-      class: "ms-0 rounded-e-md rounded-b-none border-l",
+      class: "rounded-b-none",
     },
     {
       position: "middle",
       orientation: "vertical",
-      class: "ms-0 -mt-px rounded-none border-t-0 border-l",
+      class: "-mt-px rounded-none border-t-0",
     },
     {
       position: "last",
       orientation: "vertical",
-      class: "ms-0 -mt-px rounded-s-md rounded-t-none border-t-0 border-l",
+      class: "-mt-px rounded-t-none border-t-0",
     },
   ],
   defaultVariants: {
     position: "isolated",
     orientation: "horizontal",
     size: "default",
+  },
+});
+
+const horizontalItemVariants = cva("", {
+  variants: {
+    position: {
+      isolated: "",
+      first: "cn-segmented-input-item-position-first",
+      middle: "cn-segmented-input-item-position-middle",
+      last: "cn-segmented-input-item-position-last",
+    },
   },
 });
 
@@ -191,6 +202,7 @@ function SegmentedInputItem({
   const isRequired = required ?? context.required;
 
   const itemClassName = cn(
+    context.orientation !== "vertical" && horizontalItemVariants({ position }),
     segmentedInputItemVariants({
       position,
       orientation: context.orientation,

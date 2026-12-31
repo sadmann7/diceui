@@ -6,6 +6,7 @@ import type {
   ColumnSortItem,
   DataTableColumnConfig,
   DataTableColumnId,
+  DataTableFacets,
   DataTableQuery,
   FilterableColumnId,
   FilterVariant,
@@ -35,7 +36,7 @@ const DATA_TABLE_KEYS = [
   "search",
 ] as const;
 
-const configKey = Symbol("dataTableConfig");
+const resolvedKey = Symbol("dataTableConfig");
 
 type DataTableKey = (typeof DATA_TABLE_KEYS)[number];
 
@@ -79,7 +80,7 @@ export interface DataTableStateCodecs {
   search: DataTableCodec<string>;
 }
 
-export interface DataTableConfigInternals {
+export interface ResolvedConfig {
   columns: ColumnConfigs;
   filterVariants: Record<string, FilterVariant>;
   urlKeys: Record<string, string>;
@@ -93,46 +94,60 @@ export interface DataTableConfigInternals {
 declare const rowType: unique symbol;
 
 export interface DataTableConfigRow<TData> {
-  // A parameter, so rows can have more fields than the config's row type.
-  readonly [rowType]?: (row: TData) => void;
+  [rowType]?: (row: TData) => void;
 }
 
 export interface DataTableConfig<
   TData,
   TColumns = ColumnConfigs,
 > extends DataTableConfigRow<TData> {
-  readonly id: string | undefined;
-  readonly defaultQuery: ConfigQuery<TColumns>;
+  id: string | undefined;
+  defaultQuery: ConfigQuery<TColumns>;
   parse(search: DataTableSearchInput): ConfigQuery<TColumns>;
   serialize(query: Partial<ConfigQuery<TColumns>>): string;
-  readonly [configKey]: DataTableConfigInternals;
+  [resolvedKey]: ResolvedConfig;
 }
 
 export interface AnyDataTableConfig<
   TData = never,
 > extends DataTableConfigRow<TData> {
-  readonly id: string | undefined;
+  id: string | undefined;
   parse(search: DataTableSearchInput): DataTableQuery;
-  readonly [configKey]: DataTableConfigInternals;
+  [resolvedKey]: ResolvedConfig;
 }
 
 export type InferDataTableQuery<
   TConfig extends { parse: (search: never) => unknown },
 > = ReturnType<TConfig["parse"]>;
 
+interface VariantFacets {
+  select: Record<string, number>;
+  number: [min: number, max: number];
+}
+
+export type InferDataTableFacets<TConfig> =
+  TConfig extends DataTableConfig<infer _TData, infer TColumns>
+    ? {
+        -readonly [K in keyof TColumns]?: TColumns[K] extends {
+          variant?: infer TVariant;
+        }
+          ? VariantFacets[Extract<TVariant, keyof VariantFacets>]
+          : never;
+      }
+    : DataTableFacets;
+
 export interface DataTableQueryChangeOptions {
-  /** Set when the table moves off a page that no longer exists, so routers can replace the history entry. */
   replace?: boolean;
 }
 
 export interface DataTableQueryState<TConfig extends AnyDataTableConfig> {
   config: TConfig;
   query: InferDataTableQuery<TConfig>;
-  /** Saves the query. It may return a promise that settles once `query` holds the app's final answer. */
   onQueryChange(
     query: InferDataTableQuery<TConfig>,
     options?: DataTableQueryChangeOptions,
   ): unknown;
+  isPending?: boolean;
 }
 
 type CreateDataTableConfig<
@@ -154,10 +169,8 @@ export function createDataTableConfig<
   >;
 }
 
-export function getDataTableConfigInternals(
-  config: AnyDataTableConfig,
-): DataTableConfigInternals {
-  return config[configKey];
+export function getResolvedConfig(config: AnyDataTableConfig): ResolvedConfig {
+  return config[resolvedKey];
 }
 
 export function applyColumnConfig<TData extends RowData>(
@@ -196,6 +209,40 @@ export function applyLocalColumnRules<TData extends RowData>(
     return { ...column, columns: column.columns.map(applyLocalColumnRules) };
   }
   return { ...column, enableColumnFilter: getIsLocalFilterColumn(column) };
+}
+
+export function applyColumnFacet<TData extends RowData>(
+  column: ColumnDef<DataTableFeatures, TData>,
+  facets: DataTableFacets,
+): ColumnDef<DataTableFeatures, TData> {
+  if (getIsGroupColumn(column)) {
+    return {
+      ...column,
+      columns: column.columns.map((child) => applyColumnFacet(child, facets)),
+    };
+  }
+
+  const facet = facets[getColumnId(column) ?? ""];
+  if (!facet) return column;
+
+  if (Array.isArray(facet)) {
+    const [min, max] = facet;
+    return {
+      ...column,
+      meta: { ...column.meta, min, max: min === max ? min + 1 : max },
+    };
+  }
+
+  return {
+    ...column,
+    meta: {
+      ...column.meta,
+      options: column.meta?.options?.map((option) => ({
+        ...option,
+        count: facet[option.value] ?? 0,
+      })),
+    },
+  };
 }
 
 export function getColumnRuleWarnings<TData extends RowData>(
@@ -283,7 +330,7 @@ function createConfig<TColumns extends ColumnConfigs>({
   }
 
   const sortableIds = getSortableIds<TColumns>(columns);
-  const sortableColumnIds: readonly string[] = sortableIds;
+  const sortableColumnIds: string[] = sortableIds;
   const maxPageSize = Math.max(defaultPageSize, ...pageSizeOptions);
   const stateCodecs: DataTableStateCodecs = {
     page: getIntegerCodec(1),
@@ -396,7 +443,7 @@ function createConfig<TColumns extends ColumnConfigs>({
 
       return params.length > 0 ? `?${params.join("&")}` : "";
     },
-    [configKey]: {
+    [resolvedKey]: {
       columns,
       filterVariants,
       urlKeys,
@@ -430,7 +477,7 @@ function getKeys<TKey extends string>(record: Record<TKey, unknown>) {
 }
 
 function fromKeys<TKey extends string, TValue>(
-  keys: readonly TKey[],
+  keys: TKey[],
   getValue: (key: TKey) => TValue,
 ) {
   return Object.fromEntries(keys.map((key) => [key, getValue(key)])) as Record<

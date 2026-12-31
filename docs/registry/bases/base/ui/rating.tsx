@@ -892,7 +892,7 @@ function RatingItem({
       ...mergeProps<"button">(
         {
           role: "radio" as React.AriaRole,
-          type: "button" as const,
+          type: "button",
           id: itemId,
           "aria-checked": isFilled,
           "aria-posinset": itemValue,

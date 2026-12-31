@@ -106,8 +106,10 @@ function createFocusGuard() {
   return element;
 }
 
-function useFocusGuards() {
+function useFocusGuards(enabled: boolean) {
   React.useEffect(() => {
+    if (!enabled) return;
+
     const edgeGuards = document.querySelectorAll("[data-tour-focus-guard]");
     document.body.insertAdjacentElement(
       "afterbegin",
@@ -128,67 +130,22 @@ function useFocusGuards() {
       }
       focusGuardCount--;
     };
-  }, []);
+  }, [enabled]);
 }
 
 function useFocusTrap(
   containerRef: React.RefObject<HTMLElement | null>,
   enabled: boolean,
-  tourOpen: boolean,
   onOpenAutoFocus?: (event: OpenAutoFocusEvent) => void,
-  onCloseAutoFocus?: (event: CloseAutoFocusEvent) => void,
 ) {
   const lastFocusedElementRef = React.useRef<HTMLElement | null>(null);
   const onOpenAutoFocusRef = useValueAsRef(onOpenAutoFocus);
-  const onCloseAutoFocusRef = useValueAsRef(onCloseAutoFocus);
-  const tourOpenRef = useValueAsRef(tourOpen);
-
-  const onDeactivate = React.useCallback(
-    (container: HTMLElement, previouslyFocusedElement: HTMLElement | null) => {
-      if (tourOpenRef.current) return;
-
-      setTimeout(() => {
-        const onCloseAutoFocus = onCloseAutoFocusRef.current;
-        const closeAutoFocusEvent = new CustomEvent(
-          CLOSE_AUTO_FOCUS,
-          EVENT_OPTIONS,
-        );
-        if (onCloseAutoFocus) {
-          container.addEventListener(
-            CLOSE_AUTO_FOCUS,
-            onCloseAutoFocus as EventListener,
-            { once: true },
-          );
-        }
-        container.dispatchEvent(closeAutoFocusEvent);
-
-        if (
-          !closeAutoFocusEvent.defaultPrevented &&
-          previouslyFocusedElement &&
-          document.body.contains(previouslyFocusedElement)
-        ) {
-          previouslyFocusedElement.focus({ preventScroll: true });
-        }
-
-        if (onCloseAutoFocus) {
-          container.removeEventListener(
-            CLOSE_AUTO_FOCUS,
-            onCloseAutoFocus as EventListener,
-          );
-        }
-      }, 0);
-    },
-    [tourOpenRef, onCloseAutoFocusRef],
-  );
 
   React.useEffect(() => {
     if (!enabled) return;
 
     const container = containerRef.current;
     if (!container) return;
-
-    const previouslyFocusedElement =
-      document.activeElement as HTMLElement | null;
 
     function getTabbableCandidates() {
       if (!container) return [];
@@ -282,9 +239,8 @@ function useFocusTrap(
     return () => {
       document.removeEventListener("focusin", onFocusIn);
       container.removeEventListener("keydown", onKeyDown);
-      onDeactivate(container, previouslyFocusedElement);
     };
-  }, [containerRef, enabled, onOpenAutoFocusRef, onDeactivate]);
+  }, [containerRef, enabled, onOpenAutoFocusRef]);
 }
 
 function getDataState(open: boolean) {
@@ -547,7 +503,6 @@ interface TourContextValue {
   onPointerDownOutside?: (event: PointerDownOutsideEvent) => void;
   onInteractOutside?: (event: InteractOutsideEvent) => void;
   onOpenAutoFocus?: (event: OpenAutoFocusEvent) => void;
-  onCloseAutoFocus?: (event: CloseAutoFocusEvent) => void;
 }
 
 const TourContext = React.createContext<TourContextValue | null>(null);
@@ -561,6 +516,7 @@ function useTourContext(consumerName: string) {
 }
 
 interface StepContextValue {
+  stepId: string;
   arrowX?: number;
   arrowY?: number;
   placedAlign: Align;
@@ -797,7 +753,6 @@ function Tour({
       onPointerDownOutside,
       onInteractOutside,
       onOpenAutoFocus,
-      onCloseAutoFocus,
     }),
     [
       dir,
@@ -810,7 +765,6 @@ function Tour({
       onPointerDownOutside,
       onInteractOutside,
       onOpenAutoFocus,
-      onCloseAutoFocus,
     ],
   );
 
@@ -878,6 +832,7 @@ function TourStep({
   className,
   style,
   asChild,
+  ref,
   ...props
 }: TourStepProps) {
   const store = useStoreContext(STEP_NAME);
@@ -1007,7 +962,7 @@ function TourStep({
     },
   });
 
-  const composedRef = useMergedRefs(refs.setFloating, stepRef);
+  const composedRef = useMergedRefs(ref, refs.setFloating, stepRef);
 
   const [placedSide, placedAlign] =
     getSideAndAlignFromPlacement(finalPlacement);
@@ -1019,6 +974,7 @@ function TourStep({
 
   const stepContextValue = React.useMemo<StepContextValue>(
     () => ({
+      stepId,
       arrowX,
       arrowY,
       placedAlign,
@@ -1027,7 +983,7 @@ function TourStep({
       onArrowChange: setArrow,
       onFooterChange: setFooter,
     }),
-    [arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
+    [stepId, arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
   );
 
   React.useEffect(() => {
@@ -1210,14 +1166,8 @@ function TourStep({
     };
   }, [open, isCurrentStep, targetElement]);
 
-  useFocusGuards();
-  useFocusTrap(
-    stepRef,
-    open && isCurrentStep,
-    open,
-    context.onOpenAutoFocus,
-    context.onCloseAutoFocus,
-  );
+  useFocusGuards(open);
+  useFocusTrap(stepRef, open && isCurrentStep, context.onOpenAutoFocus);
 
   if (!open || !stepData || (!targetElement && !forceMount) || !isCurrentStep) {
     return null;
@@ -1229,6 +1179,9 @@ function TourStep({
     <StepContext.Provider value={stepContextValue}>
       <StepPrimitive
         ref={composedRef}
+        role="dialog"
+        aria-labelledby={`${stepId}-title`}
+        aria-describedby={`${stepId}-description`}
         data-slot="tour-step"
         data-side={placedSide}
         data-align={placedAlign}
@@ -1428,11 +1381,13 @@ function TourHeader({ asChild, className, ...props }: DivProps) {
 
 function TourTitle({ asChild, className, ...props }: DivProps) {
   const context = useTourContext(TITLE_NAME);
+  const { stepId } = useStepContext(TITLE_NAME);
 
   const TitlePrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <TitlePrimitive
+      id={`${stepId}-title`}
       data-slot="tour-title"
       dir={context.dir}
       {...props}
@@ -1443,11 +1398,13 @@ function TourTitle({ asChild, className, ...props }: DivProps) {
 
 function TourDescription({ asChild, className, ...props }: DivProps) {
   const context = useTourContext(DESCRIPTION_NAME);
+  const { stepId } = useStepContext(DESCRIPTION_NAME);
 
   const DescriptionPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <DescriptionPrimitive
+      id={`${stepId}-description`}
       data-slot="tour-description"
       dir={context.dir}
       {...props}
@@ -1463,6 +1420,7 @@ interface TourCloseProps extends React.ComponentProps<"button"> {
 function TourClose({
   asChild,
   className,
+  children,
   onClick: onClickProp,
   ...props
 }: TourCloseProps) {
@@ -1484,18 +1442,21 @@ function TourClose({
     <ClosePrimitive
       type="button"
       aria-label="Close tour"
+      data-slot="tour-close"
       className={cn("cn-tour-close", className)}
       onClick={onClick}
       {...props}
     >
-      <IconPlaceholder
-        lucide="X"
-        tabler="IconX"
-        hugeicons="Cancel01Icon"
-        phosphor="XIcon"
-        remixicon="RiCloseLine"
-        className="cn-tour-close-2"
-      />
+      {children ?? (
+        <IconPlaceholder
+          lucide="X"
+          tabler="IconX"
+          hugeicons="Cancel01Icon"
+          phosphor="XIcon"
+          remixicon="RiCloseLine"
+          className="cn-tour-close-2"
+        />
+      )}
     </ClosePrimitive>
   );
 }

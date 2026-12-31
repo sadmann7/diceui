@@ -59,7 +59,7 @@ export interface AngleSliderProps extends EmptyProps<"div">, CompositionProps {
 
   /**
    * The ending angle of the slider in degrees.
-   * 0° is at 3 o'clock, 270° is at 9 o'clock.
+   * 0° is at 3 o'clock, 270° is at 12 o'clock.
    * @default 270
    */
   endAngle?: number;

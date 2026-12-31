@@ -60,7 +60,11 @@ interface ComboboxContextValue<Multiple extends boolean = false> {
   onInputValueChange: (value: string) => void;
   selectedText: string;
   isResolvingDefault: boolean;
-  onSelectedTextChange: (value: string) => void;
+  onSelectedTextChange: (
+    text: string,
+    value: string,
+    isPicked?: boolean,
+  ) => void;
   filterStore: FilterStore;
   onFilter?: (options: string[], term: string) => string[];
   onItemsFilter: () => void;
@@ -104,7 +108,6 @@ interface ComboboxListContextValue extends Pick<
   | "disabled"
   | "filterStore"
   | "inputRef"
-  | "isResolvingDefault"
   | "multiple"
   | "onHighlightedItemChange"
   | "onInputValueChange"
@@ -121,6 +124,7 @@ interface ComboboxListContextValue extends Pick<
     groupId?: string,
   ) => () => void;
   onItemsChange: () => void;
+  resolvingValue: string | undefined;
 }
 
 const [ComboboxListProvider, useComboboxListContext] =
@@ -295,9 +299,11 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     onTriggerChange(node),
   );
 
-  const [itemText, setSelectedText] = React.useState(() =>
-    !multiple && valueProp === undefined && defaultValue ? undefined : "",
-  );
+  const [selectedItem, setSelectedItem] = React.useState<{
+    value: string;
+    text: string;
+    isPicked: boolean;
+  }>();
   const [highlightedRef, setHighlightedRef] =
     React.useState<React.RefObject<ItemElement | null> | null>(null);
   const onHighlightedItemChange = React.useCallback(
@@ -328,19 +334,51 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       onChange: onValueChangeProp,
     },
   );
-  const isResolvingDefault = itemText === undefined && !!value;
-  const selectedText = itemText ?? String(value);
+
+  function getItemText() {
+    if (multiple || !value) return "";
+    if (!selectedItem) return undefined;
+    return selectedItem.isPicked || selectedItem.value === value
+      ? selectedItem.text
+      : undefined;
+  }
+
+  const itemText = getItemText();
+  const isResolvingDefault = itemText === undefined;
+  const selectedText =
+    itemText ?? (valueProp === undefined ? String(value) : "");
   const [inputValue = selectedText, setInputValue] = useControllableState({
     defaultProp: itemText,
     prop: inputValueProp,
-    onChange: (payload) => {
-      if (disabled || readOnly) return;
+    onChange: (payload?: string) => {
+      if (payload === undefined || disabled || readOnly) return;
       onInputValueChange?.(payload);
       if (autoHighlight && open) {
         onHighlightMove("first");
       }
     },
   });
+
+  const onItemInputChange = useCallbackRef(setInputValue);
+  const onSelectedTextChange = React.useCallback(
+    (text: string, value: string, isPicked = false) => {
+      setSelectedItem({ value, text, isPicked });
+      if (!isPicked) onItemInputChange((current) => current || undefined);
+    },
+    [onItemInputChange],
+  );
+
+  const [previousValue, setPreviousValue] = React.useState(value);
+  if (!multiple && previousValue !== value) {
+    setPreviousValue(value);
+    if (selectedItem?.value !== value) {
+      const hasTypedText = inputValue !== (selectedItem?.text ?? "");
+      if (!hasTypedText && inputValueProp === undefined) {
+        setInputValue(undefined);
+      }
+      setSelectedItem(undefined);
+    }
+  }
 
   const {
     filterStore,
@@ -379,12 +417,14 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
 
   const onItemRemove = React.useCallback(
     (currentValue: string) => {
+      if (readOnly) return;
+
       const newValues = Array.isArray(value)
         ? value.filter((v) => v !== currentValue)
         : [];
       setValue(newValues as Value<Multiple>);
     },
-    [setValue, value],
+    [setValue, value, readOnly],
   );
 
   function getHighlightedItem() {
@@ -416,7 +456,6 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
     loop,
   });
 
-  const onItemInputChange = useCallbackRef(setInputValue);
   const onItemOpenChange = useCallbackRef(setOpen);
   const onItemValueChange = useCallbackRef(onValueChange);
   const valueStore = useItemStore(value);
@@ -431,7 +470,7 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
       onInputValueChange={setInputValue}
       selectedText={selectedText}
       isResolvingDefault={isResolvingDefault}
-      onSelectedTextChange={setSelectedText}
+      onSelectedTextChange={onSelectedTextChange}
       filterStore={filterStore}
       onFilter={onFilter}
       onItemsFilter={onItemsFilter}
@@ -475,11 +514,11 @@ function ComboboxRootImpl<Multiple extends boolean = false>(
         disabled={disabled}
         readOnly={readOnly}
         multiple={multiple}
-        isResolvingDefault={isResolvingDefault}
+        resolvingValue={isResolvingDefault ? String(value) : undefined}
         onItemRegister={onItemRegister}
         onItemsChange={onItemsChange}
         onHighlightedItemChange={onHighlightedItemChange}
-        onSelectedTextChange={setSelectedText}
+        onSelectedTextChange={onSelectedTextChange}
         onInputValueChange={onItemInputChange}
         onOpenChange={onItemOpenChange}
         onValueChange={onItemValueChange}

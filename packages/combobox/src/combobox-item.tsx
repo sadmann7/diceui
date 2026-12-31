@@ -101,14 +101,14 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
         const text = node
           .querySelector(`[id="${textId}"]`)
           ?.textContent?.trim();
-        onSelectedTextChange(labelProp ?? text ?? value);
+        onSelectedTextChange(labelProp ?? text ?? value, value);
       },
       [labelProp, onSelectedTextChange, textId, value],
     );
     const composedRef = useComposedRefs(
       forwardedRef,
       itemRef,
-      context.isResolvingDefault && isSelected ? onDefaultItem : null,
+      context.resolvingValue === value ? onDefaultItem : null,
     );
 
     const onItemSelect = React.useCallback(() => {
@@ -135,7 +135,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       } else {
         const selectedLabel = label ?? itemElement.textContent ?? "";
         onInputValueChange(selectedLabel);
-        onSelectedTextChange(selectedLabel);
+        onSelectedTextChange(selectedLabel, value, true);
         onHighlightedItemChange(null);
         onOpenChange(false);
       }
@@ -207,7 +207,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
         isPointerDownRef.current = true;
 
         const target = event.target;
-        if (!(target instanceof HTMLElement)) return;
+        if (!(target instanceof Element)) return;
         if (target.hasPointerCapture(event.pointerId)) {
           target.releasePointerCapture(event.pointerId);
         }
@@ -246,7 +246,7 @@ const ComboboxItem = React.forwardRef<ItemElement, ComboboxItemProps>(
       [onPointerMoveProp, isDisabled, onHighlightedItemChange],
     );
 
-    if (!isVisible) return null;
+    if (!isVisible && context.resolvingValue !== value) return null;
 
     return (
       <ComboboxItemProvider

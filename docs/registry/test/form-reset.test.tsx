@@ -29,6 +29,7 @@ interface FieldProps<T> {
   value?: T;
   defaultValue?: T;
   onValueChange?: (value: T) => void;
+  readOnly?: boolean;
 }
 
 interface Field<T = unknown> {
@@ -230,7 +231,7 @@ describe.each([
       getField<number[]>({
         defaultValue: [45],
         submitted: "45",
-        render: (props) => (
+        render: ({ readOnly: _readOnly, ...props }) => (
           <ui.AngleSlider {...props}>
             <ui.AngleSliderThumb />
           </ui.AngleSlider>
@@ -301,6 +302,32 @@ describe.each([
       expect(getSubmitted()).toEqual([field.submitted]);
     });
 
+    test("restores a field that became read-only", () => {
+      function Lockable() {
+        const [readOnly, setReadOnly] = React.useState(false);
+        return (
+          <>
+            {field.render({
+              name: "field",
+              defaultValue: field.defaultValue,
+              readOnly,
+            })}
+            <button type="button" onClick={() => setReadOnly(true)}>
+              Lock
+            </button>
+          </>
+        );
+      }
+      const { getSubmitted, reset } = renderForm(<Lockable />);
+      field.change();
+      fireEvent.click(screen.getByRole("button", { name: "Lock" }));
+      expect(getSubmitted()).not.toEqual([field.submitted]);
+
+      reset();
+
+      expect(getSubmitted()).toEqual([field.submitted]);
+    });
+
     test("keeps the value when another form is reset", () => {
       const { getSubmitted } = renderForm(
         field.render({ name: "field", defaultValue: field.defaultValue }),
@@ -316,6 +343,38 @@ describe.each([
       expect(getSubmitted()).toEqual(submitted);
     });
   });
+
+  test.each([
+    ["", ["--", "--"]],
+    ["14:30", ["14", "30"]],
+    ["14:--", ["14", "--"]],
+  ])(
+    "restores %j in a TimePicker with a half-filled time",
+    (defaultValue, shown) => {
+      const { getSubmitted, reset } = renderForm(
+        <ui.TimePicker locale="en-GB" name="field" defaultValue={defaultValue}>
+          <ui.TimePickerInputGroup>
+            <ui.TimePickerInput segment="hour" aria-label="Hour" />
+            <ui.TimePickerInput segment="minute" aria-label="Minute" />
+          </ui.TimePickerInputGroup>
+        </ui.TimePicker>,
+      );
+      const minute = screen.getByLabelText<HTMLInputElement>("Minute");
+      act(() => minute.focus());
+      fireEvent.keyDown(minute, { key: "ArrowUp" });
+      const hour = screen.getByLabelText<HTMLInputElement>("Hour");
+      act(() => hour.focus());
+      hour.select();
+      fireEvent.keyDown(hour, { key: "Backspace" });
+      expect(getValues("Hour")).toEqual(["--"]);
+      expect(getSubmitted()).toEqual([""]);
+
+      reset();
+
+      expect([...getValues("Hour"), ...getValues("Minute")]).toEqual(shown);
+      expect(getSubmitted()).toEqual([defaultValue]);
+    },
+  );
 
   test("restores every thumb of a range AngleSlider", () => {
     const onValueChange = vi.fn();

@@ -54,7 +54,7 @@ export default function KeyValueFormDemo() {
   const onSubmit = React.useCallback((data: FormValues) => {
     toast.success("Submitted values:", {
       description: (
-        <pre className="mt-2 w-full rounded-md bg-slate-950 p-4">
+        <pre className="mt-2 w-full rounded-md bg-slate-950 p-4 wrap-anywhere whitespace-pre-wrap">
           <code className="text-white">{JSON.stringify(data, null, 2)}</code>
         </pre>
       ),

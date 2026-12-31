@@ -134,11 +134,17 @@ function useDismiss(params: UseDismissProps) {
       const isInsideRefs = refs.some((ref) => ref.current?.contains(target));
       if (isInsideRefs) return;
 
+      let isDefaultPrevented = event.defaultPrevented;
       const outsideEvent: PointerDownOutsideEvent = {
         currentTarget: event.currentTarget as Node,
         target,
-        preventDefault: () => event.preventDefault(),
-        defaultPrevented: event.defaultPrevented,
+        preventDefault: () => {
+          isDefaultPrevented = true;
+          event.preventDefault();
+        },
+        get defaultPrevented() {
+          return isDefaultPrevented;
+        },
         detail: event.detail,
       };
 
@@ -161,11 +167,17 @@ function useDismiss(params: UseDismissProps) {
       const isInsideRefs = refs.some((ref) => ref.current?.contains(target));
       if (isInsideRefs) return;
 
+      let isDefaultPrevented = event.defaultPrevented;
       const outsideEvent: FocusOutsideEvent = {
         currentTarget: event.currentTarget as Node,
         target,
-        preventDefault: () => event.preventDefault(),
-        defaultPrevented: event.defaultPrevented,
+        preventDefault: () => {
+          isDefaultPrevented = true;
+          event.preventDefault();
+        },
+        get defaultPrevented() {
+          return isDefaultPrevented;
+        },
       };
 
       onFocusOutsideCallback(outsideEvent);

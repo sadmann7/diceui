@@ -201,6 +201,7 @@ function RelativeTimeCard({
     >
       <HoverCardTrigger asChild>
         <TriggerPrimitive
+          type="button"
           {...props}
           className={cn(triggerVariants({ variant, className }))}
         >

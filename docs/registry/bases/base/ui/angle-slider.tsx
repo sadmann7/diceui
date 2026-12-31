@@ -801,7 +801,7 @@ function AngleSliderThumb({
         "aria-valuemin": min,
         "aria-valuenow": value,
         "aria-valuemax": max,
-        "aria-orientation": "vertical" as const,
+        "aria-orientation": "vertical",
         tabIndex: disabled ? undefined : 0,
         className: cn("cn-angle-slider-thumb", className),
         onFocus,

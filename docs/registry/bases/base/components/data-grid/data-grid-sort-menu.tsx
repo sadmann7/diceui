@@ -14,6 +14,11 @@ import * as React from "react";
 
 import type { DataGridFeatures } from "@/lib/data-grid-features";
 
+import {
+  getColumnLabel,
+  getIsGridShortcutTarget,
+  setLastUsedGrid,
+} from "@/lib/data-grid-utils";
 import { Badge } from "@/registry/bases/base/ui/badge";
 import { Button } from "@/registry/bases/base/ui/button";
 import { useDirection } from "@/registry/bases/base/ui/direction";
@@ -94,10 +99,10 @@ function DataGridSortMenuContent<TData extends RowData>({
     const sortingIds = new Set(sorting.map((s) => s.id));
     const availableColumns: { id: string; label: string }[] = [];
 
-    for (const column of table.getAllColumns()) {
+    for (const column of table.getAllLeafColumns()) {
       if (!column.getCanSort()) continue;
 
-      const label = column.columnDef.meta?.label ?? column.id;
+      const label = getColumnLabel(column);
       labels.set(column.id, label);
 
       if (!sortingIds.has(column.id)) {
@@ -148,6 +153,7 @@ function DataGridSortMenuContent<TData extends RowData>({
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (disabled) return;
       if (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||
@@ -160,7 +166,8 @@ function DataGridSortMenuContent<TData extends RowData>({
       if (
         event.key.toLowerCase() === SORT_SHORTCUT_KEY &&
         (event.ctrlKey || event.metaKey) &&
-        event.shiftKey
+        event.shiftKey &&
+        (open || getIsGridShortcutTarget(table, event.target))
       ) {
         event.preventDefault();
         setOpen((prev) => !prev);
@@ -170,7 +177,7 @@ function DataGridSortMenuContent<TData extends RowData>({
     window.addEventListener("keydown", onKeyDown);
 
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [disabled, open, table]);
 
   const onTriggerKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -225,6 +232,7 @@ function DataGridSortMenuContent<TData extends RowData>({
             <Button
               dir={dir}
               variant="outline"
+              onFocus={() => setLastUsedGrid(table)}
               onKeyDown={onTriggerKeyDown}
               disabled={disabled}
             />
@@ -284,7 +292,7 @@ function DataGridSortMenuContent<TData extends RowData>({
               }
             >
               {sorting.map((sort) => (
-                <DataTableSortItem
+                <DataGridSortItem
                   key={sort.id}
                   sort={sort}
                   sortItemId={`${id}-sort-${sort.id}`}
@@ -321,7 +329,7 @@ function DataGridSortMenuContent<TData extends RowData>({
   );
 }
 
-interface DataTableSortItemProps {
+interface DataGridSortItemProps {
   sort: ColumnSort;
   sortItemId: string;
   dir: "ltr" | "rtl";
@@ -331,7 +339,7 @@ interface DataTableSortItemProps {
   onSortRemove: (sortId: string) => void;
 }
 
-function DataTableSortItem({
+function DataGridSortItem({
   sort,
   sortItemId,
   dir,
@@ -339,7 +347,7 @@ function DataTableSortItem({
   columnLabels,
   onSortUpdate,
   onSortRemove,
-}: DataTableSortItemProps) {
+}: DataGridSortItemProps) {
   const fieldListboxId = `${sortItemId}-field-listbox`;
   const fieldTriggerId = `${sortItemId}-field-trigger`;
   const directionListboxId = `${sortItemId}-direction-listbox`;

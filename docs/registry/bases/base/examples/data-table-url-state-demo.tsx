@@ -135,6 +135,13 @@ const columns: ColumnDef<DataTableFeatures, Project>[] = [
   },
 ];
 
+const statusCounts: Record<string, number> = {};
+for (const { status } of data) {
+  statusCounts[status] = (statusCounts[status] ?? 0) + 1;
+}
+
+const facets = { status: statusCounts };
+
 export default function DataTableUrlStateDemo() {
   const queryState = useDataTableUrlState(projectsTableConfig, {
     history: "push",
@@ -145,6 +152,7 @@ export default function DataTableUrlStateDemo() {
     mode: "client",
     data,
     columns,
+    facets,
     getRowId: (row) => row.id,
   });
 

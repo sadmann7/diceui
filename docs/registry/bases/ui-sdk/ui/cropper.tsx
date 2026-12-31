@@ -59,62 +59,10 @@ interface MediaSize {
 type Shape = "rectangle" | "circle";
 type ObjectFit = "contain" | "cover" | "horizontal-cover" | "vertical-cover";
 
-const MAX_CACHE_SIZE = 200;
 const DPR = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-
-const rotationSizeCache = new Map<string, Size>();
-const cropSizeCache = new Map<string, Size>();
-const croppedAreaCache = new Map<
-  string,
-  { croppedAreaPercentages: Area; croppedAreaPixels: Area }
->();
-const onPositionClampCache = new Map<string, Point>();
-
-function quantize(n: number, step = 2 / DPR): number {
-  return Math.round(n / step) * step;
-}
-
-function quantizePosition(n: number, step = 4 / DPR): number {
-  return Math.round(n / step) * step;
-}
-
-function quantizeZoom(n: number, step = 0.01): number {
-  return Math.round(n / step) * step;
-}
-
-function quantizeRotation(n: number, step = 1.0): number {
-  return Math.round(n / step) * step;
-}
 
 function snapToDevicePixel(n: number): number {
   return Math.round(n * DPR) / DPR;
-}
-
-function lruGet<K, V>(map: Map<K, V>, key: K): V | undefined {
-  const v = map.get(key);
-  if (v !== undefined) {
-    map.delete(key);
-    map.set(key, v);
-  }
-  return v;
-}
-
-function lruSet<K, V>(
-  map: Map<K, V>,
-  key: K,
-  val: V,
-  max = MAX_CACHE_SIZE,
-): void {
-  if (map.has(key)) {
-    map.delete(key);
-  }
-  map.set(key, val);
-  if (map.size > max) {
-    const firstKey = map.keys().next().value;
-    if (firstKey !== undefined) {
-      map.delete(firstKey);
-    }
-  }
 }
 
 function getDistanceBetweenPoints(pointA: Point, pointB: Point): number {
@@ -137,23 +85,14 @@ function getRadianAngle(degreeValue: number): number {
 }
 
 function rotateSize(width: number, height: number, rotation: number): Size {
-  const cacheKey = `${quantize(width)}-${quantize(height)}-${quantizeRotation(rotation)}`;
-
-  const cached = lruGet(rotationSizeCache, cacheKey);
-  if (cached) {
-    return cached;
-  }
   const rotRad = getRadianAngle(rotation);
   const cosRot = Math.cos(rotRad);
   const sinRot = Math.sin(rotRad);
 
-  const result: Size = {
+  return {
     width: Math.abs(cosRot * width) + Math.abs(sinRot * height),
     height: Math.abs(sinRot * width) + Math.abs(cosRot * height),
   };
-
-  lruSet(rotationSizeCache, cacheKey, result, MAX_CACHE_SIZE);
-  return result;
 }
 
 function getCropSize(
@@ -164,29 +103,19 @@ function getCropSize(
   aspect: number,
   rotation = 0,
 ): Size {
-  const cacheKey = `${quantize(mediaWidth, 8)}-${quantize(mediaHeight, 8)}-${quantize(contentWidth, 8)}-${quantize(contentHeight, 8)}-${quantize(aspect, 0.01)}-${quantizeRotation(rotation)}`;
-
-  const cached = lruGet(cropSizeCache, cacheKey);
-  if (cached) {
-    return cached;
-  }
   const { width, height } = rotateSize(mediaWidth, mediaHeight, rotation);
   const fittingWidth = Math.min(width, contentWidth);
   const fittingHeight = Math.min(height, contentHeight);
 
-  const result: Size =
-    fittingWidth > fittingHeight * aspect
-      ? {
-          width: fittingHeight * aspect,
-          height: fittingHeight,
-        }
-      : {
-          width: fittingWidth,
-          height: fittingWidth / aspect,
-        };
-
-  lruSet(cropSizeCache, cacheKey, result, MAX_CACHE_SIZE);
-  return result;
+  return fittingWidth > fittingHeight * aspect
+    ? {
+        width: fittingHeight * aspect,
+        height: fittingHeight,
+      }
+    : {
+        width: fittingWidth,
+        height: fittingWidth / aspect,
+      };
 }
 
 function onPositionClamp(
@@ -196,15 +125,6 @@ function onPositionClamp(
   zoom: number,
   rotation = 0,
 ): Point {
-  const quantizedX = quantizePosition(position.x);
-  const quantizedY = quantizePosition(position.y);
-
-  const cacheKey = `${quantizedX}-${quantizedY}-${quantize(mediaSize.width)}-${quantize(mediaSize.height)}-${quantize(cropSize.width)}-${quantize(cropSize.height)}-${quantizeZoom(zoom)}-${quantizeRotation(rotation)}`;
-
-  const cached = lruGet(onPositionClampCache, cacheKey);
-  if (cached) {
-    return cached;
-  }
   const { width, height } = rotateSize(
     mediaSize.width,
     mediaSize.height,
@@ -214,13 +134,10 @@ function onPositionClamp(
   const maxPositionX = width * zoom * 0.5 - cropSize.width * 0.5;
   const maxPositionY = height * zoom * 0.5 - cropSize.height * 0.5;
 
-  const result: Point = {
+  return {
     x: clamp(position.x, -maxPositionX, maxPositionX),
     y: clamp(position.y, -maxPositionY, maxPositionY),
   };
-
-  lruSet(onPositionClampCache, cacheKey, result, MAX_CACHE_SIZE);
-  return result;
 }
 
 function getCroppedArea(
@@ -232,12 +149,6 @@ function getCroppedArea(
   rotation = 0,
   allowOverflow = false,
 ): { croppedAreaPercentages: Area; croppedAreaPixels: Area } {
-  const cacheKey = `${quantizePosition(crop.x)}-${quantizePosition(crop.y)}-${quantize(mediaSize.width)}-${quantize(mediaSize.height)}-${quantize(mediaSize.naturalWidth)}-${quantize(mediaSize.naturalHeight)}-${quantize(cropSize.width)}-${quantize(cropSize.height)}-${quantize(aspect, 0.01)}-${quantizeZoom(zoom)}-${quantizeRotation(rotation)}-${allowOverflow}`;
-
-  const cached = lruGet(croppedAreaCache, cacheKey);
-
-  if (cached) return cached;
-
   const onAreaLimit = !allowOverflow
     ? (max: number, value: number) => Math.min(max, Math.max(0, value))
     : (_max: number, value: number) => value;
@@ -313,10 +224,7 @@ function getCroppedArea(
     ),
   };
 
-  const result = { croppedAreaPercentages, croppedAreaPixels };
-
-  lruSet(croppedAreaCache, cacheKey, result, MAX_CACHE_SIZE);
-  return result;
+  return { croppedAreaPercentages, croppedAreaPixels };
 }
 
 interface StoreState {
@@ -414,7 +322,10 @@ function createCropperStore(state: CropperState) {
     const { state, context } = store;
     const next: Partial<Transform> = {};
 
-    if (changes.crop && !Object.is(state.crop, changes.crop)) {
+    if (
+      changes.crop &&
+      (state.crop.x !== changes.crop.x || state.crop.y !== changes.crop.y)
+    ) {
       context.onCropChange(changes.crop);
       if (!context.isCropControlled) next.crop = changes.crop;
     }
@@ -478,7 +389,13 @@ function createCropperStore(state: CropperState) {
   }
 
   function setCropSize(cropSize: Size) {
-    if (Object.is(store.state.cropSize, cropSize)) return;
+    const previousCropSize = store.state.cropSize;
+    if (
+      previousCropSize?.width === cropSize.width &&
+      previousCropSize.height === cropSize.height
+    ) {
+      return;
+    }
     store.set("cropSize", cropSize);
     store.context.onCropSizeChange(cropSize);
   }
@@ -627,6 +544,8 @@ function Cropper(props: CropperProps) {
 
   useIsoLayoutEffect(() => {
     if (props.crop === undefined) return;
+    const { crop } = store.state;
+    if (crop.x === props.crop.x && crop.y === props.crop.y) return;
     store.set("crop", props.crop);
   }, [store, props.crop]);
 
@@ -769,6 +688,7 @@ function CropperImpl({
   const recomputeFrame = useAnimationFrame();
   const wheelTimeout = useTimeout();
   const isTouchingRef = React.useRef(false);
+  const isPointerDownRef = React.useRef(false);
   const gestureZoomStartRef = React.useRef(0);
   const gestureRotationStartRef = React.useRef(0);
 
@@ -778,15 +698,6 @@ function CropperImpl({
     wheelTimeout.clear();
     isTouchingRef.current = false;
   }, [dragFrame, pinchFrame, wheelTimeout]);
-
-  const onCacheCleanup = React.useCallback(() => {
-    if (onPositionClampCache.size > MAX_CACHE_SIZE * 1.5) {
-      onPositionClampCache.clear();
-    }
-    if (croppedAreaCache.size > MAX_CACHE_SIZE * 1.5) {
-      croppedAreaCache.clear();
-    }
-  }, []);
 
   const getMousePoint = React.useCallback(
     (event: MouseEvent | React.MouseEvent) => ({
@@ -835,21 +746,6 @@ function CropperImpl({
     [crop, zoom],
   );
 
-  const recomputeCropPosition = React.useCallback(() => {
-    if (!cropSize || !mediaSize) return;
-
-    const newPosition = !context.allowOverflow
-      ? onPositionClamp(crop, mediaSize, cropSize, zoom, rotation)
-      : crop;
-
-    if (
-      Math.abs(newPosition.x - crop.x) > 0.001 ||
-      Math.abs(newPosition.y - crop.y) > 0.001
-    ) {
-      store.setTransform({ crop: newPosition });
-    }
-  }, [cropSize, mediaSize, context.allowOverflow, crop, zoom, rotation, store]);
-
   const onZoomChange = React.useCallback(
     (newZoom: number, point: Point, shouldUpdatePosition = true) => {
       if (!cropSize || !mediaSize) return;
@@ -879,7 +775,9 @@ function CropperImpl({
         store.setTransform({ zoom: clampedZoom });
       }
 
-      recomputeFrame.request(recomputeCropPosition);
+      recomputeFrame.request(() => {
+        if (!context.allowOverflow) store.clampCrop();
+      });
     },
     [
       cropSize,
@@ -892,7 +790,6 @@ function CropperImpl({
       rotation,
       store,
       recomputeFrame,
-      recomputeCropPosition,
     ],
   );
 
@@ -900,9 +797,12 @@ function CropperImpl({
     ({ x, y }: Point) => {
       dragStartPositionRef.current = { x, y };
       dragStartCropRef.current = { ...crop };
+      isPointerDownRef.current = true;
+      wheelTimeout.clear();
+      store.set("isWheelZooming", false);
       store.setIsDragging(true);
     },
-    [crop, store],
+    [crop, store, wheelTimeout],
   );
 
   const onDrag = React.useCallback(
@@ -1080,6 +980,7 @@ function CropperImpl({
   const onDragStopped = React.useCallback(
     function onDragStoppedListener() {
       isTouchingRef.current = false;
+      isPointerDownRef.current = false;
       store.setIsDragging(false);
       onRefsCleanup();
       ownerDocument(context.rootRef.current).removeEventListener(
@@ -1123,6 +1024,8 @@ function CropperImpl({
       const { deltaY } = getWheelDelta(event);
       const newZoom = zoom - (deltaY * context.zoomSpeed) / 200;
       onZoomChange(newZoom, point, true);
+
+      if (isPointerDownRef.current) return;
 
       store.set("isWheelZooming", true);
       store.setIsDragging(true);
@@ -1192,9 +1095,9 @@ function CropperImpl({
         newCrop = onPositionClamp(newCrop, mediaSize, cropSize, zoom, rotation);
       }
 
-      if (!event.repeat) {
-        store.setIsDragging(true);
-      }
+      wheelTimeout.clear();
+      store.set("isWheelZooming", false);
+      store.setIsDragging(true);
 
       store.setTransform({ crop: newCrop });
     },
@@ -1208,6 +1111,7 @@ function CropperImpl({
       zoom,
       rotation,
       store,
+      wheelTimeout,
     ],
   );
 
@@ -1311,23 +1215,16 @@ function CropperImpl({
         "gesturestart",
         onGestureStart as EventListener,
       );
-      onRefsCleanup();
     };
   }, [
     context.rootRef,
     context.preventScrollZoom,
     onWheelZoom,
-    onRefsCleanup,
     onSafariZoomPrevent,
     onGestureStart,
   ]);
 
-  React.useEffect(() => {
-    return () => {
-      onRefsCleanup();
-      onCacheCleanup();
-    };
-  }, [onRefsCleanup, onCacheCleanup]);
+  React.useEffect(() => onRefsCleanup, [onRefsCleanup]);
 
   return renderElement(
     "div",
@@ -1467,7 +1364,7 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
     store.setCropSize(cropSize);
 
     clampFrame.request(() => {
-      store.clampCrop();
+      if (!context.allowOverflow) store.clampCrop();
     });
 
     return { mediaSize, cropSize };
@@ -1476,6 +1373,7 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
     context.aspectRatio,
     context.rootRef,
     context.objectFit,
+    context.allowOverflow,
     store,
     clampFrame,
     rotation,
@@ -1529,16 +1427,18 @@ function CropperImage({
     getNaturalDimensions,
   });
 
+  const onLoadRef = useValueAsRef(onLoad);
+
   const onMediaLoad = React.useCallback(() => {
     const image = imageRef.current;
     if (!image) return;
 
     computeSizes();
 
-    onLoad?.(
+    onLoadRef.current?.(
       new Event("load") as unknown as React.SyntheticEvent<HTMLImageElement>,
     );
-  }, [computeSizes, onLoad]);
+  }, [computeSizes, onLoadRef]);
 
   React.useEffect(() => {
     const image = imageRef.current;

@@ -15,7 +15,6 @@ import {
   defaultRangeExtractor,
   type Range,
   useVirtualizer,
-  type VirtualItem,
   type Virtualizer,
 } from "@tanstack/react-virtual";
 import { cn } from "cn";
@@ -35,7 +34,7 @@ import {
 } from "@/lib/data-grid-utils";
 import {
   DataGridEditorLayerContext,
-  DataGridPopupContainerContext,
+  DataGridPopoverContainerContext,
 } from "@/registry/bases/ui-sdk/components/data-grid/data-grid-cell-variants";
 import { DataGridColumnHeader } from "@/registry/bases/ui-sdk/components/data-grid/data-grid-column-header";
 import {
@@ -53,7 +52,7 @@ import { IconPlaceholder } from "@/registry/icons/icon-placeholder";
 const VIEWPORT_OFFSET = 1;
 const COLUMN_OVERSCAN = 2;
 const SERVER_VIEWPORT_WIDTH = 1920;
-const SCROLL_JUMP_EXIT_ROWS_PER_COMMIT = 2;
+const SCROLL_JUMP_EXIT_ROW_COUNT_PER_COMMIT = 2;
 
 interface DataGridProps<TData extends RowData>
   extends
@@ -95,12 +94,12 @@ export function DataGrid<TData extends RowData>({
   ref,
   ...props
 }: DataGridProps<TData>) {
-  const [popupContainer, setPopupContainer] =
+  const [popoverContainer, setPopoverContainer] =
     React.useState<HTMLDivElement | null>(null);
-  const composedRef = useMergedRefs(ref, setPopupContainer);
+  const composedRef = useMergedRefs(ref, setPopoverContainer);
 
   return (
-    <DataGridPopupContainerContext value={popupContainer}>
+    <DataGridPopoverContainerContext value={popoverContainer}>
       <div
         data-slot="data-grid-wrapper"
         dir={dir}
@@ -141,7 +140,7 @@ export function DataGrid<TData extends RowData>({
           <DataGridActionBar table={table} actionBar={actionBar} />
         ) : null}
       </div>
-    </DataGridPopupContainerContext>
+    </DataGridPopoverContainerContext>
   );
 }
 
@@ -206,8 +205,7 @@ function DataGridViewport<TData extends RowData>({
     getIsServer,
   );
   const rows = table.getRowModel().rows;
-  // The server can't read the root font size, so the server and hydration
-  // renders size rows at the default scale.
+  // The server can't read the root font size.
   const rowSize = isHydrated
     ? table.getRowSize()
     : getRowHeightValue(table.getRowHeight(), 1);
@@ -275,6 +273,7 @@ function DataGridViewport<TData extends RowData>({
 
   const isScrollJumpingRef = React.useRef(false);
   const [jumpEndCount, setJumpEndCount] = React.useState(0);
+  const pinnedRowIndexRef = React.useRef<number | null>(null);
 
   const rowRangeExtractor = React.useCallback(
     ({ startIndex, endIndex, overscan: overscanProp, count }: Range) => {
@@ -293,23 +292,23 @@ function DataGridViewport<TData extends RowData>({
         count,
         fallbackVisibleCount: endIndex - startIndex + 1,
       });
-      let start = clamp(startIndex - before, 0, count - total);
+      const start = clamp(startIndex - before, 0, count - total);
       const focusedRowId = table.getFocusedCell()?.row.id;
       const focusedRowIndex =
         focusedRowId === undefined
           ? -1
           : getRowDisplayIndex(table, focusedRowId);
-      // Row keys assume a contiguous window, so an adjacent focused row shifts it.
-      if (focusedRowIndex !== -1 && focusedRowIndex === start - 1) start--;
-      else if (focusedRowIndex === start + total) start++;
       const indexes: number[] = [];
+      pinnedRowIndexRef.current = null;
       if (focusedRowIndex !== -1 && focusedRowIndex < start) {
+        pinnedRowIndexRef.current = focusedRowIndex;
         indexes.push(focusedRowIndex);
       }
       for (let index = start; index < start + total; index++) {
         indexes.push(index);
       }
       if (focusedRowIndex >= start + total && focusedRowIndex < count) {
+        pinnedRowIndexRef.current = focusedRowIndex;
         indexes.push(focusedRowIndex);
       }
       return indexes;
@@ -338,8 +337,7 @@ function DataGridViewport<TData extends RowData>({
   }, [dataGridRef]);
 
   const rowVirtualizer = useVirtualizer({
-    // The server can't measure the grid, so the server and hydration renders
-    // size the row window from the height prop.
+    // The server can't measure the grid.
     initialRect: isHydrated ? undefined : { width: 0, height },
     ...rowVirtualizerOptions,
     rangeExtractor: rowRangeExtractor,
@@ -351,8 +349,6 @@ function DataGridViewport<TData extends RowData>({
     scrollPaddingEnd: insets.start + insets.end + VIEWPORT_OFFSET,
   });
 
-  const centerColumnsRef = useValueAsRef(centerColumns);
-
   const columnRangeExtractor = React.useCallback(
     (range: Range) => {
       const indexes = defaultRangeExtractor(range);
@@ -362,14 +358,14 @@ function DataGridViewport<TData extends RowData>({
       ];
       for (const columnId of activeColumnIds) {
         if (!columnId) continue;
-        const index = centerColumnsRef.current.findIndex(
+        const index = centerColumns.findIndex(
           (column) => column.id === columnId,
         );
         if (index !== -1 && !indexes.includes(index)) indexes.push(index);
       }
       return indexes.sort((a, b) => a - b);
     },
-    [table, centerColumnsRef],
+    [table, centerColumns],
   );
 
   const columnVirtualizer = useVirtualizer({
@@ -390,8 +386,7 @@ function DataGridViewport<TData extends RowData>({
     rangeExtractor: columnRangeExtractor,
   });
 
-  // The virtualizers scroll to their initial offset when they attach, which
-  // would undo a scroll made in the server-rendered grid before hydration.
+  // Attaching a virtualizer undoes any scrolling done before hydration.
   useIsoLayoutEffect(() => {
     const dataGrid = dataGridRef.current;
     const scroll = preHydrationScrollRef.current;
@@ -404,9 +399,7 @@ function DataGridViewport<TData extends RowData>({
       return;
     }
     dataGrid.scrollTo({ top: scroll.top, left: scroll.left });
-    // Scrolling back within the same task fires no scroll event, so the
-    // virtualizers wouldn't learn the restored offset. A microtask keeps their
-    // synchronous rerender out of the commit.
+    // Scrolling back in the same task fires no event, and a sync one would rerender during the commit.
     queueMicrotask(() => dataGrid.dispatchEvent(new Event("scroll")));
   }, [dataGridRef]);
 
@@ -425,9 +418,9 @@ function DataGridViewport<TData extends RowData>({
     scrollDelta >
       rowSize *
         (committedScrollRef.current.isJumping
-          ? SCROLL_JUMP_EXIT_ROWS_PER_COMMIT
+          ? SCROLL_JUMP_EXIT_ROW_COUNT_PER_COMMIT
           : rowVirtualizer.options.overscan * 2);
-  // Pinning the rows transforms them, which would put the editor over the pinned cells.
+  // Pinned rows are transformed, which would put the editor over the pinned cells.
   const isRowsPinned = isScrollJumping && !isEditorBehindPinned;
   const deferredIsScrolling = React.useDeferredValue(isScrolling);
 
@@ -515,7 +508,6 @@ function DataGridViewport<TData extends RowData>({
   const rowContext = React.useMemo(
     () => ({
       stretchColumns,
-      // A transformed row would keep its pinned cells under the editor layer.
       adjustLayout: adjustLayout || isEditorBehindPinned,
       readOnlyColumnIds,
       rowMapRef,
@@ -548,13 +540,33 @@ function DataGridViewport<TData extends RowData>({
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const focusedRowId = table.getFocusedCell()?.row.id;
-  const rowSlots = getRowSlots(virtualRows, {
-    focusedRowIndex:
-      focusedRowId === undefined ? -1 : getRowDisplayIndex(table, focusedRowId),
+  const mountedRowKeysRef = React.useRef(new Map<string, number>());
+  const pinnedRowIndex = pinnedRowIndexRef.current;
+  const focusedRowIndex =
+    focusedRowId === undefined ? -1 : getRowDisplayIndex(table, focusedRowId);
+  const anchorIndex =
+    pinnedRowIndex ??
+    (virtualRows.some(({ index }) => index === focusedRowIndex)
+      ? focusedRowIndex
+      : null);
+  const anchorRow = anchorIndex === null ? undefined : rows[anchorIndex];
+  const rowSlots = getRowSlots({
+    windowLength: virtualRows.length - (pinnedRowIndex === null ? 0 : 1),
+    anchorIndex,
+    anchorKey: anchorRow && mountedRowKeysRef.current.get(anchorRow.id),
     viewportHeight: rowVirtualizer.scrollRect?.height ?? 0,
     rowSize,
     overscan: rowVirtualizer.options.overscan,
     count: rows.length,
+  });
+
+  useIsoLayoutEffect(() => {
+    const mountedRowKeys = mountedRowKeysRef.current;
+    mountedRowKeys.clear();
+    for (const { index } of virtualRows) {
+      const row = rows[index];
+      if (row) mountedRowKeys.set(row.id, getRowSlotKey(index, rowSlots));
+    }
   });
 
   const onDataGridContextMenu = React.useCallback(
@@ -609,7 +621,6 @@ function DataGridViewport<TData extends RowData>({
         {...dataGridBodyProps}
         className={cn(
           "relative grid",
-          // Row borders run under the pinned cells, where the editor would cover them.
           isEditorBehindPinned &&
             "[&_[data-pinned]]:shadow-[0_1px_var(--border),0_1px_var(--background)]",
         )}
@@ -729,6 +740,7 @@ interface RowSlots {
   windowLength: number;
   spareKey: number;
   anchorIndex: number | null;
+  anchorKey: number;
 }
 
 function getRowWindowSize({
@@ -751,53 +763,38 @@ function getRowWindowSize({
   return Math.min(count, visibleCount + overscan * 2);
 }
 
-// Window rows are keyed by the current window length, so a scroll jump that shrinks
-// the window still reuses every row. The focused row keeps a key from the full window
-// size, so it stays mounted while the window shrinks around it or it gets pinned.
-function getRowSlots(
-  items: VirtualItem[],
-  {
-    focusedRowIndex,
-    ...windowOptions
-  }: { focusedRowIndex: number } & Omit<
-    Parameters<typeof getRowWindowSize>[0],
-    "fallbackVisibleCount"
-  >,
-): RowSlots {
-  const first = items[0];
-  const second = items[1];
-  const last = items.at(-1);
-  const pinnedIndex =
-    first && second && last && last.index - first.index + 1 !== items.length
-      ? second.index - first.index > 1
-        ? first.index
-        : last.index
-      : null;
-  const windowLength = Math.max(
-    pinnedIndex === null ? items.length : items.length - 1,
-    1,
-  );
+// Reused keys keep rows mounted through scroll jumps, the focused one included.
+function getRowSlots({
+  windowLength: rowCount,
+  anchorIndex,
+  anchorKey,
+  ...windowOptions
+}: {
+  windowLength: number;
+  anchorIndex: number | null;
+  anchorKey?: number;
+} & Omit<
+  Parameters<typeof getRowWindowSize>[0],
+  "fallbackVisibleCount"
+>): RowSlots {
+  const windowLength = Math.max(rowCount, 1);
   const spareKey = Math.max(
     windowLength,
     getRowWindowSize({ ...windowOptions, fallbackVisibleCount: windowLength }),
   );
-  const isFocusedRowMounted =
-    focusedRowIndex !== -1 &&
-    items.some((item) => item.index === focusedRowIndex);
   return {
     windowLength,
     spareKey,
-    anchorIndex: pinnedIndex ?? (isFocusedRowMounted ? focusedRowIndex : null),
+    anchorIndex,
+    anchorKey: anchorKey ?? (anchorIndex ?? 0) % spareKey,
   };
 }
 
-// The window row that shares the anchor's key takes the spare one.
 function getRowSlotKey(
   index: number,
-  { windowLength, spareKey, anchorIndex }: RowSlots,
+  { windowLength, spareKey, anchorIndex, anchorKey }: RowSlots,
 ) {
   if (anchorIndex === null) return index % windowLength;
-  const anchorKey = anchorIndex % spareKey;
   if (index === anchorIndex) return anchorKey;
   const key = index % windowLength;
   return key === anchorKey ? spareKey : key;
@@ -972,6 +969,7 @@ function DataGridHeaderImpl<TData extends RowData>({
                       }
                       data-slot="data-grid-header-cell"
                       data-column-id={header.column.id}
+                      data-header-id={header.id}
                       tabIndex={-1}
                       onMouseDown={onHeaderCellMouseDown}
                       className={cn("group/header relative", {

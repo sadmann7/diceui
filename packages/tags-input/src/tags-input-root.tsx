@@ -199,7 +199,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
     const labelId = useId();
 
     const dir = useDirection(dirProp);
-    const { getEnabledItems } = useItemCollection<CollectionElement>({
+    const { getItems, getEnabledItems } = useItemCollection<CollectionElement>({
       ref: collectionRef,
     });
     const { isFormControl, trigger, onTriggerChange } =
@@ -313,9 +313,8 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
             return;
           }
 
-          const updatedValue = displayValue(trimmedValue);
           const newValues = [...value];
-          newValues[index] = updatedValue;
+          newValues[index] = trimmedValue;
 
           setValue(newValues);
           setHighlightedIndex(index);
@@ -325,15 +324,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
           requestAnimationFrame(() => inputRef.current?.focus());
         }
       },
-      [
-        value,
-        setValue,
-        displayValue,
-        onInvalid,
-        onValidate,
-        disabled,
-        readOnly,
-      ],
+      [value, setValue, onInvalid, onValidate, disabled, readOnly],
     );
 
     const onItemRemove = React.useCallback(
@@ -383,8 +374,10 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
           const collectionElement = collectionRef.current;
           if (!collectionElement) return null;
 
-          const enabledItems = getEnabledItems();
-          const enabledIndices = enabledItems.map((_, index) => index);
+          const items = getItems();
+          const enabledIndices = getEnabledItems().map((item) =>
+            items.indexOf(item),
+          );
 
           if (enabledIndices.length === 0) return null;
 
@@ -491,6 +484,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
         highlightedIndex,
         value,
         onItemRemove,
+        getItems,
         getEnabledItems,
         editable,
         disabled,

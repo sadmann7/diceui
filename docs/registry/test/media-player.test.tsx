@@ -639,6 +639,25 @@ describe.each([
         expect(loopButton).toHaveAttribute("aria-pressed", "false");
       });
 
+      test("shows the loop button as pressed when the video loops", async () => {
+        render(
+          <MediaPlayer>
+            <MediaPlayerVideo src="video.mp4" loop />
+            <MediaPlayerControls>
+              <MediaPlayerLoop />
+            </MediaPlayerControls>
+          </MediaPlayer>,
+        );
+        await flushStore();
+        const loopButton = screen.getByRole("button", { name: "Loop" });
+        expect(loopButton).toHaveAttribute("aria-pressed", "true");
+
+        pressKey("r");
+
+        expect(getVideo().loop).toBe(false);
+        expect(loopButton).toHaveAttribute("aria-pressed", "false");
+      });
+
       test("steps one frame with . and , while paused", async () => {
         await renderPlayer();
 

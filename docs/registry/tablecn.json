@@ -1,9 +1,10 @@
 {
-  "ref": "ad2eac4807216e3b9e3d7dd50b3105a807f66830",
+  "ref": "ab9fcdbca4b121d762ab32c7eefcae7b780e2288",
   "files": [
     "hooks/use-badge-overflow.ts",
     "hooks/use-data-grid-column-drag.ts",
     "hooks/use-debounced-callback.ts",
+    "lib/column-label.ts",
     "lib/data-grid-announcer.ts",
     "lib/data-grid-features.ts",
     "lib/data-grid-filters.ts",

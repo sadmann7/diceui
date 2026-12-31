@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import * as BaseKanban from "@/registry/bases/base/ui/kanban";
 import * as RadixKanban from "@/registry/bases/radix/ui/kanban";
+import * as UiSdkKanban from "@/registry/bases/ui-sdk/ui/kanban";
 
 const COLUMN_WIDTH = 200;
 const COLUMN_GAP = 40;
@@ -59,6 +60,7 @@ async function pressKey(element: Element, key: string, code = key) {
 describe.each([
   ["base", BaseKanban],
   ["radix", RadixKanban],
+  ["ui-sdk", UiSdkKanban],
 ])("Kanban (%s)", (_base, Kanban) => {
   test("reorders columns with numeric keys", async () => {
     const onMove = vi.fn();
@@ -133,4 +135,30 @@ describe.each([
       );
     },
   );
+
+  test("drops a card onto the card whose ID is 0", async () => {
+    const onValueChange = vi.fn();
+
+    render(
+      <Kanban.Kanban value={{ todo: [0, 1] }} onValueChange={onValueChange}>
+        <Kanban.KanbanBoard>
+          <Kanban.KanbanColumn value="todo">
+            {[0, 1].map((item) => (
+              <Kanban.KanbanItem key={item} value={item} asHandle>
+                {item}
+              </Kanban.KanbanItem>
+            ))}
+          </Kanban.KanbanColumn>
+        </Kanban.KanbanBoard>
+      </Kanban.Kanban>,
+    );
+
+    const item = screen.getByText("1");
+    item.focus();
+    await pressKey(item, " ", "Space");
+    await pressKey(item, "ArrowUp");
+    await pressKey(item, " ", "Space");
+
+    expect(onValueChange).toHaveBeenCalledWith({ todo: [1, 0] });
+  });
 });

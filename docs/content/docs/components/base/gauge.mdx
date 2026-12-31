@@ -337,7 +337,7 @@ The combined component that includes all the parts.
 
 - The component automatically handles indeterminate states when `value` is `null` or `undefined`
 - Gauge values are automatically clamped to the valid range between `min` and `max`
-- Invalid `max` or `value` props will log console errors and use fallback values
+- An invalid `max` falls back to `100`, and a `value` that isn't a number is treated as indeterminate
 - Supports full circles (360°) by automatically splitting into two semi-circles for proper SVG rendering
 - Value text automatically centers within the arc's visual bounds for both full and partial circles
 - The gauge range uses `stroke-dashoffset` animations for smooth, performant filling effects

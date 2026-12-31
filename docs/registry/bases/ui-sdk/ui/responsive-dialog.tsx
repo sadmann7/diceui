@@ -138,10 +138,8 @@ function ResponsiveDialogTrigger({
     );
   }
 
-  return render ? (
-    <DialogTrigger data-variant="dialog" render={render} {...props} />
-  ) : (
-    <DialogTrigger data-variant="dialog" {...props}>
+  return (
+    <DialogTrigger data-variant="dialog" render={render} {...props}>
       {children}
     </DialogTrigger>
   );
@@ -169,10 +167,8 @@ function ResponsiveDialogClose({
     );
   }
 
-  return render ? (
-    <DialogClose data-variant="dialog" render={render} {...props} />
-  ) : (
-    <DialogClose data-variant="dialog" {...props}>
+  return (
+    <DialogClose data-variant="dialog" render={render} {...props}>
       {children}
     </DialogClose>
   );

@@ -21,7 +21,8 @@ import {
   CELL_TINTS,
   getCellFocusTarget,
   getCellLayoutStyle,
-  getIsInGridPopup,
+  getCurrentCellValue,
+  getIsInPopover,
 } from "@/lib/data-grid-utils";
 import { IconPlaceholder } from "@/registry/icons/icon-placeholder";
 
@@ -75,6 +76,7 @@ export function DataGridCell<TData extends RowData>({
     const active = activeElement(doc);
     if (!element || !grid || contains(element, active)) return;
     const isPageFocused = !active || active === doc.body;
+    if (isPageFocused && grid.hasAttribute("data-prevent-autofocus")) return;
     const activeGrid = active
       ?.closest('[data-slot="data-grid-cell"]')
       ?.closest('[role="grid"]');
@@ -124,21 +126,7 @@ export function DataGridCell<TData extends RowData>({
 
       if (
         event.defaultPrevented ||
-        getIsInGridPopup(event.target, event.currentTarget)
-      ) {
-        return;
-      }
-
-      if (
-        event.key === "ArrowUp" ||
-        event.key === "ArrowDown" ||
-        event.key === "ArrowLeft" ||
-        event.key === "ArrowRight" ||
-        event.key === "Home" ||
-        event.key === "End" ||
-        event.key === "PageUp" ||
-        event.key === "PageDown" ||
-        event.key === "Tab"
+        getIsInPopover(event.target, event.currentTarget)
       ) {
         return;
       }
@@ -264,7 +252,7 @@ export function useCellValue<TData extends RowData>(
     (onChange: () => void) => table.subscribeCell(rowId, columnId, onChange),
     [table, rowId, columnId],
   );
-  const getValue = () => cell.getValue();
+  const getValue = () => getCurrentCellValue(cell);
 
   return React.useSyncExternalStore(subscribe, getValue, getValue);
 }
@@ -274,7 +262,7 @@ export function useCellFormat<TData extends RowData>(
 ): CellFormat {
   const isHydrated = useIsHydrated();
   const { locale } = table.options;
-  // The server can't know the browser's locale or timezone, so the server and hydration renders use fixed ones.
+  // The server can't know the browser's locale or timezone.
   return isHydrated
     ? { locale }
     : { locale: locale ?? "en-US", timeZone: "UTC" };

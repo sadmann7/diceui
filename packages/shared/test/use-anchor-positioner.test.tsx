@@ -1,5 +1,11 @@
 import { flip } from "@floating-ui/react";
-import { act, render, renderHook, screen } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,8 +25,10 @@ function TestPopover({
   defaultOpen = false,
   side = "bottom",
   align = "start",
+  direction = "ltr",
 }: Partial<AnchorPositionerProps> & {
   defaultOpen?: boolean;
+  direction?: "ltr" | "rtl";
 }) {
   const [open, setOpen] = React.useState(defaultOpen);
   const anchorRef = React.useRef<HTMLButtonElement>(null);
@@ -61,7 +69,7 @@ function TestPopover({
       {open && (
         <div
           ref={refs.setFloating}
-          style={floatingStyles}
+          style={{ ...floatingStyles, direction }}
           {...getFloatingProps()}
           data-testid="content"
           data-placement={placement}
@@ -308,6 +316,66 @@ describe("useAnchorPositioner in React component", () => {
     await user.click(anchor);
     expect(screen.queryByTestId("content")).not.toBeInTheDocument();
   });
+});
+
+describe("useAnchorPositioner transform origin", () => {
+  it.each([
+    ["ltr", "top", "start", "left bottom"],
+    ["ltr", "top", "center", "center bottom"],
+    ["ltr", "top", "end", "right bottom"],
+    ["ltr", "right", "start", "top left"],
+    ["ltr", "right", "center", "center left"],
+    ["ltr", "right", "end", "bottom left"],
+    ["ltr", "bottom", "start", "left top"],
+    ["ltr", "bottom", "center", "center top"],
+    ["ltr", "bottom", "end", "right top"],
+    ["ltr", "left", "start", "top right"],
+    ["ltr", "left", "center", "center right"],
+    ["ltr", "left", "end", "bottom right"],
+    ["rtl", "top", "start", "right bottom"],
+    ["rtl", "top", "center", "center bottom"],
+    ["rtl", "top", "end", "left bottom"],
+    ["rtl", "right", "start", "top left"],
+    ["rtl", "right", "center", "center left"],
+    ["rtl", "right", "end", "bottom left"],
+    ["rtl", "bottom", "start", "right top"],
+    ["rtl", "bottom", "center", "center top"],
+    ["rtl", "bottom", "end", "left top"],
+    ["rtl", "left", "start", "top right"],
+    ["rtl", "left", "center", "center right"],
+    ["rtl", "left", "end", "bottom right"],
+  ] as const)(
+    "scales from the anchor in %s at %s-%s",
+    async (direction, side, align, origin) => {
+      render(<TestPopover defaultOpen {...{ direction, side, align }} />);
+
+      await waitFor(() =>
+        expect(
+          screen
+            .getByTestId("content")
+            .style.getPropertyValue(VAR_TRANSFORM_ORIGIN),
+        ).toBe(origin),
+      );
+    },
+  );
+
+  it.each([
+    ["top", "bottom"],
+    ["right", "left"],
+    ["bottom", "top"],
+    ["left", "right"],
+  ] as const)(
+    "puts the arrow of a %s popover on its %s edge",
+    async (side, edge) => {
+      render(<TestPopover defaultOpen side={side} align="center" />);
+
+      await waitFor(() => {
+        const arrow = screen.getByTestId("arrow");
+        expect(arrow.style[edge]).toBe("0px");
+        expect(arrow.style[side]).toBe("");
+      });
+    },
+  );
 });
 
 describe("useAnchorPositioner boundary collision detection", () => {

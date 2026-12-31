@@ -39,7 +39,7 @@ export default function FileUploadUploadThingDemo() {
 
         toast.success("Uploaded files:", {
           description: (
-            <pre className="mt-2 w-80 rounded-md bg-accent/30 p-4 text-accent-foreground">
+            <pre className="mt-2 w-full rounded-md bg-accent/30 p-4 text-accent-foreground">
               <code>
                 {JSON.stringify(
                   res.map((file) =>
@@ -119,7 +119,7 @@ export default function FileUploadUploadThingDemo() {
       </FileUploadDropzone>
       <FileUploadList>
         {files.map((file, index) => (
-          <FileUploadItem key={index} value={file}>
+          <FileUploadItem key={index} value={file} className="flex-col">
             <div className="flex w-full items-center gap-2">
               <FileUploadItemPreview />
               <FileUploadItemMetadata />

@@ -200,6 +200,12 @@ function formatTimeValue(value: TimeValue, showSeconds: boolean): string {
   return `${hourStr}:${minuteStr}`;
 }
 
+function getPlaceholderWidth(placeholder: string): string {
+  const wideCount = placeholder.match(/[mw]/gi)?.length ?? 0;
+  if (!wideCount) return `${placeholder.length}ch`;
+  return `calc(${placeholder.length - wideCount}ch + ${wideCount * 0.9}em)`;
+}
+
 function to12Hour(hour24: number): { hour: number; period: Period } {
   const period: Period = hour24 >= 12 ? "PM" : "AM";
   const hour = hour24 % 12 || 12;
@@ -215,6 +221,7 @@ function to24Hour(hour12: number, period: Period): number {
 
 interface StoreState {
   value: string;
+  partialValue: string;
   open: boolean;
   openedViaFocus: boolean;
 }
@@ -222,12 +229,15 @@ interface StoreState {
 interface TimePickerStoreContext {
   isValueControlled: boolean;
   isOpenControlled: boolean;
+  readOnly: boolean;
   onValueChange: (value: string) => void;
   onOpenChange: (open: boolean) => void;
 }
 
 const selectors = {
   value: (state: StoreState) => state.value,
+  hasPartialValue: (state: StoreState) => state.partialValue !== "",
+  shownValue: (state: StoreState) => state.value || state.partialValue,
   open: (state: StoreState) => state.open,
   openedViaFocus: (state: StoreState) => state.openedViaFocus,
 };
@@ -244,20 +254,34 @@ function createTimePickerStore(state: StoreState) {
     {
       isValueControlled: false,
       isOpenControlled: false,
+      readOnly: false,
       onValueChange: NOOP,
       onOpenChange: NOOP,
     },
     selectors,
   );
 
+  const initialValue = state.value;
+
   function setContext(context: Partial<TimePickerStoreContext>) {
     Object.assign(store.context, context);
   }
 
   function setValue(value: string) {
-    if (store.state.value === value) return;
-    store.context.onValueChange(value);
-    if (!store.context.isValueControlled) store.set("value", value);
+    if (store.context.readOnly) return;
+    const isPartial = value.includes(DEFAULT_SEGMENT_PLACEHOLDER);
+    if (isPartial || value === "") store.set("partialValue", value);
+    const nextValue = isPartial ? "" : value;
+    if (store.state.value === nextValue) return;
+    store.context.onValueChange(nextValue);
+    if (!store.context.isValueControlled) store.set("value", nextValue);
+  }
+
+  function resetValue() {
+    store.set("partialValue", "");
+    if (store.state.value === initialValue) return;
+    store.context.onValueChange(initialValue);
+    if (!store.context.isValueControlled) store.set("value", initialValue);
   }
 
   function setOpen(open: boolean, openedViaFocus = false) {
@@ -270,7 +294,7 @@ function createTimePickerStore(state: StoreState) {
     }
   }
 
-  return Object.assign(store, { setContext, setValue, setOpen });
+  return Object.assign(store, { setContext, setValue, resetValue, setOpen });
 }
 
 const StoreContext = React.createContext<TimePickerStore | null>(null);
@@ -415,15 +439,16 @@ function TimePicker({
   );
   const isFormControl = inputGroup ? !!inputGroup.closest("form") : true;
 
-  const [initialValue] = React.useState(valueProp ?? defaultValue ?? "");
   const [store] = React.useState(() =>
     createTimePickerStore({
-      value: initialValue,
+      value: valueProp ?? defaultValue ?? "",
+      partialValue: "",
       open: open ?? defaultOpen ?? false,
       openedViaFocus: false,
     }),
   );
 
+  const hasPartialValue = useStore(store, selectors.hasPartialValue);
   const isValueControlled = valueProp !== undefined;
   const isOpenControlled = open !== undefined;
 
@@ -431,6 +456,7 @@ function TimePicker({
     store.setContext({
       isValueControlled,
       isOpenControlled,
+      readOnly,
       onValueChange: onValueChange ?? NOOP,
       onOpenChange: onOpenChange ?? NOOP,
     });
@@ -439,7 +465,34 @@ function TimePicker({
   useIsoLayoutEffect(() => {
     if (valueProp === undefined) return;
     store.set("value", valueProp);
+    if (valueProp) store.set("partialValue", "");
   }, [store, valueProp]);
+
+  React.useEffect(() => {
+    if (!inputGroup || !hasPartialValue) return;
+
+    function onInteract(event: Event) {
+      const target = event.target as Element;
+      if (
+        inputGroup?.contains(target) ||
+        (event.type === "focusin" && target.contains(inputGroup)) ||
+        target.closest?.(
+          "[data-slot=time-picker-content], [data-slot=time-picker-label]",
+        )
+      ) {
+        return;
+      }
+      store.set("partialValue", "");
+    }
+
+    const { ownerDocument } = inputGroup;
+    ownerDocument.addEventListener("focusin", onInteract);
+    ownerDocument.addEventListener("click", onInteract, true);
+    return () => {
+      ownerDocument.removeEventListener("focusin", onInteract);
+      ownerDocument.removeEventListener("click", onInteract, true);
+    };
+  }, [store, inputGroup, hasPartialValue]);
 
   useIsoLayoutEffect(() => {
     if (open === undefined) return;
@@ -551,6 +604,7 @@ function TimePicker({
         "data-slot": "time-picker",
         "data-disabled": disabled ? "" : undefined,
         "data-invalid": invalid ? "" : undefined,
+        id: rootId,
         className: cn("cn-time-picker", className),
         children,
       },
@@ -577,7 +631,7 @@ function TimePicker({
           disabled={disabled}
           readOnly={readOnly}
           required={required}
-          onReset={() => store.setValue(initialValue)}
+          onReset={store.resetValue}
         />
       )}
     </>
@@ -591,20 +645,34 @@ interface TimePickerLabelProps extends React.ComponentProps<"label"> {
 function TimePickerLabel({
   render,
   className,
+  onClick: onClickProp,
   ...props
 }: TimePickerLabelProps) {
-  const { labelId } = useTimePickerContext(LABEL_NAME);
+  const { labelId, inputGroup } = useTimePickerContext(LABEL_NAME);
+
+  const onClick = React.useCallback(
+    (event: React.MouseEvent<HTMLLabelElement>) => {
+      onClickProp?.(event);
+      if (event.defaultPrevented) return;
+
+      inputGroup?.querySelector("input")?.focus();
+    },
+    [onClickProp, inputGroup],
+  );
 
   return renderElement(
     "label",
-    mergeProps(
-      {
-        "data-slot": "time-picker-label",
-        htmlFor: labelId,
-        className: cn("cn-time-picker-label", className),
-      },
-      props,
-    ),
+    {
+      ...mergeProps(
+        {
+          "data-slot": "time-picker-label",
+          className: cn("cn-time-picker-label", className),
+          onClick,
+        },
+        props,
+      ),
+      id: labelId,
+    },
     render,
   );
 }
@@ -794,9 +862,15 @@ function TimePickerInputGroup({
             className,
           ),
           style: {
-            "--time-picker-hour-input-width": `${segmentPlaceholder.hour.length}ch`,
-            "--time-picker-minute-input-width": `${segmentPlaceholder.minute.length}ch`,
-            "--time-picker-second-input-width": `${segmentPlaceholder.second.length}ch`,
+            "--time-picker-hour-input-width": getPlaceholderWidth(
+              segmentPlaceholder.hour,
+            ),
+            "--time-picker-minute-input-width": getPlaceholderWidth(
+              segmentPlaceholder.minute,
+            ),
+            "--time-picker-second-input-width": getPlaceholderWidth(
+              segmentPlaceholder.second,
+            ),
             "--time-picker-period-input-width": `${Math.max(segmentPlaceholder.period.length, 2) + 0.5}ch`,
             ...style,
           } as React.CSSProperties,
@@ -852,7 +926,7 @@ function TimePickerInput({
   const isDisabled = disabledProp || disabled;
   const isReadOnly = readOnlyProp || readOnly;
 
-  const value = useStore(store, selectors.value);
+  const value = useStore(store, selectors.shownValue);
   const timeValue = parseTimeString(value);
 
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -898,11 +972,22 @@ function TimePickerInput({
   const [editValue, setEditValue] = React.useState(segmentValue);
   const [isEditing, setIsEditing] = React.useState(false);
   const [pendingDigit, setPendingDigit] = React.useState<string | null>(null);
+  const [previousSegmentValue, setPreviousSegmentValue] =
+    React.useState(segmentValue);
+
+  if (previousSegmentValue !== segmentValue) {
+    setPreviousSegmentValue(segmentValue);
+    if (pendingDigit === null) setEditValue(segmentValue);
+  }
 
   if (!isEditing && (editValue !== segmentValue || pendingDigit !== null)) {
     setEditValue(segmentValue);
     setPendingDigit(null);
   }
+
+  useIsoLayoutEffect(() => {
+    if (document.activeElement === inputRef.current) inputRef.current?.select();
+  }, [segmentValue]);
 
   const updateTimeValue = React.useCallback(
     (newSegmentValue: string | undefined, shouldCreateIfEmpty = false) => {
@@ -910,7 +995,7 @@ function TimePickerInput({
         ? segmentPlaceholder[segment]
         : DEFAULT_SEGMENT_PLACEHOLDER;
       if (!newSegmentValue || newSegmentValue === placeholder) return;
-      if (!timeValue && !shouldCreateIfEmpty) return;
+      if (!timeValue && (!shouldCreateIfEmpty || segment === "period")) return;
 
       const currentTime = timeValue ?? {};
       const newTime = { ...currentTime };
@@ -1003,7 +1088,7 @@ function TimePickerInput({
 
         queueMicrotask(() => {
           const currentTimeValue = parseTimeString(
-            nextValue ?? store.state.value,
+            nextValue ?? selectors.shownValue(store.state),
           );
           if (currentTimeValue) {
             const now = new Date();
@@ -1108,6 +1193,7 @@ function TimePickerInput({
               setPendingDigit(null);
 
               queueMicrotask(() => {
+                inputRef.current?.select();
                 if (segment) {
                   const nextInputRef = inputGroupContext.getNextInput(segment);
                   if (nextInputRef?.current) {
@@ -1133,6 +1219,7 @@ function TimePickerInput({
               setPendingDigit(null);
 
               queueMicrotask(() => {
+                inputRef.current?.select();
                 if (segment) {
                   const nextInputRef = inputGroupContext.getNextInput(segment);
                   if (nextInputRef?.current) {
@@ -1156,6 +1243,7 @@ function TimePickerInput({
             setPendingDigit(null);
 
             queueMicrotask(() => {
+              inputRef.current?.select();
               if (segment) {
                 const nextInputRef = inputGroupContext.getNextInput(segment);
                 if (nextInputRef?.current) {
@@ -1239,6 +1327,15 @@ function TimePickerInput({
             }
           }
         }
+        return;
+      }
+
+      if (
+        isReadOnly &&
+        event.key !== "Tab" &&
+        event.key !== "Enter" &&
+        event.key !== "Escape"
+      ) {
         return;
       }
 
@@ -1463,6 +1560,7 @@ function TimePickerInput({
     },
     [
       onKeyDownProp,
+      isReadOnly,
       editValue,
       segment,
       is12Hour,
@@ -1670,6 +1768,7 @@ function useTimePickerColumnContext(consumerName: string) {
 interface TimePickerColumnProps extends DivProps {}
 
 function TimePickerColumn({
+  render,
   children,
   className,
   ref,
@@ -1741,16 +1840,23 @@ function TimePickerColumn({
     [getItems, onItemRegister, onItemUnregister],
   );
 
+  const element = renderElement(
+    "div",
+    mergeProps(
+      {
+        ref: composedRef,
+        "data-slot": "time-picker-column",
+        className: cn("cn-time-picker-column", className),
+        children,
+      },
+      props,
+    ),
+    render,
+  );
+
   return (
     <TimePickerColumnContext.Provider value={columnContextValue}>
-      <div
-        ref={composedRef}
-        data-slot="time-picker-column"
-        {...props}
-        className={cn("cn-time-picker-column", className)}
-      >
-        {children}
-      </div>
+      {element}
     </TimePickerColumnContext.Provider>
   );
 }
@@ -1930,7 +2036,7 @@ function TimePickerHour({
   const { is12Hour, hourStep, showSeconds } = useTimePickerContext(HOUR_NAME);
   const store = useStoreContext(HOUR_NAME);
 
-  const value = useStore(store, selectors.value);
+  const value = useStore(store, selectors.shownValue);
   const timeValue = parseTimeString(value);
 
   const hours = Array.from(
@@ -1997,25 +2103,9 @@ function TimePickerHour({
     />
   ));
 
-  const element = renderElement(
-    "div",
-    mergeProps(
-      {
-        "data-slot": "time-picker-hour",
-        className: cn("cn-time-picker-hour", className),
-        children: hoursContent,
-      },
-      props,
-    ),
-    render || undefined,
-  );
-
-  if (render) {
-    return element;
-  }
-
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-hour"
       {...props}
       className={cn("cn-time-picker-hour-2", className)}
@@ -2039,7 +2129,7 @@ function TimePickerMinute({
   const { minuteStep, showSeconds } = useTimePickerContext(MINUTE_NAME);
   const store = useStoreContext(MINUTE_NAME);
 
-  const value = useStore(store, selectors.value);
+  const value = useStore(store, selectors.shownValue);
   const timeValue = parseTimeString(value);
 
   const minutes = Array.from(
@@ -2080,25 +2170,9 @@ function TimePickerMinute({
     />
   ));
 
-  const element = renderElement(
-    "div",
-    mergeProps(
-      {
-        "data-slot": "time-picker-minute",
-        className: cn("cn-time-picker-minute", className),
-        children: minutesContent,
-      },
-      props,
-    ),
-    render || undefined,
-  );
-
-  if (render) {
-    return element;
-  }
-
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-minute"
       {...props}
       className={cn("cn-time-picker-minute-2", className)}
@@ -2122,7 +2196,7 @@ function TimePickerSecond({
   const { secondStep } = useTimePickerContext(SECOND_NAME);
   const store = useStoreContext(SECOND_NAME);
 
-  const value = useStore(store, selectors.value);
+  const value = useStore(store, selectors.shownValue);
   const timeValue = parseTimeString(value);
 
   const seconds = Array.from(
@@ -2163,25 +2237,9 @@ function TimePickerSecond({
     />
   ));
 
-  const element = renderElement(
-    "div",
-    mergeProps(
-      {
-        "data-slot": "time-picker-second",
-        className: cn("cn-time-picker-second", className),
-        children: secondsContent,
-      },
-      props,
-    ),
-    render || undefined,
-  );
-
-  if (render) {
-    return element;
-  }
-
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-second"
       {...props}
       className={cn("cn-time-picker-second-2", className)}
@@ -2200,7 +2258,7 @@ function TimePickerPeriod({
   const { is12Hour, showSeconds } = useTimePickerContext(PERIOD_NAME);
   const store = useStoreContext(PERIOD_NAME);
 
-  const value = useStore(store, selectors.value);
+  const value = useStore(store, selectors.shownValue);
   const timeValue = parseTimeString(value);
 
   const onPeriodToggle = React.useCallback(
@@ -2242,27 +2300,11 @@ function TimePickerPeriod({
     />
   ));
 
-  const element = renderElement(
-    "div",
-    mergeProps(
-      {
-        "data-slot": "time-picker-period",
-        className: cn("cn-time-picker-period", className),
-        children: periodsContent,
-      },
-      props,
-    ),
-    render || undefined,
-  );
-
   if (!is12Hour) return null;
-
-  if (render) {
-    return element;
-  }
 
   return (
     <TimePickerColumn
+      render={render}
       data-slot="time-picker-period"
       {...props}
       className={cn("cn-time-picker-period-2", className)}

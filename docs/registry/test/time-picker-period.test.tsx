@@ -1,0 +1,75 @@
+import "@testing-library/jest-dom/vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, test, vi } from "vitest";
+
+import * as BaseTimePicker from "@/registry/bases/base/ui/time-picker";
+import * as RadixTimePicker from "@/registry/bases/radix/ui/time-picker";
+import * as UiSdkTimePicker from "@/registry/bases/ui-sdk/ui/time-picker";
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+describe.each([
+  ["radix", RadixTimePicker],
+  ["base", BaseTimePicker],
+  ["ui-sdk", UiSdkTimePicker],
+])(
+  "TimePicker (%s) period",
+  (_, { TimePicker, TimePickerInput, TimePickerInputGroup }) => {
+    function renderTimePicker(defaultValue?: string) {
+      const onValueChange = vi.fn();
+      const { container } = render(
+        <form>
+          <TimePicker
+            locale="en-US"
+            name="time"
+            defaultValue={defaultValue}
+            onValueChange={onValueChange}
+          >
+            <TimePickerInputGroup>
+              <TimePickerInput segment="hour" aria-label="Hour" />
+              <TimePickerInput segment="minute" aria-label="Minute" />
+              <TimePickerInput segment="period" aria-label="Period" />
+            </TimePickerInputGroup>
+          </TimePicker>
+          <button type="button">Outside</button>
+        </form>,
+      );
+      return {
+        user: userEvent.setup(),
+        onValueChange,
+        getFormValue: () =>
+          container.querySelector<HTMLInputElement>('input[name="time"]')
+            ?.value,
+      };
+    }
+
+    test.each(["p", "a", "2", "{ArrowUp}", "{ArrowDown}"])(
+      "keeps an empty picker empty when the period gets %s",
+      async (keys) => {
+        const { user, onValueChange, getFormValue } = renderTimePicker();
+
+        await user.click(screen.getByLabelText("Period"));
+        await user.keyboard(keys);
+        await user.click(screen.getByRole("button", { name: "Outside" }));
+
+        expect(onValueChange).not.toHaveBeenCalled();
+        expect(getFormValue()).toBe("");
+      },
+    );
+
+    test("changes the period once the picker has an hour", async () => {
+      const { user, onValueChange, getFormValue } = renderTimePicker("10:30");
+
+      await user.click(screen.getByLabelText("Period"));
+      await user.keyboard("p");
+
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith("22:30");
+      expect(getFormValue()).toBe("22:30");
+    });
+  },
+);

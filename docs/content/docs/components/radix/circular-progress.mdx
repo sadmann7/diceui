@@ -291,6 +291,6 @@ The combined component that includes all the parts.
 
 - The component automatically handles indeterminate states when `value` is `null` or `undefined`
 - Progress values are automatically clamped to the valid range between `min` and `max`
-- Invalid `max` or `value` props will log console errors and use fallback values
+- An invalid `max` falls back to `100`, and a `value` that isn't a number is treated as indeterminate
 - The indeterminate animation uses CSS custom properties and can be customized via the `--animate-spin-around` variable
 - All stroke colors use `currentColor` by default, making them responsive to text color changes

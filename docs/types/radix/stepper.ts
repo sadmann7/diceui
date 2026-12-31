@@ -184,7 +184,14 @@ export interface StepperIndicatorProps
 }
 
 export interface StepperSeparatorProps
-  extends EmptyProps<"div">, CompositionProps {}
+  extends EmptyProps<"div">, CompositionProps {
+  /**
+   * When `true`, forces the separator to be rendered even on the last step.
+   *
+   * @default false
+   */
+  forceMount?: boolean;
+}
 
 export interface StepperTitleProps
   extends EmptyProps<"span">, CompositionProps {}

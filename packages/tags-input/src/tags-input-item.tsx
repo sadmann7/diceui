@@ -59,9 +59,9 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
     const displayValue = context.displayValue(value);
 
     const onItemSelect = React.useCallback(() => {
-      setHighlightedIndex(index);
+      if (!itemDisabled) setHighlightedIndex(index);
       inputRef.current?.focus();
-    }, [setHighlightedIndex, inputRef, index]);
+    }, [setHighlightedIndex, inputRef, index, itemDisabled]);
 
     const onClick = React.useCallback(
       (event: React.MouseEvent<HTMLDivElement>) => {

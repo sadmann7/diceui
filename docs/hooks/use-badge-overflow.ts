@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { getRootFontScale } from "@/lib/data-grid-utils";
 
-const MAX_CACHED_BADGE_WIDTHS = 1000;
+const MAX_BADGE_WIDTH_CACHE_SIZE = 1000;
 const badgeWidthCache = new Map<string, number>();
 
 const DEFAULT_CONTAINER_PADDING = 16; // px-2 on both sides.
@@ -40,7 +40,7 @@ export function getBadgeListWidth<T>({
     width +=
       measureBadgeWidth({
         label,
-        cacheKey: cacheKeyPrefix ? `${cacheKeyPrefix}:${label}` : label,
+        cacheKey: `${cacheKeyPrefix}:${label}`,
         iconSize,
         maxWidth,
       }) + badgeGap;
@@ -88,7 +88,7 @@ export function getBadgeOverflow<T>({
 
   for (const item of items) {
     const label = getLabel(item);
-    const cacheKey = cacheKeyPrefix ? `${cacheKeyPrefix}:${label}` : label;
+    const cacheKey = `${cacheKeyPrefix}:${label}`;
     const badgeWidth = Math.min(
       containerWidth - badgeGap,
       measureBadgeWidth({ label, cacheKey, iconSize, maxWidth }),
@@ -144,8 +144,7 @@ export function useBadgeOverflow<T>({
       getBadgeOverflow({
         items,
         getLabel,
-        // Canvas measurement can't run on the server, so the server and the
-        // hydration render both show every badge.
+        // The server can't measure text, so hydration starts with every badge too.
         containerWidth: isHydrated ? containerWidth : 0,
         lineCount,
         cacheKeyPrefix,
@@ -203,7 +202,7 @@ function measureBadgeWidth({
   );
 
   if (document.fonts?.status !== "loading") {
-    if (badgeWidthCache.size >= MAX_CACHED_BADGE_WIDTHS) {
+    if (badgeWidthCache.size >= MAX_BADGE_WIDTH_CACHE_SIZE) {
       const oldestKey = badgeWidthCache.keys().next().value;
       if (oldestKey !== undefined) badgeWidthCache.delete(oldestKey);
     }

@@ -197,9 +197,7 @@ const onCropComplete = (croppedArea, croppedAreaPixels) => {
 
 The cropper includes several performance optimizations:
 
-- **LRU Caching**: Frequently used calculations are cached
 - **RAF Throttling**: UI updates are throttled using requestAnimationFrame
-- **Quantization**: Values are quantized to reduce cache misses
 - **Lazy Computation**: Expensive calculations are deferred when possible
 
 ### Object Fit Modes

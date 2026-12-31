@@ -898,7 +898,7 @@ function RatingItem({
           "data-readonly": isReadOnly ? "" : undefined,
           "data-hovered": isHovered ? "" : undefined,
           role: "radio" as React.AriaRole,
-          type: "button" as const,
+          type: "button",
           id: itemId,
           "aria-checked": isFilled,
           "aria-posinset": itemValue,

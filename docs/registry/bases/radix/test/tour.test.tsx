@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   Tour,
+  TourClose,
   TourNext,
   TourPortal,
   TourStep,
@@ -74,6 +75,19 @@ function TourTest({
   );
 }
 
+function CloseTest({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <div id="first">First</div>
+      <Tour open>
+        <TourPortal>
+          <TourStep target="#first">{children}</TourStep>
+        </TourPortal>
+      </Tour>
+    </>
+  );
+}
+
 describe("Tour", () => {
   beforeEach(() => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -119,5 +133,53 @@ describe("Tour", () => {
     expect(window.scrollTo).toHaveBeenCalledTimes(1);
     expect(onStepEnter).not.toHaveBeenCalled();
     expect(nextOnStepEnter).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the close button's children instead of the icon", async () => {
+    render(
+      <CloseTest>
+        <TourClose>Done</TourClose>
+      </CloseTest>,
+    );
+
+    const close = await screen.findByRole("button", { name: "Close tour" });
+    expect(close).toHaveTextContent("Done");
+    expect(close.querySelector("svg")).not.toBeInTheDocument();
+  });
+
+  it("renders a custom close button with asChild", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(
+      <>
+        <div id="first">First</div>
+        <Tour open onOpenChange={onOpenChange}>
+          <TourPortal>
+            <TourStep target="#first">
+              <TourClose asChild>
+                <button type="button">Done</button>
+              </TourClose>
+            </TourStep>
+          </TourPortal>
+        </Tour>
+      </>,
+    );
+
+    const close = await screen.findByRole("button", { name: "Close tour" });
+    expect(close).toHaveTextContent("Done");
+    await user.click(close);
+
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it("keeps the icon on a close button without children", async () => {
+    render(
+      <CloseTest>
+        <TourClose />
+      </CloseTest>,
+    );
+
+    const close = await screen.findByRole("button", { name: "Close tour" });
+    expect(close.querySelector("svg")).toBeInTheDocument();
   });
 });

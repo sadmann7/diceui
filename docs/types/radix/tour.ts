@@ -289,9 +289,9 @@ export interface TourStepProps extends EmptyProps<"div">, CompositionProps {
   side?: Side;
 
   /**
-   * The distance in pixels from the target element.
+   * The distance in pixels from the target element, which falls back to the tour's `sideOffset`.
    *
-   * @default 8
+   * @default 16
    */
   sideOffset?: number;
 
@@ -450,7 +450,7 @@ export interface TourArrowProps extends EmptyProps<"svg">, CompositionProps {
   /**
    * The height of the arrow.
    *
-   * @default 10
+   * @default 5
    */
   height?: number;
 }

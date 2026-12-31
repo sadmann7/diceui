@@ -114,7 +114,7 @@ export default function MyDataGrid() {
 }
 ```
 
-To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus.
+To track the active cell, pass `onFocusedCellChange` to `useDataGrid`. It receives `{ rowId, columnId }` when focus moves and `null` when the grid clears focus. If the focused row is removed or filtered out while other rows are shown, the focused cell moves to a nearby row and the callback runs.
 
 ### With Toolbar Menus
 
@@ -246,6 +246,8 @@ const { table, ...dataGridProps } = useDataGrid({
   createRow: () => ({ id: generateId() }),
 });
 ```
+
+In a sorted or filtered grid, a paste fills the focused row, the rows shown below it, then any new rows. Sorting can move those rows apart afterward, and only the pasted cells stay selected. After a paste of more than 100 rows, or one value pasted over a selection, only the first stays selected.
 
 #### Pasted Numbers
 
@@ -654,6 +656,8 @@ Date picker with calendar popover:
 }
 ```
 
+Values can be `Date` objects or strings such as `2026-01-15`. Pasting or picking a day writes `Date` objects only when the column already holds one. Otherwise, such as in an empty column, it writes text. To choose what a paste writes, set `meta.parseValue`.
+
 ### File Cell
 
 File upload with support for multiple files and file management:
@@ -875,6 +879,8 @@ const columns = React.useMemo(() => {
 }, []);
 ```
 
+On date columns, `getFilterFn` compares the day a cell shows, not the time. The filter menu saves dates as `YYYY-MM-DD`, so read them as calendar days if you filter on the server.
+
 ### Column Reordering
 
 Drag a header or long-press it on touch. A box follows the pointer and stops at the edge of a pinned column. When the dragged column’s leading edge crosses the middle of the next column, the line marks where it will drop. You can also choose **Move left** or **Move right** from the header menu.
@@ -909,6 +915,7 @@ The grid scrolls a partially hidden cell into view before opening its editor. An
 Column resizing is enabled by default. Users can:
 - Drag the column resize handle
 - Double-click the resize handle to auto-fit the column width
+- Press <Kbd>Alt</Kbd> + <Kbd>←</Kbd> / <Kbd>→</Kbd> on a focused header. On a group header, this resizes the columns under it in proportion
 
 Set minimum column size using `minSize`:
 
@@ -1380,6 +1387,8 @@ In tests, call `destroyAnnouncer` from `@/lib/data-grid-announcer` after each te
 />
 
 ### Search & Shortcuts
+
+With several grids on a page, these shortcuts and undo and redo go to the grid you're in, the only grid in the same part of the page, or else the last one you used. Pass `table` to `DataGridKeyboardShortcuts` so <Kbd>Ctrl</Kbd> / <Kbd>Cmd</Kbd> + <Kbd>/</Kbd> does too.
 
 <KeyboardShortcutsTable
   data={[
