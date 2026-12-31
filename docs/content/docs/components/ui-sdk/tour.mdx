@@ -105,23 +105,23 @@ A tour with controlled state management, allowing external control of the curren
 
 ### Custom Spotlight Styling
 
-You can customize the appearance of the spotlighted element using the `SpotlightRing` component:
+You can customize the appearance of the spotlighted element using the `TourSpotlightRing` component:
 
 ```tsx
-<Tour.Root open={open} onOpenChange={setOpen}>
-  <Tour.Portal>
-    <Tour.Spotlight />
+<Tour open={open} onOpenChange={setOpen}>
+  <TourPortal>
+    <TourSpotlight />
     {/* Border style */}
-    <Tour.SpotlightRing className="rounded-lg border-2 border-primary" />
+    <TourSpotlightRing className="rounded-lg border-2 border-primary" />
     {/* Ring with offset */}
-    <Tour.SpotlightRing className="rounded-xl ring-2 ring-blue-500 ring-offset-2" />
+    <TourSpotlightRing className="rounded-xl ring-2 ring-blue-500 ring-offset-2" />
     {/* Glowing effect */}
-    <Tour.SpotlightRing className="rounded-lg shadow-lg shadow-primary/50" />
+    <TourSpotlightRing className="rounded-lg shadow-lg shadow-primary/50" />
     {/* Animated pulse */}
-    <Tour.SpotlightRing className="rounded-lg border-2 border-primary animate-pulse" />
-    <Tour.Step target="#element">{/* ... */}</Tour.Step>
-  </Tour.Portal>
-</Tour.Root>
+    <TourSpotlightRing className="rounded-lg border-2 border-primary animate-pulse" />
+    <TourStep target="#element">{/* ... */}</TourStep>
+  </TourPortal>
+</Tour>
 ```
 
 ### Global Offset Control
@@ -129,31 +129,31 @@ You can customize the appearance of the spotlighted element using the `Spotlight
 Set default spacing for all steps and override per step:
 
 ```tsx
-<Tour.Root
+<Tour
   open={open}
   onOpenChange={setOpen}
   sideOffset={16}      // Global default: 16px gap
   alignOffset={0}      // Global alignment offset
 >
-  <Tour.Portal>
-    <Tour.Spotlight />
-    <Tour.SpotlightRing />
+  <TourPortal>
+    <TourSpotlight />
+    <TourSpotlightRing />
     
     {/* Uses global sideOffset={16} */}
-    <Tour.Step target="#step-1" side="bottom">
-      <Tour.Header>
-        <Tour.Title>Step 1</Tour.Title>
-      </Tour.Header>
-    </Tour.Step>
+    <TourStep target="#step-1" side="bottom">
+      <TourHeader>
+        <TourTitle>Step 1</TourTitle>
+      </TourHeader>
+    </TourStep>
     
     {/* Overrides with custom sideOffset={32} */}
-    <Tour.Step target="#step-2" side="top" sideOffset={32}>
-      <Tour.Header>
-        <Tour.Title>Step 2 - Larger Gap</Tour.Title>
-      </Tour.Header>
-    </Tour.Step>
-  </Tour.Portal>
-</Tour.Root>
+    <TourStep target="#step-2" side="top" sideOffset={32}>
+      <TourHeader>
+        <TourTitle>Step 2 - Larger Gap</TourTitle>
+      </TourHeader>
+    </TourStep>
+  </TourPortal>
+</Tour>
 ```
 
 ## API Reference

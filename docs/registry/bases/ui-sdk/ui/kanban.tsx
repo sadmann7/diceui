@@ -372,11 +372,13 @@ function Kanban<T>(props: KanbanProps<T>) {
         if (distance >= 1) insertionRef.current = null;
       }
 
-      if (!overId) {
+      if (overId === null) {
         if (hasMovedRef.current) {
           lastOverIdRef.current = activeId;
         }
-        return lastOverIdRef.current ? [{ id: lastOverIdRef.current }] : [];
+        return lastOverIdRef.current === null
+          ? []
+          : [{ id: lastOverIdRef.current }];
       }
 
       if (overId in value) {
@@ -1288,7 +1290,7 @@ function KanbanOverlay(props: KanbanOverlayProps) {
         {...overlayProps}
       >
         <KanbanOverlayContext.Provider value={true}>
-          {context.activeId && children
+          {context.activeId !== null && children
             ? typeof children === "function"
               ? children({
                   value: context.activeId,

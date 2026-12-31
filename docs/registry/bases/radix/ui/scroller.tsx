@@ -1,6 +1,6 @@
 "use client";
 
-import { NOOP } from "@base-ui/utils/empty";
+import { ownerDocument } from "@base-ui/utils/owner";
 import { useInterval } from "@base-ui/utils/useInterval";
 import { useMergedRefs } from "@base-ui/utils/useMergedRefs";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -221,6 +221,23 @@ function Scroller({
     [size, style],
   );
 
+  const onScrollButtonRef = React.useCallback((button: HTMLButtonElement) => {
+    return () => {
+      const container = containerRef.current;
+      if (!container || ownerDocument(button).activeElement !== button) return;
+
+      if (!container.hasAttribute("tabindex")) {
+        container.tabIndex = -1;
+        container.addEventListener(
+          "blur",
+          () => container.removeAttribute("tabindex"),
+          { once: true },
+        );
+      }
+      container.focus({ preventScroll: true });
+    };
+  }, []);
+
   const activeDirections = React.useMemo<ScrollDirection[]>(() => {
     if (!withNavigation) return [];
     return orientation === "vertical" ? ["up", "down"] : ["left", "right"];
@@ -248,6 +265,7 @@ function Scroller({
       .map((direction) => (
         <ScrollButton
           key={direction}
+          ref={onScrollButtonRef}
           data-slot="scroll-button"
           direction={direction}
           onClick={scrollHandlers[direction]}
@@ -341,13 +359,19 @@ function ScrollButton({
   ...props
 }: ScrollButtonProps) {
   const autoScrollInterval = useInterval();
+  const hasRepeatedRef = React.useRef(false);
 
   const onAutoScrollStart = React.useCallback(
     (event?: React.MouseEvent<HTMLButtonElement>) => {
       if (autoScrollInterval.isStarted()) return;
 
       if (triggerMode === "press") {
-        autoScrollInterval.start(50, onClick ?? NOOP);
+        hasRepeatedRef.current = false;
+        autoScrollInterval.start(50, () => {
+          if (!event) return;
+          hasRepeatedRef.current = true;
+          onClick?.(event);
+        });
       } else if (triggerMode === "hover") {
         autoScrollInterval.start(50, () => {
           if (event) onClick?.(event);
@@ -364,6 +388,10 @@ function ScrollButton({
       if (event.detail === 0) onClick?.(event);
     }
 
+    function onPressClick(event: React.MouseEvent<HTMLButtonElement>) {
+      if (event.detail === 0 || !hasRepeatedRef.current) onClick?.(event);
+    }
+
     const triggerModeHandlers: Record<
       NonNullable<ScrollerProps["scrollTriggerMode"]>,
       React.ComponentProps<"button">
@@ -372,7 +400,7 @@ function ScrollButton({
         onPointerDown: onAutoScrollStart,
         onPointerUp: onAutoScrollStop,
         onPointerLeave: onAutoScrollStop,
-        onClick: onKeyboardClick,
+        onClick: onPressClick,
       },
       hover: {
         onPointerEnter: onAutoScrollStart,

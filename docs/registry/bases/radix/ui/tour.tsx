@@ -516,6 +516,7 @@ function useTourContext(consumerName: string) {
 }
 
 interface StepContextValue {
+  stepId: string;
   arrowX?: number;
   arrowY?: number;
   placedAlign: Align;
@@ -973,6 +974,7 @@ function TourStep({
 
   const stepContextValue = React.useMemo<StepContextValue>(
     () => ({
+      stepId,
       arrowX,
       arrowY,
       placedAlign,
@@ -981,7 +983,7 @@ function TourStep({
       onArrowChange: setArrow,
       onFooterChange: setFooter,
     }),
-    [arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
+    [stepId, arrowX, arrowY, placedSide, placedAlign, cannotCenterArrow],
   );
 
   React.useEffect(() => {
@@ -1177,6 +1179,9 @@ function TourStep({
     <StepContext.Provider value={stepContextValue}>
       <StepPrimitive
         ref={composedRef}
+        role="dialog"
+        aria-labelledby={`${stepId}-title`}
+        aria-describedby={`${stepId}-description`}
         data-slot="tour-step"
         data-side={placedSide}
         data-align={placedAlign}
@@ -1376,11 +1381,13 @@ function TourHeader({ asChild, className, ...props }: DivProps) {
 
 function TourTitle({ asChild, className, ...props }: DivProps) {
   const context = useTourContext(TITLE_NAME);
+  const { stepId } = useStepContext(TITLE_NAME);
 
   const TitlePrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <TitlePrimitive
+      id={`${stepId}-title`}
       data-slot="tour-title"
       dir={context.dir}
       {...props}
@@ -1391,11 +1398,13 @@ function TourTitle({ asChild, className, ...props }: DivProps) {
 
 function TourDescription({ asChild, className, ...props }: DivProps) {
   const context = useTourContext(DESCRIPTION_NAME);
+  const { stepId } = useStepContext(DESCRIPTION_NAME);
 
   const DescriptionPrimitive = asChild ? SlotPrimitive.Slot : "div";
 
   return (
     <DescriptionPrimitive
+      id={`${stepId}-description`}
       data-slot="tour-description"
       dir={context.dir}
       {...props}
@@ -1433,6 +1442,7 @@ function TourClose({
     <ClosePrimitive
       type="button"
       aria-label="Close tour"
+      data-slot="tour-close"
       className={cn("cn-tour-close", className)}
       onClick={onClick}
       {...props}

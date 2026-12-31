@@ -88,19 +88,19 @@ const [columns, setColumns] = React.useState({
   done: ["Task 3"],
 });
 
-<Kanban.Kanban value={columns} onValueChange={setColumns}>
-  <Kanban.Board>
+<Kanban value={columns} onValueChange={setColumns}>
+  <KanbanBoard>
     {Object.entries(columns).map(([columnId, items]) => (
-      <Kanban.Column key={columnId} value={columnId}>
+      <KanbanColumn key={columnId} value={columnId}>
         {items.map((item) => (
-          <Kanban.Item key={item} value={item}>
+          <KanbanItem key={item} value={item}>
             {item}
-          </Kanban.Item>
+          </KanbanItem>
         ))}
-      </Kanban.Column>
+      </KanbanColumn>
     ))}
-  </Kanban.Board>
-</Kanban.Kanban>
+  </KanbanBoard>
+</Kanban>
 ```
 
 ### With Object Arrays
@@ -118,23 +118,23 @@ const [columns, setColumns] = React.useState({
   ],
 });
 
-<Kanban.Kanban
+<Kanban
   value={columns}
   onValueChange={setColumns}
   getItemValue={(item) => item.id}
 >
-  <Kanban.Board>
+  <KanbanBoard>
     {Object.entries(columns).map(([columnId, items]) => (
-      <Kanban.Column key={columnId} value={columnId}>
+      <KanbanColumn key={columnId} value={columnId}>
         {items.map((item) => (
-          <Kanban.Item key={item.id} value={item.id}>
+          <KanbanItem key={item.id} value={item.id}>
             {item.title}
-          </Kanban.Item>
+          </KanbanItem>
         ))}
-      </Kanban.Column>
+      </KanbanColumn>
     ))}
-  </Kanban.Board>
-</Kanban.Kanban>
+  </KanbanBoard>
+</Kanban>
 ```
 
 ## Examples
@@ -165,7 +165,7 @@ Container for kanban columns.
   name="KanbanBoardProps"
 />
 
-### Column
+### KanbanColumn
 
 Individual kanban column component.
 
@@ -187,7 +187,7 @@ Individual kanban column component.
   ]}
 />
 
-### ColumnHandle
+### KanbanColumnHandle
 
 A button component that acts as a drag handle for kanban columns.
 
@@ -253,7 +253,7 @@ A button component that acts as a drag handle for kanban items.
   ]}
 />
 
-### Overlay
+### KanbanOverlay
 
 The overlay component that appears when an item or column is being dragged.
 

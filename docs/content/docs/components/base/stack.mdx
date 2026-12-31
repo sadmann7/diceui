@@ -49,11 +49,11 @@ npx shadcn@latest add @diceui/stack
 ## Layout
 
 ```tsx
-import * as Stack from "@/components/ui/stack";
+import { Stack, StackItem } from "@/components/ui/stack";
 
-<Stack.Root>
-  <Stack.Item />
-</Stack.Root>
+<Stack>
+  <StackItem />
+</Stack>
 ```
 
 ## Examples
@@ -72,7 +72,7 @@ Stack items from different sides using the `side` prop.
 
 ## API Reference
 
-### Stack.Root
+### Stack
 
 The main container component that manages layout and hover interactions.
 
@@ -90,7 +90,7 @@ The main container component that manages layout and hover interactions.
   ]}
 />
 
-### Stack.Item
+### StackItem
 
 Individual items within the stack. These are automatically positioned and animated.
 

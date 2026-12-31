@@ -301,19 +301,19 @@ A semantic time element for displaying dates/times.
 
 ### Flexible Orientations
 
-The timeline supports both vertical and horizontal orientations. Use the `orientation` prop on `Timeline.Root` to switch between layouts.
+The timeline supports both vertical and horizontal orientations. Use the `orientation` prop on `Timeline` to switch between layouts.
 
 ### Alternate Variant
 
-The timeline supports an alternate variant where content alternates on both sides of the timeline. Use the `variant="alternate"` prop on `Timeline.Root` to enable this layout. This works with both vertical and horizontal orientations:
+The timeline supports an alternate variant where content alternates on both sides of the timeline. Use the `variant="alternate"` prop on `Timeline` to enable this layout. This works with both vertical and horizontal orientations:
 
 - **Vertical alternate**: Content alternates left and right of the center line
 - **Horizontal alternate**: Content alternates above and below the center line
 
 ```tsx
-<Timeline.Root variant="alternate" orientation="horizontal">
+<Timeline variant="alternate" orientation="horizontal">
   {/* Content alternates above and below */}
-</Timeline.Root>
+</Timeline>
 ```
 
 ### RTL Support
@@ -325,19 +325,19 @@ The timeline fully supports right-to-left (RTL) layouts through the `dir` prop. 
 Control the visual state of timeline items using the `activeIndex` prop on the root component. Items before the active index will be marked as "completed", the item at the active index will be "active", and items after will be "pending".
 
 ```tsx
-<Timeline.Root activeIndex={2}>
-  <Timeline.Item>Step 1 - Completed</Timeline.Item>
-  <Timeline.Item>Step 2 - Completed</Timeline.Item>
-  <Timeline.Item>Step 3 - Active (index 2)</Timeline.Item>
-  <Timeline.Item>Step 4 - Pending</Timeline.Item>
-</Timeline.Root>
+<Timeline activeIndex={2}>
+  <TimelineItem>Step 1 - Completed</TimelineItem>
+  <TimelineItem>Step 2 - Completed</TimelineItem>
+  <TimelineItem>Step 3 - Active (index 2)</TimelineItem>
+  <TimelineItem>Step 4 - Pending</TimelineItem>
+</Timeline>
 ```
 
 The `activeIndex` is zero-based, so `activeIndex={2}` makes the third item active.
 
 ### Custom Icons
 
-Replace the default dot marker with custom icons or React components by passing children to `Timeline.Dot`, giving you full control over the visual appearance.
+Replace the default dot marker with custom icons or React components by passing children to `TimelineDot`, giving you full control over the visual appearance.
 
 ### Composition Pattern
 

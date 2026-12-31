@@ -39,7 +39,18 @@ describe.each([
   ["ui-sdk", UiSdkTour],
 ])(
   "Tour (%s) focus",
-  (_, { Tour, TourNext, TourPortal, TourStep, TourTitle }) => {
+  (
+    _,
+    {
+      Tour,
+      TourClose,
+      TourDescription,
+      TourNext,
+      TourPortal,
+      TourStep,
+      TourTitle,
+    },
+  ) => {
     interface TourTestProps {
       defaultOpen?: boolean;
       stepProps?: { ref?: React.Ref<HTMLDivElement> };
@@ -66,10 +77,12 @@ describe.each([
             <TourPortal>
               <TourStep target="#start" {...stepProps}>
                 <TourTitle>First step</TourTitle>
+                <TourDescription>Start here</TourDescription>
                 <TourNext />
               </TourStep>
               <TourStep target="#save">
                 <TourTitle>Second step</TourTitle>
+                <TourClose>Done</TourClose>
               </TourStep>
             </TourPortal>
           </Tour>
@@ -144,10 +157,43 @@ describe.each([
       expect(await virtual.spokenPhraseLog()).toEqual([
         "document",
         "button, Start tour",
+        "dialog, First step, Start here",
         "button, Next step",
         "button, Start tour",
         "button, Save",
       ]);
+    });
+
+    test("names and describes each step from its own parts", async () => {
+      const user = userEvent.setup();
+      render(<TourTest defaultOpen />);
+
+      expect(
+        await screen.findByRole("dialog", { name: "First step" }),
+      ).toHaveAccessibleDescription("Start here");
+
+      await user.click(screen.getByRole("button", { name: "Next step" }));
+
+      const step = await screen.findByRole("dialog", { name: "Second step" });
+      expect(step).not.toHaveAccessibleDescription();
+      expect(screen.getByText("Done")).toHaveAttribute(
+        "data-slot",
+        "tour-close",
+      );
+    });
+
+    test("lets a step without a title set its own name", async () => {
+      render(
+        <Tour defaultOpen>
+          <TourPortal>
+            <TourStep target="body" aria-label="Welcome" />
+          </TourPortal>
+        </Tour>,
+      );
+
+      expect(
+        await screen.findByRole("dialog", { name: "Welcome" }),
+      ).toBeInTheDocument();
     });
 
     test("calls onCloseAutoFocus once and returns focus", async () => {

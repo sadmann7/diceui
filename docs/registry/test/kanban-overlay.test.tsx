@@ -61,6 +61,31 @@ describe.each([
 
     expect(screen.getByTestId("overlay-item")).toHaveTextContent("Task 1");
   });
+
+  test.each([0, 1])("renders the dragged item whose ID is %i", (id) => {
+    const { Kanban, KanbanBoard, KanbanColumn, KanbanItem, KanbanOverlay } =
+      kanban;
+    render(
+      <Kanban value={{ todo: [0, 1] }}>
+        <KanbanBoard>
+          <KanbanColumn value="todo">
+            {[0, 1].map((item) => (
+              <KanbanItem key={item} value={item} asHandle>
+                Item {item}
+              </KanbanItem>
+            ))}
+          </KanbanColumn>
+        </KanbanBoard>
+        <KanbanOverlay>
+          {({ value }) => <div data-testid="overlay-item">ID {value}</div>}
+        </KanbanOverlay>
+      </Kanban>,
+    );
+
+    startKeyboardDrag(`Item ${id}`);
+
+    expect(screen.getByTestId("overlay-item")).toHaveTextContent(`ID ${id}`);
+  });
 });
 
 describe("KanbanOverlay (ui-sdk) layer", () => {

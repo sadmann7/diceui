@@ -230,6 +230,8 @@ function Timeline({
 
 interface TimelineItemContextValue {
   id: string;
+  index: number;
+  isRegistered: boolean;
   status: Status;
   isAlternateRight: boolean;
 }
@@ -318,6 +320,7 @@ function TimelineItem({
   const registeredIndex = useStore(store, selectors.itemIndex, itemId);
   const itemIndex =
     registeredIndex === -1 ? store.getRenderIndex(itemId) : registeredIndex;
+  const isRegistered = registeredIndex !== -1;
 
   const status = React.useMemo<Status>(() => {
     return getItemStatus(itemIndex, activeIndex);
@@ -333,8 +336,14 @@ function TimelineItem({
   const isAlternateRight = variant === "alternate" && itemIndex % 2 === 1;
 
   const itemContextValue = React.useMemo<TimelineItemContextValue>(
-    () => ({ id: itemId, status, isAlternateRight }),
-    [itemId, status, isAlternateRight],
+    () => ({
+      id: itemId,
+      index: itemIndex,
+      isRegistered,
+      status,
+      isAlternateRight,
+    }),
+    [itemId, itemIndex, isRegistered, status, isAlternateRight],
   );
 
   const element = useRender({
@@ -614,16 +623,19 @@ function TimelineConnector({
 }: TimelineConnectorProps) {
   const { orientation, variant, activeIndex } =
     useTimelineContext(CONNECTOR_NAME);
-  const { id, status, isAlternateRight } =
+  const { id, index, isRegistered, status, isAlternateRight } =
     useTimelineItemContext(CONNECTOR_NAME);
 
   const store = useStoreContext(CONNECTOR_NAME);
-  const nextItemStatus = useStore(
+  const registeredNextStatus = useStore(
     store,
     selectors.nextItemStatus,
     id,
     activeIndex,
   );
+  const nextItemStatus = isRegistered
+    ? registeredNextStatus
+    : getItemStatus(index + 1, activeIndex);
 
   const isLastItem = nextItemStatus === undefined;
   const isConnectorCompleted =
@@ -642,6 +654,9 @@ function TimelineConnector({
             isAlternateRight,
             className,
           }),
+          !isRegistered &&
+            !forceMount &&
+            "in-[[data-slot=timeline-item]:last-child]:hidden",
         ),
       },
       props,

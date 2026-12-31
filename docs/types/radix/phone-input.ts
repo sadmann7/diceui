@@ -48,7 +48,7 @@ export interface PhoneInputProps extends EmptyProps<"div">, CompositionProps {
 
   /**
    * The default country code for uncontrolled usage.
-   * @default "US"
+   * @default ""
    */
   defaultCountry?: string;
 
