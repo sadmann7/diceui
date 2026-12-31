@@ -58,7 +58,7 @@ Control whether the FPS counter uses `fixed` or `absolute` positioning.
 Choose from four corner positions for the FPS counter.
 
 ```tsx
-import { Fps } from "@/components/fps"
+import { Fps } from "@/components/ui/fps"
 
 export default function App() {
   return (
@@ -75,7 +75,7 @@ export default function App() {
 Configure warning and error thresholds for color-coded performance indicators.
 
 ```tsx
-import { Fps } from "@/components/fps"
+import { Fps } from "@/components/ui/fps"
 
 export default function App() {
   return (
@@ -95,7 +95,7 @@ export default function App() {
 Enable the FPS counter only in development environments.
 
 ```tsx
-import { Fps } from "@/components/fps"
+import { Fps } from "@/components/ui/fps"
 
 export default function App() {
   const isDevelopment = process.env.NODE_ENV === "development"
