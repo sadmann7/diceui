@@ -65,6 +65,17 @@ function getServerSnapshot() {
   return false;
 }
 
+// UI SDK renders in place, so without this a tap on the backdrop focuses the
+// closest focusable ancestor and the trigger never gets focus back.
+function onBackdropMouseDown(event: MouseEvent) {
+  const target = event.target as Element;
+  if (
+    target.matches("[data-slot=drawer-viewport], [data-slot=dialog-backdrop]")
+  ) {
+    event.preventDefault();
+  }
+}
+
 interface ResponsiveDialogProps {
   breakpoint?: number;
   open?: boolean;
@@ -95,6 +106,13 @@ function ResponsiveDialog({
     onOpenChangeProp?.(nextOpen);
     setOpenState(nextOpen);
   }
+
+  React.useEffect(() => {
+    if (!open) return;
+
+    document.addEventListener("mousedown", onBackdropMouseDown);
+    return () => document.removeEventListener("mousedown", onBackdropMouseDown);
+  }, [open]);
 
   if (isMobile) {
     return (
