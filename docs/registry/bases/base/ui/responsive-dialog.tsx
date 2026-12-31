@@ -275,18 +275,26 @@ function ResponsiveDialogHeader({
 }
 
 function ResponsiveDialogFooter({
+  className,
   showCloseButton,
   ...props
 }: React.ComponentProps<typeof DialogFooter>) {
   const isMobile = useIsMobileContext();
 
   if (isMobile) {
-    return <DrawerFooter data-variant="drawer" {...props} />;
+    return (
+      <DrawerFooter
+        data-variant="drawer"
+        className={cn("[[data-slot=drawer-header]+&]:pt-4", className)}
+        {...props}
+      />
+    );
   }
 
   return (
     <DialogFooter
       data-variant="dialog"
+      className={className}
       showCloseButton={showCloseButton}
       {...props}
     />
