@@ -985,6 +985,10 @@ function CropperImpl({
         "touchend",
         onDragStoppedListener,
       );
+      ownerDocument(context.rootRef.current).removeEventListener(
+        "touchcancel",
+        onDragStoppedListener,
+      );
       onEventsCleanup();
     },
     [store, onEventsCleanup, onRefsCleanup, context.rootRef],
@@ -1148,6 +1152,10 @@ function CropperImpl({
       );
       ownerDocument(context.rootRef.current).addEventListener(
         "touchend",
+        onDragStopped,
+      );
+      ownerDocument(context.rootRef.current).addEventListener(
+        "touchcancel",
         onDragStopped,
       );
 

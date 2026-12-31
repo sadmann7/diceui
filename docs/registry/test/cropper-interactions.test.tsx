@@ -339,6 +339,26 @@ describe.each([
     expect(rotation).toBeCloseTo(30);
   });
 
+  test("ends the drag when the browser cancels the touch", () => {
+    const { onCropComplete, onInteractionEnd } = renderCropper();
+    const cropper = getCropper();
+
+    fireEvent.touchStart(cropper, {
+      touches: [{ identifier: 0, target: cropper, clientX: 200, clientY: 150 }],
+    });
+    fireEvent.touchCancel(document);
+
+    expect(onInteractionEnd).toHaveBeenCalledOnce();
+    expect(onCropComplete).toHaveBeenCalledOnce();
+
+    fireEvent.touchMove(document, {
+      touches: [{ identifier: 1, target: cropper, clientX: 230, clientY: 150 }],
+    });
+    advanceFrame();
+
+    expect(getTransform()).toContain("translate(0px, 0px)");
+  });
+
   test("keeps an overflowing crop when the media loads again", () => {
     const { onCropChange } = renderCropper({
       allowOverflow: true,
