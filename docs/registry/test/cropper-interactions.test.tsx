@@ -44,12 +44,15 @@ describe.each([
     });
   }
 
-  function loadMedia(bounds = new DOMRect(0, 0, 400, 300)) {
+  function loadMedia(
+    bounds = new DOMRect(0, 0, 400, 300),
+    naturalSize = { naturalWidth: 800, naturalHeight: 600 },
+  ) {
     const image = screen.getByAltText<HTMLImageElement>("Media");
     Object.defineProperties(image, {
       complete: { value: true },
-      naturalWidth: { value: 800 },
-      naturalHeight: { value: 600 },
+      naturalWidth: { value: naturalSize.naturalWidth },
+      naturalHeight: { value: naturalSize.naturalHeight },
     });
     vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(
       bounds,
@@ -61,6 +64,7 @@ describe.each([
   function renderCropper(
     props: React.ComponentProps<typeof BaseCropper.Cropper> = {},
     bounds?: DOMRect,
+    naturalSize?: { naturalWidth: number; naturalHeight: number },
   ) {
     const onCropChange = vi.fn();
     const onCropComplete = vi.fn();
@@ -84,7 +88,7 @@ describe.each([
     }
 
     const result = render(getElement());
-    loadMedia(bounds);
+    loadMedia(bounds, naturalSize);
 
     return {
       onCropChange,
@@ -372,6 +376,32 @@ describe.each([
     expect(onCropChange).toHaveBeenCalledExactlyOnceWith({ x: 80, y: 0 });
     expect(getTransform()).toContain("translate(80px, 0px)");
   });
+
+  test.each([
+    ["wide", 1600, 600, 800, 300],
+    ["tall", 600, 1600, 400, 1066.67],
+    ["small", 80, 40, 600, 300],
+  ])(
+    "covers the container with %s media and objectFit cover",
+    (_, naturalWidth, naturalHeight, width, height) => {
+      const onCropSizeChange = vi.fn();
+      const { onMediaLoaded } = renderCropper(
+        { objectFit: "cover", aspectRatio: 4 / 3, onCropSizeChange },
+        undefined,
+        { naturalWidth, naturalHeight },
+      );
+
+      const { style } = screen.getByAltText("Media");
+      expect(Number.parseFloat(style.width)).toBeCloseTo(width, 1);
+      expect(Number.parseFloat(style.height)).toBeCloseTo(height, 1);
+      expect(onMediaLoaded.mock.lastCall?.[0].width).toBeCloseTo(width, 1);
+      expect(onMediaLoaded.mock.lastCall?.[0].height).toBeCloseTo(height, 1);
+      expect(onCropSizeChange).toHaveBeenLastCalledWith({
+        width: 400,
+        height: 300,
+      });
+    },
+  );
 
   test("doesn't call onLoad again when the parent rerenders", () => {
     const { onLoad, onMediaLoaded, rerender } = renderCropper();

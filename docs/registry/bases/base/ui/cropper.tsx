@@ -1262,6 +1262,7 @@ interface UseMediaComputationProps<
 > {
   mediaRef: React.RefObject<T | null>;
   context: CropperContextValue;
+  objectFit: ObjectFit;
   store: CropperStore;
   rotation: number;
   getNaturalDimensions: (media: T) => Size;
@@ -1270,6 +1271,7 @@ interface UseMediaComputationProps<
 function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
   mediaRef,
   context,
+  objectFit,
   store,
   rotation,
   getNaturalDimensions,
@@ -1291,7 +1293,7 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
 
     let renderedMediaSize: Size;
 
-    if (isScaledDown) {
+    if (objectFit === "cover" || isScaledDown) {
       const objectFitCallbacks = {
         contain: () =>
           containerAspect > mediaAspect
@@ -1312,7 +1314,7 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
           height: contentRect.height,
         }),
         cover: () =>
-          containerAspect < mediaAspect
+          containerAspect > mediaAspect
             ? {
                 width: contentRect.width,
                 height: contentRect.width / mediaAspect,
@@ -1323,7 +1325,7 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
               },
       } as const;
 
-      const callback = objectFitCallbacks[context.objectFit];
+      const callback = objectFitCallbacks[objectFit];
       renderedMediaSize = callback
         ? callback()
         : containerAspect > mediaAspect
@@ -1370,8 +1372,8 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
     mediaRef,
     context.aspectRatio,
     context.rootRef,
-    context.objectFit,
     context.allowOverflow,
+    objectFit,
     store,
     clampFrame,
     rotation,
@@ -1401,6 +1403,8 @@ function CropperImage({
 }: CropperImageProps) {
   const context = useCropperContext(IMAGE_NAME);
   const store = useStoreContext(IMAGE_NAME);
+  const mediaObjectFit = objectFit ?? context.objectFit;
+  const mediaSize = useStore(store, selectors.mediaSize);
   const crop = useStore(store, selectors.crop);
   const zoom = useStore(store, selectors.zoom);
   const rotation = useStore(store, selectors.rotation);
@@ -1420,6 +1424,7 @@ function CropperImage({
   const { computeSizes } = useMediaComputation({
     mediaRef: imageRef,
     context,
+    objectFit: mediaObjectFit,
     store,
     rotation,
     getNaturalDimensions,
@@ -1486,7 +1491,7 @@ function CropperImage({
     props: {
       className: cn(
         cropperMediaVariants({
-          objectFit: objectFit ?? context.objectFit,
+          objectFit: mediaObjectFit,
           className,
         }),
       ),
@@ -1494,6 +1499,8 @@ function CropperImage({
         transform: snapPixels
           ? `translate(${snapToDevicePixel(crop.x)}px, ${snapToDevicePixel(crop.y)}px) rotate(${rotation}deg) scale(${zoom})`
           : `translate(${crop.x}px, ${crop.y}px) rotate(${rotation}deg) scale(${zoom})`,
+        ...(mediaObjectFit === "cover" &&
+          mediaSize && { width: mediaSize.width, height: mediaSize.height }),
         ...style,
       },
       onLoad: onMediaLoad,
@@ -1527,6 +1534,8 @@ function CropperVideo({
 }: CropperVideoProps) {
   const context = useCropperContext(VIDEO_NAME);
   const store = useStoreContext(VIDEO_NAME);
+  const mediaObjectFit = objectFit ?? context.objectFit;
+  const mediaSize = useStore(store, selectors.mediaSize);
   const crop = useStore(store, selectors.crop);
   const zoom = useStore(store, selectors.zoom);
   const rotation = useStore(store, selectors.rotation);
@@ -1546,6 +1555,7 @@ function CropperVideo({
   const { computeSizes } = useMediaComputation({
     mediaRef: videoRef,
     context,
+    objectFit: mediaObjectFit,
     store,
     rotation,
     getNaturalDimensions,
@@ -1563,6 +1573,10 @@ function CropperVideo({
       ) as unknown as React.SyntheticEvent<HTMLVideoElement>,
     );
   }, [computeSizes, onLoadedMetadata]);
+
+  useIsoLayoutEffect(() => {
+    if (videoRef.current && videoRef.current.videoWidth > 0) computeSizes();
+  }, [computeSizes]);
 
   React.useEffect(() => {
     const content = context.rootRef?.current;
@@ -1610,7 +1624,7 @@ function CropperVideo({
       controls: false,
       className: cn(
         cropperMediaVariants({
-          objectFit: objectFit ?? context.objectFit,
+          objectFit: mediaObjectFit,
           className,
         }),
       ),
@@ -1618,6 +1632,8 @@ function CropperVideo({
         transform: snapPixels
           ? `translate(${snapToDevicePixel(crop.x)}px, ${snapToDevicePixel(crop.y)}px) rotate(${rotation}deg) scale(${zoom})`
           : `translate(${crop.x}px, ${crop.y}px) rotate(${rotation}deg) scale(${zoom})`,
+        ...(mediaObjectFit === "cover" &&
+          mediaSize && { width: mediaSize.width, height: mediaSize.height }),
         ...style,
       },
       onLoadedMetadata: onMediaLoad,
