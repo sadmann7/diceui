@@ -49,6 +49,18 @@ describe.each([
     expect(screen.queryByText("Tony Hawk")).not.toBeInTheDocument();
   });
 
+  test("marks the field invalid after a failed submit", async () => {
+    const user = userEvent.setup();
+    render(<EditableFormDemo />);
+
+    await rename(user, "A");
+    await user.click(screen.getByRole("button", { name: "Update" }));
+    await screen.findByText("Name must be at least 2 characters");
+
+    await user.click(screen.getByText("A"));
+    expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
+  });
+
   test("submits the values it shows after a reset", async () => {
     const user = userEvent.setup();
     render(<EditableFormDemo />);

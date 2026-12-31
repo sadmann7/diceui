@@ -63,16 +63,13 @@ export default function EditableFormDemo() {
         <FormField
           control={form.control}
           name="name"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormControl>
                 <Editable
                   value={field.value}
                   onValueChange={field.onChange}
-                  invalid={
-                    !!form.formState.errors.name &&
-                    !!form.formState.touchedFields.name
-                  }
+                  invalid={fieldState.invalid}
                 >
                   <EditableLabel>Name</EditableLabel>
                   <div className="flex items-start gap-4">
@@ -109,16 +106,13 @@ export default function EditableFormDemo() {
         <FormField
           control={form.control}
           name="title"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <FormItem>
               <FormControl>
                 <Editable
                   value={field.value}
                   onValueChange={field.onChange}
-                  invalid={
-                    !!form.formState.errors.title &&
-                    !!form.formState.touchedFields.title
-                  }
+                  invalid={fieldState.invalid}
                 >
                   <EditableLabel>Title</EditableLabel>
                   <div className="flex items-start gap-4">

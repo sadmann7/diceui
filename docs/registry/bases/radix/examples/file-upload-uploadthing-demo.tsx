@@ -39,7 +39,7 @@ export default function FileUploadUploadThingDemo() {
 
         toast.success("Uploaded files:", {
           description: (
-            <pre className="mt-2 w-80 rounded-md bg-accent/30 p-4 text-accent-foreground">
+            <pre className="mt-2 w-full rounded-md bg-accent/30 p-4 text-accent-foreground">
               <code>
                 {JSON.stringify(
                   res.map((file) =>
