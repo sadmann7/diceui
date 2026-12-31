@@ -96,7 +96,8 @@ describe("TagsInput highlight", () => {
 
     await user.dblClick(screen.getByText("a"));
     await act(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
     );
 
     expect(document.querySelector("[data-editing]")).toBeNull();
