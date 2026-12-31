@@ -75,7 +75,7 @@ export default function FileUploadFormDemo() {
           control={form.control}
           name="files"
           render={({ field }) => (
-            <FormItem>
+            <FormItem className="grid-cols-1">
               <FormLabel>Attachments</FormLabel>
               <FormControl>
                 <FileUpload

@@ -34,3 +34,33 @@ for (const base of ["radix", "base", "ui-sdk"]) {
     expect(await getInputFiles()).toEqual(["two.txt"]);
   });
 }
+
+for (const base of ["radix", "base", "ui-sdk"]) {
+  test(`${base} keeps the form demo's delete button in view for a long file name`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/docs/components/${base}/file-upload`);
+
+    const heading = page.locator("h3#with-form");
+    const form = page.locator("h3#with-form + p + div form");
+    await expect(async () => {
+      await heading.scrollIntoViewIfNeeded();
+      await expect(form).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+
+    const item = form.locator("[data-slot=file-upload-item]");
+    await expect(async () => {
+      await form.locator("input[type=file]").setInputFiles({
+        name: `${"long-file-name-".repeat(10)}.png`,
+        mimeType: "image/png",
+        buffer: Buffer.alloc(1),
+      });
+      await expect(item).toHaveCount(1, { timeout: 500 });
+    }).toPass();
+
+    await expect(item.getByRole("button", { name: "Delete" })).toBeInViewport({
+      ratio: 1,
+    });
+  });
+}
