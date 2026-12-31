@@ -108,8 +108,17 @@ function Stack({
       setIsHoverExpanded(false);
     }
 
+    function onPointerLeave(event: PointerEvent) {
+      if (event.pointerType === "mouse") setTouchedStack(null);
+    }
+
     document.addEventListener("pointerdown", onPressOutside);
-    return () => document.removeEventListener("pointerdown", onPressOutside);
+    touchedStack.addEventListener("pointerleave", onPointerLeave);
+
+    return () => {
+      document.removeEventListener("pointerdown", onPressOutside);
+      touchedStack.removeEventListener("pointerleave", onPointerLeave);
+    };
   }, [touchedStack]);
 
   const childrenArray = React.useMemo(
@@ -175,7 +184,11 @@ function Stack({
       if (event.defaultPrevented) return;
 
       setIsInteracting(false);
-      if (expandOnHover && event.pointerType === "touch") {
+      if (
+        expandOnHover &&
+        event.pointerType === "touch" &&
+        event.currentTarget.contains(event.target as Node)
+      ) {
         setTouchedStack(event.currentTarget);
       }
     },

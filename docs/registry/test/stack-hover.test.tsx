@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import { describe, expect, test } from "vitest";
 
 import * as BaseStack from "@/registry/bases/base/ui/stack";
@@ -98,6 +99,38 @@ describe.each([
 
     fireEvent.pointerDown(document.body, { pointerType: "touch" });
     expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
+
+  test("collapses when a mouse leaves it after a tap", () => {
+    const stack = renderStack();
+
+    tap(stack);
+    fireEvent.mouseEnter(stack);
+    fireEvent.pointerLeave(stack, { pointerType: "mouse" });
+    fireEvent.mouseLeave(stack);
+
+    expect(stack).toHaveAttribute("data-state", "collapsed");
+  });
+
+  test("ignores a tap in a portal opened from an item", () => {
+    render(
+      <Stack expandOnHover>
+        <StackItem>
+          One
+          {createPortal(
+            <button type="button">Menu item</button>,
+            document.body,
+          )}
+        </StackItem>
+      </Stack>,
+    );
+
+    tap(screen.getByRole("button", { name: "Menu item" }));
+
+    expect(document.querySelector("[data-slot=stack]")).toHaveAttribute(
+      "data-state",
+      "collapsed",
+    );
   });
 
   test("stays collapsed when a touch turns into a scroll", () => {
