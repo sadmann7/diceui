@@ -54,9 +54,7 @@ describe.each([
       naturalWidth: { value: naturalSize.naturalWidth },
       naturalHeight: { value: naturalSize.naturalHeight },
     });
-    vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(
-      bounds,
-    );
+    vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(bounds);
     fireEvent.load(image);
     advanceFrame();
   }

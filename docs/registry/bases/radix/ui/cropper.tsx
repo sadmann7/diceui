@@ -825,13 +825,7 @@ function CropperImpl({
         }
       });
     },
-    [
-      dragFrame,
-      cropSize,
-      mediaSize,
-      context.allowOverflow,
-      store,
-    ],
+    [dragFrame, cropSize, mediaSize, context.allowOverflow, store],
   );
 
   const onMouseMove = React.useCallback(
