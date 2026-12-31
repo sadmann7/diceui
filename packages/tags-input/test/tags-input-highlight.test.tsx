@@ -101,4 +101,20 @@ describe("TagsInput highlight", () => {
 
     expect(document.querySelector("[data-editing]")).toBeNull();
   });
+
+  test("keeps the typed text when an icon in a tag is pressed", async () => {
+    const { user, input } = renderTagsInput({
+      defaultValue: ["a"],
+      blurBehavior: "clear",
+    });
+
+    await user.type(input, "draft");
+    await user.pointer({
+      keys: "[MouseLeft>]",
+      target: screen.getByTestId("a-icon"),
+    });
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue("draft");
+  });
 });

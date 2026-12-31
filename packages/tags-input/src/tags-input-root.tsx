@@ -496,7 +496,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
       ],
     );
 
-    const getIsClickedInEmptyRoot = React.useCallback((target: HTMLElement) => {
+    const getIsClickedInEmptyRoot = React.useCallback((target: Element) => {
       return (
         collectionRef.current?.contains(target) &&
         !target.hasAttribute(DATA_ITEM_ATTR) &&
@@ -510,7 +510,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
         if (event.defaultPrevented) return;
 
         const target = event.target;
-        if (!(target instanceof HTMLElement)) return;
+        if (!(target instanceof Element)) return;
 
         if (
           getIsClickedInEmptyRoot(target) &&
@@ -529,7 +529,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
         if (event.defaultPrevented) return;
 
         const target = event.target;
-        if (!(target instanceof HTMLElement)) return;
+        if (!(target instanceof Element)) return;
 
         if (getIsClickedInEmptyRoot(target)) {
           // Keeps the root from stealing focus from the input.
