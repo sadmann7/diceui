@@ -1,0 +1,71 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, test } from "vitest";
+
+import * as TagsInput from "../src/index";
+
+function renderTagsInput({
+  disabledTags = [],
+  ...props
+}: TagsInput.TagsInputRootProps & { disabledTags?: string[] } = {}) {
+  render(
+    <TagsInput.Root {...props}>
+      {({ value }) => (
+        <>
+          {value.map((tag) => (
+            <TagsInput.Item
+              key={tag}
+              value={tag}
+              disabled={disabledTags.includes(tag)}
+            >
+              <svg data-testid={`${tag}-icon`} />
+              <TagsInput.ItemText />
+            </TagsInput.Item>
+          ))}
+          <TagsInput.Input />
+        </>
+      )}
+    </TagsInput.Root>,
+  );
+
+  return {
+    user: userEvent.setup(),
+    input: screen.getByRole("textbox"),
+    getTags: () =>
+      Array.from(
+        document.querySelectorAll("[data-dice-collection-item]"),
+        (tag) => tag.textContent,
+      ),
+    getHighlightedTag: () =>
+      document.querySelector("[data-highlighted]")?.textContent ?? null,
+  };
+}
+
+describe("TagsInput highlight", () => {
+  test("wraps to the last tag after the first one is deleted with loop", async () => {
+    const { user, input, getTags, getHighlightedTag } = renderTagsInput({
+      defaultValue: ["a", "b", "c"],
+      loop: true,
+    });
+
+    await user.click(input);
+    await user.keyboard("{ArrowLeft}{Home}{Delete}");
+
+    expect(getTags()).toEqual(["b", "c"]);
+    expect(getHighlightedTag()).toBe("c");
+  });
+
+  test("clears the highlight after the only tag is deleted with loop", async () => {
+    const { user, input, getTags, getHighlightedTag } = renderTagsInput({
+      defaultValue: ["a"],
+      loop: true,
+    });
+
+    await user.click(input);
+    await user.keyboard("{ArrowLeft}{Delete}");
+    expect(getTags()).toEqual([]);
+
+    await user.type(input, "b{Enter}");
+    expect(getHighlightedTag()).toBeNull();
+  });
+});

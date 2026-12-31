@@ -411,7 +411,11 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
             if (highlightedIndex !== null) {
               const newIndex = findNextEnabledIndex(highlightedIndex, "prev");
               onItemRemove(highlightedIndex);
-              setHighlightedIndex(newIndex);
+              if (newIndex !== null && newIndex !== highlightedIndex) {
+                setHighlightedIndex(
+                  newIndex > highlightedIndex ? newIndex - 1 : newIndex,
+                );
+              }
               event.preventDefault();
             } else if (event.key === "Backspace" && value.length > 0) {
               const lastIndex = findNextEnabledIndex(null, "prev");
