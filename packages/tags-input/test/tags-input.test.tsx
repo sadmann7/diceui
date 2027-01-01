@@ -300,6 +300,26 @@ describe("TagsInput", () => {
     expect(onValueChange).toHaveBeenCalledWith(["a", "b", "c"]);
   });
 
+  test("reports a paste over max once", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const onInvalid = vi.fn();
+    renderTagsInput({
+      defaultValue: ["a", "b"],
+      max: 3,
+      addOnPaste: true,
+      onValueChange,
+      onInvalid,
+    });
+
+    const input = screen.getByPlaceholderText(placeholder);
+    await user.click(input);
+    await user.paste("a,c,d");
+
+    expect(onInvalid.mock.calls).toEqual([["a,c,d"]]);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   test("supports custom display value function", async () => {
     const user = userEvent.setup();
     const displayValue = vi
