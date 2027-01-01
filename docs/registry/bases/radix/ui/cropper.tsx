@@ -1276,8 +1276,8 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
       // A rect is scaled while a dialog animates open, and `clientWidth` rounds.
       const contentStyle = getComputedStyle(content);
       const contentSize = {
-        width: Number.parseFloat(contentStyle.width),
-        height: Number.parseFloat(contentStyle.height),
+        width: Number.parseFloat(contentStyle.width) || 0,
+        height: Number.parseFloat(contentStyle.height) || 0,
       };
       const containerAspect = contentSize.width / contentSize.height;
       const { width: naturalWidth, height: naturalHeight } =

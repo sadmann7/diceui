@@ -422,6 +422,28 @@ describe.each([
     },
   );
 
+  test("reports an empty size when the media loads while hidden", () => {
+    const onMediaLoaded = vi.fn();
+    render(
+      <Cropper style={{ display: "none" }} onMediaLoaded={onMediaLoaded}>
+        <CropperImage src="/image.png" alt="Media" />
+      </Cropper>,
+    );
+    const image = screen.getByAltText("Media");
+    Object.defineProperties(image, {
+      naturalWidth: { value: 1600 },
+      naturalHeight: { value: 800 },
+    });
+    fireEvent.load(image);
+
+    expect(onMediaLoaded).toHaveBeenCalledExactlyOnceWith({
+      width: 0,
+      height: 0,
+      naturalWidth: 1600,
+      naturalHeight: 800,
+    });
+  });
+
   test("covers the container when the media loads in a scaled dialog", () => {
     render(
       <Cropper objectFit="cover">
