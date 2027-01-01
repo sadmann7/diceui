@@ -36,7 +36,7 @@ export default function ScrollSpyVerticalDemo() {
         <ScrollSpySection value="overview">
           <h2 className="text-2xl font-bold">Overview</h2>
           <p className="mt-2 text-muted-foreground">
-            ScrollSpy with horizontal orientation for side-scrolling content.
+            ScrollSpy with vertical orientation and the links above the content.
           </p>
           <div className="mt-4 h-64 rounded-lg bg-accent" />
         </ScrollSpySection>
