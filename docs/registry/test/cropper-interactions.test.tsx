@@ -450,16 +450,38 @@ describe.each([
   });
 
   test("keeps the crop when the cropper is hidden", () => {
-    renderCropper({ keyboardStep: 40 });
+    const onCropAreaChange = vi.fn();
+
+    function getElement(zoom: number) {
+      return (
+        <Cropper
+          zoom={zoom}
+          aspectRatio={1}
+          keyboardStep={40}
+          onCropAreaChange={onCropAreaChange}
+        >
+          <CropperImage src="/image.png" alt="Media" />
+        </Cropper>
+      );
+    }
+
+    const { rerender } = render(getElement(2));
+    loadMedia();
     press("ArrowRight");
+    advanceFrame();
+    onCropAreaChange.mockClear();
 
     mockBounds(new DOMRect());
     getCropper().style.width = "100%";
     getCropper().style.height = "300px";
     fireEvent.load(screen.getByAltText("Media"));
     advanceFrame();
+    rerender(getElement(1.5));
+    advanceFrame();
+    advanceFrame();
 
     expect(getTransform()).toContain("translate(40px, 0px)");
+    expect(onCropAreaChange).not.toHaveBeenCalled();
   });
 
   test("covers the container when the media loads in a scaled dialog", () => {

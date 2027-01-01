@@ -303,7 +303,7 @@ function createCropperStore(state: CropperState) {
   function getCroppedAreaFromState() {
     const { crop, mediaSize, cropSize, zoom, rotation, aspectRatio } =
       store.state;
-    if (!mediaSize || !cropSize) return null;
+    if (!mediaSize?.width || !cropSize?.width) return null;
     return getCroppedArea(
       crop,
       mediaSize,
@@ -341,7 +341,7 @@ function createCropperStore(state: CropperState) {
 
   function clampCrop() {
     const { crop, mediaSize, cropSize, zoom, rotation } = store.state;
-    if (!cropSize || !mediaSize) return;
+    if (!cropSize?.width || !mediaSize?.width) return;
 
     const newPosition = onPositionClamp(
       crop,
@@ -1361,7 +1361,7 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
       store.setCropSize(cropSize);
 
       clampFrame.request(() => {
-        if (isVisible && !context.allowOverflow) store.clampCrop();
+        if (!context.allowOverflow) store.clampCrop();
       });
 
       return { mediaSize, cropSize };
