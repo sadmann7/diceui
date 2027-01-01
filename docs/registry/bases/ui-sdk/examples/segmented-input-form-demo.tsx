@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/registry/bases/ui-sdk/ui/button";
 import {
@@ -19,9 +20,8 @@ export default function SegmentedInputFormDemo() {
   const onSubmit = React.useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      console.log(
-        "Phone number:",
-        `${phoneNumber.countryCode} ${phoneNumber.areaCode}-${phoneNumber.number}`,
+      toast.success(
+        `Phone number: ${phoneNumber.countryCode} ${phoneNumber.areaCode}-${phoneNumber.number}`,
       );
     },
     [phoneNumber],

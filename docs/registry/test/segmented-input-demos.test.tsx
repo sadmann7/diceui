@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test } from "vitest";
+import { toast } from "sonner";
+import { describe, expect, test, vi } from "vitest";
 
 import BaseDemo from "@/registry/bases/base/examples/segmented-input-demo";
 import BaseFormDemo from "@/registry/bases/base/examples/segmented-input-form-demo";
@@ -35,4 +36,21 @@ describe.each([
       expect(screen.getByRole("textbox", { name: field })).toHaveFocus();
     },
   );
+
+  test("submitting the form shows the phone number", async () => {
+    const onSuccess = vi.spyOn(toast, "success");
+    onSuccess.mockClear();
+    render(<FormDemo />);
+
+    await userEvent.type(screen.getByLabelText("Area code"), "555");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Phone number" }),
+      "1234567",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+    expect(onSuccess).toHaveBeenCalledExactlyOnceWith(
+      "Phone number: +1 555-1234567",
+    );
+  });
 });
