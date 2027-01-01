@@ -1285,11 +1285,13 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
       const content = context.rootRef.current;
       if (!media || !content) return;
 
+      const isVisible = content.offsetWidth > 0 && content.offsetHeight > 0;
       // A rect is scaled while a dialog animates open, and `clientWidth` rounds.
+      // A hidden element's computed size can be a percentage.
       const contentStyle = getComputedStyle(content);
       const contentSize = {
-        width: Number.parseFloat(contentStyle.width) || 0,
-        height: Number.parseFloat(contentStyle.height) || 0,
+        width: isVisible ? Number.parseFloat(contentStyle.width) : 0,
+        height: isVisible ? Number.parseFloat(contentStyle.height) : 0,
       };
       const containerAspect = contentSize.width / contentSize.height;
       const { width: naturalWidth, height: naturalHeight } =
@@ -1371,7 +1373,6 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
       store.setCropSize(cropSize);
 
       clampFrame.request(() => {
-        const isVisible = contentSize.width > 0 && contentSize.height > 0;
         if (isVisible && !context.allowOverflow) store.clampCrop();
       });
 

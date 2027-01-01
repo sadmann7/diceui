@@ -52,6 +52,10 @@ describe.each([
       width: `${bounds.width}px`,
       height: `${bounds.height}px`,
     });
+    Object.defineProperties(getCropper(), {
+      offsetWidth: { value: bounds.width, configurable: true },
+      offsetHeight: { value: bounds.height, configurable: true },
+    });
     vi.spyOn(getCropper(), "getBoundingClientRect").mockReturnValue(
       new DOMRect(
         bounds.x,
@@ -450,6 +454,8 @@ describe.each([
     press("ArrowRight");
 
     mockBounds(new DOMRect());
+    getCropper().style.width = "100%";
+    getCropper().style.height = "300px";
     fireEvent.load(screen.getByAltText("Media"));
     advanceFrame();
 
@@ -517,6 +523,8 @@ describe.each([
     vi.spyOn(HTMLVideoElement.prototype, "videoHeight", "get").mockReturnValue(
       800,
     );
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
     const onMediaLoaded = vi.fn();
 
     render(
