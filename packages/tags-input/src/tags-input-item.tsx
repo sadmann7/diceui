@@ -95,6 +95,7 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
     const onPointerDown = React.useCallback(
       (event: React.PointerEvent<HTMLDivElement>) => {
         onPointerDownProp?.(event);
+        isDeletingRef.current = false;
         if (event.defaultPrevented) return;
 
         pointerTypeRef.current = event.pointerType;
