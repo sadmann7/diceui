@@ -411,7 +411,11 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
             if (highlightedIndex !== null) {
               const newIndex = findNextEnabledIndex(highlightedIndex, "prev");
               onItemRemove(highlightedIndex);
-              setHighlightedIndex(newIndex);
+              if (newIndex !== null && newIndex !== highlightedIndex) {
+                setHighlightedIndex(
+                  newIndex > highlightedIndex ? newIndex - 1 : newIndex,
+                );
+              }
               event.preventDefault();
             } else if (event.key === "Backspace" && value.length > 0) {
               const lastIndex = findNextEnabledIndex(null, "prev");
@@ -492,7 +496,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
       ],
     );
 
-    const getIsClickedInEmptyRoot = React.useCallback((target: HTMLElement) => {
+    const getIsClickedInEmptyRoot = React.useCallback((target: Element) => {
       return (
         collectionRef.current?.contains(target) &&
         !target.hasAttribute(DATA_ITEM_ATTR) &&
@@ -506,7 +510,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
         if (event.defaultPrevented) return;
 
         const target = event.target;
-        if (!(target instanceof HTMLElement)) return;
+        if (!(target instanceof Element)) return;
 
         if (
           getIsClickedInEmptyRoot(target) &&
@@ -525,9 +529,14 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
         if (event.defaultPrevented) return;
 
         const target = event.target;
-        if (!(target instanceof HTMLElement)) return;
+        if (!(target instanceof Element)) return;
 
-        if (getIsClickedInEmptyRoot(target)) {
+        if (
+          getIsClickedInEmptyRoot(target) ||
+          (target.hasAttribute(DATA_ITEM_ATTR) &&
+            target.getAttribute("draggable") !== "true" &&
+            document.activeElement === inputRef.current)
+        ) {
           // Keeps the root from stealing focus from the input.
           event.preventDefault();
         }

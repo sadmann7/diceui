@@ -32,7 +32,8 @@ const TagsInputItemDelete = React.forwardRef<
       {...props}
       ref={ref}
       onClick={composeEventHandlers(props.onClick, () => {
-        if (disabled) return;
+        if (disabled || context.readOnly) return;
+        itemContext.isDeletingRef.current = true;
         const index = context.value.indexOf(itemContext.value);
         context.onItemRemove(index);
       })}

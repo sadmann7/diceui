@@ -20,6 +20,7 @@ interface TagsInputItemContextValue {
   disabled?: boolean;
   textId: string;
   displayValue: string;
+  isDeletingRef: React.RefObject<boolean>;
 }
 
 const [TagsInputItemProvider, useTagsInputItem] =
@@ -52,6 +53,7 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
     const { inputRef, setHighlightedIndex } = context;
     const id = useId();
     const textId = `${id}text`;
+    const isDeletingRef = React.useRef(false);
     const index = context.value.indexOf(value);
     const isHighlighted = index === context.highlightedIndex;
     const isEditing = index === context.editingIndex;
@@ -59,17 +61,20 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
     const displayValue = context.displayValue(value);
 
     const onItemSelect = React.useCallback(() => {
-      if (!itemDisabled) setHighlightedIndex(index);
+      setHighlightedIndex(itemDisabled ? null : index);
       inputRef.current?.focus();
     }, [setHighlightedIndex, inputRef, index, itemDisabled]);
 
     const onClick = React.useCallback(
       (event: React.MouseEvent<HTMLDivElement>) => {
+        const isDeleting = isDeletingRef.current;
+        isDeletingRef.current = false;
+
         onClickProp?.(event);
         if (event.defaultPrevented) return;
 
         event.stopPropagation();
-        if (!isEditing && pointerTypeRef.current !== "mouse") {
+        if (!isDeleting && !isEditing && pointerTypeRef.current !== "mouse") {
           onItemSelect();
         }
       },
@@ -90,6 +95,7 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
     const onPointerDown = React.useCallback(
       (event: React.PointerEvent<HTMLDivElement>) => {
         onPointerDownProp?.(event);
+        isDeletingRef.current = false;
         if (event.defaultPrevented) return;
 
         pointerTypeRef.current = event.pointerType;
@@ -123,6 +129,7 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
         disabled={itemDisabled}
         textId={textId}
         displayValue={displayValue}
+        isDeletingRef={isDeletingRef}
       >
         <Primitive.div
           id={id}
@@ -139,7 +146,7 @@ const TagsInputItem = React.forwardRef<HTMLDivElement, TagsInputItemProps>(
           ref={ref}
           onClick={onClick}
           onDoubleClick={composeEventHandlers(itemProps.onDoubleClick, () => {
-            if (context.editable && !itemDisabled) {
+            if (context.editable && !context.readOnly && !itemDisabled) {
               requestAnimationFrame(() => context.setEditingIndex(index));
             }
           })}
