@@ -484,6 +484,22 @@ describe.each([
     expect(onCropAreaChange).not.toHaveBeenCalled();
   });
 
+  test("keeps the crop when the cropper is hidden during a drag", () => {
+    renderCropper();
+    fireEvent.mouseDown(getCropper(), { clientX: 200, clientY: 150 });
+    fireEvent.mouseMove(document, { clientX: 230, clientY: 150 });
+    advanceFrame();
+    expect(getTransform()).toContain("translate(30px, 0px)");
+
+    mockBounds(new DOMRect());
+    fireEvent.load(screen.getByAltText("Media"));
+    fireEvent.mouseMove(document, { clientX: 235, clientY: 150 });
+    advanceFrame();
+    fireEvent.mouseUp(document);
+
+    expect(getTransform()).toContain("translate(30px, 0px)");
+  });
+
   test("covers the container when the media loads in a scaled dialog", () => {
     render(
       <Cropper objectFit="cover">

@@ -800,7 +800,7 @@ function CropperImpl({
     ({ x, y }: Point) => {
       dragFrame.request(() => {
         const { cropSize, mediaSize, zoom, rotation } = store.state;
-        if (!cropSize || !mediaSize) return;
+        if (!cropSize?.width || !mediaSize?.width) return;
         if (x === undefined || y === undefined) return;
 
         const offsetX = x - dragStartPositionRef.current.x;
