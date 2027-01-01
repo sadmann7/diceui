@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, expect, test, vi } from "vitest";
 
@@ -37,4 +37,21 @@ test.each([
   expect(deleteButton).toHaveAttribute("aria-disabled", "true");
   expect(deleteButton).toBeEnabled();
   expect(deleteButton).toHaveFocus();
+});
+
+test.each([
+  ["radix", RadixConfirmDemo],
+  ["base", BaseConfirmDemo],
+  ["ui-sdk", UiSdkConfirmDemo],
+])("closes once the project is deleted (%s)", async (_, ConfirmDemo) => {
+  const user = userEvent.setup();
+  render(<ConfirmDemo />);
+
+  await user.click(screen.getByRole("button", { name: "Delete Project" }));
+  await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+  await waitFor(
+    () => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    { timeout: 2000 },
+  );
 });
