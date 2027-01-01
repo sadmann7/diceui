@@ -424,7 +424,7 @@ Inline editable input field for time segments (hour, minute, second, period).
     },
     {
       keys: ["Backspace", "Delete"],
-      description: "Clears focused segment back to placeholder (--) when entire segment is selected",
+      description: "Clears focused segment back to placeholder (--) when entire segment is selected. AM/PM stays as it is",
     },
   ]}
 />
@@ -441,7 +441,7 @@ Inline editable input field for time segments (hour, minute, second, period).
 - **Inline editing**: All time segments are always visible and editable, no need to open the content
 - **Content for convenience**: The clock icon trigger opens the content for easier selection with mouse/touch
 - **Keyboard-first design**: Full keyboard navigation between segments using arrow keys or tab
-- **Clear segments**: Press Backspace or Delete on a selected segment to clear it back to "--"
+- **Clear segments**: Press Backspace or Delete on a selected segment to clear it back to "--". AM/PM follows the hour, so it clears when the hour does
 
 ### Format & Locale
 
