@@ -531,7 +531,11 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
         const target = event.target;
         if (!(target instanceof Element)) return;
 
-        if (getIsClickedInEmptyRoot(target)) {
+        if (
+          getIsClickedInEmptyRoot(target) ||
+          (target.hasAttribute(DATA_ITEM_ATTR) &&
+            document.activeElement === inputRef.current)
+        ) {
           // Keeps the root from stealing focus from the input.
           event.preventDefault();
         }

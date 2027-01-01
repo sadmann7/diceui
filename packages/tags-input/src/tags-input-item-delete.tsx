@@ -31,8 +31,10 @@ const TagsInputItemDelete = React.forwardRef<
       data-disabled={disabled ? "" : undefined}
       {...props}
       ref={ref}
-      onClick={composeEventHandlers(props.onClick, () => {
-        if (disabled) return;
+      onClick={composeEventHandlers(props.onClick, (event) => {
+        if (disabled || context.readOnly) return;
+        // Keeps the tag's click handler from highlighting the next tag.
+        event.preventDefault();
         const index = context.value.indexOf(itemContext.value);
         context.onItemRemove(index);
       })}

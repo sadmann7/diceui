@@ -20,6 +20,7 @@ function renderTagsInput({
             >
               <svg data-testid={`${tag}-icon`} />
               <TagsInput.ItemText />
+              <TagsInput.ItemDelete data-testid={`${tag}-delete`} />
             </TagsInput.Item>
           ))}
           <TagsInput.Input />
@@ -103,7 +104,27 @@ describe("TagsInput highlight", () => {
     expect(document.querySelector("[data-editing]")).toBeNull();
   });
 
-  test("keeps the typed text when an icon in a tag is pressed", async () => {
+  test("highlights no tag after one is deleted by touch", async () => {
+    const { user, input, getTags, getHighlightedTag } = renderTagsInput({
+      defaultValue: ["a", "b", "c"],
+    });
+
+    const deleteButton = screen.getByTestId("a-delete");
+    fireEvent.pointerDown(deleteButton, { pointerType: "touch" });
+    fireEvent.click(deleteButton);
+
+    expect(getTags()).toEqual(["b", "c"]);
+    expect(getHighlightedTag()).toBeNull();
+    expect(input).toHaveFocus();
+
+    await user.keyboard("{Delete}");
+    expect(getTags()).toEqual(["b", "c"]);
+  });
+
+  test.each([
+    ["an icon in a tag", () => screen.getByTestId("a-icon")],
+    ["the padding of a tag", () => screen.getByText("a").parentElement],
+  ])("keeps the typed text when %s is pressed", async (_, getTarget) => {
     const { user, input } = renderTagsInput({
       defaultValue: ["a"],
       blurBehavior: "clear",
@@ -112,7 +133,7 @@ describe("TagsInput highlight", () => {
     await user.type(input, "draft");
     await user.pointer({
       keys: "[MouseLeft>]",
-      target: screen.getByTestId("a-icon"),
+      target: getTarget() ?? undefined,
     });
 
     expect(input).toHaveFocus();
