@@ -256,7 +256,10 @@ function ResponsiveDialogFooter({
     return (
       <DrawerFooter
         data-variant="drawer"
-        className={cn("[[data-slot=drawer-header]+&]:pt-4", className)}
+        className={cn(
+          "pt-(--drawer-footer-pt,0px) [[data-slot=drawer-header]+&]:[--drawer-footer-pt:--spacing(4)]",
+          className,
+        )}
         {...props}
       />
     );

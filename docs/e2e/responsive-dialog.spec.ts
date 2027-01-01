@@ -7,6 +7,7 @@ for (const base of ["radix", "base", "ui-sdk"]) {
     page,
   }) => {
     await page.goto(`/docs/components/${base}/responsive-dialog`);
+    await page.locator("#confirmation-dialog").scrollIntoViewIfNeeded();
 
     const cancel = page.getByRole("button", { name: "Cancel" });
     await expect(async () => {
