@@ -445,6 +445,17 @@ describe.each([
     });
   });
 
+  test("keeps the crop when the cropper is hidden", () => {
+    renderCropper({ keyboardStep: 40 });
+    press("ArrowRight");
+
+    mockBounds(new DOMRect());
+    fireEvent.load(screen.getByAltText("Media"));
+    advanceFrame();
+
+    expect(getTransform()).toContain("translate(40px, 0px)");
+  });
+
   test("covers the container when the media loads in a scaled dialog", () => {
     render(
       <Cropper objectFit="cover">

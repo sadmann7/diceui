@@ -1373,7 +1373,8 @@ function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
       store.setCropSize(cropSize);
 
       clampFrame.request(() => {
-        if (!context.allowOverflow) store.clampCrop();
+        const isVisible = contentSize.width > 0 && contentSize.height > 0;
+        if (isVisible && !context.allowOverflow) store.clampCrop();
       });
 
       return { mediaSize, cropSize };
