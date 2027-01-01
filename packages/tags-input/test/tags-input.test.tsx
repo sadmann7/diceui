@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -228,6 +228,50 @@ describe("TagsInput", () => {
 
     expect(screen.queryByText("initial tag")).not.toBeInTheDocument();
     expect(screen.getByText("edited tag")).toBeInTheDocument();
+  });
+
+  test.each(["{Enter}", "   {Enter}"])(
+    "removes a tag edited to blank with %j",
+    async (keys) => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+      const onInvalid = vi.fn();
+      renderTagsInput({
+        defaultValue: ["tag1", "tag2"],
+        editable: true,
+        onValidate: (value) => value.length > 0,
+        onInvalid,
+        onValueChange,
+      });
+
+      await user.dblClick(screen.getByText("tag1"));
+      await user.clear(await screen.findByDisplayValue("tag1"));
+      await user.keyboard(keys);
+
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith(["tag2"]);
+      expect(onInvalid).not.toHaveBeenCalled();
+      await waitFor(() =>
+        expect(screen.getByPlaceholderText(placeholder)).toHaveFocus(),
+      );
+      expect(document.querySelector("[data-highlighted]")).toBeNull();
+    },
+  );
+
+  test("keeps a tag when a blank edit loses focus", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    renderTagsInput({
+      defaultValue: ["tag1"],
+      editable: true,
+      onValueChange,
+    });
+
+    await user.dblClick(screen.getByText("tag1"));
+    await user.clear(await screen.findByDisplayValue("tag1"));
+    await user.click(document.body);
+
+    expect(screen.getByText("tag1")).toBeInTheDocument();
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
   test("respects disabled state", async () => {
