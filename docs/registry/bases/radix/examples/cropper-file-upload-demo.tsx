@@ -344,6 +344,7 @@ export default function CropperFileUploadDemo() {
                     className="hover:text-destructive-foreground dark:hover:text-destructive-foreground size-8 hover:bg-destructive/30 dark:hover:bg-destructive"
                   >
                     <XIcon />
+                    <span className="sr-only">Delete</span>
                   </Button>
                 </FileUploadItemDelete>
               </div>

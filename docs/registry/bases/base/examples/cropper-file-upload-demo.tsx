@@ -357,6 +357,7 @@ export default function CropperFileUploadDemo() {
                       {...props}
                     >
                       <XIcon />
+                      <span className="sr-only">Delete</span>
                     </Button>
                   )}
                 />

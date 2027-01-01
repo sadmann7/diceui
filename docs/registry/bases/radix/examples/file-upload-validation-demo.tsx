@@ -80,6 +80,7 @@ export default function FileUploadValidationDemo() {
             <FileUploadItemDelete asChild>
               <Button variant="ghost" size="icon" className="size-7">
                 <X />
+                <span className="sr-only">Delete</span>
               </Button>
             </FileUploadItemDelete>
           </FileUploadItem>

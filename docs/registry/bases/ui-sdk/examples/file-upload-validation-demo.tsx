@@ -93,6 +93,7 @@ export default function FileUploadValidationDemo() {
                   {...props}
                 >
                   <X />
+                  <span className="sr-only">Delete</span>
                 </Button>
               )}
             />
