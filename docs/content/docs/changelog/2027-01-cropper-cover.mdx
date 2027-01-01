@@ -1,0 +1,14 @@
+---
+title: January 2027 - Cropper Cover
+description: Media with objectFit="cover" now fills the Cropper. Includes breaking changes.
+date: 2027-01-01T12:00:00Z
+---
+
+[Cropper](/docs/components/cropper) now fills its container when you set `objectFit="cover"`. Before, some images and videos left empty bands, and the saved crop could differ from the crop box.
+
+## Breaking changes
+
+These apply when you update your copy of the Cropper and use `objectFit="cover"`. Other `objectFit` values don't need these changes.
+
+- **Crops change.** The media sits differently in its container, so the same `crop` and `zoom` can select a different area. If you saved positions, check them after updating, and reset `crop` to `{ x: 0, y: 0 }` where they no longer fit.
+- **Size classes no longer apply.** A width or height class on `CropperImage` or `CropperVideo` is ignored. Move the size to `style`, such as `style={{ width: 700, height: 350 }}` instead of `className="h-[350px] w-[700px]"`.

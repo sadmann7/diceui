@@ -587,7 +587,7 @@
   }
 
   .cn-cropper-media-object-fit-cover {
-    @apply h-auto w-full;
+    @apply h-auto w-full max-w-none shrink-0;
   }
 
   .cn-cropper-media-object-fit-horizontal-cover {
@@ -595,7 +595,7 @@
   }
 
   .cn-cropper-media-object-fit-vertical-cover {
-    @apply h-full w-auto;
+    @apply h-full w-auto max-w-none shrink-0;
   }
 
   .cn-cropper-area {

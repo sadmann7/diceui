@@ -303,7 +303,7 @@ function createCropperStore(state: CropperState) {
   function getCroppedAreaFromState() {
     const { crop, mediaSize, cropSize, zoom, rotation, aspectRatio } =
       store.state;
-    if (!mediaSize || !cropSize) return null;
+    if (!mediaSize?.width || !cropSize?.width) return null;
     return getCroppedArea(
       crop,
       mediaSize,
@@ -341,7 +341,7 @@ function createCropperStore(state: CropperState) {
 
   function clampCrop() {
     const { crop, mediaSize, cropSize, zoom, rotation } = store.state;
-    if (!cropSize || !mediaSize) return;
+    if (!cropSize?.width || !mediaSize?.width) return;
 
     const newPosition = onPositionClamp(
       crop,
@@ -378,8 +378,17 @@ function createCropperStore(state: CropperState) {
     }
   }
 
-  function setMediaSize(mediaSize: MediaSize) {
-    if (Object.is(store.state.mediaSize, mediaSize)) return;
+  function setMediaSize(mediaSize: MediaSize, isNewMedia: boolean) {
+    const previousMediaSize = store.state.mediaSize;
+    if (
+      !isNewMedia &&
+      previousMediaSize?.width === mediaSize.width &&
+      previousMediaSize.height === mediaSize.height &&
+      previousMediaSize.naturalWidth === mediaSize.naturalWidth &&
+      previousMediaSize.naturalHeight === mediaSize.naturalHeight
+    ) {
+      return;
+    }
     store.set("mediaSize", mediaSize);
     store.context.onMediaLoaded(mediaSize);
   }
@@ -670,7 +679,6 @@ function CropperImpl({
   const composedRef = useMergedRefs(ref, context.rootRef);
   const dragStartPositionRef = React.useRef<Point>({ x: 0, y: 0 });
   const dragStartCropRef = React.useRef<Point>({ x: 0, y: 0 });
-  const contentPositionRef = React.useRef<Point>({ x: 0, y: 0 });
   const lastPinchDistanceRef = React.useRef(0);
   const lastPinchRotationRef = React.useRef(0);
   const dragFrame = useAnimationFrame();
@@ -705,22 +713,15 @@ function CropperImpl({
     [],
   );
 
-  const onContentPositionChange = React.useCallback(() => {
-    if (context.rootRef?.current) {
-      const bounds = context.rootRef.current.getBoundingClientRect();
-      contentPositionRef.current = { x: bounds.left, y: bounds.top };
-    }
-  }, [context.rootRef]);
-
   const getPointOnContent = React.useCallback(
-    ({ x, y }: Point, contentTopLeft: Point): Point => {
+    ({ x, y }: Point): Point => {
       if (!context.rootRef?.current) {
         return { x: 0, y: 0 };
       }
       const contentRect = context.rootRef.current.getBoundingClientRect();
       return {
-        x: contentRect.width / 2 - (x - contentTopLeft.x),
-        y: contentRect.height / 2 - (y - contentTopLeft.y),
+        x: contentRect.width / 2 - (x - contentRect.left),
+        y: contentRect.height / 2 - (y - contentRect.top),
       };
     },
     [context.rootRef],
@@ -743,7 +744,7 @@ function CropperImpl({
       const clampedZoom = clamp(newZoom, context.minZoom, context.maxZoom);
 
       if (shouldUpdatePosition) {
-        const zoomPoint = getPointOnContent(point, contentPositionRef.current);
+        const zoomPoint = getPointOnContent(point);
         const zoomTarget = getPointOnMedia(zoomPoint);
         const requestedPosition = {
           x: zoomTarget.x * clampedZoom - zoomPoint.x,
@@ -798,7 +799,8 @@ function CropperImpl({
   const onDrag = React.useCallback(
     ({ x, y }: Point) => {
       dragFrame.request(() => {
-        if (!cropSize || !mediaSize) return;
+        const { cropSize, mediaSize, zoom, rotation } = store.state;
+        if (!cropSize?.width || !mediaSize?.width) return;
         if (x === undefined || y === undefined) return;
 
         const offsetX = x - dragStartPositionRef.current.x;
@@ -832,15 +834,7 @@ function CropperImpl({
         }
       });
     },
-    [
-      dragFrame,
-      cropSize,
-      mediaSize,
-      context.allowOverflow,
-      zoom,
-      rotation,
-      store,
-    ],
+    [dragFrame, context.allowOverflow, store],
   );
 
   const onMouseMove = React.useCallback(
@@ -860,6 +854,7 @@ function CropperImpl({
           onDrag(center);
 
           pinchFrame.request(() => {
+            const { zoom, rotation } = store.state;
             const distance = getDistanceBetweenPoints(pointA, pointB);
             const distanceRatio = distance / lastPinchDistanceRef.current;
 
@@ -886,7 +881,7 @@ function CropperImpl({
         }
       }
     },
-    [getTouchPoint, onDrag, pinchFrame, zoom, onZoomChange, rotation, store],
+    [getTouchPoint, onDrag, pinchFrame, onZoomChange, store],
   );
 
   const onGestureChange = React.useCallback(
@@ -979,6 +974,10 @@ function CropperImpl({
       );
       ownerDocument(context.rootRef.current).removeEventListener(
         "touchend",
+        onDragStoppedListener,
+      );
+      ownerDocument(context.rootRef.current).removeEventListener(
+        "touchcancel",
         onDragStoppedListener,
       );
       onEventsCleanup();
@@ -1119,7 +1118,6 @@ function CropperImpl({
         "mouseup",
         onDragStopped,
       );
-      onContentPositionChange();
       onDragStart(getMousePoint(event));
     },
     [
@@ -1128,7 +1126,6 @@ function CropperImpl({
       onDragStart,
       onDragStopped,
       onMouseMove,
-      onContentPositionChange,
       context.rootRef,
     ],
   );
@@ -1148,7 +1145,10 @@ function CropperImpl({
         "touchend",
         onDragStopped,
       );
-      onContentPositionChange();
+      ownerDocument(context.rootRef.current).addEventListener(
+        "touchcancel",
+        onDragStopped,
+      );
 
       if (event.touches.length === 2) {
         const [firstTouch, secondTouch] = event.touches
@@ -1178,7 +1178,6 @@ function CropperImpl({
       propsRef,
       onDragStopped,
       onTouchMove,
-      onContentPositionChange,
       getTouchPoint,
       onDragStart,
       context.rootRef,
@@ -1252,6 +1251,7 @@ interface UseMediaComputationProps<
 > {
   mediaRef: React.RefObject<T | null>;
   context: CropperContextValue;
+  objectFit: ObjectFit;
   store: CropperStore;
   rotation: number;
   getNaturalDimensions: (media: T) => Size;
@@ -1260,113 +1260,124 @@ interface UseMediaComputationProps<
 function useMediaComputation<T extends HTMLImageElement | HTMLVideoElement>({
   mediaRef,
   context,
+  objectFit,
   store,
   rotation,
   getNaturalDimensions,
 }: UseMediaComputationProps<T>) {
   const clampFrame = useAnimationFrame();
 
-  const computeSizes = React.useCallback(() => {
-    const media = mediaRef.current;
-    const content = context.rootRef.current;
-    if (!media || !content) return;
+  const computeSizes = React.useCallback(
+    (isNewMedia = false) => {
+      const media = mediaRef.current;
+      const content = context.rootRef.current;
+      if (!media || !content) return;
 
-    const contentRect = content.getBoundingClientRect();
-    const containerAspect = contentRect.width / contentRect.height;
-    const { width: naturalWidth, height: naturalHeight } =
-      getNaturalDimensions(media);
-    const isScaledDown =
-      media.offsetWidth < naturalWidth || media.offsetHeight < naturalHeight;
-    const mediaAspect = naturalWidth / naturalHeight;
-
-    let renderedMediaSize: Size;
-
-    if (isScaledDown) {
-      const objectFitCallbacks = {
-        contain: () =>
-          containerAspect > mediaAspect
-            ? {
-                width: contentRect.height * mediaAspect,
-                height: contentRect.height,
-              }
-            : {
-                width: contentRect.width,
-                height: contentRect.width / mediaAspect,
-              },
-        "horizontal-cover": () => ({
-          width: contentRect.width,
-          height: contentRect.width / mediaAspect,
-        }),
-        "vertical-cover": () => ({
-          width: contentRect.height * mediaAspect,
-          height: contentRect.height,
-        }),
-        cover: () =>
-          containerAspect < mediaAspect
-            ? {
-                width: contentRect.width,
-                height: contentRect.width / mediaAspect,
-              }
-            : {
-                width: contentRect.height * mediaAspect,
-                height: contentRect.height,
-              },
-      } as const;
-
-      const callback = objectFitCallbacks[context.objectFit];
-      renderedMediaSize = callback
-        ? callback()
-        : containerAspect > mediaAspect
-          ? {
-              width: contentRect.height * mediaAspect,
-              height: contentRect.height,
-            }
-          : {
-              width: contentRect.width,
-              height: contentRect.width / mediaAspect,
-            };
-    } else {
-      renderedMediaSize = {
-        width: media.offsetWidth,
-        height: media.offsetHeight,
+      const isVisible = content.offsetWidth > 0 && content.offsetHeight > 0;
+      // A rect is scaled while a dialog animates open, and `clientWidth` rounds.
+      // A hidden element's computed size can be a percentage.
+      const contentStyle = getComputedStyle(content);
+      const contentSize = {
+        width: isVisible ? Number.parseFloat(contentStyle.width) : 0,
+        height: isVisible ? Number.parseFloat(contentStyle.height) : 0,
       };
-    }
+      const containerAspect = contentSize.width / contentSize.height;
+      const { width: naturalWidth, height: naturalHeight } =
+        getNaturalDimensions(media);
+      const isScaledDown =
+        media.offsetWidth < naturalWidth || media.offsetHeight < naturalHeight;
+      const mediaAspect = naturalWidth / naturalHeight;
 
-    const mediaSize: MediaSize = {
-      ...renderedMediaSize,
-      naturalWidth,
-      naturalHeight,
-    };
+      let renderedMediaSize: Size;
 
-    store.setMediaSize(mediaSize);
+      if (objectFit === "cover" || isScaledDown) {
+        const objectFitCallbacks = {
+          contain: () =>
+            containerAspect > mediaAspect
+              ? {
+                  width: contentSize.height * mediaAspect,
+                  height: contentSize.height,
+                }
+              : {
+                  width: contentSize.width,
+                  height: contentSize.width / mediaAspect,
+                },
+          "horizontal-cover": () => ({
+            width: contentSize.width,
+            height: contentSize.width / mediaAspect,
+          }),
+          "vertical-cover": () => ({
+            width: contentSize.height * mediaAspect,
+            height: contentSize.height,
+          }),
+          cover: () =>
+            containerAspect > mediaAspect
+              ? {
+                  width: contentSize.width,
+                  height: contentSize.width / mediaAspect,
+                }
+              : {
+                  width: contentSize.height * mediaAspect,
+                  height: contentSize.height,
+                },
+        } as const;
 
-    const cropSize = getCropSize(
-      mediaSize.width,
-      mediaSize.height,
-      contentRect.width,
-      contentRect.height,
+        const callback = objectFitCallbacks[objectFit];
+        renderedMediaSize = callback
+          ? callback()
+          : containerAspect > mediaAspect
+            ? {
+                width: contentSize.height * mediaAspect,
+                height: contentSize.height,
+              }
+            : {
+                width: contentSize.width,
+                height: contentSize.width / mediaAspect,
+              };
+      } else {
+        renderedMediaSize = {
+          width: media.offsetWidth,
+          height: media.offsetHeight,
+        };
+      }
+
+      const mediaSize: MediaSize = {
+        ...renderedMediaSize,
+        naturalWidth,
+        naturalHeight,
+      };
+
+      store.setMediaSize(mediaSize, isNewMedia);
+
+      const cropSize = getCropSize(
+        mediaSize.width,
+        mediaSize.height,
+        contentSize.width,
+        contentSize.height,
+        context.aspectRatio,
+        rotation,
+      );
+
+      store.setCropSize(cropSize);
+
+      clampFrame.request(() => {
+        if (!context.allowOverflow) store.clampCrop();
+      });
+
+      return { mediaSize, cropSize };
+    },
+    [
+      mediaRef,
       context.aspectRatio,
+      context.rootRef,
+      context.allowOverflow,
+      objectFit,
+      store,
+      clampFrame,
       rotation,
-    );
-
-    store.setCropSize(cropSize);
-
-    clampFrame.request(() => {
-      if (!context.allowOverflow) store.clampCrop();
-    });
-
-    return { mediaSize, cropSize };
-  }, [
-    mediaRef,
-    context.aspectRatio,
-    context.rootRef,
-    context.objectFit,
-    context.allowOverflow,
-    store,
-    clampFrame,
-    rotation,
-    getNaturalDimensions,
-  ]);
+      getNaturalDimensions,
+    ],
+  );
 
   return { computeSizes };
 }
@@ -1391,6 +1402,8 @@ function CropperImage({
 }: CropperImageProps) {
   const context = useCropperContext(IMAGE_NAME);
   const store = useStoreContext(IMAGE_NAME);
+  const mediaObjectFit = objectFit ?? context.objectFit;
+  const mediaSize = useStore(store, selectors.mediaSize);
   const crop = useStore(store, selectors.crop);
   const zoom = useStore(store, selectors.zoom);
   const rotation = useStore(store, selectors.rotation);
@@ -1410,6 +1423,7 @@ function CropperImage({
   const { computeSizes } = useMediaComputation({
     mediaRef: imageRef,
     context,
+    objectFit: mediaObjectFit,
     store,
     rotation,
     getNaturalDimensions,
@@ -1421,7 +1435,7 @@ function CropperImage({
     const image = imageRef.current;
     if (!image) return;
 
-    computeSizes();
+    computeSizes(true);
 
     onLoadRef.current?.(
       new Event("load") as unknown as React.SyntheticEvent<HTMLImageElement>,
@@ -1480,7 +1494,7 @@ function CropperImage({
       ref={composedRef}
       className={cn(
         cropperMediaVariants({
-          objectFit: objectFit ?? context.objectFit,
+          objectFit: mediaObjectFit,
           className,
         }),
       )}
@@ -1488,6 +1502,8 @@ function CropperImage({
         transform: snapPixels
           ? `translate(${snapToDevicePixel(crop.x)}px, ${snapToDevicePixel(crop.y)}px) rotate(${rotation}deg) scale(${zoom})`
           : `translate(${crop.x}px, ${crop.y}px) rotate(${rotation}deg) scale(${zoom})`,
+        ...(mediaObjectFit === "cover" &&
+          mediaSize && { width: mediaSize.width, height: mediaSize.height }),
         ...style,
       }}
       onLoad={onMediaLoad}
@@ -1515,6 +1531,8 @@ function CropperVideo({
 }: CropperVideoProps) {
   const context = useCropperContext(VIDEO_NAME);
   const store = useStoreContext(VIDEO_NAME);
+  const mediaObjectFit = objectFit ?? context.objectFit;
+  const mediaSize = useStore(store, selectors.mediaSize);
   const crop = useStore(store, selectors.crop);
   const zoom = useStore(store, selectors.zoom);
   const rotation = useStore(store, selectors.rotation);
@@ -1534,6 +1552,7 @@ function CropperVideo({
   const { computeSizes } = useMediaComputation({
     mediaRef: videoRef,
     context,
+    objectFit: mediaObjectFit,
     store,
     rotation,
     getNaturalDimensions,
@@ -1543,7 +1562,7 @@ function CropperVideo({
     const video = videoRef.current;
     if (!video) return;
 
-    computeSizes();
+    computeSizes(true);
 
     onLoadedMetadata?.(
       new Event(
@@ -1551,6 +1570,10 @@ function CropperVideo({
       ) as unknown as React.SyntheticEvent<HTMLVideoElement>,
     );
   }, [computeSizes, onLoadedMetadata]);
+
+  React.useEffect(() => {
+    if (videoRef.current && videoRef.current.videoWidth > 0) computeSizes();
+  }, [computeSizes]);
 
   React.useEffect(() => {
     const content = context.rootRef?.current;
@@ -1602,7 +1625,7 @@ function CropperVideo({
       ref={composedRef}
       className={cn(
         cropperMediaVariants({
-          objectFit: objectFit ?? context.objectFit,
+          objectFit: mediaObjectFit,
           className,
         }),
       )}
@@ -1610,6 +1633,8 @@ function CropperVideo({
         transform: snapPixels
           ? `translate(${snapToDevicePixel(crop.x)}px, ${snapToDevicePixel(crop.y)}px) rotate(${rotation}deg) scale(${zoom})`
           : `translate(${crop.x}px, ${crop.y}px) rotate(${rotation}deg) scale(${zoom})`,
+        ...(mediaObjectFit === "cover" &&
+          mediaSize && { width: mediaSize.width, height: mediaSize.height }),
         ...style,
       }}
       onLoadedMetadata={onMediaLoad}
