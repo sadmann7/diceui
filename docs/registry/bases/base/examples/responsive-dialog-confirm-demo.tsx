@@ -16,17 +16,19 @@ import {
 } from "@/registry/bases/base/ui/responsive-dialog";
 
 export default function ResponsiveDialogConfirmDemo() {
+  const [open, setOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const onDelete = React.useCallback(() => {
     setIsDeleting(true);
     setTimeout(() => {
       setIsDeleting(false);
+      setOpen(false);
     }, 1000);
   }, []);
 
   return (
-    <ResponsiveDialog>
+    <ResponsiveDialog open={open} onOpenChange={setOpen}>
       <ResponsiveDialogTrigger
         render={
           <Button variant="destructive">

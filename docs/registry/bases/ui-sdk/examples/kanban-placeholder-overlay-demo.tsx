@@ -125,10 +125,10 @@ export default function KanbanPlaceholderOverlayDemo() {
                   }
                 >
                   <div className="flex flex-col gap-2">
+                    <span className="line-clamp-2 text-sm font-medium">
+                      {task.title}
+                    </span>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="line-clamp-1 text-sm font-medium">
-                        {task.title}
-                      </span>
                       <Badge
                         variant={
                           task.priority === "high"
@@ -141,20 +141,18 @@ export default function KanbanPlaceholderOverlayDemo() {
                       >
                         {task.priority}
                       </Badge>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      {task.assignee && (
-                        <div className="flex items-center gap-1">
-                          <div className="size-2 rounded-full bg-primary/20" />
-                          <span className="line-clamp-1">{task.assignee}</span>
-                        </div>
-                      )}
                       {task.dueDate && (
-                        <time className="text-[10px] tabular-nums">
+                        <time className="text-[10px] text-muted-foreground tabular-nums">
                           {task.dueDate}
                         </time>
                       )}
                     </div>
+                    {task.assignee && (
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <div className="size-2 rounded-full bg-primary/20" />
+                        <span className="line-clamp-1">{task.assignee}</span>
+                      </div>
+                    )}
                   </div>
                 </KanbanItem>
               ))}

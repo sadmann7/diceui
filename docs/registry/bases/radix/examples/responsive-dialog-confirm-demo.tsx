@@ -16,6 +16,7 @@ import {
 } from "@/registry/bases/radix/ui/responsive-dialog";
 
 export default function ResponsiveDialogConfirmDemo() {
+  const [open, setOpen] = React.useState(false);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
   const onDelete = React.useCallback(() => {
@@ -23,11 +24,12 @@ export default function ResponsiveDialogConfirmDemo() {
     setIsDeleting(true);
     setTimeout(() => {
       setIsDeleting(false);
+      setOpen(false);
     }, 1000);
   }, [isDeleting]);
 
   return (
-    <ResponsiveDialog>
+    <ResponsiveDialog open={open} onOpenChange={setOpen}>
       <ResponsiveDialogTrigger asChild>
         <Button variant="destructive">
           <TrashIcon />
