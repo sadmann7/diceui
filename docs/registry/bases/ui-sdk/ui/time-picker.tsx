@@ -1154,15 +1154,22 @@ function TimePickerInput({
         if (newPeriod) {
           setEditValue(newPeriod);
           updateTimeValue(newPeriod, true);
-          queueMicrotask(() => {
-            inputRef.current?.select();
-          });
         }
+        queueMicrotask(() => {
+          inputRef.current?.select();
+        });
         return;
       }
 
       if (segment === "hour" || segment === "minute" || segment === "second") {
         newValue = newValue.replace(/\D/g, "");
+
+        if (event.target.value && !newValue) {
+          queueMicrotask(() => {
+            inputRef.current?.select();
+          });
+          return;
+        }
       }
 
       if (newValue.length > 2) {
