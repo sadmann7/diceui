@@ -41,7 +41,7 @@ npx shadcn@latest add @diceui/direction-provider
 <Step>Install the following dependencies:</Step>
 
 ```package-install
-@diceui/direction-provider
+radix-ui
 ```
 
 <Step>Copy and paste the following code into your project.</Step>
@@ -59,7 +59,7 @@ npx shadcn@latest add @diceui/direction-provider
 For data grid and other tablecn components, use the shadcn-style `direction` component at `@/components/ui/direction` instead — it ships automatically with those installs. This utility is for Dice UI components that depend on `@diceui/direction-provider`.
 
 ```tsx
-import { DirectionProvider } from "@diceui/direction-provider"
+import { DirectionProvider } from "@/components/direction-provider"
 
 export default function App() {
   return (
