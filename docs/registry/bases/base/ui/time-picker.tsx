@@ -1137,10 +1137,10 @@ function TimePickerInput({
         : DEFAULT_SEGMENT_PLACEHOLDER;
       if (
         editValue === placeholder &&
-        newValue.length > 0 &&
-        newValue !== placeholder
+        newValue !== placeholder &&
+        newValue.startsWith(placeholder)
       ) {
-        newValue = newValue.replace(new RegExp(`^${placeholder}`), "");
+        newValue = newValue.slice(placeholder.length);
       }
 
       if (segment === "period") {
