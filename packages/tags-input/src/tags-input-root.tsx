@@ -309,17 +309,18 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
             return;
           }
 
-          if (onValidate && !onValidate(trimmedValue)) {
+          if (trimmedValue && onValidate && !onValidate(trimmedValue)) {
             setIsInvalidInput(true);
             onInvalid?.(trimmedValue);
             return;
           }
 
           const newValues = [...value];
-          newValues[index] = trimmedValue;
+          if (trimmedValue) newValues[index] = trimmedValue;
+          else newValues.splice(index, 1);
 
           setValue(newValues);
-          setHighlightedIndex(index);
+          setHighlightedIndex(trimmedValue ? index : null);
           setEditingIndex(null);
           setIsInvalidInput(false);
 
