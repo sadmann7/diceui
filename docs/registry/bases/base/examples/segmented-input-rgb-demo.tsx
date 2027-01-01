@@ -8,6 +8,7 @@ import {
 } from "@/registry/bases/base/ui/segmented-input";
 
 export default function SegmentedInputRgbDemo() {
+  const id = React.useId();
   const [rgb, setRgb] = React.useState({
     r: 255,
     g: 128,
@@ -30,9 +31,12 @@ export default function SegmentedInputRgbDemo() {
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="text-sm leading-none font-medium">RGB Color</label>
+      <label htmlFor={id} className="text-sm leading-none font-medium">
+        RGB Color
+      </label>
       <SegmentedInput className="w-fit" aria-label="RGB color input">
         <SegmentedInputItem
+          id={id}
           placeholder="255"
           value={rgb.r}
           onChange={onChannelChange("r")}

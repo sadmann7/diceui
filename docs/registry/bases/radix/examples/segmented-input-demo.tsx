@@ -8,6 +8,7 @@ import {
 } from "@/registry/bases/radix/ui/segmented-input";
 
 export default function SegmentedInputDemo() {
+  const id = React.useId();
   const [values, setValues] = React.useState({
     first: "",
     second: "",
@@ -27,11 +28,12 @@ export default function SegmentedInputDemo() {
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="text-sm leading-none font-medium">
+      <label htmlFor={id} className="text-sm leading-none font-medium">
         Enter your details
       </label>
       <SegmentedInput className="w-full max-w-sm">
         <SegmentedInputItem
+          id={id}
           placeholder="First"
           value={values.first}
           onChange={onValueChange("first")}

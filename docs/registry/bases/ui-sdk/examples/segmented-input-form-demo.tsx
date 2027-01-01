@@ -9,6 +9,7 @@ import {
 } from "@/registry/bases/ui-sdk/ui/segmented-input";
 
 export default function SegmentedInputFormDemo() {
+  const id = React.useId();
   const [phoneNumber, setPhoneNumber] = React.useState({
     countryCode: "+1",
     areaCode: "",
@@ -29,12 +30,15 @@ export default function SegmentedInputFormDemo() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label className="text-sm leading-none font-medium">Phone Number</label>
+        <label htmlFor={id} className="text-sm leading-none font-medium">
+          Phone Number
+        </label>
         <SegmentedInput
           className="w-full max-w-sm"
           aria-label="Phone number input"
         >
           <SegmentedInputItem
+            id={id}
             placeholder="+1"
             value={phoneNumber.countryCode}
             onChange={(event) =>
