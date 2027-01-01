@@ -1156,10 +1156,10 @@ function TimePickerInput({
         if (newPeriod) {
           setEditValue(newPeriod);
           updateTimeValue(newPeriod, true);
-          queueMicrotask(() => {
-            inputRef.current?.select();
-          });
         }
+        queueMicrotask(() => {
+          inputRef.current?.select();
+        });
         return;
       }
 

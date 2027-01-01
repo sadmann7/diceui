@@ -62,6 +62,17 @@ describe.each([
       },
     );
 
+    test("keeps the period selected after an ignored key", async () => {
+      const { user } = renderTimePicker("10:30");
+      const period = screen.getByLabelText<HTMLInputElement>("Period");
+
+      await user.click(period);
+      await user.keyboard("x");
+
+      expect(period).toHaveValue("AM");
+      expect([period.selectionStart, period.selectionEnd]).toEqual([0, 2]);
+    });
+
     test("changes the period once the picker has an hour", async () => {
       const { user, onValueChange, getFormValue } = renderTimePicker("10:30");
 
