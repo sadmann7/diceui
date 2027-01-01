@@ -62,15 +62,19 @@ describe.each([
       },
     );
 
-    test("keeps the period selected after an ignored key", async () => {
+    test.each([
+      ["Hour", "10"],
+      ["Minute", "30"],
+      ["Period", "AM"],
+    ])("keeps %s selected after an ignored key", async (label, value) => {
       const { user } = renderTimePicker("10:30");
-      const period = screen.getByLabelText<HTMLInputElement>("Period");
+      const input = screen.getByLabelText<HTMLInputElement>(label);
 
-      await user.click(period);
+      await user.click(input);
       await user.keyboard("x");
 
-      expect(period).toHaveValue("AM");
-      expect([period.selectionStart, period.selectionEnd]).toEqual([0, 2]);
+      expect(input).toHaveValue(value);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
     });
 
     test("changes the period once the picker has an hour", async () => {

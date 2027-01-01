@@ -1163,6 +1163,13 @@ function TimePickerInput({
 
       if (segment === "hour" || segment === "minute" || segment === "second") {
         newValue = newValue.replace(/\D/g, "");
+
+        if (event.target.value && !newValue) {
+          queueMicrotask(() => {
+            inputRef.current?.select();
+          });
+          return;
+        }
       }
 
       if (newValue.length > 2) {
