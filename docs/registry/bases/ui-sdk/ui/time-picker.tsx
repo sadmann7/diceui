@@ -1074,7 +1074,10 @@ function TimePickerInput({
           }
         }
 
-        const nextValue = updateTimeValue(valueToUpdate, true);
+        const nextValue =
+          segment === "period"
+            ? undefined
+            : updateTimeValue(valueToUpdate, true);
 
         queueMicrotask(() => {
           const currentTimeValue = parseTimeString(

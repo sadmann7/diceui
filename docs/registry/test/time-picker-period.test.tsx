@@ -106,6 +106,44 @@ describe.each([
       expect(screen.getByLabelText("Period")).toHaveValue("--");
     });
 
+    test.each(["Hour", "Minute", "Period"])(
+      "leaves %s on Escape",
+      async (label) => {
+        const { user, onValueChange } = renderTimePicker("10:30");
+
+        await user.click(screen.getByLabelText(label));
+        await user.keyboard("{Escape}");
+
+        expect(document.body).toHaveFocus();
+        expect(onValueChange).not.toHaveBeenCalled();
+      },
+    );
+
+    test.each(["{Escape}", "{Tab}"])(
+      "asks for a refused period once when %s leaves the field",
+      async (key) => {
+        const user = userEvent.setup();
+        const onValueChange = vi.fn();
+        render(
+          <TimePicker
+            locale="en-US"
+            value="10:30"
+            onValueChange={onValueChange}
+          >
+            <TimePickerInputGroup>
+              <TimePickerInput segment="period" aria-label="Period" />
+            </TimePickerInputGroup>
+          </TimePicker>,
+        );
+
+        await user.click(screen.getByLabelText("Period"));
+        await user.keyboard(`p${key}`);
+
+        expect(screen.getByLabelText("Period")).not.toHaveFocus();
+        expect(onValueChange).toHaveBeenCalledExactlyOnceWith("22:30");
+      },
+    );
+
     test("changes the period once the picker has an hour", async () => {
       const { user, onValueChange, getFormValue } = renderTimePicker("10:30");
 

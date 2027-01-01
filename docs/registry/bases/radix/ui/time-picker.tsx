@@ -1015,7 +1015,10 @@ function TimePickerInput({
           }
         }
 
-        const nextValue = updateTimeValue(valueToUpdate, true);
+        const nextValue =
+          segment === "period"
+            ? undefined
+            : updateTimeValue(valueToUpdate, true);
 
         queueMicrotask(() => {
           const currentTimeValue = parseTimeString(
@@ -1330,6 +1333,13 @@ function TimePickerInput({
         }
       }
 
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setEditValue(getSegmentValue());
+        inputRef.current?.blur();
+        return;
+      }
+
       if (segment === "period") {
         const key = event.key.toLowerCase();
         if (key === "a" || key === "p" || key === "1" || key === "2") {
@@ -1394,12 +1404,6 @@ function TimePickerInput({
         queueMicrotask(() => {
           inputRef.current?.select();
         });
-      }
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setEditValue(getSegmentValue());
-        inputRef.current?.blur();
       }
 
       if (event.key === "ArrowUp") {
