@@ -68,10 +68,9 @@ export default function ComboboxDebouncedDemo() {
     [],
   );
 
-  const onInputValueChange = React.useCallback(
-    (value: string) => {
-      setSearch(value);
-      debouncedSearch(value);
+  const onOpenChange = React.useCallback(
+    (open: boolean) => {
+      if (!open) debouncedSearch("");
     },
     [debouncedSearch],
   );
@@ -81,12 +80,16 @@ export default function ComboboxDebouncedDemo() {
       value={value}
       onValueChange={setValue}
       inputValue={search}
-      onInputValueChange={onInputValueChange}
+      onInputValueChange={setSearch}
+      onOpenChange={onOpenChange}
       manualFiltering
     >
       <ComboboxLabel>Trick</ComboboxLabel>
       <ComboboxAnchor>
-        <ComboboxInput placeholder="Search trick..." />
+        <ComboboxInput
+          placeholder="Search trick..."
+          onChange={(event) => debouncedSearch(event.target.value)}
+        />
         <ComboboxTrigger aria-label="Toggle options">
           <ChevronDown className="h-4 w-4" />
         </ComboboxTrigger>

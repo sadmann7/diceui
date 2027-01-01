@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/registry/bases/radix/ui/button";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@/registry/bases/radix/ui/segmented-input";
 
 export default function SegmentedInputFormDemo() {
+  const id = React.useId();
   const [phoneNumber, setPhoneNumber] = React.useState({
     countryCode: "+1",
     areaCode: "",
@@ -18,9 +20,8 @@ export default function SegmentedInputFormDemo() {
   const onSubmit = React.useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      console.log(
-        "Phone number:",
-        `${phoneNumber.countryCode} ${phoneNumber.areaCode}-${phoneNumber.number}`,
+      toast.success(
+        `Phone number: ${phoneNumber.countryCode} ${phoneNumber.areaCode}-${phoneNumber.number}`,
       );
     },
     [phoneNumber],
@@ -29,12 +30,15 @@ export default function SegmentedInputFormDemo() {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label className="text-sm leading-none font-medium">Phone Number</label>
+        <label htmlFor={id} className="text-sm leading-none font-medium">
+          Phone Number
+        </label>
         <SegmentedInput
           className="w-full max-w-sm"
           aria-label="Phone number input"
         >
           <SegmentedInputItem
+            id={id}
             placeholder="+1"
             value={phoneNumber.countryCode}
             onChange={(event) =>

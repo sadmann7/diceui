@@ -136,6 +136,7 @@ export default function FileUploadChatInputDemo() {
                     {...props}
                   >
                     <X className="size-2.5" />
+                    <span className="sr-only">Delete</span>
                   </Button>
                 )}
               />

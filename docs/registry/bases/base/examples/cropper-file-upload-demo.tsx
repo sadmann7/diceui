@@ -288,6 +288,7 @@ export default function CropperFileUploadDemo() {
                         onClick={() => onFileSelect(file)}
                       >
                         <CropIcon />
+                        <span className="sr-only">Crop</span>
                       </Button>
                     }
                   />
@@ -357,6 +358,7 @@ export default function CropperFileUploadDemo() {
                       {...props}
                     >
                       <XIcon />
+                      <span className="sr-only">Delete</span>
                     </Button>
                   )}
                 />

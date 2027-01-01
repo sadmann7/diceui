@@ -123,6 +123,7 @@ export default function FileUploadFillProgressDemo() {
                   {...props}
                 >
                   <X className="size-3" />
+                  <span className="sr-only">Delete</span>
                 </Button>
               )}
             />

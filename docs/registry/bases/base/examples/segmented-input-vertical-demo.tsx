@@ -8,6 +8,7 @@ import {
 } from "@/registry/bases/base/ui/segmented-input";
 
 export default function SegmentedInputVerticalDemo() {
+  const id = React.useId();
   const [address, setAddress] = React.useState({
     street: "",
     city: "",
@@ -28,7 +29,7 @@ export default function SegmentedInputVerticalDemo() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label className="text-sm leading-none font-medium">
+        <label htmlFor={id} className="text-sm leading-none font-medium">
           Mailing Address
         </label>
         <SegmentedInput
@@ -37,6 +38,7 @@ export default function SegmentedInputVerticalDemo() {
           orientation="vertical"
         >
           <SegmentedInputItem
+            id={id}
             aria-label="Street address"
             placeholder="Street Address"
             value={address.street}

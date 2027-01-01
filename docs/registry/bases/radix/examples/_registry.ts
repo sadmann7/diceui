@@ -974,6 +974,7 @@ export const examples: Registry["items"] = [
   {
     name: "segmented-input-form-demo",
     type: "registry:example",
+    dependencies: ["sonner"],
     registryDependencies: ["button", "@diceui/segmented-input"],
     files: [
       {

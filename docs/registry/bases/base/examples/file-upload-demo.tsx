@@ -72,6 +72,7 @@ export default function FileUploadDemo() {
                   {...props}
                 >
                   <X />
+                  <span className="sr-only">Delete</span>
                 </Button>
               )}
             />

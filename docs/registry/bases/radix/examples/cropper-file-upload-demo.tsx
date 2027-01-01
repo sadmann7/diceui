@@ -282,6 +282,7 @@ export default function CropperFileUploadDemo() {
                       onClick={() => onFileSelect(file)}
                     >
                       <CropIcon />
+                      <span className="sr-only">Crop</span>
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-4xl">
@@ -344,6 +345,7 @@ export default function CropperFileUploadDemo() {
                     className="hover:text-destructive-foreground dark:hover:text-destructive-foreground size-8 hover:bg-destructive/30 dark:hover:bg-destructive"
                   >
                     <XIcon />
+                    <span className="sr-only">Delete</span>
                   </Button>
                 </FileUploadItemDelete>
               </div>
