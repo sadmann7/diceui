@@ -1585,7 +1585,7 @@ function CropperVideo({
     );
   }, [computeSizes, onLoadedMetadata]);
 
-  useIsoLayoutEffect(() => {
+  React.useEffect(() => {
     if (videoRef.current && videoRef.current.videoWidth > 0) computeSizes();
   }, [computeSizes]);
 

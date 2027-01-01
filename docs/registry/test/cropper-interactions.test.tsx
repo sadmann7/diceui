@@ -20,6 +20,7 @@ describe.each([
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   function getCropper() {
@@ -496,6 +497,33 @@ describe.each([
 
     const x = Number(/translate\((.+?)px/.exec(getTransform())?.[1]);
     expect(x).toBeCloseTo(66.67, 1);
+  });
+
+  test("measures a video that loaded before it mounted", () => {
+    vi.spyOn(HTMLVideoElement.prototype, "videoWidth", "get").mockReturnValue(
+      1600,
+    );
+    vi.spyOn(HTMLVideoElement.prototype, "videoHeight", "get").mockReturnValue(
+      800,
+    );
+    const onMediaLoaded = vi.fn();
+
+    render(
+      <Cropper
+        style={{ width: 400, height: 300 }}
+        objectFit="cover"
+        onMediaLoaded={onMediaLoaded}
+      >
+        <CropperVideo src="/video.mp4" />
+      </Cropper>,
+    );
+
+    expect(onMediaLoaded).toHaveBeenCalledExactlyOnceWith({
+      width: 600,
+      height: 300,
+      naturalWidth: 1600,
+      naturalHeight: 800,
+    });
   });
 
   test("calls onMediaLoaded for a video only when it loads or resizes", () => {
