@@ -282,6 +282,7 @@ export default function CropperFileUploadDemo() {
                       onClick={() => onFileSelect(file)}
                     >
                       <CropIcon />
+                      <span className="sr-only">Crop</span>
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-4xl">
