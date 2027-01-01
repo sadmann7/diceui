@@ -289,6 +289,18 @@ describe.each([
       expect(getSegments()).toEqual(["09", "30"]);
     });
 
+    test.each(["**", "??", "--"])(
+      "types over the placeholder %s",
+      async (segmentPlaceholder) => {
+        const { user } = renderTimePicker({ segmentPlaceholder });
+
+        await user.click(screen.getByLabelText("Hour"));
+        await user.keyboard("1");
+
+        expect(screen.getByLabelText("Hour")).toHaveValue("01");
+      },
+    );
+
     test("makes room for placeholders with wide letters", () => {
       renderTimePicker({ segmentPlaceholder: { hour: "hh", minute: "mm" } });
 

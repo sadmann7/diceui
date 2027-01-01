@@ -1076,10 +1076,10 @@ function TimePickerInput({
         : DEFAULT_SEGMENT_PLACEHOLDER;
       if (
         editValue === placeholder &&
-        newValue.length > 0 &&
-        newValue !== placeholder
+        newValue !== placeholder &&
+        newValue.startsWith(placeholder)
       ) {
-        newValue = newValue.replace(new RegExp(`^${placeholder}`), "");
+        newValue = newValue.slice(placeholder.length);
       }
 
       if (segment === "period") {
@@ -1347,11 +1347,7 @@ function TimePickerInput({
           });
         } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
-          const placeholder = segmentPlaceholder.period;
-          const currentPeriod =
-            editValue === placeholder || editValue === "" ? "AM" : editValue;
-          const newPeriod =
-            currentPeriod === "AM" || currentPeriod === "A" ? "PM" : "AM";
+          const newPeriod = segmentValue === "PM" ? "AM" : "PM";
           setEditValue(newPeriod);
           updateTimeValue(newPeriod, true);
           queueMicrotask(() => {
@@ -1494,6 +1490,7 @@ function TimePickerInput({
       onKeyDownProp,
       isReadOnly,
       editValue,
+      segmentValue,
       segment,
       is12Hour,
       getSegmentValue,
@@ -1505,7 +1502,8 @@ function TimePickerInput({
     ],
   );
 
-  const displayValue = isEditing ? editValue : getSegmentValue();
+  const displayValue =
+    isEditing && segment !== "period" ? editValue : segmentValue;
 
   const segmentWidth = segment
     ? `var(--time-picker-${segment}-input-width)`
