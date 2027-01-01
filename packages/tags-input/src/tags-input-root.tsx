@@ -534,6 +534,7 @@ const TagsInputRoot = React.forwardRef<CollectionElement, TagsInputRootProps>(
         if (
           getIsClickedInEmptyRoot(target) ||
           (target.hasAttribute(DATA_ITEM_ATTR) &&
+            target.getAttribute("draggable") !== "true" &&
             document.activeElement === inputRef.current)
         ) {
           // Keeps the root from stealing focus from the input.

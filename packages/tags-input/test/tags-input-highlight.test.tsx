@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import * as TagsInput from "../src/index";
 
@@ -119,6 +119,45 @@ describe("TagsInput highlight", () => {
 
     await user.keyboard("{Delete}");
     expect(getTags()).toEqual(["b", "c"]);
+  });
+
+  test("doesn't pass a click on a tag's delete button to its ancestors", async () => {
+    const onClick = vi.fn();
+    const onItemClick = vi.fn();
+    render(
+      <div onClick={onClick}>
+        <TagsInput.Root defaultValue={["a"]}>
+          {({ value }) =>
+            value.map((tag) => (
+              <TagsInput.Item key={tag} value={tag} onClick={onItemClick}>
+                <TagsInput.ItemText />
+                <TagsInput.ItemDelete data-testid="delete" />
+              </TagsInput.Item>
+            ))
+          }
+        </TagsInput.Root>
+      </div>,
+    );
+
+    await userEvent.click(screen.getByTestId("delete"));
+
+    expect(screen.queryByText("a")).toBeNull();
+    expect(onItemClick).toHaveBeenCalledOnce();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  test("lets a draggable tag start a drag while the input has focus", () => {
+    render(
+      <TagsInput.Root defaultValue={["a"]}>
+        <TagsInput.Item value="a" draggable data-testid="tag">
+          <TagsInput.ItemText />
+        </TagsInput.Item>
+        <TagsInput.Input />
+      </TagsInput.Root>,
+    );
+    screen.getByRole("textbox").focus();
+
+    expect(fireEvent.mouseDown(screen.getByTestId("tag"))).toBe(true);
   });
 
   test.each([
