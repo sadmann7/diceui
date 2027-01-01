@@ -77,6 +77,35 @@ describe.each([
       expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
     });
 
+    test.each(["{Backspace}", "{Delete}"])(
+      "keeps showing the period of the time after %s",
+      async (key) => {
+        const { user, onValueChange, getFormValue } = renderTimePicker("22:30");
+        const input = screen.getByLabelText<HTMLInputElement>("Period");
+
+        await user.click(input);
+        await user.keyboard(key);
+
+        expect(input).toHaveValue("PM");
+        expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+        expect(onValueChange).not.toHaveBeenCalled();
+
+        await user.keyboard("{ArrowUp}");
+
+        expect(input).toHaveValue("AM");
+        expect(getFormValue()).toBe("10:30");
+      },
+    );
+
+    test("shows no period while the picker is empty", async () => {
+      const { user } = renderTimePicker();
+
+      await user.click(screen.getByLabelText("Period"));
+      await user.keyboard("p");
+
+      expect(screen.getByLabelText("Period")).toHaveValue("--");
+    });
+
     test("changes the period once the picker has an hour", async () => {
       const { user, onValueChange, getFormValue } = renderTimePicker("10:30");
 
