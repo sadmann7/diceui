@@ -65,7 +65,7 @@ export default function CropperVideoDemo() {
       >
         <CropperVideo
           ref={videoRef}
-          src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+          src="https://stream.mux.com/VcmKA6aqzIzlg3MayLJDnbF55kX00mds028Z65QxvBYaA/medium.mp4"
           crossOrigin="anonymous"
           onLoadedMetadata={onMetadataLoaded}
         />
