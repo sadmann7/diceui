@@ -57,7 +57,7 @@ Import the parts, and compose them together.
 
 ```tsx
 import {
-  CheckboxGroup,
+  CheckboxGroupRoot,
   CheckboxGroupLabel,
   CheckboxGroupList,
   CheckboxGroupItem,
@@ -66,15 +66,15 @@ import {
 } from "@diceui/checkbox-group";
 
 return (
-  <CheckboxGroup>
+  <CheckboxGroupRoot>
     <CheckboxGroupLabel />
     <CheckboxGroupList>
       <CheckboxGroupItem>
         <CheckboxGroupIndicator />
       </CheckboxGroupItem>
     </CheckboxGroupList>
-    <CheckboxGroupDescription>
-  </CheckboxGroup>
+    <CheckboxGroupDescription />
+  </CheckboxGroupRoot>
 )
 ```
 

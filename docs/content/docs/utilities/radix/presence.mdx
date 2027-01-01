@@ -81,7 +81,7 @@ export default function App() {
 
 ### Force Mounting
 
-Use `forceMount` to keep elements mounted regardless of presence state. Useful for accessibility requirements and focus management:
+Pass `present` as `true` to keep elements mounted regardless of your own state. Useful for accessibility requirements and focus management:
 
 ```tsx
 import { Presence } from "@/components/presence"
@@ -90,7 +90,7 @@ export default function App() {
   const [isOpen, setIsOpen] = React.useState(false)
 
   return (
-    <Presence present={isOpen} forceMount>
+    <Presence present>
       <div 
         className={cn(
           "transition-opacity duration-200",

@@ -83,7 +83,7 @@ return (
 When using primitive arrays (strings, numbers), the `getItemValue` prop is optional. The component will automatically use the items themselves as unique identifiers.
 
 ```tsx
-const [columns, setColumns] = React.useState({
+const [columns, setColumns] = React.useState<Record<string, string[]>>({
   todo: ["Task 1", "Task 2"],
   done: ["Task 3"],
 });
@@ -108,7 +108,9 @@ const [columns, setColumns] = React.useState({
 When using object arrays, the `getItemValue` prop is required to extract unique identifiers from each item.
 
 ```tsx
-const [columns, setColumns] = React.useState({
+const [columns, setColumns] = React.useState<
+  Record<string, { id: number; title: string }[]>
+>({
   todo: [
     { id: 1, title: "Task 1" },
     { id: 2, title: "Task 2" },

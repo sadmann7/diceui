@@ -81,10 +81,9 @@ function Card({ render, ref, ...props }: CardProps) {
   return useRender({
     defaultTagName: "div",
     render,
-    props: mergeProps<"div">(
-      { "data-slot": "card", ref: composedRef },
-      props,
-    ),
+    ref: composedRef,
+    props: mergeProps<"div">({ className: "rounded-lg border" }, props),
+    state: { slot: "card" },
   });
 }
 ```
