@@ -268,7 +268,9 @@ function KeyValue({
   const isFormControl = formTrigger ? !!formTrigger.closest("form") : true;
 
   const [initialValue] = React.useState(
-    () => defaultValue ?? [{ id: crypto.randomUUID(), key: "", value: "" }],
+    () =>
+      valueProp ??
+      defaultValue ?? [{ id: crypto.randomUUID(), key: "", value: "" }],
   );
   const [value, setValueState] = useControlled({
     controlled: valueProp,
@@ -342,6 +344,11 @@ function KeyValue({
     ],
   );
 
+  function onFormReset() {
+    setValue(initialValue);
+    setErrors({});
+  }
+
   return (
     <StoreContext.Provider value={storeContextValue}>
       <KeyValueContext.Provider value={contextValue}>
@@ -370,6 +377,7 @@ function KeyValue({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            onReset={onFormReset}
           />
         )}
       </KeyValueContext.Provider>

@@ -181,6 +181,8 @@ function createAngleSliderStore(state: AngleSliderState) {
     selectors,
   );
 
+  const initialValues = state.values;
+
   function setContext(context: Partial<AngleSliderStoreContext>) {
     Object.assign(store.context, context);
   }
@@ -222,11 +224,19 @@ function createAngleSliderStore(state: AngleSliderState) {
     if (!store.context.isValueControlled) store.set("values", nextValues);
   }
 
+  function resetValues() {
+    if (String(initialValues) === String(store.state.values)) return;
+
+    store.context.onValueChange(initialValues);
+    if (!store.context.isValueControlled) store.set("values", initialValues);
+  }
+
   return Object.assign(store, {
     setContext,
     addThumb,
     removeThumb,
     updateValue,
+    resetValues,
   });
 }
 
@@ -807,6 +817,8 @@ function AngleSliderThumb({
           type="number"
           step="any"
           disabled={disabled}
+          // Every thumb hears the reset, so only the first restores the values.
+          onReset={index === 0 ? store.resetValues : undefined}
         />
       )}
     </span>

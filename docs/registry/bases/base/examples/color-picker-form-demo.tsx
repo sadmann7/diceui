@@ -28,19 +28,21 @@ import {
   FormMessage,
 } from "@/registry/bases/base/ui/form";
 
+const HEX_COLOR = /^#(?:[0-9A-F]{3,4}|[0-9A-F]{6}|[0-9A-F]{8})$/i;
+
 const formSchema = z.object({
   primaryColor: z
     .string()
     .min(1, "Primary color is required")
-    .regex(/^#([0-9A-F]{3}){1,2}$/i, "Must be a valid hex color"),
+    .regex(HEX_COLOR, "Must be a valid hex color"),
   secondaryColor: z
     .string()
     .min(1, "Secondary color is required")
-    .regex(/^#([0-9A-F]{3}){1,2}$/i, "Must be a valid hex color"),
+    .regex(HEX_COLOR, "Must be a valid hex color"),
   accentColor: z
     .string()
     .min(1, "Accent color is required")
-    .regex(/^#([0-9A-F]{3}){1,2}$/i, "Must be a valid hex color"),
+    .regex(HEX_COLOR, "Must be a valid hex color"),
 });
 
 type FormValues = z.infer<typeof formSchema>;

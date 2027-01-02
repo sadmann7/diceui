@@ -84,17 +84,26 @@ interface HSVColorValue {
   a: number;
 }
 
+// Two decimals when they give back the same byte, else three, as CSS does.
+function hexToAlpha(hex: string) {
+  const byte = Number.parseInt(hex, 16);
+  const alpha = Math.round((byte / 255) * 100) / 100;
+  return Math.round(alpha * 255) === byte
+    ? alpha
+    : Math.round((byte / 255) * 1000) / 1000;
+}
+
 function hexToRgb(hex: string, alpha?: number): ColorValue {
   const digits = hex.replace(/^#/, "");
-  const result = /^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(
-    digits.length === 3 ? digits.replace(/./g, "$&$&") : digits,
+  const result = /^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})?$/i.exec(
+    digits.length < 6 ? digits.replace(/./g, "$&$&") : digits,
   );
   return result
     ? {
         r: Number.parseInt(result[1] ?? "0", 16),
         g: Number.parseInt(result[2] ?? "0", 16),
         b: Number.parseInt(result[3] ?? "0", 16),
-        a: alpha ?? 1,
+        a: alpha ?? (result[4] ? hexToAlpha(result[4]) : 1),
       }
     : { r: 0, g: 0, b: 0, a: alpha ?? 1 };
 }
@@ -106,6 +115,12 @@ function toHex(n: number) {
 
 function rgbToHex(color: ColorValue): string {
   return `#${toHex(color.r)}${toHex(color.g)}${toHex(color.b)}`;
+}
+
+function rgbaToHex(color: ColorValue): string {
+  return color.a < 1
+    ? `${rgbToHex(color)}${toHex(color.a * 255)}`
+    : rgbToHex(color);
 }
 
 function rgbToHsv(color: ColorValue): HSVColorValue {
@@ -215,7 +230,7 @@ function hsvToRgb(hsv: HSVColorValue): ColorValue {
 function colorToString(color: ColorValue, format: ColorFormat = "hex"): string {
   switch (format) {
     case "hex":
-      return rgbToHex(color);
+      return rgbaToHex(color);
     case "rgb":
       return color.a < 1
         ? `rgba(${color.r}, ${color.g}, ${color.b}, ${color.a})`
@@ -233,7 +248,7 @@ function colorToString(color: ColorValue, format: ColorFormat = "hex"): string {
         : `hsb(${hsv.h}, ${hsv.s}%, ${hsv.v}%)`;
     }
     default:
-      return rgbToHex(color);
+      return rgbaToHex(color);
   }
 }
 
@@ -326,7 +341,9 @@ function parseColorString(value: string): ColorValue | null {
   const trimmed = value.trim();
 
   if (trimmed.startsWith("#")) {
-    const hexMatch = trimmed.match(/^#([a-fA-F0-9]{3}|[a-fA-F0-9]{6})$/);
+    const hexMatch = trimmed.match(
+      /^#([a-fA-F0-9]{3,4}|[a-fA-F0-9]{6}|[a-fA-F0-9]{8})$/,
+    );
     if (hexMatch) {
       return hexToRgb(trimmed);
     }
@@ -410,9 +427,8 @@ function parseColorString(value: string): ColorValue | null {
   return null;
 }
 
-function parseColorValue(value: string, alpha: number): ColorValue {
-  const color = parseColorString(value) ?? hexToRgb(value, alpha);
-  return value.trim().startsWith("#") ? { ...color, a: alpha } : color;
+function parseColorValue(value: string): ColorValue {
+  return parseColorString(value) ?? hexToRgb(value);
 }
 
 function isSameColor(color: ColorValue, other: ColorValue) {
@@ -431,6 +447,7 @@ interface ColorPickerState {
   hsv: HSVColorValue;
   open: boolean;
   format: ColorFormat;
+  resetCount: number;
 }
 
 interface ColorPickerStoreContext {
@@ -445,10 +462,11 @@ interface ColorPickerStoreContext {
 
 const selectors = {
   color: (state: ColorPickerState) => state.color,
-  hex: (state: ColorPickerState) => rgbToHex(state.color),
+  hex: (state: ColorPickerState) => rgbaToHex(state.color),
   hsv: (state: ColorPickerState) => state.hsv,
   open: (state: ColorPickerState) => state.open,
   format: (state: ColorPickerState) => state.format,
+  resetCount: (state: ColorPickerState) => state.resetCount,
 };
 
 type ColorPickerStore = ReturnType<typeof createColorPickerStore>;
@@ -472,6 +490,7 @@ function createColorPickerStore(state: ColorPickerState) {
     selectors,
   );
 
+  const { color: initialColor, hsv: initialHsv } = state;
   let controlledValue: string | undefined;
   let pendingHsv: HSVColorValue | null = null;
 
@@ -481,7 +500,7 @@ function createColorPickerStore(state: ColorPickerState) {
 
   function syncValue(value: string) {
     controlledValue = value;
-    const color = parseColorValue(value, store.state.color.a);
+    const color = parseColorValue(value);
     if (isSameColor(color, store.state.color)) return;
     const hsv =
       pendingHsv && isSameColor(hsvToRgb(pendingHsv), color)
@@ -491,22 +510,30 @@ function createColorPickerStore(state: ColorPickerState) {
     store.update({ color, hsv });
   }
 
-  function setColor(color: ColorValue, hsv: HSVColorValue) {
+  function updateColor(color: ColorValue, hsv: HSVColorValue) {
     const { state, context } = store;
-    if (context.readOnly) return;
     if (!isSameColor(state.color, color)) {
       context.onValueChange(colorToString(color, state.format));
     }
-    // Changes a controlled value can't express, like hex alpha, stay local.
+    // Changes a controlled value can't express, like the hue of black, stay local.
     if (
       context.isValueControlled &&
       controlledValue !== undefined &&
-      !isSameColor(parseColorValue(controlledValue, color.a), color)
+      !isSameColor(parseColorValue(controlledValue), color)
     ) {
       pendingHsv = hsv;
       return;
     }
     store.update({ color, hsv });
+  }
+
+  function setColor(color: ColorValue, hsv: HSVColorValue) {
+    if (!store.context.readOnly) updateColor(color, hsv);
+  }
+
+  function resetColor() {
+    updateColor(initialColor, initialHsv);
+    store.set("resetCount", store.state.resetCount + 1);
   }
 
   function setOpen(open: boolean) {
@@ -525,6 +552,7 @@ function createColorPickerStore(state: ColorPickerState) {
     setContext,
     syncValue,
     setColor,
+    resetColor,
     setOpen,
     setFormat,
   });
@@ -605,13 +633,14 @@ function ColorPicker({
   ...props
 }: ColorPickerProps) {
   const [store] = React.useState(() => {
-    const color = parseColorValue(valueProp ?? defaultValue, 1);
+    const color = parseColorValue(valueProp ?? defaultValue);
 
     return createColorPickerStore({
       color,
       hsv: rgbToHsv(color),
       open: openProp ?? defaultOpen ?? false,
       format: formatProp ?? defaultFormat,
+      resetCount: 0,
     });
   });
 
@@ -725,6 +754,7 @@ function ColorPickerImpl({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            onReset={store.resetColor}
           />
         )}
       </ColorPickerContext.Provider>
@@ -749,6 +779,7 @@ function ColorPickerImpl({
             disabled={disabled}
             readOnly={readOnly}
             required={required}
+            onReset={store.resetColor}
           />
         )}
       </Popover>
@@ -1317,7 +1348,16 @@ function InputGroupItem({
   ...props
 }: InputGroupItemProps) {
   const context = useColorPickerContext(INPUT_NAME);
+  const store = useStoreContext(INPUT_NAME);
   const [draft, setDraft] = React.useState<string | null>(null);
+  const resetCount = useStore(store, selectors.resetCount);
+  const [previousResetCount, setPreviousResetCount] =
+    React.useState(resetCount);
+
+  if (previousResetCount !== resetCount) {
+    setPreviousResetCount(resetCount);
+    setDraft(null);
+  }
 
   return (
     <Input
@@ -1359,7 +1399,8 @@ function HexInput({
     (event: React.ChangeEvent<InputElement>) => {
       const value = event.target.value;
       const parsedColor = parseColorString(value);
-      if (parsedColor) {
+      const hasHexAlpha = /^#(?:.{4}|.{8})$/.test(value.trim());
+      if (parsedColor && !hasHexAlpha) {
         onColorChange({ ...parsedColor, a: color?.a ?? 1 });
       }
     },
