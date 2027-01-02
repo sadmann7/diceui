@@ -1,5 +1,12 @@
 # @diceui/listbox
 
+## 1.0.3
+
+### Patch Changes
+
+- 1c2cbb8: Submit the default value, uncontrolled selections and an untouched controlled value with the form instead of an empty string. A `multiple` listbox with nothing selected submits `[]`.
+- acaecfb: Keep the selection in step with the value: a controlled change the parent refuses no longer shows as selected, and `onValueChange` reports every selected value after several default values and an empty value when the default item is clicked again.
+
 ## 1.0.2
 
 ### Patch Changes

@@ -1,5 +1,30 @@
 # @diceui/tags-input
 
+## 1.0.3
+
+### Patch Changes
+
+- 1c2cbb8: Include the form value in the server-rendered HTML, and stop firing an `input` event on mount.
+- 43ed21f: Remove a tag when it's edited to blank and confirmed with Enter, instead of saving an empty tag.
+- a8da7ea: Keep a tag highlighted after the first tag is deleted with `loop`.
+- a8da7ea: Clear the highlight when a disabled tag is tapped, so Backspace no longer deletes the tag highlighted before it.
+- a8da7ea: Keep focus in the input when a tag's padding or an SVG icon inside it is pressed.
+- 5fc5503: Keep a tag's value when it is edited and saved with a custom `displayValue`, and keep the tags when the clear button is pressed in a read-only field. With a disabled tag in the list, the arrow keys, Home, End and Backspace now act on the right tags, and clicking a disabled tag no longer highlights it for deletion.
+- e72448c: Count only the new tags from a paste against `max`, so pasting a tag that already exists no longer rejects the rest.
+- a8da7ea: Stop a read-only field from opening the tag editor on double-click.
+- a8da7ea: Stop highlighting the next tag after one is deleted by touch, so Backspace no longer deletes it too.
+- 442ff79: Ignore input that is only whitespace instead of adding an empty tag.
+- Updated dependencies [cae9fd5]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [1efd98a]
+- Updated dependencies [be76a6b]
+- Updated dependencies [acaecfb]
+- Updated dependencies [1c2cbb8]
+- Updated dependencies [200e5fe]
+- Updated dependencies [adc18c6]
+- Updated dependencies [0534b23]
+  - @diceui/shared@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes
